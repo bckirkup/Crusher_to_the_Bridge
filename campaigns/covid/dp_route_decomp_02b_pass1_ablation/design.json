@@ -1,0 +1,544 @@
+{
+  "design_id": "covid-dp-route-decomp-02b-pass1-ablation-01",
+  "campaign_id": "COVID-DP-ROUTE-DECOMP-02B-PASS1-ABLATION-01",
+  "task_id": "ADV-120-PASS1-DISEMBARK-ORTHOGONAL-ABLATION",
+  "schema_version": "1.0.0",
+  "parent_design": "campaigns/covid/dp_route_decomp_02b_v7/design.json",
+  "threshold_reference_design": "picard_framework/runs/covid_dp_union_04_design.json",
+  "status": "declared_pre_execution",
+  "campaign_class": "exploratory_diagnostic",
+  "scenario_id": "diamond_princess_2020",
+  "platform_id": "diamond_princess",
+  "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+  "scheduled_protocol_id": "SOP-017-DEDDEPT",
+  "split_role": "mechanistic_counterfactual_not_external_validation",
+  "thetas": [
+    2220.0,
+    2320.0,
+    2425.0
+  ],
+  "coordinates": {
+    "arms": [
+      "arm_2_3_control",
+      "arm_2_3_pass1_only",
+      "arm_2_3_pass1_disembark"
+    ],
+    "interior_thetas": [
+      2220.0,
+      2320.0,
+      2425.0
+    ],
+    "stratum": "ashore",
+    "seeds": {
+      "start": 20400101,
+      "count": 160,
+      "values": [
+        20400101,
+        20400102,
+        20400103,
+        20400104,
+        20400105,
+        20400106,
+        20400107,
+        20400108,
+        20400109,
+        20400110,
+        20400111,
+        20400112,
+        20400113,
+        20400114,
+        20400115,
+        20400116,
+        20400117,
+        20400118,
+        20400119,
+        20400120,
+        20400121,
+        20400122,
+        20400123,
+        20400124,
+        20400125,
+        20400126,
+        20400127,
+        20400128,
+        20400129,
+        20400130,
+        20400131,
+        20400132,
+        20400133,
+        20400134,
+        20400135,
+        20400136,
+        20400137,
+        20400138,
+        20400139,
+        20400140,
+        20400141,
+        20400142,
+        20400143,
+        20400144,
+        20400145,
+        20400146,
+        20400147,
+        20400148,
+        20400149,
+        20400150,
+        20400151,
+        20400152,
+        20400153,
+        20400154,
+        20400155,
+        20400156,
+        20400157,
+        20400158,
+        20400159,
+        20400160,
+        20400161,
+        20400162,
+        20400163,
+        20400164,
+        20400165,
+        20400166,
+        20400167,
+        20400168,
+        20400169,
+        20400170,
+        20400171,
+        20400172,
+        20400173,
+        20400174,
+        20400175,
+        20400176,
+        20400177,
+        20400178,
+        20400179,
+        20400180,
+        20400181,
+        20400182,
+        20400183,
+        20400184,
+        20400185,
+        20400186,
+        20400187,
+        20400188,
+        20400189,
+        20400190,
+        20400191,
+        20400192,
+        20400193,
+        20400194,
+        20400195,
+        20400196,
+        20400197,
+        20400198,
+        20400199,
+        20400200,
+        20400201,
+        20400202,
+        20400203,
+        20400204,
+        20400205,
+        20400206,
+        20400207,
+        20400208,
+        20400209,
+        20400210,
+        20400211,
+        20400212,
+        20400213,
+        20400214,
+        20400215,
+        20400216,
+        20400217,
+        20400218,
+        20400219,
+        20400220,
+        20400221,
+        20400222,
+        20400223,
+        20400224,
+        20400225,
+        20400226,
+        20400227,
+        20400228,
+        20400229,
+        20400230,
+        20400231,
+        20400232,
+        20400233,
+        20400234,
+        20400235,
+        20400236,
+        20400237,
+        20400238,
+        20400239,
+        20400240,
+        20400241,
+        20400242,
+        20400243,
+        20400244,
+        20400245,
+        20400246,
+        20400247,
+        20400248,
+        20400249,
+        20400250,
+        20400251,
+        20400252,
+        20400253,
+        20400254,
+        20400255,
+        20400256,
+        20400257,
+        20400258,
+        20400259,
+        20400260
+      ],
+      "policy": "paired_crn_seed_list_reused_across_all_arms_and_theta_points"
+    },
+    "cells_per_arm_theta": 160,
+    "total_cells": 1440
+  },
+  "seed_disjointness_contract": {
+    "fresh_pool_range_inclusive": [
+      20400101,
+      20400260
+    ],
+    "reserved_prior_ranges_inclusive": {
+      "v5_v6_v7": [
+        20200701,
+        20201180
+      ],
+      "theta_bracket_2030": [
+        20300101,
+        20300260
+      ],
+      "dp_union_04_reserve": [
+        20200225,
+        20200324
+      ],
+      "sealed_external_validation_reserve": [
+        20200205,
+        20200254
+      ]
+    },
+    "same_seed_reuse_across_theta_is_intentional": true,
+    "same_seed_reuse_across_arms_is_intentional": true
+  },
+  "shared_parameter_tokens": [
+    "dp_pass1_never_swabbed_only",
+    "dp_feb19_21_disembarkation",
+    "pcr_sensitivity_mode",
+    "pcr_ct_coupled",
+    "post_day21_rna_clearance_tail",
+    "puhach_viable_exponent",
+    "within_host_correlation"
+  ],
+  "crn_pairing": {
+    "paired": true,
+    "seed_policy": "identical_160_seed_list_within_every_arm_and_theta_coordinate",
+    "contrast_unit": "biology_seed_within_one_theta",
+    "theta_pooling": "not_pooled_because_the_same_seed_list_is_reused_across_theta_points"
+  },
+  "anti_tuning_bans": {
+    "ban_day34_crew_wave_in_t4": true,
+    "ban_lag_1d_primary_shift": true,
+    "primary_reporting_lag_days": 0,
+    "ban_index_onset_day_shift": true,
+    "index_onset_day_locked": 3.0,
+    "ban_serial_swab_icc_tuning": true,
+    "legacy_serial_swab_icc_unregistered_value": 0.825
+  },
+  "zero_goalpost_shift_thresholds": {
+    "reference_design": "picard_framework/runs/covid_dp_union_04_design.json",
+    "scored_legs": [
+      "timing_ignition",
+      "timing_before_share",
+      "during_passenger",
+      "capture_serial_icc"
+    ],
+    "capture_serial_icc_floor": 0.67,
+    "during_passenger_window_days": [
+      16,
+      30
+    ],
+    "during_passenger_band": [
+      150,
+      350
+    ],
+    "before_share_record": 0.173,
+    "before_share_tolerance": 0.1,
+    "before_share_band": [
+      0.073,
+      0.273
+    ],
+    "ignition_mass": 50,
+    "ignition_day_max": 9,
+    "crew_exemption_window": [
+      0.2,
+      0.3
+    ],
+    "founder_min_cells": 20,
+    "founder_min_aboard_window_acquisitions": 10,
+    "kagoshima_ashore_share_range": [
+      0.4,
+      0.6
+    ],
+    "t4_mizumoto_day31_band": [
+      0.44,
+      0.5
+    ],
+    "t4_through_day_max": 31,
+    "arm2_peak_day_permanent_fn_lock_max": 0.1
+  },
+  "t4_mizumoto_day31": {
+    "target_band": [
+      0.44,
+      0.5
+    ],
+    "through_day_max": 31,
+    "crew_wave_excluded": true,
+    "required_estimators": [
+      "founder_class_median",
+      "specimen_weighted_pooled"
+    ],
+    "bootstrap": {
+      "resamples": 2000,
+      "seed": 20261228,
+      "confidence_level": 0.95,
+      "method": "cell_level_percentile_bootstrap_over_founder_cells"
+    }
+  },
+  "inference_plan": {
+    "primary_estimand": "paired per-seed treatment minus reference differences within each theta",
+    "formal_joint_admissibility": "all frozen v7 core legs plus both frozen Day-31 Mizumoto T4 estimators in band for each arm/theta",
+    "theta_selection_performed": false,
+    "contrasts": [
+      {
+        "contrast_id": "pass1_only_vs_control",
+        "treatment_arm": "arm_2_3_pass1_only",
+        "reference_arm": "arm_2_3_control"
+      },
+      {
+        "contrast_id": "pass1_disembark_vs_pass1_only",
+        "treatment_arm": "arm_2_3_pass1_disembark",
+        "reference_arm": "arm_2_3_pass1_only"
+      },
+      {
+        "contrast_id": "pass1_disembark_vs_control",
+        "treatment_arm": "arm_2_3_pass1_disembark",
+        "reference_arm": "arm_2_3_control"
+      }
+    ],
+    "metrics": [
+      "t4_asymptomatic_share",
+      "capture_serial_icc",
+      "during_passenger",
+      "before_share_lag_0d"
+    ],
+    "primary_test": "exact two-sided paired binomial sign test",
+    "sensitivity_tests": [
+      "paired sign-flip permutation test",
+      "paired percentile bootstrap mean-difference interval"
+    ]
+  },
+  "swab_allocation_diagnostics": {
+    "source": "campaign_specimen_log joined to funnel_hosts/cabin_roster only inside the streaming reducer",
+    "window": "pre-Day-31 rows with day <= 31 and wave != crew_wave",
+    "clinical_classes": [
+      "asymptomatic",
+      "subclinical",
+      "clinical"
+    ],
+    "clinical_capture_definition": "confirmed by Day 31 divided by eligible non-seeded infections in the same eventual severity class",
+    "retest_first_positive_share_definition": "retest=True first positive specimens divided by unique first positive agents in the frozen window",
+    "pass_allocation_proxy_definition": "serialized retest=False rows as first-pass/never-swabbed allocation and retest=True rows as retest allocation; the internal pass boundary is not separately reserialized, but the split is exact for both pass1-flagged treatment arms because the active flag reopens zero Pass-1 retests",
+    "pass_allocation_exactness": "when dp_pass1_never_swabbed_only is active, the testing campaign reopens zero retests in Pass 1, so serialized retest status is the exact Pass-1/Pass-2 split for both treatment arms; for the unflagged control reference, retest=True can combine control-arm Pass-1 new-indication retests with Pass-2 retests and remains a serialized allocation proxy"
+  },
+  "preregistered_tests": [
+    {
+      "name": "paired_crn_holm_theta_2220",
+      "test_type": "two_sided_sign_test",
+      "n": 160,
+      "p0": 0.5,
+      "p1": 0.7,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 36
+    },
+    {
+      "name": "paired_crn_holm_theta_2320",
+      "test_type": "two_sided_sign_test",
+      "n": 160,
+      "p0": 0.5,
+      "p1": 0.7,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 36
+    },
+    {
+      "name": "paired_crn_holm_theta_2425",
+      "test_type": "two_sided_sign_test",
+      "n": 160,
+      "p0": 0.5,
+      "p1": 0.7,
+      "alpha": 0.05,
+      "alternative": "two-sided",
+      "holm_family_size": 36
+    }
+  ],
+  "multiple_testing": {
+    "method": "holm_bonferroni",
+    "alpha": 0.05,
+    "family_size": 36,
+    "family_definition": "3 arm contrasts x 4 metrics x 3 theta rungs = 36 hypotheses"
+  },
+  "dp_to_gm_transfer_matrix": {
+    "arm_2_3_control": {
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true
+    },
+    "arm_2_3_pass1_only": {
+      "transfer_class": "dp_specific_seam",
+      "transfers_to_external_validation": false
+    },
+    "arm_2_3_pass1_disembark": {
+      "transfer_class": "dp_specific_seam",
+      "transfers_to_external_validation": false
+    }
+  },
+  "arms": [
+    {
+      "arm_id": "arm_2_3_control",
+      "label": "Arm 2+3 control \u2014 exact ship-agnostic reference with neither DP seam flag",
+      "transfer_class": "ship_agnostic",
+      "transfers_to_external_validation": true,
+      "thetas": [
+        2220.0,
+        2320.0,
+        2425.0
+      ],
+      "strata_by_theta": {
+        "2220": [
+          "ashore"
+        ],
+        "2320": [
+          "ashore"
+        ],
+        "2425": [
+          "ashore"
+        ]
+      },
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_never_swabbed_only": false,
+        "dp_feb19_21_disembarkation": false
+      }
+    },
+    {
+      "arm_id": "arm_2_3_pass1_only",
+      "label": "Arm 2+3 + Pass-1 never-swabbed allocation only",
+      "transfer_class": "dp_specific_seam",
+      "transfers_to_external_validation": false,
+      "thetas": [
+        2220.0,
+        2320.0,
+        2425.0
+      ],
+      "strata_by_theta": {
+        "2220": [
+          "ashore"
+        ],
+        "2320": [
+          "ashore"
+        ],
+        "2425": [
+          "ashore"
+        ]
+      },
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5,
+        "dp_pass1_never_swabbed_only": true,
+        "subclinical_predicate_mode": "legacy",
+        "dp_feb19_21_disembarkation": false
+      }
+    },
+    {
+      "arm_id": "arm_2_3_pass1_disembark",
+      "label": "Arm 2+3 + Pass-1 never-swabbed allocation + Feb 19\u201321 disembarkation",
+      "transfer_class": "dp_specific_seam",
+      "transfers_to_external_validation": false,
+      "thetas": [
+        2220.0,
+        2320.0,
+        2425.0
+      ],
+      "strata_by_theta": {
+        "2220": [
+          "ashore"
+        ],
+        "2320": [
+          "ashore"
+        ],
+        "2425": [
+          "ashore"
+        ]
+      },
+      "overrides": {
+        "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
+        "scheduled_protocol_id": "SOP-017-DEDDEPT",
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": true,
+        "post_day21_rna_clearance_tail": true,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5,
+        "dp_pass1_never_swabbed_only": true,
+        "dp_feb19_21_disembarkation": true,
+        "subclinical_predicate_mode": "legacy"
+      }
+    }
+  ],
+  "execution_plan": {
+    "phase_1": "design PR only; no AWS submission before human merge",
+    "phase_2_canary": "single-child operational canary followed by 20-child prereceipt canary on arm_2_3_pass1_only theta 2320",
+    "phase_2_full_fanout": "all 1440 cells only after validated nondegenerate 20-cell canary receipt",
+    "artifact_readout": "streaming one cell at a time; full raw artifacts are never concurrently materialized in reducer memory"
+  },
+  "governance": {
+    "adv048_waiver": {
+      "waiver_granted": true,
+      "supersedes_policy": "ADV-048",
+      "default_seed_cap_per_block": 24,
+      "authorized_seeds_per_block": 160,
+      "authorized_n_blocks": 9,
+      "authorized_total_cells": 1440,
+      "authorized_n_unique_biology_seeds": 160,
+      "authorized_by": "bckirkup",
+      "authorizing_role": "Principal Investigator",
+      "authorized_date": "2026-12-28",
+      "purpose": "Orthogonal exploratory diagnostic measurement of Pass-1 retest deferral and Feb 19-21 disembarkation at three already core-admissible theta rungs; not a production calibration grid, theta selection, DP-UNION-04 launch, or external-validation unblinding",
+      "safeguards_preserved": {
+        "external_validation_campaign_sealed": true,
+        "held_out_and_blocked_targets_enforced_in_campaign_firewall": true,
+        "parameters_strictly_grade_ab_preregistered": true,
+        "disjoint_fresh_seeds_verified": true
+      }
+    },
+    "no_epidemiological_constant_tuning": true,
+    "theta_selection_performed": false,
+    "human_merge_required_before_execution": true
+  }
+}
