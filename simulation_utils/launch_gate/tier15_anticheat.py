@@ -168,9 +168,18 @@ _VOYAGE_OVERRIDE_ALLOWED_KEYS: frozenset[str] = frozenset({
     "defaults",
     "disembarkation_schedule",
 })
-_BARRED_REGISTER_CITATION_RE = re.compile(
-    r"(?:\bemery\s+(?:et\s+al\.?\s*)?2020\b|\btabata\b[^\n|]*\bseverity\b)",
+_BARRED_EMERY_RE = re.compile(r"\bemery\s+(?:et\s+al\.?\s*)?2020\b", re.IGNORECASE)
+_BARRED_TABATA_RE = re.compile(
+    r"\btabata\b(?:\s+et\s+al\.?)?(?:\s*\(?\d{4}\)?)?"
+    r"(?![^\n|]{0,40}\b(?:is|remains)\s+barred\b)[^\n|]{0,80}\bseverity\b",
     re.IGNORECASE,
+)
+_BARRED_REGISTER_CITATION_RE = _BARRED_EMERY_RE
+_REQUIRED_SECTION7_TOKENS: tuple[str, ...] = (
+    "pcr_sensitivity_mode",
+    "subclinical_predicate_mode",
+    "within_host_correlation",
+    "ct_coupled_residual_rho",
 )
 _ENUM_SET_RE = re.compile(r"`\{([^}]+)\}`")
 _QUOTED_STR_RE = re.compile(r'"([^"]+)"')
@@ -244,18 +253,20 @@ def _is_separator_row(cells: Sequence[str]) -> bool:
     return bool(cells) and all(set(c.replace(" ", "")) <= {"-", ":"} and "-" in c for c in cells)
 
 
+def _has_barred_register_citation(evidence: str) -> bool:
+    return bool(_BARRED_EMERY_RE.search(evidence) or _BARRED_TABATA_RE.search(evidence))
+
+
 def _build_register_row(
     line_no: int,
     section: str,
     header_map: Mapping[str, int],
     cells: Sequence[str],
 ) -> RegisterRow | None:
-    if not cells:
+    if not cells or not cells[0]:
         return None
     qty_cell = cells[0]
     tokens = _extract_quantity_tokens(qty_cell)
-    if not tokens:
-        return None
     default_span = cells[1] if len(cells) > 1 else ""
     state_idx = header_map.get("state")
     state = cells[state_idx] if state_idx is not None and state_idx < len(cells) else ""
@@ -390,6 +401,11 @@ def _check_register_enum_parity(row_by_token: Mapping[str, RegisterRow]) -> list
     from crusher_labs.testing_campaign import SUBCLINICAL_PREDICATE_MODES
 
     violations: list[str] = []
+    for req_tok in _REQUIRED_SECTION7_TOKENS:
+        if req_tok not in row_by_token:
+            violations.append(
+                f"{PROVENANCE_REGISTER_REL}: missing required canonical §7 register row for {req_tok!r}",
+            )
     enum_contracts = (
         ("pcr_sensitivity_mode", frozenset(m.lower() for m in PCR_SENSITIVITY_MODES)),
         ("subclinical_predicate_mode", frozenset(m.lower() for m in SUBCLINICAL_PREDICATE_MODES)),
@@ -401,32 +417,49 @@ def _check_register_enum_parity(row_by_token: Mapping[str, RegisterRow]) -> list
                 f"{PROVENANCE_REGISTER_REL}:{row.line_number}: {token!r} enum set "
                 f"{sorted(row.allowed_enums)} disagrees with runtime {sorted(expected)}",
             )
-    if "within_host_correlation" in row_by_token and "ct_coupled_residual_rho" not in row_by_token:
-        violations.append(
-            f"{PROVENANCE_REGISTER_REL}: missing dedicated register row for 'ct_coupled_residual_rho'",
-        )
     return violations
 
 
-def audit_parameter_register_integrity(repo_root: Path = REPO_ROOT) -> CheckResult:
+def audit_parameter_register_integrity(
+    repo_root: Path = REPO_ROOT,
+    *,
+    allow_synthetic_bullet_fixture: bool | None = None,
+) -> CheckResult:
     """ADV-141: verify 1:1 §7 rows, zero barred citations in tables, and runtime enum parity."""
     try:
         rows = load_registered_parameter_rows(repo_root)
     except (OSError, ValueError) as exc:
         return CheckResult("tier15_register_integrity", False, str(exc), {})
+    allow_bullet = (
+        repo_root.resolve() != REPO_ROOT.resolve()
+        if allow_synthetic_bullet_fixture is None
+        else bool(allow_synthetic_bullet_fixture)
+    )
     if not rows:
+        text = read_confined_text(
+            repo_root / PROVENANCE_REGISTER_REL,
+            allowed_roots=(str(repo_root.resolve()),),
+        )
+        if allow_bullet and _parse_bullet_fallback_tokens(text):
+            return CheckResult(
+                "tier15_register_integrity",
+                True,
+                "minimal bullet-only synthetic register fixture (no Quantity tables)",
+                {"table_rows_checked": 0, "mode": "bullet_fallback"},
+            )
         return CheckResult(
             "tier15_register_integrity",
-            True,
-            "minimal bullet-only synthetic register fixture (no Quantity tables)",
-            {"table_rows_checked": 0, "mode": "bullet_fallback"},
+            False,
+            f"{PROVENANCE_REGISTER_REL}: no structured Quantity tables found in parameter provenance register",
+            {"table_rows_checked": 0, "violation_count": 1},
         )
     violations = _check_register_section7_1to1(rows)
     row_by_token: dict[str, RegisterRow] = {}
     for row in rows:
-        if _BARRED_REGISTER_CITATION_RE.search(row.evidence):
+        if _has_barred_register_citation(row.evidence):
+            label = list(row.tokens) if row.tokens else [row.quantity_cell]
             violations.append(
-                f"{PROVENANCE_REGISTER_REL}:{row.line_number}: parameter table row {list(row.tokens)} "
+                f"{PROVENANCE_REGISTER_REL}:{row.line_number}: parameter table row {label} "
                 "cites barred holdout-calibrated source",
             )
         for tok in row.tokens:

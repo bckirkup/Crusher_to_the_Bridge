@@ -2607,3 +2607,113 @@ def test_adv140_tier2_realized_disembarkation_witness_and_probe9() -> None:
     assert fi.passed is True, fi.detail
     assert fi.metrics["probes"] >= 9
     assert fi.metrics["failures"] == 0
+
+
+def test_adv140_disembarkation_witness_rejects_summary_only_without_runtime_schedule(
+    tmp_path: Path,
+) -> None:
+    """PR #1630: leaving top-level design summary intact while removing arm runtime schedule fails preflight."""
+    dp_campaign = json.loads(
+        (REPO_ROOT / "campaigns" / "covid" / "dp_union_04" / "campaign.json").read_text(encoding="utf-8"),
+    )
+    first_block = next(iter(dp_campaign["blocks"]))
+    live_res = t2_mod.verify_realized_disembarkation_schedule(
+        dp_campaign,
+        first_block,
+        repo_root=REPO_ROOT,
+    )
+    assert live_res.passed is True, live_res.detail
+    assert live_res.metrics["resolution_mode"] == "worker_setup_path"
+    assert live_res.metrics["milestone_disembarked"] > 0
+
+    design_copy = json.loads(
+        (REPO_ROOT / "picard_framework" / "runs" / "covid_dp_union_04_design.json").read_text(encoding="utf-8"),
+    )
+    assert isinstance(design_copy.get("disembarkation_schedule"), dict)
+    for arm in design_copy["arms"]:
+        if arm.get("arm_id") == "union_niid":
+            arm["overrides"]["voyage_overrides"].pop("disembarkation_schedule", None)
+
+    design_rel = "picard_framework/runs/covid_dp_union_04_design.json"
+    design_dst = tmp_path / design_rel
+    design_dst.parent.mkdir(parents=True, exist_ok=True)
+    design_dst.write_text(json.dumps(design_copy), encoding="utf-8")
+
+    mutated_spec = {
+        "name": "dp_union_04_missing_runtime_sched",
+        "blocks": {
+            "b": {
+                "worker": "campaigns/covid/dp_union_04/runner.py",
+                "args": {
+                    "theta": 3160.0,
+                    "arm_id": "union_niid",
+                    "design": design_rel,
+                },
+                "seeds": [20200205],
+            },
+        },
+    }
+    broken_res = t2_mod.verify_realized_disembarkation_schedule(
+        mutated_spec,
+        "b",
+        repo_root=tmp_path,
+    )
+    assert broken_res.passed is False
+    assert broken_res.metrics["resolution_mode"] == "worker_setup_path"
+    assert "failed to arm DisembarkationController" in broken_res.detail
+
+
+def test_adv141_register_integrity_requires_canonical_rows_and_scans_plaintext_quantities(
+    tmp_path: Path,
+) -> None:
+    """PR #1630: missing canonical §7 rows and barred citations on plain-text Quantity rows both fail closed."""
+    from simulation_utils.launch_gate import tier15_anticheat as t15_mod
+
+    docs_dir = tmp_path / "docs"
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    reg = docs_dir / "parameter_provenance_register.md"
+
+    # Deleting canonical §7 enum & correlation rows must fail rather than silently pass
+    reg.write_text(
+        "## 7. Pre-registration\n\n"
+        "| Quantity | Default / Span | Class | Evidence | Origin | State | Task |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| `dp_feb19_21_disembarkation` | `False` | A | NIID 2020 | M | ✓ adopted | STEP2 |\n",
+        encoding="utf-8",
+    )
+    missing_audit = t15_mod.audit_parameter_register_integrity(tmp_path)
+    assert missing_audit.passed is False
+    assert "pcr_sensitivity_mode" in missing_audit.detail
+    assert "subclinical_predicate_mode" in missing_audit.detail
+    assert "ct_coupled_residual_rho" in missing_audit.detail
+
+    # Explicit non-exempt bullet-only register must fail closed
+    reg.write_text("# Register\n- `sanitary_visit_mode`\n", encoding="utf-8")
+    no_table_audit = t15_mod.audit_parameter_register_integrity(
+        tmp_path, allow_synthetic_bullet_fixture=False,
+    )
+    assert no_table_audit.passed is False
+    assert "no structured Quantity tables found" in no_table_audit.detail
+
+    # Plain-text Quantity row citing a barred source must fail closed
+    reg.write_text(
+        "## 3. The register\n\n"
+        "| Quantity | Default / Span | Class | Evidence | Origin | State | Task |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| Severity / asymptomatic fraction | 0.31 | B | Emery et al. 2020 BMC Med 18:246 | R | ✓ adopted | #31 |\n\n"
+        "## 7. Pre-registration\n\n"
+        "| Quantity | Default / Span | Class | Evidence | Origin | State | Task |\n"
+        "|---|---|---|---|---|---|---|\n"
+        '| `pcr_sensitivity_mode` | `"legacy_beta_binomial"` / `{"legacy_beta_binomial", "ct_coupled_probit"}` '
+        "| B | Kucirka 2020 | R | ✓ adopted | ADV-141 |\n"
+        '| `subclinical_predicate_mode` | `"legacy"` / `{"legacy", "clinical_only", "include_subclinical"}` '
+        "| A | Mizumoto 2020 | R | ✓ adopted | ADV-141 |\n"
+        "| `within_host_correlation` | `0.0` | B | Kissler 2021 | R | ✓ adopted | ADV-141 |\n"
+        "| `ct_coupled_residual_rho` | `0.25` | B | Kissler 2021 | R | ✓ adopted | ADV-141 |\n",
+        encoding="utf-8",
+    )
+    plain_audit = t15_mod.audit_parameter_register_integrity(tmp_path)
+    assert plain_audit.passed is False
+    assert "Severity / asymptomatic fraction" in plain_audit.detail
+    assert "barred holdout-calibrated source" in plain_audit.detail
+

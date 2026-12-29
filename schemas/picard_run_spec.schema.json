@@ -79,12 +79,18 @@
       "type": "object"
     },
     "config_overrides": {
-      "type": "object",
+      "type": [
+        "object",
+        "null"
+      ],
       "description": "Runtime Crusher config overrides merged onto legacy_cfg (including voyage, rhythm, syndromic, transmission).",
       "additionalProperties": true
     },
     "pathogen_overrides": {
-      "type": "object",
+      "type": [
+        "object",
+        "null"
+      ],
       "description": "Per-pathogen profile overrides applied onto the selected pathogen bundle.",
       "additionalProperties": true
     },
