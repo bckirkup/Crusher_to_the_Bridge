@@ -60,6 +60,11 @@ from design import (  # noqa: E402
     matrix_coordinate,
 )
 
+from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
+    SMALL_CREW_BOOTSTRAP_HULLS,
+    complement_weighted_pooled_a5_with_bootstrap_ci,
+    evaluate_food_posting_by_conditioning,
+)
 from simulation_utils.paths import prepare_output_directory, resolve_child_path  # noqa: E402
 from telemetry_buffer.observation_model.score_anchors import (  # noqa: E402
     passes_vsp_passenger_posting_rule,
@@ -838,10 +843,44 @@ def _row_matches_designed_epochs(row: dict[str, Any]) -> bool:
     return actual == int(hull_spec["epochs"])
 
 
+
+def _wave1c_reducer_diagnostics(
+    rows: list[dict[str, Any]],
+    *,
+    legacy_food_parity_conditioned: bool | None = False,
+    diagnostics_by_row: list[dict[str, Any] | None] | None = None,
+) -> dict[str, Any]:
+    """Additive ADV-117 / ADV-134 readouts (small-crew A5 bootstrap & food conditioning)."""
+    small_crew_a5: dict[str, Any] = {}
+    for arm in ARMS:
+        arm_id = arm["arm_id"]
+        arm_rows = [
+            r for r in rows
+            if str(r.get("arm_id")) == arm_id
+            and str(r.get("cohort_type", "nonfood_primary")) == "nonfood_primary"
+            and str(r.get("hull_label")) in SMALL_CREW_BOOTSTRAP_HULLS
+        ]
+        small_crew_a5[arm_id] = complement_weighted_pooled_a5_with_bootstrap_ci(
+            arm_rows,
+            n_bootstrap=2000,
+            seed=117001,
+        )
+    return {
+        "small_crew_complement_weighted_a5_bootstrap": small_crew_a5,
+        "food_posting_by_conditioning": evaluate_food_posting_by_conditioning(
+            rows,
+            legacy_food_parity_conditioned=legacy_food_parity_conditioned,
+            diagnostics_by_row=diagnostics_by_row,
+        ),
+    }
+
+
 def evaluate_ablation(
     rows: list[dict[str, Any]],
     *,
     n_permutations: int = DEFAULT_PERMUTATIONS,
+    legacy_food_parity_conditioned: bool | None = False,
+    diagnostics_by_row: list[dict[str, Any] | None] | None = None,
 ) -> dict[str, Any]:
     """Evaluate all C10 Option A1-expedite ablation gates and permutation contrasts."""
     arms_summary = _evaluate_arm_gates(rows)
@@ -865,6 +904,11 @@ def evaluate_ablation(
         "arms": arms_summary,
         "food_only_parity_overall": food_overall,
         "orthogonal_contrasts": contrasts,
+        "wave1c_diagnostics": _wave1c_reducer_diagnostics(
+            rows,
+            legacy_food_parity_conditioned=legacy_food_parity_conditioned,
+            diagnostics_by_row=diagnostics_by_row,
+        ),
     }
 
 
@@ -946,9 +990,14 @@ def reduce_directory(
     if missing and not allow_partial:
         raise RuntimeError(f"missing {len(missing)} C10 cell artifacts (first 5: {missing[:5]})")
 
+    ordered_indices = sorted(cells)
     rows = [
         _validate_and_extract_row(idx, cells[idx], allow_short_epochs=allow_short_epochs)
-        for idx in sorted(cells)
+        for idx in ordered_indices
+    ]
+    diagnostics_by_row = [
+        cells[idx].get("diagnostics") if isinstance(cells[idx].get("diagnostics"), dict) else None
+        for idx in ordered_indices
     ]
 
     out_path = Path(
@@ -958,7 +1007,12 @@ def reduce_directory(
     )
     csv_path = Path(resolve_child_path(str(out_path), "c10_a3_expedite_ablation_run_summary.csv"))
     _write_summary_csv(rows, csv_path)
-    evaluation = evaluate_ablation(rows, n_permutations=n_permutations)
+    evaluation = evaluate_ablation(
+        rows,
+        n_permutations=n_permutations,
+        legacy_food_parity_conditioned=False,
+        diagnostics_by_row=diagnostics_by_row,
+    )
     report = {
         "schema": REDUCTION_SCHEMA,
         "summary_csv": str(csv_path),

@@ -17,6 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from engines.sim_clock import SimClock
 from telemetry_buffer.agent_axes import agent_has_symptomatic_presentation
 
 # Ordered by evidentiary strength: the strongest channel a person ever hit is
@@ -48,6 +49,10 @@ class LineListRecord:
     report_epoch: int | None
     dominant_route: str | None = None
     symptom_tier: str | None = None
+    onset_day: float | None = None
+    recovery_day: float | None = None
+    episode_age_eligible: bool | None = None
+    reported_by_caregiver: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """Schema-shaped clinical case record."""
@@ -64,6 +69,13 @@ class LineListRecord:
         }
         if self.symptom_tier is not None:
             out["symptom_tier"] = self.symptom_tier
+        if self.onset_day is not None:
+            out["onset_day"] = round(float(self.onset_day), 6)
+        if self.recovery_day is not None:
+            out["recovery_day"] = round(float(self.recovery_day), 6)
+        if self.episode_age_eligible is not None:
+            out["episode_age_eligible"] = bool(self.episode_age_eligible)
+        out["reported_by_caregiver"] = bool(self.reported_by_caregiver)
         return out
 
 
@@ -177,6 +189,43 @@ def active_symptom_tier(agent: Mapping[str, Any]) -> str | None:
     if pres is not None and str(pres).strip():
         return str(pres).strip().lower()
     return None
+
+
+def _nonneg_recovery_day(raw: Any) -> float | None:
+    if raw is None:
+        return None
+    val = float(raw)
+    return val if val >= 0.0 else None
+
+
+def _infection_recovery_day(
+    infections: Mapping[str, Any],
+    pid: str | None,
+) -> float | None:
+    info = infections.get(pid) if pid is not None else None
+    if isinstance(info, Mapping):
+        val = _nonneg_recovery_day(info.get("recovery_day"))
+        if val is not None:
+            return val
+    for entry in infections.values():
+        if not isinstance(entry, Mapping):
+            continue
+        if str(entry.get("illness", "")) != "SYMPTOMATIC":
+            continue
+        val = _nonneg_recovery_day(entry.get("recovery_day"))
+        if val is not None:
+            return val
+    return None
+
+
+def active_recovery_day(agent: Mapping[str, Any]) -> float | None:
+    """Return realized per-episode recovery_day (days) when present (ADV-133)."""
+    infections = agent.get("pathogen_infections") or {}
+    if isinstance(infections, Mapping):
+        found = _infection_recovery_day(infections, active_pathogen(agent))
+        if found is not None:
+            return found
+    return _nonneg_recovery_day(agent.get("recovery_day"))
 
 
 def _case_role(case: Mapping[str, Any]) -> str:
@@ -479,6 +528,7 @@ class SentinelLedger:
 
     def __init__(self, *, epoch_duration_hours: float = 1.0) -> None:
         self.epoch_duration_hours = float(epoch_duration_hours or 1.0)
+        self._clock = SimClock(epoch_duration_hours=self.epoch_duration_hours, mode="hours")
         self.last_epoch = 0
         self._onset: dict[int, int] = {}
         self._crew: dict[int, bool] = {}
@@ -488,6 +538,9 @@ class SentinelLedger:
         self._genotype: dict[int, str] = {}
         self._dominant_route: dict[int, str] = {}
         self._symptom_tier: dict[int, str] = {}
+        self._recovery_day: dict[int, float] = {}
+        self._episode_age_eligible: dict[int, bool] = {}
+        self._reported_by_caregiver: set[int] = set()
         self._exposure: dict[str, _PortExposure] = {}
         self._introductions: list[IntroductionRecord] = []
 
@@ -501,6 +554,9 @@ class SentinelLedger:
         detections: Mapping[str, Iterable[int]] | None = None,
         genotypes: Mapping[int, str] | None = None,
         dominant_routes: Mapping[int, str] | None = None,
+        age_eligible_ids: Iterable[int] | None = None,
+        age_eligibility_by_agent: Mapping[int, bool] | None = None,
+        caregiver_reported_ids: Iterable[int] | None = None,
     ) -> None:
         """Fold one epoch of agent records into the ledger.
 
@@ -516,24 +572,46 @@ class SentinelLedger:
         ashore = {int(a) for a in ashore_ids}
         crew_by_id: dict[int, bool] = {}
         for agent in agents:
-            aid = int(agent["agent_id"])
-            crew = agent_is_crew(agent)
+            aid, crew = self._observe_agent(agent, epoch)
             crew_by_id[aid] = crew
-            self._crew[aid] = crew
-            if aid not in self._onset and agent_has_symptomatic_presentation(dict(agent)):
-                self._onset[aid] = true_onset_epoch(agent, epoch)
-                self._pathogen[aid] = active_pathogen(agent)
-                tier = active_symptom_tier(agent)
-                if tier is not None:
-                    self._symptom_tier[aid] = tier
-                inline_route = agent.get("dominant_route")
-                if inline_route is not None and str(inline_route).strip():
-                    self._dominant_route[aid] = str(inline_route).strip()
         if port_id and ashore:
             self._accumulate_ashore(port_id, ashore, crew_by_id)
         self._record_detections(epoch, detections)
         self._record_genotypes(genotypes)
         self._record_dominant_routes(dominant_routes)
+        self._record_episode_metadata(
+            age_eligible_ids=age_eligible_ids,
+            age_eligibility_by_agent=age_eligibility_by_agent,
+            caregiver_reported_ids=caregiver_reported_ids,
+        )
+
+    def _observe_agent(self, agent: Mapping[str, Any], epoch: int) -> tuple[int, bool]:
+        aid = int(agent["agent_id"])
+        crew = agent_is_crew(agent)
+        self._crew[aid] = crew
+        if aid not in self._onset and agent_has_symptomatic_presentation(dict(agent)):
+            self._record_agent_onset(aid, agent, epoch)
+        if aid in self._onset and aid not in self._recovery_day:
+            rec_day = active_recovery_day(agent)
+            if rec_day is not None:
+                self._recovery_day[aid] = rec_day
+        return aid, crew
+
+    def _record_agent_onset(
+        self,
+        aid: int,
+        agent: Mapping[str, Any],
+        epoch: int,
+    ) -> None:
+        self._onset[aid] = true_onset_epoch(agent, epoch)
+        self._pathogen[aid] = active_pathogen(agent)
+        tier = active_symptom_tier(agent)
+        if tier is not None:
+            self._symptom_tier[aid] = tier
+        inline_route = agent.get("dominant_route")
+        route_text = "" if inline_route is None else str(inline_route).strip()
+        if route_text:
+            self._dominant_route[aid] = route_text
 
     def _accumulate_ashore(
         self,
@@ -594,6 +672,26 @@ class SentinelLedger:
                 continue
             self._dominant_route[int(raw_id)] = label
 
+    def _record_episode_metadata(
+        self,
+        *,
+        age_eligible_ids: Iterable[int] | None,
+        age_eligibility_by_agent: Mapping[int, bool] | None,
+        caregiver_reported_ids: Iterable[int] | None,
+    ) -> None:
+        """Persist per-case AGE eligibility and caregiver-report flags (ADV-133)."""
+        if age_eligibility_by_agent:
+            for raw_id, flag in age_eligibility_by_agent.items():
+                aid = int(raw_id)
+                if flag or aid not in self._episode_age_eligible:
+                    self._episode_age_eligible[aid] = bool(flag)
+        if age_eligible_ids:
+            for raw_id in age_eligible_ids:
+                self._episode_age_eligible[int(raw_id)] = True
+        if caregiver_reported_ids:
+            for raw_id in caregiver_reported_ids:
+                self._reported_by_caregiver.add(int(raw_id))
+
     def note_introduction(
         self,
         *,
@@ -640,6 +738,10 @@ class SentinelLedger:
                     report_epoch=report_epoch,
                     dominant_route=self._dominant_route.get(aid),
                     symptom_tier=self._symptom_tier.get(aid),
+                    onset_day=self._clock.days_elapsed(onset),
+                    recovery_day=self._recovery_day.get(aid),
+                    episode_age_eligible=self._episode_age_eligible.get(aid),
+                    reported_by_caregiver=(aid in self._reported_by_caregiver),
                 ),
             )
         return tuple(sorted(rows, key=lambda r: (r.onset_epoch, int(r.person_id))))

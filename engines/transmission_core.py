@@ -4732,11 +4732,27 @@ class TransmissionCore:
             "objects_provisioned_lot": 0,
             "objects_ill_handler": 0,
             "objects_ill_diner": 0,
+            "lots_minted": 0,
+            "servings_served": 0,
+            "servings_served_provisioned_lot": 0,
+            "servings_served_ill_handler": 0,
+            "servings_served_ill_diner": 0,
             "pans_emitted": 0,
             "object_windows": 0,
             "multi_pan_windows": 0,
             "objects_exhausted": 0,
             "objects_perished": 0,
+        }
+        self.common_source_lots_by_item_line: dict[str, int] = {}
+        self.secondary_fomite_cascade_telemetry: dict[str, Any] = {
+            "total_secondary_events": 0,
+            "day3_6_secondary_events": 0,
+            "total_fomite_flush_events": 0,
+            "day3_6_fomite_flush_events": 0,
+            "by_pathway": {},
+            "by_spatial_hub": {},
+            "by_zone": {},
+            "by_cleaning_cadence": {},
         }
         self._cs_dining_zones = [
             z for z, t in (self.zone_types or {}).items() if t == "Dining"
@@ -9675,6 +9691,10 @@ class TransmissionCore:
             supply_dose, pw_doses, matrix, events,
             passive_edge=(passive_src, generation, emitter_class),
         )
+        if not resident:
+            self._record_secondary_fomite_cascade_event(
+                epoch, str(agent.current_location), str(dominant),
+            )
 
     @staticmethod
     def _record_transmission_event(
@@ -12488,6 +12508,72 @@ class TransmissionCore:
             self._bounded_fraction(schedule["coverage"] * scale),
             schedule["events_per_day"],
         )
+
+    def _spatial_hub_label(self, zone_name: str) -> str:
+        """Return spatial hub label distinguishing crew vs passenger sanitary heads (ADV-134)."""
+        zf = str(getattr(self, "zone_functions", {}).get(zone_name, "") or "").strip()
+        if zf:
+            return zf
+        return self._fomite_zone_class(zone_name)
+
+    def _record_secondary_fomite_cascade_event(
+        self,
+        epoch: int,
+        zone_name: str,
+        dominant_pathway: str,
+    ) -> None:
+        """Accumulate Days 3-6 secondary fomite cascade by spatial hub & cleaning cadence (ADV-134)."""
+        if dominant_pathway in ("food", "common_source_food"):
+            return
+        tel = self.secondary_fomite_cascade_telemetry
+        day = self.clock.days_elapsed(epoch)
+        in_day3_6 = 3.0 <= day < 7.0
+        tel["total_secondary_events"] += 1
+        if in_day3_6:
+            tel["day3_6_secondary_events"] += 1
+        pw_bucket = tel["by_pathway"].setdefault(
+            dominant_pathway, {"total": 0, "day3_6": 0},
+        )
+        pw_bucket["total"] += 1
+        if in_day3_6:
+            pw_bucket["day3_6"] += 1
+        if dominant_pathway not in ("fomite", "flush_aerosol"):
+            return
+        tel["total_fomite_flush_events"] += 1
+        if in_day3_6:
+            tel["day3_6_fomite_flush_events"] += 1
+        hub = self._spatial_hub_label(zone_name)
+        cov, ev_per_day = self._routine_cleaning_schedule(zone_name)
+        hub_bucket = tel["by_spatial_hub"].setdefault(
+            hub,
+            {
+                "total": 0,
+                "day3_6": 0,
+                "fomite_zone_class": self._fomite_zone_class(zone_name),
+                "routine_events_per_day": float(ev_per_day),
+                "routine_coverage": float(cov),
+            },
+        )
+        hub_bucket["total"] += 1
+        if in_day3_6:
+            hub_bucket["day3_6"] += 1
+        z_bucket = tel["by_zone"].setdefault(
+            zone_name, {"total": 0, "day3_6": 0, "spatial_hub": hub},
+        )
+        z_bucket["total"] += 1
+        if in_day3_6:
+            z_bucket["day3_6"] += 1
+        cadence_key = (
+            f"{ev_per_day:.2f}/day|cov={cov:.2f}"
+            if self.surface_cleaning_enabled
+            else "cleaning_disabled"
+        )
+        c_bucket = tel["by_cleaning_cadence"].setdefault(
+            cadence_key, {"total": 0, "day3_6": 0},
+        )
+        c_bucket["total"] += 1
+        if in_day3_6:
+            c_bucket["day3_6"] += 1
 
     def _fomite_surface_area(self, zone_name: str) -> float:
         pooled = self._fomite_surface_area_pooled(zone_name)
@@ -20727,6 +20813,11 @@ class TransmissionCore:
             row, zone, item, station, receipt,
         )
         self.common_source_telemetry["objects_provisioned_lot"] += 1
+        self.common_source_telemetry["lots_minted"] += 1
+        item_key = str(row.get("item_line") or item or "unknown")
+        self.common_source_lots_by_item_line[item_key] = (
+            int(self.common_source_lots_by_item_line.get(item_key, 0)) + 1
+        )
         return row
 
     def _cs_served_windows(self) -> list[tuple[str, str, int]]:
@@ -20994,6 +21085,10 @@ class TransmissionCore:
             )
             obj["servings_served"] += servings_served
             obj["servings_remaining"] -= servings_served
+            self.common_source_telemetry["servings_served"] += int(servings_served)
+            self.common_source_telemetry["servings_served_provisioned_lot"] += int(
+                servings_served,
+            )
         obj["windows_covered"] += 1
         self.common_source_telemetry["object_windows"] += 1
         if obj["servings_remaining"] <= 0:
@@ -21832,6 +21927,10 @@ class TransmissionCore:
             obj["pans_emitted"] += 1
             obj["windows_covered"] += 1
             obj["servings_served"] += len(takers)
+            self.common_source_telemetry["servings_served"] += int(len(takers))
+            served_key = f"servings_served_{kind}"
+            if served_key in self.common_source_telemetry:
+                self.common_source_telemetry[served_key] += int(len(takers))
             self.common_source_telemetry["object_windows"] += 1
         self.common_source_telemetry[f"events_{kind}"] += 1
         self._cs_count_pan(state)

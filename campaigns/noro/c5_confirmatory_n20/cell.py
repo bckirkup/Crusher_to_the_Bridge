@@ -403,8 +403,18 @@ def _reconciliation(
     line_list: dict[str, Any], summary: dict[str, Any], preboarding: dict[str, int],
 ) -> dict[str, Any]:
     reported = {
-        "passenger": int(summary.get("cumulative_reported_cases_passenger", 0)),
-        "crew": int(summary.get("cumulative_reported_cases_crew", 0)),
+        "passenger": int(
+            summary.get(
+                "cumulative_genuine_reported_cases_passenger",
+                summary.get("cumulative_reported_cases_passenger", 0),
+            ),
+        ),
+        "crew": int(
+            summary.get(
+                "cumulative_genuine_reported_cases_crew",
+                summary.get("cumulative_reported_cases_crew", 0),
+            ),
+        ),
     }
     return reconcile_line_list_channels(
         line_list.get("clinical_cases") or [],
@@ -418,7 +428,8 @@ def _metrics_context(
     sim: Any, result: Any, line_list: dict[str, Any], prevalent_ids: set[int],
 ) -> dict[str, Any]:
     clock = sim.engine.clock
-    n_days = max(1, math.ceil(clock.days_elapsed(int(result.num_epochs))))
+    voyage_days_exact = float(clock.days_elapsed(int(result.num_epochs)))
+    n_days = max(1, math.ceil(voyage_days_exact))
     censor_epoch = (
         DISEMBARKATION_CENSOR_EPOCH
         if int(result.num_epochs) > DISEMBARKATION_CENSOR_EPOCH
@@ -434,6 +445,7 @@ def _metrics_context(
     )
     return {
         "n_days": n_days,
+        "voyage_days_exact": voyage_days_exact,
         "censor_epoch": censor_epoch,
         "cabin_roster": roster,
         "onset_provenance": provenance,
