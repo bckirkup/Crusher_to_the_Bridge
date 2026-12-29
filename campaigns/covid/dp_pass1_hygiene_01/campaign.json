@@ -26,6 +26,19 @@
     ],
     "theta_selection_performed": false
   },
+  "execution_lock": {
+    "production_fanout_authorized": false,
+    "authorized_canary_arrays": {
+      "arm_2_3_pass1_hygiene_t2425_ashore": [
+        20
+      ]
+    },
+    "authorized_single_child_canaries": {
+      "arm_2_3_pass1_hygiene_t2425_ashore": [
+        20
+      ]
+    }
+  },
   "manifest": null,
   "blocks": {
     "arm_2_3_pass1_hygiene_t2220_ashore": {
