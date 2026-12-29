@@ -1,0 +1,28 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_c10_a3_expedite_ablation/",
+  "campaign_image_digest": "sha256:7d32179dda6f899dd6219ea4cbaab1a137b9dc2bc0b44e20bfa96982f75e235a",
+  "campaign_engine_git_sha": "bdc20c35148816bf27e46dae8fd73f4d0d712747",
+  "campaign_engine_tree_sha256": "7402070e97bb63850580d3dfca38b04e2b13037cc238a7fa7725fd8554ccad0a",
+  "campaign_id": "noro_c10_a3_expedite_ablation",
+  "canary_block": "N0_baseline",
+  "canary_index": 0,
+  "canary_epoch_count": 176,
+  "artifacts": [
+    {
+      "index": 0,
+      "artifact": "c10_cell_000.json",
+      "sha256": "4c7c8a6020ad15f82856d8956481b788ab29e4c86e4c984f2a38ceeb42b8d4ab",
+      "instance_type": "c7i.4xlarge",
+      "batch_job_id": "4831e685-4743-4cfe-b67c-181e4eb5f765",
+      "wall_clock_s": 152.7
+    }
+  ],
+  "validation_method": "campaigns/noro/c10_a3_expedite_ablation/validate.py::validate_cells(expected_count=1, allow_smoke_count=True)"
+}
