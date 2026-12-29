@@ -636,6 +636,34 @@ def test_production_receipt_gate_rejects_capture_failed_arm(tmp_path: Path, monk
         )
 
 
+def test_legacy_tree_pinned_receipt_without_tree_key_remains_accepted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    launcher = _load_campaign_launcher("legacy_tree_campaign_launcher")
+    campaign = json.loads(
+        (REPO_ROOT / "campaigns/covid/dp_pass1_hygiene_01/campaign.json").read_text(encoding="utf-8"),
+    )
+    receipt = {
+        "valid": True,
+        "errors": [],
+        "cells_present": 20,
+        "canary_cells_validated": 20,
+        "canary_nondegenerate": True,
+        "campaign_image_digest": campaign["image_digest"],
+        "campaign_engine_git_sha": campaign["engine_git_sha"],
+        "campaign_queue": campaign["queue"],
+        "campaign_s3_prefix": campaign["s3_prefix"],
+    }
+    receipt_path = tmp_path / "legacy_receipt.json"
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    launcher._validate_canary_receipt(str(receipt_path), campaign, campaign["queue"])
+
+    receipt["campaign_engine_tree_sha256"] = "0" * 64
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+    with pytest.raises(SystemExit, match="campaign_engine_tree_sha256"):
+        launcher._validate_canary_receipt(str(receipt_path), campaign, campaign["queue"])
+
+
 # ── Operational-canary artifact identity ─────────────────────────────────
 
 
