@@ -18,6 +18,7 @@
   "readout_design": "campaigns/covid/dp_pass1_decoupled_01/design.json",
   "runtime_block_args": true,
   "status": "scientific_canary_complete_gate_failed_no_production",
+  "lifecycle_status": "executed_canary_failed_halted_preproduction",
   "campaign_class": "exploratory_diagnostic",
   "firewall": {
     "gm_blind_val_02_sealed": true,

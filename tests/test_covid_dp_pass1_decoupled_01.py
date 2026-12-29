@@ -277,6 +277,7 @@ def test_campaign_manifest_block_grammar_matches_preregistration() -> None:
     reference = _load_json(CONTROL_CAMPAIGN_PATH)
 
     assert campaign["name"] == "covid_dp_pass1_decoupled_01"
+    assert campaign["lifecycle_status"] == "executed_canary_failed_halted_preproduction"
     assert campaign["require_image_digest"] is True
     assert campaign["s3_prefix"] == "campaign/covid_dp_pass1_decoupled_01/"
     assert campaign["s3_prefix"] != reference["s3_prefix"]
