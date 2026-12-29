@@ -232,12 +232,13 @@ def main() -> int:
     )
     # Declared no-transmission acceptance: no infectives ever exist, so
     # placements are the dealt schedule alone. The screen writes the index
-    # under config_overrides.initiation; clear every level it could sit at.
+    # under config_overrides.initiation; clear it there and drop any stray
+    # top-level initiation key (ADV-140 fail-closed PicardRunSpec schema).
+    raw.pop("initiation", None)
     overrides = raw.setdefault("config_overrides", {})
-    for container in (raw, overrides):
-        initiation = container.get("initiation") or {}
-        initiation["explicit_seeds"] = []
-        container["initiation"] = initiation
+    initiation = overrides.get("initiation") or {}
+    initiation["explicit_seeds"] = []
+    overrides["initiation"] = initiation
 
     zone_meta = load_zone_meta(raw)
 

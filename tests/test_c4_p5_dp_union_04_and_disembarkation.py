@@ -571,3 +571,56 @@ def test_dp_union_04_launcher_registration_and_entry_hook(tmp_path: Path) -> Non
         assert artifact.name == expected_name
         names.add(artifact.name)
     assert len(names) == 7
+
+
+def test_adv140_unconsumed_arbitrary_top_level_picard_keys_fail_closed() -> None:
+    """ADV-140: schema, PicardRunSpec loader, and DP-UNION-04 runner reject ANY unknown top-level key."""
+    import json
+
+    import jsonschema
+
+    schema = json.loads((REPO / "schemas" / "picard_run_spec.schema.json").read_text(encoding="utf-8"))
+    assert schema["additionalProperties"] is False
+
+    base_raw = build_dp_union_04_run_spec(theta=2000.0, seed=42, arm_id="union_niid")
+    jsonschema.validate(instance=base_raw, schema=schema)
+
+    for bad_key in ("voyage_overrides", "voyage_override", "disembarkation_overrides", "config_override"):
+        mutated = dict(base_raw)
+        mutated[bad_key] = {"effects_enabled": True}
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate(instance=mutated, schema=schema)
+        with pytest.raises(ValueError):
+            PicardRunSpec.from_picard_dict(str(REPO), mutated)
+        with pytest.raises(ValueError):
+            apply_arm_controls_to_run_spec(
+                mutated, {}, theta=2000.0, arm_controls={"dp_feb19_21_disembarkation": True},
+            )
+
+
+def test_picard_run_spec_schema_accepts_null_overrides(tmp_path: Path) -> None:
+    """Explicit null config_overrides and pathogen_overrides remain valid no-op run specs."""
+    import json
+
+    import jsonschema
+
+    schema = json.loads((REPO / "schemas" / "picard_run_spec.schema.json").read_text(encoding="utf-8"))
+    spec_payload = {
+        "catalog": {
+            "platform_id": "diamond_princess",
+            "pathogen_bundle_id": "active_profiles",
+        },
+        "run": {
+            "random_seed": 42,
+            "num_epochs": 1,
+        },
+        "config_overrides": None,
+        "pathogen_overrides": None,
+    }
+    jsonschema.validate(instance=spec_payload, schema=schema)
+
+    spec_path = tmp_path / "null_overrides_spec.json"
+    spec_path.write_text(json.dumps(spec_payload), encoding="utf-8")
+    loaded = PicardRunSpec.from_picard_json(str(REPO), str(spec_path))
+    assert loaded.platform_id == "diamond_princess"
+    assert loaded.num_epochs == 1

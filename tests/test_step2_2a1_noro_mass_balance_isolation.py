@@ -273,12 +273,13 @@ def test_adv013_register_parses_all_step2_noro_and_covid_sibling_tokens() -> Non
         {
             "name": "covid_2b2_tokens",
             "parameter_overrides": {
-                "pcr_sensitivity_mode": "ct_coupled",
+                "pcr_sensitivity_mode": "ct_coupled_probit",
                 "pcr_ct_coupled": True,
                 "post_day21_rna_clearance_tail": True,
                 "puhach_viable_exponent": 0.2403,
-                "within_host_correlation": 0.825,
-                "subclinical_predicate_mode": "parity_aligned",
+                "within_host_correlation": 0.5,
+                "ct_coupled_residual_rho": 0.25,
+                "subclinical_predicate_mode": "clinical_only",
                 "dp_pass1_never_swabbed_only": True,
                 "dp_feb19_21_disembarkation": True,
             },
@@ -288,6 +289,23 @@ def test_adv013_register_parses_all_step2_noro_and_covid_sibling_tokens() -> Non
         repo_root=REPO_ROOT,
     )
     assert res_covid.passed is True, res_covid.detail
+
+    # ADV-141: phantom enum tokens and retired serial_swab_icc must fail closed.
+    for bad_key, bad_val in (
+        ("pcr_sensitivity_mode", "ct_coupled"),
+        ("subclinical_predicate_mode", "parity_aligned"),
+        ("serial_swab_icc", 0.825),
+    ):
+        res_bad = validate_parameter_provenance_and_frozen_sweeps(
+            {
+                "name": f"covid_bad_{bad_key}",
+                "parameter_overrides": {bad_key: bad_val},
+                "blocks": {"b": {}},
+            },
+            "b",
+            repo_root=REPO_ROOT,
+        )
+        assert res_bad.passed is False, f"Expected fail-closed rejection for {bad_key}={bad_val!r}"
 
 
 # ---------------------------------------------------------------------------

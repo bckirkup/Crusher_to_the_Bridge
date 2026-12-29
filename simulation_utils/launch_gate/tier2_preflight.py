@@ -8,7 +8,7 @@ expensive 0-epoch worker & CONTAM initialization):
      strict class_roster denominator, mandatory crew_berthing, fail-closed spatial_layout).
   3. Live constants_evidence parity against picard_framework.covid_theta_fit.
   4. Fast (< 1 s) VSP escalation (ADV-098) & 5-hull < 1% 168-h null FWER (ADV-088).
-  5. Fault-injection self-checks (>= 8/8 probes: stale constants, crew Probes A–F,
+  5. Fault-injection self-checks (>= 9/9 probes: stale constants, crew Probes A–F,
      corrupt CONTAM emission, unpinned manifest/inline bootstrap, ADV-098 deadlock,
      ADV-088 5-hull FWER, ADV-101 Stan confirmation diagnostics, ADV-104 axis screen).
   6. Real production entrypoint instantiation at 0 epochs.
@@ -1810,6 +1810,345 @@ def _probe_axis_screen_mass_balance_and_sanitary() -> bool:
     return rejected == 2
 
 
+
+
+def _collect_disembarkation_containers(
+    roots: Sequence[Any],
+) -> list[Mapping[str, Any]]:
+    containers: list[Mapping[str, Any]] = []
+    for cand in roots:
+        if not isinstance(cand, Mapping):
+            continue
+        containers.append(cand)
+        for sub_key in ("config_overrides", "parameter_overrides", "overrides", "voyage", "voyage_overrides"):
+            sub = cand.get(sub_key)
+            if isinstance(sub, Mapping):
+                containers.append(sub)
+    return containers
+
+
+def _extract_disembarkation_declaration(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    design: Mapping[str, Any] | None,
+    manifest: Mapping[str, Any] | None,
+) -> tuple[bool, Mapping[str, Any] | None]:
+    """Detect whether a block declares ``dp_feb19_21_disembarkation`` or a ``disembarkation_schedule``."""
+    bargs = (block or {}).get("args") if isinstance((block or {}).get("args"), Mapping) else {}
+    arm_ov = _matching_design_arm_overrides(block, design)
+    level1 = _collect_disembarkation_containers((spec, block, bargs, arm_ov, design, manifest))
+    containers = _collect_disembarkation_containers(level1)
+
+    feb19_21 = any(bool(c.get("dp_feb19_21_disembarkation")) for c in containers)
+    explicit_sched: Mapping[str, Any] | None = None
+    for container in containers:
+        sched = container.get("disembarkation_schedule")
+        if isinstance(sched, Mapping):
+            explicit_sched = sched
+    return feb19_21, explicit_sched
+
+
+def _resolve_linked_design_path(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    repo_root: Path,
+) -> Path | None:
+    bargs = (block or {}).get("args") if isinstance((block or {}).get("args"), Mapping) else {}
+    design_rel = bargs.get("design") or spec.get("design")
+    if not isinstance(design_rel, str) or not design_rel.strip():
+        return None
+    resolved = resolve_repo_path_strict(design_rel.strip(), repo_root)
+    return resolved if resolved.is_file() else None
+
+
+def _build_worker_design_disembarkation_cfg(
+    block: Mapping[str, Any] | None,
+    design: Mapping[str, Any],
+    design_path: Path,
+    repo_root: Path,
+    *,
+    feb19_21: bool,
+) -> dict[str, Any]:
+    """Materialize effective runtime config through the worker's boarding-screen setup path."""
+    from engines.scenario_schedule import apply_dp_feb19_21_disembarkation_schedule
+    from picard_framework.covid_boarding_screen import (
+        ScreenCell,
+        load_design,
+        prepare_cell_run_spec,
+    )
+
+    bargs = (block or {}).get("args") if isinstance((block or {}).get("args"), Mapping) else {}
+    worker_rel = str((block or {}).get("worker") or "")
+    has_local_assets = (repo_root / "data").is_dir()
+    asset_root = repo_root if has_local_assets else REPO_ROOT
+    thetas = design.get("thetas") or [3160.0]
+    theta = float(bargs.get("theta", thetas[0]))
+    seeds = (block or {}).get("seeds") or [int(design.get("seed_base", 20200205))]
+    seed = int(seeds[0])
+
+    is_dp_union_04 = worker_rel.endswith("dp_union_04/runner.py") or design.get("task_id") == "DP-UNION-04"
+    if is_dp_union_04 and has_local_assets:
+        from campaigns.covid.dp_union_04.runner import (
+            ALL_ARM_IDS,
+            PRIMARY_ARM_ID,
+            build_dp_union_04_run_spec,
+        )
+
+        raw_arm = str(bargs.get("arm_id") or PRIMARY_ARM_ID)
+        arm_id = raw_arm if raw_arm in ALL_ARM_IDS else PRIMARY_ARM_ID
+        arm_controls = {"dp_feb19_21_disembarkation": True} if feb19_21 else None
+        raw = build_dp_union_04_run_spec(
+            theta=theta,
+            seed=seed,
+            arm_id=arm_id,
+            design_path=design_path,
+            repo_root=repo_root,
+            num_epochs=0,
+            arm_controls=arm_controls,
+        )
+        return copy.deepcopy(raw.get("config_overrides") or {})
+
+    loaded = load_design(str(design_path), repo_root=str(repo_root))
+    if is_dp_union_04:
+        from campaigns.covid.dp_union_04.runner import PRIMARY_ARM_ID
+
+        arm_id: str | None = PRIMARY_ARM_ID
+    else:
+        arm_id = str(bargs.get("arm_id")) if bargs.get("arm_id") else (loaded.arms[0].arm_id if loaded.arms else None)
+    cell = ScreenCell(
+        index=0,
+        scenario_id=loaded.scenario_id,
+        theta=theta,
+        infection_age_days=float(loaded.infection_age_days[0]),
+        imports=int(loaded.imports[0]),
+        seed=seed,
+        arm_id=arm_id,
+    )
+    raw = prepare_cell_run_spec(loaded, cell, repo_root=str(asset_root), num_epochs=0)
+    cfg = copy.deepcopy(raw.get("config_overrides") or {})
+    if feb19_21:
+        cfg = apply_dp_feb19_21_disembarkation_schedule(cfg, enabled=True)
+    return cfg
+
+
+def _extract_runtime_disembarkation_cfg(
+    spec: Mapping[str, Any],
+    block: Mapping[str, Any] | None,
+    design: Mapping[str, Any] | None,
+    repo_root: Path,
+    *,
+    feb19_21: bool,
+) -> tuple[dict[str, Any], str]:
+    """Build effective runtime config without falling back to raw top-level design summaries."""
+    from engines.scenario_schedule import apply_dp_feb19_21_disembarkation_schedule
+
+    design_path = _resolve_linked_design_path(spec, block, repo_root)
+    if (
+        design_path is not None
+        and isinstance(design, Mapping)
+        and design.get("scenario_id")
+        and isinstance(design.get("arms"), list)
+    ):
+        return (
+            _build_worker_design_disembarkation_cfg(
+                block, design, design_path, repo_root, feb19_21=feb19_21,
+            ),
+            "worker_setup_path",
+        )
+
+    bargs = (block or {}).get("args") if isinstance((block or {}).get("args"), Mapping) else {}
+    arm_ov = _matching_design_arm_overrides(block, design)
+    runtime_level1 = _collect_disembarkation_containers((spec, block, bargs, arm_ov))
+    runtime_containers = _collect_disembarkation_containers(runtime_level1)
+
+    runtime_sched: Mapping[str, Any] | None = None
+    for container in runtime_containers:
+        sched = container.get("disembarkation_schedule")
+        if isinstance(sched, Mapping):
+            runtime_sched = sched
+    runtime_feb19_21 = any(bool(c.get("dp_feb19_21_disembarkation")) for c in runtime_containers)
+
+    cfg: dict[str, Any] = {"voyage": {}}
+    if runtime_sched is not None:
+        cfg["voyage"]["disembarkation_schedule"] = copy.deepcopy(dict(runtime_sched))
+    if runtime_feb19_21:
+        cfg = apply_dp_feb19_21_disembarkation_schedule(cfg, enabled=True)
+    return cfg, "runtime_overrides"
+
+
+def _build_synthetic_disembark_complement(n_pax: int = 2666, n_crew: int = 1045) -> list[Any]:
+    agents: list[Any] = []
+    for aid in range(1, n_pax + 1):
+        agents.append(SimpleNamespace(agent_id=aid, role="passenger", agent_class="passenger", departure_epoch=None))
+    for offset in range(1, n_crew + 1):
+        agents.append(SimpleNamespace(agent_id=n_pax + offset, role="crew", agent_class="crew_general", departure_epoch=None))
+    return agents
+
+
+def _run_disembarkation_schedule_witness(
+    cfg: Mapping[str, Any],
+    *,
+    expect_feb19_21_days: bool = False,
+) -> tuple[list[str], dict[str, Any]]:
+    """Run fast deterministic DisembarkationController witness verifying realized departures > 0."""
+    from picard_framework.simulation.disembarkation import DisembarkationController
+
+    ctrl = DisembarkationController.from_config(cfg, seed=42)
+    if ctrl is None:
+        return ["declared disembarkation schedule failed to arm DisembarkationController"], {"armed": False}
+    if not ctrl.milestones:
+        return ["declared disembarkation schedule produced 0 milestones"], {"armed": True, "milestones": 0}
+
+    declared_days = [m.voyage_day for m in ctrl.milestones]
+    violations: list[str] = []
+    if expect_feb19_21_days:
+        missing_days = sorted({30, 31, 32} - set(declared_days))
+        if missing_days:
+            violations.append(
+                f"dp_feb19_21_disembarkation=True missing milestone day(s) {missing_days} (got {declared_days})",
+            )
+
+    from engines.sim_clock import SimClock
+
+    agents = _build_synthetic_disembark_complement()
+    clock = SimClock.from_config(cfg)
+    for day in sorted(set(declared_days)):
+        ctrl.apply_epoch(day * clock.epochs_per_day, clock, agents, syndromic=None)
+
+    telem = ctrl.telemetry()
+    fired_days = [int(entry["voyage_day"]) for entry in telem["milestones_fired"]]
+    unfired = sorted(set(declared_days) - set(fired_days))
+    if unfired:
+        violations.append(f"disembarkation milestone day(s) failed to fire: {unfired}")
+    if int(telem["milestone_disembarked"]) <= 0:
+        violations.append(
+            f"declared disembarkation schedule yielded 0 realized departures across days {declared_days} "
+            "(silent-drop or unfireable milestone cap)",
+        )
+    for entry in telem["milestones_fired"]:
+        if int(entry["aboard_after"]) > int(entry["target_aboard_ex_index"]):
+            violations.append(
+                f"milestone day {entry['voyage_day']} left aboard_after={entry['aboard_after']} "
+                f"> target_aboard_ex_index={entry['target_aboard_ex_index']}",
+            )
+    return violations, {
+        "armed": True,
+        "declared_days": declared_days,
+        "fired_days": fired_days,
+        "milestone_disembarked": int(telem["milestone_disembarked"]),
+    }
+
+
+def verify_realized_disembarkation_schedule(
+    spec: Mapping[str, Any],
+    block_name: str,
+    *,
+    repo_root: Path = REPO_ROOT,
+) -> CheckResult:
+    """ADV-140: verify declared disembarkation schedules materialize and fire >0 realized departures."""
+    block = (spec.get("blocks") or {}).get(block_name)
+    block_map = block if isinstance(block, Mapping) else None
+    try:
+        design, manifest = _collect_linked_docs(spec, block_map, repo_root)
+    except (OSError, ValueError):
+        design, manifest = None, None
+
+    feb19_21, explicit_sched = _extract_disembarkation_declaration(spec, block_map, design, manifest)
+    if not feb19_21 and explicit_sched is None:
+        return CheckResult(
+            "realized_disembarkation_schedule",
+            True,
+            "no disembarkation schedule declared for block",
+            {"schedule_declared": False},
+        )
+
+    try:
+        cfg, resolution_mode = _extract_runtime_disembarkation_cfg(
+            spec, block_map, design, repo_root, feb19_21=feb19_21,
+        )
+    except (OSError, ValueError) as exc:
+        return CheckResult(
+            "realized_disembarkation_schedule",
+            False,
+            f"failed to materialize worker disembarkation config: {exc}",
+            {"schedule_declared": True, "dp_feb19_21_disembarkation": feb19_21},
+        )
+
+    violations, metrics = _run_disembarkation_schedule_witness(cfg, expect_feb19_21_days=feb19_21)
+    metrics["schedule_declared"] = True
+    metrics["dp_feb19_21_disembarkation"] = feb19_21
+    metrics["resolution_mode"] = resolution_mode
+    return CheckResult(
+        "realized_disembarkation_schedule",
+        not violations,
+        f"verified realized disembarkation schedule across days {metrics.get('fired_days')} "
+        f"({metrics.get('milestone_disembarked', 0)} departures)"
+        if not violations
+        else "; ".join(violations),
+        metrics,
+    )
+
+
+def _probe_realized_disembarkation_and_silent_override(repo_root: Path = REPO_ROOT) -> bool:
+    """ADV-140 / ADV-141 fault probe: reject silent-drop top-level overrides, phantom enums, and inert schedules."""
+    from picard_framework.run_spec import validate_picard_run_spec_top_level_keys
+    from simulation_utils.launch_gate.tier15_anticheat import (
+        validate_parameter_provenance_and_frozen_sweeps,
+    )
+
+    # 1. PicardRunSpec top-level allowlist rejects both voyage_overrides and unknown typo keys
+    rejected_top = 0
+    for bad_key in ("voyage_overrides", "voyage_override"):
+        try:
+            validate_picard_run_spec_top_level_keys({"catalog": {}, "run": {}, bad_key: {"enabled": True}})
+        except ValueError:
+            rejected_top += 1
+    if rejected_top != 2:
+        return False
+
+    # 2. Tier 1.5 rejects top-level voyage_overrides AND phantom enum tokens
+    vo_res = validate_parameter_provenance_and_frozen_sweeps(
+        {"name": "probe9_vo", "voyage_overrides": {"effects_enabled": True}, "blocks": {"b": {}}},
+        "b",
+        repo_root=repo_root,
+    )
+    enum_res = validate_parameter_provenance_and_frozen_sweeps(
+        {
+            "name": "probe9_phantom_enum",
+            "parameter_overrides": {"pcr_sensitivity_mode": "ct_coupled"},
+            "blocks": {"b": {}},
+        },
+        "b",
+        repo_root=repo_root,
+    )
+    if vo_res.passed or enum_res.passed:
+        return False
+
+    # 3. Realized schedule witness passes active Feb 19-21 schedule and rejects inert 0-departure schedule
+    ok_res = verify_realized_disembarkation_schedule(
+        {"name": "probe9_sched_ok", "blocks": {"b": {"args": {"dp_feb19_21_disembarkation": True}}}},
+        "b",
+        repo_root=repo_root,
+    )
+    inert_res = verify_realized_disembarkation_schedule(
+        {
+            "name": "probe9_sched_inert",
+            "config_overrides": {
+                "voyage": {
+                    "disembarkation_schedule": {
+                        "enabled": True,
+                        "milestones": [{"voyage_day": 30, "aboard_ex_index": 99999}],
+                    },
+                },
+            },
+            "blocks": {"b": {}},
+        },
+        "b",
+        repo_root=repo_root,
+    )
+    return ok_res.passed and (not inert_res.passed)
+
+
 def verify_tier2_fault_injections(
     *,
     repo_root: Path = REPO_ROOT,
@@ -1922,7 +2261,13 @@ def verify_tier2_fault_injections(
     if not _probe_axis_screen_mass_balance_and_sanitary():
         failures.append("fault_injection[adv104_axis_screen_mass_balance_sanitary] failed to reject defects")
 
-    total_probes = 8
+    # Probe 9: ADV-140 / ADV-141 anti-silent-drop overrides, phantom enums, and realized disembarkation witness
+    if not _probe_realized_disembarkation_and_silent_override(repo_root=repo_root):
+        failures.append(
+            "fault_injection[adv140_silent_override_and_realized_disembarkation] failed to reject defects",
+        )
+
+    total_probes = 9
     return CheckResult(
         "fault_injection_self_check",
         not failures,
@@ -1973,6 +2318,9 @@ def run_tier2_preflight_gate(
         verify_vsp_escalation_and_null_fwer(repo_root=repo_root, spec=spec, block_name=block_name),
         verify_surveillance_backlog_smoke(
             spec, block_name, campaign_dir=campaign_dir, repo_root=repo_root,
+        ),
+        verify_realized_disembarkation_schedule(
+            spec, block_name, repo_root=repo_root,
         ),
     )
     if not all(chk.passed for chk in static_checks):
