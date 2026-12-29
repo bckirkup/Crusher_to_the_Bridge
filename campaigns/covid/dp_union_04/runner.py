@@ -50,6 +50,7 @@ from campaigns.covid.dp_union_04.readout import (  # noqa: E402
 )
 from engines.infection_dynamics_bridge import resolve_viable_burst_summary  # noqa: E402
 from engines.scenario_schedule import apply_dp_feb19_21_disembarkation_schedule  # noqa: E402
+from picard_framework.run_spec import validate_picard_run_spec_top_level_keys  # noqa: E402
 from engines.voyage_itinerary import LOCATION_ASHORE  # noqa: E402
 from picard_framework.covid_boarding_screen import (  # noqa: E402
     QuarantineAttributionLedger,
@@ -215,11 +216,7 @@ def apply_arm_controls_to_run_spec(
     arm_controls: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
     """Apply opt-in Cycle 9 orthogonal arm controls onto a run spec."""
-    if "voyage_overrides" in raw:
-        raise ValueError(
-            "top-level voyage_overrides is not consumed by PicardRunSpec; "
-            "write the voyage block under config_overrides.voyage",
-        )
+    validate_picard_run_spec_top_level_keys(raw)
     if not arm_controls:
         return raw
     unknown = sorted(set(arm_controls) - set(SHARED_PARAMETER_TOKENS))
@@ -298,7 +295,7 @@ def build_dp_union_04_run_spec(
     if sens_override is not None:
         raw.setdefault("pathogen_overrides", {})[PATHOGEN_ID] = sens_override
     apply_arm_controls_to_run_spec(raw, profile, float(theta), arm_controls)
-    raw["dp_union_04_arm_id"] = arm_id
+    raw.setdefault("campaign_parameters", {})["dp_union_04_arm_id"] = arm_id
     return raw
 
 
