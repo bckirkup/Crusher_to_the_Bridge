@@ -1,0 +1,1057 @@
+{
+  "schema": "crusher/covid-dp-pass1-hygiene/canary-download/v1",
+  "valid": true,
+  "downloaded_at_utc": "2026-12-29T01:29:29.622035+00:00",
+  "bucket": "crusherbucket-994254241749-us-east-1-an",
+  "region": "us-east-1",
+  "theta": 2425.0,
+  "size": 20,
+  "seeds": [
+    20300101,
+    20300102,
+    20300103,
+    20300104,
+    20300105,
+    20300106,
+    20300107,
+    20300108,
+    20300109,
+    20300110,
+    20300111,
+    20300112,
+    20300113,
+    20300114,
+    20300115,
+    20300116,
+    20300117,
+    20300118,
+    20300119,
+    20300120
+  ],
+  "treatment": {
+    "campaign_name": "covid_dp_pass1_hygiene_01",
+    "s3_prefix": "campaign/covid_dp_pass1_hygiene_01/",
+    "block": "arm_2_3_pass1_hygiene_t2425_ashore",
+    "parent_job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d",
+    "objects_expected": 20,
+    "objects_downloaded": 20,
+    "missing_keys": [],
+    "same_key_completion_reuse_count": 0,
+    "same_key_completion_reuse_method": "object LastModified earlier than the matched array child startedAt",
+    "array_children": [
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:0",
+        "array_index": 0,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978020,
+        "started_at_epoch_ms": 1798507089678,
+        "stopped_at_epoch_ms": 1798507368065,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:1",
+        "array_index": 1,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978021,
+        "started_at_epoch_ms": 1798507098855,
+        "stopped_at_epoch_ms": 1798507560998,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:2",
+        "array_index": 2,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978021,
+        "started_at_epoch_ms": 1798507089698,
+        "stopped_at_epoch_ms": 1798507535942,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:3",
+        "array_index": 3,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978021,
+        "started_at_epoch_ms": 1798507089698,
+        "stopped_at_epoch_ms": 1798507576654,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:4",
+        "array_index": 4,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978022,
+        "started_at_epoch_ms": 1798507089698,
+        "stopped_at_epoch_ms": 1798507547309,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:5",
+        "array_index": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978023,
+        "started_at_epoch_ms": 1798507098842,
+        "stopped_at_epoch_ms": 1798507583491,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:6",
+        "array_index": 6,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978022,
+        "started_at_epoch_ms": 1798507089698,
+        "stopped_at_epoch_ms": 1798507481997,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:7",
+        "array_index": 7,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978024,
+        "started_at_epoch_ms": 1798507089680,
+        "stopped_at_epoch_ms": 1798507538575,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:8",
+        "array_index": 8,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978025,
+        "started_at_epoch_ms": 1798507098828,
+        "stopped_at_epoch_ms": 1798507544735,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:9",
+        "array_index": 9,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978025,
+        "started_at_epoch_ms": 1798507089717,
+        "stopped_at_epoch_ms": 1798507525566,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:10",
+        "array_index": 10,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978026,
+        "started_at_epoch_ms": 1798507098823,
+        "stopped_at_epoch_ms": 1798507556105,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:11",
+        "array_index": 11,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978028,
+        "started_at_epoch_ms": 1798507098853,
+        "stopped_at_epoch_ms": 1798507598604,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:12",
+        "array_index": 12,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978029,
+        "started_at_epoch_ms": 1798507175109,
+        "stopped_at_epoch_ms": 1798507453953,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:13",
+        "array_index": 13,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978029,
+        "started_at_epoch_ms": 1798507175108,
+        "stopped_at_epoch_ms": 1798507635227,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:14",
+        "array_index": 14,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978030,
+        "started_at_epoch_ms": 1798507175102,
+        "stopped_at_epoch_ms": 1798507649699,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:15",
+        "array_index": 15,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978030,
+        "started_at_epoch_ms": 1798507098840,
+        "stopped_at_epoch_ms": 1798507545154,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:16",
+        "array_index": 16,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978031,
+        "started_at_epoch_ms": 1798507175106,
+        "stopped_at_epoch_ms": 1798507618205,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:17",
+        "array_index": 17,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978031,
+        "started_at_epoch_ms": 1798507098843,
+        "stopped_at_epoch_ms": 1798507602269,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:18",
+        "array_index": 18,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978032,
+        "started_at_epoch_ms": 1798507175093,
+        "stopped_at_epoch_ms": 1798507627154,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      },
+      {
+        "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:19",
+        "array_index": 19,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_epoch_ms": 1798506978033,
+        "started_at_epoch_ms": 1798507175105,
+        "stopped_at_epoch_ms": 1798507571672,
+        "attempt_count": 1,
+        "exit_codes": [
+          0
+        ]
+      }
+    ],
+    "non_succeeded_array_children": [],
+    "rows": [
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300101.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300101.json",
+        "bytes": 4530888,
+        "sha256": "4da17329f6a6e38f5d03ccce927c800e794764e4b2620693014303e14bab43f8",
+        "etag": "7351f315d0849206dc52b9772df6ee56",
+        "s3_last_modified_utc": "2026-12-29T01:22:48+00:00",
+        "s3_last_modified_epoch_ms": 1798507368000,
+        "seed": 20300101,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300101.json",
+        "array_index": 0,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:0",
+          "array_index": 0,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978020,
+          "started_at_epoch_ms": 1798507089678,
+          "stopped_at_epoch_ms": 1798507368065,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300102.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300102.json",
+        "bytes": 9395619,
+        "sha256": "8089421e1e314ef72c38b455ed4d72bb856e04f6e0c730feef27c15be02949f2",
+        "etag": "0cf13c798561b975e8d72a96d4b97763-2",
+        "s3_last_modified_utc": "2026-12-29T01:26:01+00:00",
+        "s3_last_modified_epoch_ms": 1798507561000,
+        "seed": 20300102,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300102.json",
+        "array_index": 1,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:1",
+          "array_index": 1,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978021,
+          "started_at_epoch_ms": 1798507098855,
+          "stopped_at_epoch_ms": 1798507560998,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300103.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300103.json",
+        "bytes": 9814696,
+        "sha256": "fd14b4a51e3c7c042ff98714b7c55e2932216ac3cabf7cdfd80d018e764323bc",
+        "etag": "f18b87d5f2e42a3baf67c90ea1abd2ae-2",
+        "s3_last_modified_utc": "2026-12-29T01:25:36+00:00",
+        "s3_last_modified_epoch_ms": 1798507536000,
+        "seed": 20300103,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300103.json",
+        "array_index": 2,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:2",
+          "array_index": 2,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978021,
+          "started_at_epoch_ms": 1798507089698,
+          "stopped_at_epoch_ms": 1798507535942,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300104.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300104.json",
+        "bytes": 11253842,
+        "sha256": "55adf6c68b6e545b4f7dac0d4f2237aebe9128f4f6efc586ef893dfebc780a7a",
+        "etag": "fd027cd9b7a5828b3c2643928ea83ce9-2",
+        "s3_last_modified_utc": "2026-12-29T01:26:17+00:00",
+        "s3_last_modified_epoch_ms": 1798507577000,
+        "seed": 20300104,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300104.json",
+        "array_index": 3,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:3",
+          "array_index": 3,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978021,
+          "started_at_epoch_ms": 1798507089698,
+          "stopped_at_epoch_ms": 1798507576654,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300105.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300105.json",
+        "bytes": 10484827,
+        "sha256": "f386b075e2576308bc9316ef7aa3cbab678c46e0e81e32ff4b2caaae328cc1cb",
+        "etag": "1e8e2f5e07ee0277a3e37955294ad714-2",
+        "s3_last_modified_utc": "2026-12-29T01:25:47+00:00",
+        "s3_last_modified_epoch_ms": 1798507547000,
+        "seed": 20300105,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300105.json",
+        "array_index": 4,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:4",
+          "array_index": 4,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978022,
+          "started_at_epoch_ms": 1798507089698,
+          "stopped_at_epoch_ms": 1798507547309,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300106.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300106.json",
+        "bytes": 10392807,
+        "sha256": "d9d492d0f57b39ae0ff644d20da80ea0dca5c6ce4575b3f2c74120d7a51517cf",
+        "etag": "62b3b109a0265be3414b6a60ef4598c8-2",
+        "s3_last_modified_utc": "2026-12-29T01:26:23+00:00",
+        "s3_last_modified_epoch_ms": 1798507583000,
+        "seed": 20300106,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300106.json",
+        "array_index": 5,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:5",
+          "array_index": 5,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978023,
+          "started_at_epoch_ms": 1798507098842,
+          "stopped_at_epoch_ms": 1798507583491,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300107.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300107.json",
+        "bytes": 6435877,
+        "sha256": "3490f428b2bfb1541ce802017fcc20ec3932a542246855662df4fe5ca0446e23",
+        "etag": "c27ba09d84828554e5bec2992ef42bef",
+        "s3_last_modified_utc": "2026-12-29T01:24:42+00:00",
+        "s3_last_modified_epoch_ms": 1798507482000,
+        "seed": 20300107,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300107.json",
+        "array_index": 6,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:6",
+          "array_index": 6,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978022,
+          "started_at_epoch_ms": 1798507089698,
+          "stopped_at_epoch_ms": 1798507481997,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300108.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300108.json",
+        "bytes": 9868308,
+        "sha256": "77b6cabd56c0adf3578fd68235ece60e7e25843972cf8648cf6d41fc366c94d6",
+        "etag": "b711f5e8b262653b6a1c3ef646b949b5-2",
+        "s3_last_modified_utc": "2026-12-29T01:25:39+00:00",
+        "s3_last_modified_epoch_ms": 1798507539000,
+        "seed": 20300108,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300108.json",
+        "array_index": 7,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:7",
+          "array_index": 7,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978024,
+          "started_at_epoch_ms": 1798507089680,
+          "stopped_at_epoch_ms": 1798507538575,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300109.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300109.json",
+        "bytes": 8262503,
+        "sha256": "837554151aedc117c01b9adbcd6faad7a839f765ab3cf0a4f454aa5863247450",
+        "etag": "13134a8ca2284800982b6239a8b5ad13",
+        "s3_last_modified_utc": "2026-12-29T01:25:45+00:00",
+        "s3_last_modified_epoch_ms": 1798507545000,
+        "seed": 20300109,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300109.json",
+        "array_index": 8,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:8",
+          "array_index": 8,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978025,
+          "started_at_epoch_ms": 1798507098828,
+          "stopped_at_epoch_ms": 1798507544735,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300110.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300110.json",
+        "bytes": 9323925,
+        "sha256": "44044d35dabd8204b8f7da1707a9eaede41cb4c8b0856ef1811c06524c18a1f1",
+        "etag": "68cf7ab2fd5d368a960e513ec1085d93-2",
+        "s3_last_modified_utc": "2026-12-29T01:25:26+00:00",
+        "s3_last_modified_epoch_ms": 1798507526000,
+        "seed": 20300110,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300110.json",
+        "array_index": 9,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:9",
+          "array_index": 9,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978025,
+          "started_at_epoch_ms": 1798507089717,
+          "stopped_at_epoch_ms": 1798507525566,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300111.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300111.json",
+        "bytes": 9090868,
+        "sha256": "8d5aa284ebc6369e03390b48624a24c8e7bf833d56f03968d6a5088c7613cb67",
+        "etag": "0417877f6f704c6063dc844fbc81c3b3-2",
+        "s3_last_modified_utc": "2026-12-29T01:25:56+00:00",
+        "s3_last_modified_epoch_ms": 1798507556000,
+        "seed": 20300111,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300111.json",
+        "array_index": 10,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:10",
+          "array_index": 10,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978026,
+          "started_at_epoch_ms": 1798507098823,
+          "stopped_at_epoch_ms": 1798507556105,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300112.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300112.json",
+        "bytes": 11031159,
+        "sha256": "1dfea7574c4b44ba0d131786ac06f43cb4c6d72592ca8c5cb4d93da204d17c9b",
+        "etag": "5c5ff75a991d8b510afc7e897fbeb60d-2",
+        "s3_last_modified_utc": "2026-12-29T01:26:39+00:00",
+        "s3_last_modified_epoch_ms": 1798507599000,
+        "seed": 20300112,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300112.json",
+        "array_index": 11,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:11",
+          "array_index": 11,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978028,
+          "started_at_epoch_ms": 1798507098853,
+          "stopped_at_epoch_ms": 1798507598604,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300113.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300113.json",
+        "bytes": 4531082,
+        "sha256": "a0b8958051a70433c229b0fffdb7ab3b5c359b6d1dcb068cdcc85c9746db9bca",
+        "etag": "5e0f94acdd333b211d99cb6e9d779ce6",
+        "s3_last_modified_utc": "2026-12-29T01:24:14+00:00",
+        "s3_last_modified_epoch_ms": 1798507454000,
+        "seed": 20300113,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300113.json",
+        "array_index": 12,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:12",
+          "array_index": 12,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978029,
+          "started_at_epoch_ms": 1798507175109,
+          "stopped_at_epoch_ms": 1798507453953,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300114.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300114.json",
+        "bytes": 10232495,
+        "sha256": "3f91aada200da4fc5ce73260a862fa1e6d71fbf0174da63bac15dc527203db76",
+        "etag": "e42bd0981f0cfb95bd4dc2cc36ec8678-2",
+        "s3_last_modified_utc": "2026-12-29T01:27:15+00:00",
+        "s3_last_modified_epoch_ms": 1798507635000,
+        "seed": 20300114,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300114.json",
+        "array_index": 13,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:13",
+          "array_index": 13,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978029,
+          "started_at_epoch_ms": 1798507175108,
+          "stopped_at_epoch_ms": 1798507635227,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300115.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300115.json",
+        "bytes": 10930397,
+        "sha256": "f6059915595514e6f79d235be893446b9cd31d6554be6d9ea3f16a3819b5e593",
+        "etag": "0086531c6c7fca274fd288068cc8cff6-2",
+        "s3_last_modified_utc": "2026-12-29T01:27:30+00:00",
+        "s3_last_modified_epoch_ms": 1798507650000,
+        "seed": 20300115,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300115.json",
+        "array_index": 14,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:14",
+          "array_index": 14,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978030,
+          "started_at_epoch_ms": 1798507175102,
+          "stopped_at_epoch_ms": 1798507649699,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300116.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300116.json",
+        "bytes": 8005053,
+        "sha256": "69f65ddad67d10b63dd3d48c6b7776ca84f3015ed990223e55dadd70f69c644b",
+        "etag": "246e3dd2fe686bcfb6bd11ca57d436b1",
+        "s3_last_modified_utc": "2026-12-29T01:25:45+00:00",
+        "s3_last_modified_epoch_ms": 1798507545000,
+        "seed": 20300116,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300116.json",
+        "array_index": 15,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:15",
+          "array_index": 15,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978030,
+          "started_at_epoch_ms": 1798507098840,
+          "stopped_at_epoch_ms": 1798507545154,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300117.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300117.json",
+        "bytes": 9069772,
+        "sha256": "6c631056f9e31a66f36172987bad635d3cb4e22318034e9a27eee51a19b17aeb",
+        "etag": "8569a2951b430da390181324edd9f485-2",
+        "s3_last_modified_utc": "2026-12-29T01:26:58+00:00",
+        "s3_last_modified_epoch_ms": 1798507618000,
+        "seed": 20300117,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300117.json",
+        "array_index": 16,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:16",
+          "array_index": 16,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978031,
+          "started_at_epoch_ms": 1798507175106,
+          "stopped_at_epoch_ms": 1798507618205,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300118.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300118.json",
+        "bytes": 11293228,
+        "sha256": "6923eb2b14680f727c05a46f83d92939daa73ab1de8cde5099324c21745556fe",
+        "etag": "ee5746668dd3441ec2678986bcf42a9f-2",
+        "s3_last_modified_utc": "2026-12-29T01:26:42+00:00",
+        "s3_last_modified_epoch_ms": 1798507602000,
+        "seed": 20300118,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300118.json",
+        "array_index": 17,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:17",
+          "array_index": 17,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978031,
+          "started_at_epoch_ms": 1798507098843,
+          "stopped_at_epoch_ms": 1798507602269,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300119.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300119.json",
+        "bytes": 9326164,
+        "sha256": "dac55c952213460647c96354b335099cd8ccc486c61678226898e649bcd72739",
+        "etag": "b846ffbfc7f85699566fdfb40da5ee4c-2",
+        "s3_last_modified_utc": "2026-12-29T01:27:07+00:00",
+        "s3_last_modified_epoch_ms": 1798507627000,
+        "seed": 20300119,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300119.json",
+        "array_index": 18,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:18",
+          "array_index": 18,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978032,
+          "started_at_epoch_ms": 1798507175093,
+          "stopped_at_epoch_ms": 1798507627154,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      },
+      {
+        "key": "campaign/covid_dp_pass1_hygiene_01/arm_2_3_pass1_hygiene_t2425_ashore/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300120.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/treatment/cell_arm_2_3_pass1_hygiene_t2425_ashore_20300120.json",
+        "bytes": 6643976,
+        "sha256": "cd50f485ab820a2a0f79e00792ecbbe559d3488750ff869fcdd1cb12750e4fa2",
+        "etag": "be9a93b68afef22894471c58199897c5",
+        "s3_last_modified_utc": "2026-12-29T01:26:12+00:00",
+        "s3_last_modified_epoch_ms": 1798507572000,
+        "seed": 20300120,
+        "artifact_name": "cell_arm_2_3_pass1_hygiene_t2425_ashore_20300120.json",
+        "array_index": 19,
+        "batch_child": {
+          "job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d:19",
+          "array_index": 19,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798506978033,
+          "started_at_epoch_ms": 1798507175105,
+          "stopped_at_epoch_ms": 1798507571672,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        "reused_preexisting_completion_marker": false
+      }
+    ]
+  },
+  "control": {
+    "campaign_id": "COVID-DP-ROUTE-DECOMP-02B-ONSET-LINKAGE-01",
+    "s3_prefix": "campaign/covid_dp_route_decomp_02b_onset_linkage/",
+    "block": "arm_2_3_agnostic_t2425_ashore",
+    "objects_expected": 20,
+    "objects_downloaded": 20,
+    "missing_keys": [],
+    "rows": [
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300101.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300101.json",
+        "bytes": 4530868,
+        "sha256": "8fe961f2283278f03c460ec14bdd0b4b2efdf84ea9048665baf3904173f5d627",
+        "etag": "719af5d4c799c3d34e5bebb5f928c392",
+        "s3_last_modified_utc": "2026-12-28T20:08:07+00:00",
+        "s3_last_modified_epoch_ms": 1798488487000,
+        "seed": 20300101,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300101.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300102.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300102.json",
+        "bytes": 9282142,
+        "sha256": "29aefec2cf476c250ca9e4abf4960cf88e58fb0e2ebde27c84c93a7f8045c34d",
+        "etag": "b600a761155686c662916e7647b9a88e-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:15+00:00",
+        "s3_last_modified_epoch_ms": 1798488675000,
+        "seed": 20300102,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300102.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300103.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300103.json",
+        "bytes": 9694237,
+        "sha256": "70fd29b7465a7bd99a16a62041f8261c8c999304093018664da0468d40a0ce28",
+        "etag": "c5a35f04cef55a1d8ba1c5dc4bd1cf69-2",
+        "s3_last_modified_utc": "2026-12-28T20:10:59+00:00",
+        "s3_last_modified_epoch_ms": 1798488659000,
+        "seed": 20300103,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300103.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300104.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300104.json",
+        "bytes": 11063583,
+        "sha256": "e756be8573046e21f996e247a45d8bc116c48bcdddd8236f5baca97556647955",
+        "etag": "31066166333e304eac54645fd9eb0a4f-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:30+00:00",
+        "s3_last_modified_epoch_ms": 1798488690000,
+        "seed": 20300104,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300104.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300105.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300105.json",
+        "bytes": 10396456,
+        "sha256": "30a15f0fa26757291489bdb1f2cd7aa2ddc66afacd3d3c1d2c067c740dd961b0",
+        "etag": "78bda16b4634f4f2169aefe61ec305b1-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:05+00:00",
+        "s3_last_modified_epoch_ms": 1798488665000,
+        "seed": 20300105,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300105.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300106.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300106.json",
+        "bytes": 10332034,
+        "sha256": "b5bb0f0264d79f7f74f4086991e70f5c3deb1c8b19e914916158612f2f102f88",
+        "etag": "76b994cb0b92111491d0dbd00bf04b58-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:58+00:00",
+        "s3_last_modified_epoch_ms": 1798488718000,
+        "seed": 20300106,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300106.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300107.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300107.json",
+        "bytes": 6091530,
+        "sha256": "44c820c3b21cc19373a0d1b64f05ff4221b433a1c4fd7d86e43414fd177cbb53",
+        "etag": "376d0db873301406371d7322369a3e8b",
+        "s3_last_modified_utc": "2026-12-28T20:10:35+00:00",
+        "s3_last_modified_epoch_ms": 1798488635000,
+        "seed": 20300107,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300107.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300108.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300108.json",
+        "bytes": 9635134,
+        "sha256": "a9627f50a228570e8c2e3464495fda2066998ba72c219025457deb12d6352add",
+        "etag": "41ba852b49eb6fa0f4b1f4024210fd7b-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:09+00:00",
+        "s3_last_modified_epoch_ms": 1798488669000,
+        "seed": 20300108,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300108.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300109.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300109.json",
+        "bytes": 8089370,
+        "sha256": "342b02985f923f97f08cb1cc3f477d10ed06c42964aa40b09439c9fd329acb02",
+        "etag": "c0a475f1eb7810a8f5923c358f759eea",
+        "s3_last_modified_utc": "2026-12-28T20:10:34+00:00",
+        "s3_last_modified_epoch_ms": 1798488634000,
+        "seed": 20300109,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300109.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300110.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300110.json",
+        "bytes": 9380149,
+        "sha256": "4470302cfba5d8dbd67c343d603b0f3821290343132075a80199d425bf4f31bb",
+        "etag": "b748ccc86d976d21d0ff47e6691304cd-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:49+00:00",
+        "s3_last_modified_epoch_ms": 1798488709000,
+        "seed": 20300110,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300110.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300111.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300111.json",
+        "bytes": 8988612,
+        "sha256": "e0e4ca7e0e70d2688d7426dca4dffd1711e94a24668aea50f3fd66eb47bd4634",
+        "etag": "a50f2bca506ea2fd3c7834f029a9f831-2",
+        "s3_last_modified_utc": "2026-12-28T20:10:39+00:00",
+        "s3_last_modified_epoch_ms": 1798488639000,
+        "seed": 20300111,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300111.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300112.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300112.json",
+        "bytes": 10885395,
+        "sha256": "25616ccedd8581680e135afe1cec18b0e72dee6c0d892fef3a1fd5632fdc5b4d",
+        "etag": "a8b8ddd59fb70b292653a78dd5c7a26a-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:22+00:00",
+        "s3_last_modified_epoch_ms": 1798488682000,
+        "seed": 20300112,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300112.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300113.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300113.json",
+        "bytes": 4531060,
+        "sha256": "1ee83cbbc699969a74d10f659a9597e5b0a8a23d750bf1334be3b15eb8c03f13",
+        "etag": "943c05ea27a922c85f365086e4002ce3",
+        "s3_last_modified_utc": "2026-12-28T20:08:22+00:00",
+        "s3_last_modified_epoch_ms": 1798488502000,
+        "seed": 20300113,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300113.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300114.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300114.json",
+        "bytes": 10065977,
+        "sha256": "61a0ea6c5ccf77c8185e5059f87c3fa273cd81f267425c3b193b7d6442075d0e",
+        "etag": "621a5e76b96741783070b3df6f673923-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:25+00:00",
+        "s3_last_modified_epoch_ms": 1798488685000,
+        "seed": 20300114,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300114.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300115.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300115.json",
+        "bytes": 10813820,
+        "sha256": "78800bba75bc74787665e355145ac62a56397d88c189810222512509bd245dcb",
+        "etag": "0f3e888529a4c363fb44709fff736000-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:46+00:00",
+        "s3_last_modified_epoch_ms": 1798488706000,
+        "seed": 20300115,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300115.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300116.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300116.json",
+        "bytes": 8104620,
+        "sha256": "e678c8ee40a7449dd940ddb7bfdb1364debe99f20cf05252836cd39dee47c281",
+        "etag": "513c2e1205a8a257b5e590099e4307c0",
+        "s3_last_modified_utc": "2026-12-28T20:10:43+00:00",
+        "s3_last_modified_epoch_ms": 1798488643000,
+        "seed": 20300116,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300116.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300117.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300117.json",
+        "bytes": 8867733,
+        "sha256": "a3ee4415f41b55de005e8878f4f50a471937e97f1f093c51101e8df841d82231",
+        "etag": "ae838ad8abf67a227b46e3c661cfbc72-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:42+00:00",
+        "s3_last_modified_epoch_ms": 1798488702000,
+        "seed": 20300117,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300117.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300118.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300118.json",
+        "bytes": 11238217,
+        "sha256": "06ce3ff057f6415cf220000b296ba72c52b152c4098ab45e7e594aca1e635fbe",
+        "etag": "1ddcaf9f5db672cbc32d2dcc3fb98787-2",
+        "s3_last_modified_utc": "2026-12-28T20:12:25+00:00",
+        "s3_last_modified_epoch_ms": 1798488745000,
+        "seed": 20300118,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300118.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300119.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300119.json",
+        "bytes": 9345757,
+        "sha256": "5b603bd1125ad4f801e341965eab263d1526d071ade80f052ca62601c591dfd5",
+        "etag": "fce6690504c3d22b48e435d4cc2a1cda-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:29+00:00",
+        "s3_last_modified_epoch_ms": 1798488689000,
+        "seed": 20300119,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300119.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300120.json",
+        "local_path": "/home/ubuntu/pass1_canary_cells/control/cell_arm_2_3_agnostic_t2425_ashore_20300120.json",
+        "bytes": 6450506,
+        "sha256": "522793152c91cbd098ada3fa824543ddedec89a87b1edce9133b00995fe230da",
+        "etag": "321b9776a11aa4ff69bc133ff4e54ed0",
+        "s3_last_modified_utc": "2026-12-28T20:10:57+00:00",
+        "s3_last_modified_epoch_ms": 1798488657000,
+        "seed": 20300120,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300120.json"
+      }
+    ]
+  }
+}

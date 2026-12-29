@@ -1,0 +1,359 @@
+{
+  "schema": "crusher/covid-dp-pass1-hygiene/canary-summary/v1",
+  "recorded_at_utc": "2026-12-29T01:36:14.202793+00:00",
+  "status": "canary_execution_valid_mechanism_resolution_passed_production_not_authorized",
+  "pre_registered_interpretation": {
+    "theta": 2425.0,
+    "required_uplift_pp": 1.1368803739396416,
+    "operational_recovery_at_theta": false,
+    "interpretation": "inconclusive",
+    "canary_caution": "canary cells are an execution/mechanism gate and qualitative allocation check, not a production effect estimate",
+    "no_universal_demographic_triage_proof": true
+  },
+  "execution": {
+    "operational_canary": {
+      "job_id": "9597c98a-6830-4231-9892-2e67e46395a0",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-pass1-hygiene-01:1",
+      "seed": 20300121,
+      "valid": true,
+      "errors": [],
+      "canary_nondegenerate": false,
+      "queue_wait_seconds": 198.679,
+      "runtime_seconds": 281.107,
+      "artifact_sha256": "2d5a6b512c44aa37ee5197c18ab26b538a103afd0dc8c8c3357dd6fe77e2242b",
+      "note": "the single operational seed is a nonfounder/zero-infection realization; it validates machinery only, not scientific nondegeneracy"
+    },
+    "scientific_canary": {
+      "parent_job_id": "d34492fa-bf12-421d-af9f-3fe3e22eb52d",
+      "job_name": "pass1-hygiene-scicanary20-20261229-first20",
+      "job_definition": "picard-covid-dp-pass1-hygiene-01:2",
+      "array_size": 20,
+      "theta": 2425.0,
+      "seeds": [
+        20300101,
+        20300102,
+        20300103,
+        20300104,
+        20300105,
+        20300106,
+        20300107,
+        20300108,
+        20300109,
+        20300110,
+        20300111,
+        20300112,
+        20300113,
+        20300114,
+        20300115,
+        20300116,
+        20300117,
+        20300118,
+        20300119,
+        20300120
+      ],
+      "children_succeeded": 20,
+      "children_failed": 0,
+      "exit_codes_unique": [
+        "0"
+      ],
+      "same_key_completion_reuse_count": 0,
+      "objects_downloaded_treatment": 20,
+      "objects_downloaded_control": 20,
+      "cells_validated": 20,
+      "execution_audit_valid": true,
+      "canary_nondegenerate": true,
+      "nondegeneracy_evidence": {
+        "n_founder_cells": 12,
+        "n_cells_with_infections": 18,
+        "total_infections": 18429,
+        "total_campaign_positives": 10671,
+        "total_transmission_tree_events": 18429
+      },
+      "provenance_parity_counts": {
+        "image_digest": 20,
+        "engine_git_sha": 20,
+        "engine_tree_sha256": 20,
+        "npy_flags": 20
+      },
+      "instance_types": [
+        "c7a.4xlarge",
+        "c7i.12xlarge",
+        "c7i.4xlarge"
+      ],
+      "artifact_bytes_total": 179917486,
+      "artifact_bytes_mean": 8995874.3,
+      "child_runtime_seconds_min": 278.387,
+      "child_runtime_seconds_median": 452.061,
+      "child_runtime_seconds_max": 503.426,
+      "child_vcpu_hours_sum": 2.430833333333333,
+      "first_child_start_to_last_child_stop_seconds": 560.021,
+      "submission_create_to_last_child_stop_seconds": 671.679
+    },
+    "provenance": {
+      "worker_source_sha": "4646ef6f6a308085b74c8c01be6aea74c0fc7ccb",
+      "image_digest": "sha256:f76226d4ba55e70079bd4add825cac1fb003538f83390f96303ec0c6bd505204",
+      "engine_tree_sha256": "a534ef2739239a40c168e777db82c0db81c0657fd30a4be5d6e5a98e6e4d506c",
+      "job_definition_revisions": {
+        "operational": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-pass1-hygiene-01:1",
+        "scientific": "picard-covid-dp-pass1-hygiene-01:2"
+      },
+      "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_pass1_hygiene_01/",
+      "post_image_commits_note": "post-image commits pin orchestration metadata/receipts and local validation/readout tooling only; worker runtime provenance remains the frozen image source SHA"
+    }
+  },
+  "mechanism_resolution": {
+    "valid": true,
+    "errors": [],
+    "totals": {
+      "retest_allocation": {
+        "campaign_specimens": 77880,
+        "nonretest_specimens": 74200,
+        "retest_ordering_violation_rows": 0,
+        "retest_specimens": 3680
+      },
+      "crew_allocation": {
+        "campaign_specimen_tuples": 77880,
+        "crew_passenger_tier_leak_specimens": 0,
+        "crew_pre_wave_crew_tier_specimens": 7960,
+        "crew_unknown_tier_specimens": 0,
+        "crew_wave_crew_specimens": 16620,
+        "prior_negative_specimen_tuples": 3680
+      },
+      "roster_counters": {
+        "candidate_unreconciled_days": 0,
+        "capacity_unreconciled_days": 0,
+        "reopened_any_channel_total": 165115,
+        "roster_days": 300,
+        "rostered_total": 77880,
+        "skipped_after_prior_negative_total": 9049,
+        "unreached_capacity_exhausted_total": 598584
+      }
+    },
+    "allocation_comparison_descriptive": {
+      "treatment": {
+        "retest_allocation": {
+          "campaign_specimens": 77880,
+          "retest_specimens": 3680,
+          "nonretest_specimens": 74200,
+          "retest_ordering_violation_rows": 0
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 77880,
+          "prior_negative_specimen_tuples": 3680,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 7960,
+          "crew_wave_crew_specimens": 16620
+        },
+        "roster_counters": {
+          "roster_days": 300,
+          "rostered_total": 77880,
+          "unreached_capacity_exhausted_total": 598584,
+          "skipped_after_prior_negative_total": 9049,
+          "reopened_any_channel_total": 165115,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      "control": {
+        "retest_allocation": {
+          "campaign_specimens": 77699,
+          "retest_specimens": 12235,
+          "nonretest_specimens": 65464,
+          "retest_ordering_violation_rows": 40908
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 77699,
+          "prior_negative_specimen_tuples": 12235,
+          "crew_passenger_tier_leak_specimens": 9613,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 828,
+          "crew_wave_crew_specimens": 16439
+        },
+        "roster_counters": {
+          "roster_days": 300,
+          "rostered_total": 77699,
+          "unreached_capacity_exhausted_total": 593749,
+          "skipped_after_prior_negative_total": 7271,
+          "reopened_any_channel_total": 122981,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      }
+    },
+    "implementation_allocation_note": "measured implementation behavior includes both Pass-2-only retest ordering and the existing token\u2019s crew-routing behavior; crew passenger-tier specimens are zero under treatment"
+  },
+  "frozen_canary_outcomes": {
+    "theta": 2425.0,
+    "control_founder_anchored_primary_pairs": 12,
+    "seed_overlap": 20,
+    "primary_mean_delta_pp": 1.5217933945879147,
+    "primary_median_delta_pp": 0.9134609408108091,
+    "primary_bootstrap_ci95_pp": [
+      0.26339810375246325,
+      2.828288384208604
+    ],
+    "paired_sign_flip_permutation": {
+      "mode": "exact",
+      "n_pairs": 12,
+      "observed_mean_delta": 0.015217933945879147,
+      "observed_median_delta": 0.00913460940810809,
+      "p_value": 0.05029296875,
+      "n_permutations": 4096
+    },
+    "paired_sign_test": {
+      "test_type": "two_sided_sign_test",
+      "mode": "exact_binomial",
+      "n_pairs": 12,
+      "n_nonzero": 12,
+      "n_positive": 9,
+      "n_negative": 3,
+      "n_ties": 0,
+      "positive_fraction": 0.75,
+      "p0": 0.5,
+      "alternative": "two-sided",
+      "p_value": 0.14599609375
+    },
+    "censoring": {
+      "control_missing": 0,
+      "treatment_missing": 0,
+      "control_nonfounder": 8,
+      "treatment_nonfounder": 8,
+      "control_unevaluable": 2,
+      "treatment_unevaluable": 2
+    },
+    "both_founder_intersection_sensitivity": {
+      "n_pairs": 12,
+      "mean_delta": 0.015217933945879147,
+      "mean_delta_pp": 1.5217933945879147
+    },
+    "all_evaluable_diagnostic": {
+      "n_pairs": 18,
+      "mean_delta": 0.024503103598059774,
+      "mean_delta_pp": 2.4503103598059774
+    },
+    "required_uplift_pp": 1.1368803739396416,
+    "treatment_frozen": {
+      "founder_t4_median": 0.45608613454107283,
+      "founder_t4_pooled": 0.4482160912899032,
+      "founder_t4_positive_specimens": 6923,
+      "founder_capture_median": 0.589809166587693,
+      "founder_capture_pooled_ex_index": 0.5911781692174415,
+      "t4_pass": true
+    },
+    "control_frozen": {
+      "founder_t4_median": 0.43373998882473463,
+      "founder_t4_pooled": 0.43483204134366926,
+      "founder_t4_positive_specimens": 9675,
+      "founder_capture_median": 0.7644733724859412,
+      "founder_capture_pooled_ex_index": 0.7452598060500796,
+      "t4_pass": false
+    },
+    "capture_pairing_descriptive": {
+      "population": "control-founder seeds in the 20-cell canary with finite capture on both arms",
+      "n_pairs": 12,
+      "mean_treatment_minus_control_pp": -15.79155878662493,
+      "min_treatment_minus_control_pp": -21.56117354605067,
+      "max_treatment_minus_control_pp": -8.30211408777336,
+      "all_negative": true,
+      "inferential_status": "descriptive frozen-outcome diagnostic only; no post-hoc capture hypothesis test or selection statistic",
+      "seed_rows": [
+        {
+          "seed": 20300102,
+          "control_capture": 0.7774420946626385,
+          "treatment_capture": 0.5774647887323944,
+          "treatment_minus_control_pp": -19.99773059302441
+        },
+        {
+          "seed": 20300103,
+          "control_capture": 0.7753960857409133,
+          "treatment_capture": 0.6320147194112236,
+          "treatment_minus_control_pp": -14.338136632968979
+        },
+        {
+          "seed": 20300104,
+          "control_capture": 0.6880244088482075,
+          "treatment_capture": 0.5806207418622256,
+          "treatment_minus_control_pp": -10.74036669859819
+        },
+        {
+          "seed": 20300105,
+          "control_capture": 0.7319327731092437,
+          "treatment_capture": 0.5813177648040033,
+          "treatment_minus_control_pp": -15.061500830524032
+        },
+        {
+          "seed": 20300106,
+          "control_capture": 0.7677527151211362,
+          "treatment_capture": 0.6003401360544217,
+          "treatment_minus_control_pp": -16.741257906671446
+        },
+        {
+          "seed": 20300108,
+          "control_capture": 0.777882797731569,
+          "treatment_capture": 0.5622710622710623,
+          "treatment_minus_control_pp": -21.56117354605067
+        },
+        {
+          "seed": 20300111,
+          "control_capture": 0.784877529286475,
+          "treatment_capture": 0.589171974522293,
+          "treatment_minus_control_pp": -19.570555476418207
+        },
+        {
+          "seed": 20300112,
+          "control_capture": 0.7307392996108949,
+          "treatment_capture": 0.598297213622291,
+          "treatment_minus_control_pp": -13.244208598860386
+        },
+        {
+          "seed": 20300114,
+          "control_capture": 0.7611940298507462,
+          "treatment_capture": 0.6003475238922676,
+          "treatment_minus_control_pp": -16.08465059584786
+        },
+        {
+          "seed": 20300115,
+          "control_capture": 0.7296238244514106,
+          "treatment_capture": 0.5904463586530931,
+          "treatment_minus_control_pp": -13.917746579831746
+        },
+        {
+          "seed": 20300118,
+          "control_capture": 0.6834692364714603,
+          "treatment_capture": 0.6004480955937267,
+          "treatment_minus_control_pp": -8.30211408777336
+        },
+        {
+          "seed": 20300119,
+          "control_capture": 0.7767857142857143,
+          "treatment_capture": 0.5773930753564155,
+          "treatment_minus_control_pp": -19.93926389292988
+        }
+      ]
+    },
+    "permutation_method_note": "inherited helper exactly enumerates all 4096 sign assignments at n=12 rather than Monte-Carlo sampling the frozen design text\u2019s 10000 sign flips; exact enumeration is deterministic, secondary, and not used by the interpretation rule"
+  },
+  "production_facts_if_user_authorizes": {
+    "production_fanout_authorized": false,
+    "cells": 480,
+    "geometry": "3 theta blocks x 160 seeds at theta 2220/2320/2425",
+    "jobdef_resources_per_cell": {
+      "vcpu": "1",
+      "memory_mb": 4096
+    },
+    "estimated_child_vcpu_hours_at_canary_mean": 58.34,
+    "estimated_artifact_bytes_at_canary_mean": 4318019664.0,
+    "queue_max_vcpus": 256,
+    "cost_sensitive_packing_note": "observed instance types have about 2 GiB memory per vCPU while each child reserves 4096 MB, so effective packing is roughly one child per 2 vCPU; idealized full-capacity concurrency is about 128 children, making 480 cells roughly four waves plus scheduling/Spot variance",
+    "estimated_wall_clock_note": "canary first-start-to-last-stop was 560 s with 20 concurrent children; production is roughly four such waves under idealized packing, plus queue/provisioning and straggler variance",
+    "storage_note": "canary mean artifact size was about 9.0 MB, so production is roughly 4.3 GB of JSON artifacts before lifecycle archival"
+  },
+  "firewall": {
+    "held_out_targets_read": false,
+    "blocked_targets_scored": [],
+    "gm_blind_val_02_sealed": true,
+    "clean": true
+  },
+  "decision_required": "whether to authorize the full 480-cell production fan-out despite the adverse qualitative capture signal, or stop/redirect this Pass-1 mechanism line"
+}
