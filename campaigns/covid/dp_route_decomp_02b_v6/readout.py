@@ -53,6 +53,9 @@ from campaigns.covid.dp_union_04.readout import (  # noqa: E402
     evaluate_rung,
     extract_arm_id,
 )
+from picard_framework.analysis.generation_time import (  # noqa: E402
+    aggregate_role_stratified_day31,
+)
 from simulation_utils.launch_gate.tier2_preflight import (  # noqa: E402
     compute_live_covid_constants,
 )
@@ -343,14 +346,15 @@ def audit_mizumoto_day31_t4(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any
             ratios.append(float(ratio))
     med = float(statistics.median(ratios)) if ratios else None
     lo, hi = MIZUMOTO_DAY31_T4_BAND
-    in_band = med is not None and (lo <= med <= hi)
     return {
         "n_cells_with_t4": len(ratios),
         "median_asymptomatic_ratio": med,
         "band": [lo, hi],
-        "in_band": in_band,
+        "pooled_in_band_removed": True,
+        "pooled_diagnostic_only": True,
         "crew_wave_boundary_breaches": boundary_breaches,
         "boundary_clean": boundary_breaches == 0,
+        "role_stratified_day31": aggregate_role_stratified_day31(cells),
     }
 
 

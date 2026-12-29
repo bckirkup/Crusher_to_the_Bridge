@@ -557,7 +557,8 @@ def test_sensitivity_exponential_ar_gate_and_v6_readout() -> None:
     t4_clean = audit_mizumoto_day31_t4([
         {"mizumoto_day31_t4": {"through_day": 31, "crew_wave_excluded": True, "t4_asymptomatic_share": 0.47}},
     ])
-    assert t4_clean["in_band"] is True
+    assert "in_band" not in t4_clean
+    assert t4_clean["pooled_in_band_removed"] is True
     assert t4_clean["boundary_clean"] is True
 
     t4_dirty = audit_mizumoto_day31_t4([

@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Offline extractor for realized D0-15 founder generation time (ADV-138).
+
+Reads archived COVID campaign cell JSONs (e.g. ``dp_route_decomp_02b_theta_bracket``
+1,920-cell S3 archive or local ``--cells-dir``) and reports overall, Gen-1, and
+Gen-2+ realized D0-15 generation time stratified by ``(arm_id, theta)``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import defaultdict
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from picard_framework.analysis.generation_time import (  # noqa: E402
+    DEFAULT_REALIZED_GT_MAX_DAY,
+    aggregate_realized_generation_time,
+    extract_cell_realized_generation_time,
+)
+
+
+def _is_founder_cell(cell: Mapping[str, Any]) -> bool:
+    if cell.get("is_founder") is not None:
+        return bool(cell["is_founder"])
+    seed_ring = cell.get("seed_ring")
+    if isinstance(seed_ring, Mapping) and seed_ring.get("aboard_window_acquisitions") is not None:
+        return int(seed_ring["aboard_window_acquisitions"]) >= 1
+    if cell.get("aboard_window_acquisitions") is not None:
+        return int(cell["aboard_window_acquisitions"]) >= 1
+    return True
+
+
+def _cell_group_key(cell: Mapping[str, Any]) -> tuple[str, float]:
+    meta = cell.get("cell") if isinstance(cell.get("cell"), Mapping) else {}
+    arm_id = str(cell.get("arm_id") or meta.get("arm_id") or "default")
+    theta = float(meta.get("theta", cell.get("theta", 0.0)) or 0.0)
+    return arm_id, theta
+
+
+def _iter_local_cells(cells_dir: Path) -> Iterable[dict[str, Any]]:
+    for path in sorted(cells_dir.rglob("*.json")):
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            yield raw
+
+
+def _parse_s3_uri(uri: str) -> tuple[str, str]:
+    if not uri.startswith("s3://"):
+        raise ValueError(f"--s3-prefix must start with s3://, got {uri!r}")
+    rest = uri[len("s3://") :]
+    bucket, _, prefix = rest.partition("/")
+    if not bucket:
+        raise ValueError(f"Missing S3 bucket in {uri!r}")
+    return bucket, prefix
+
+
+def _iter_s3_cells(s3_prefix: str) -> Iterable[dict[str, Any]]:
+    import boto3  # Lazy import so offline local execution needs no AWS SDK.
+
+    bucket, prefix = _parse_s3_uri(s3_prefix)
+    client = boto3.client("s3")
+    paginator = client.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
+        for obj in page.get("Contents") or ():
+            key = str(obj.get("Key") or "")
+            if not key.endswith(".json"):
+                continue
+            body = client.get_object(Bucket=bucket, Key=key)["Body"].read()
+            raw = json.loads(body.decode("utf-8"))
+            if isinstance(raw, dict):
+                yield raw
+
+
+def summarize_cells(
+    cells: Iterable[Mapping[str, Any]],
+    *,
+    max_day: int = DEFAULT_REALIZED_GT_MAX_DAY,
+    founders_only: bool = True,
+) -> dict[str, Any]:
+    """Compute stratified and overall realized D0-15 generation-time summary."""
+    grouped: dict[tuple[str, float], list[dict[str, Any]]] = defaultdict(list)
+    all_projected: list[dict[str, Any]] = []
+    n_total = 0
+    for cell in cells:
+        n_total += 1
+        if founders_only and not _is_founder_cell(cell):
+            continue
+        gt = extract_cell_realized_generation_time(cell, max_day=max_day, include_samples=False)
+        compact = {
+            "arm_id": _cell_group_key(cell)[0],
+            "theta": _cell_group_key(cell)[1],
+            "realized_generation_time_d0_15": gt,
+        }
+        grouped[(compact["arm_id"], compact["theta"])].append(compact)
+        all_projected.append(compact)
+
+    strata = [
+        {
+            "arm_id": arm_id,
+            "theta": theta,
+            "realized_generation_time_d0_15": aggregate_realized_generation_time(
+                group, max_day=max_day,
+            ),
+        }
+        for (arm_id, theta), group in sorted(grouped.items())
+    ]
+    return {
+        "schema": "crusher/realized-generation-time-d0-15/v1",
+        "max_day": int(max_day),
+        "founders_only": bool(founders_only),
+        "n_cells_scanned": n_total,
+        "n_cells_included": len(all_projected),
+        "overall": aggregate_realized_generation_time(all_projected, max_day=max_day),
+        "by_arm_theta": strata,
+    }
+
+
+def _fmt(val: float | None) -> str:
+    return "n/a" if val is None else f"{val:.3f}"
+
+
+def render_markdown_table(summary: Mapping[str, Any]) -> str:
+    """Format stratified D0-15 realized generation-time metrics as Markdown."""
+    lines = [
+        "| Arm | Theta | Founder Cells | Overall Mean / Med (d) | Gen-1 Mean / Med (d) | Gen-2+ Mean / Med (d) |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for row in summary.get("by_arm_theta") or ():
+        gt = row["realized_generation_time_d0_15"]
+        ov = gt["overall"]
+        g1 = gt["gen_1"]
+        g2 = gt["gen_2_plus"]
+        lines.append(
+            f"| {row['arm_id']} | {row['theta']:.1f} | {gt['n_cells_with_tree']} | "
+            f"{_fmt(ov['edge_weighted_mean_days'])} / {_fmt(ov['cell_median_median_days'])} | "
+            f"{_fmt(g1['edge_weighted_mean_days'])} / {_fmt(g1['cell_median_median_days'])} | "
+            f"{_fmt(g2['edge_weighted_mean_days'])} / {_fmt(g2['cell_median_median_days'])} |"
+        )
+    return "\n".join(lines)
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    src = parser.add_mutually_exclusive_group(required=True)
+    src.add_argument("--cells-dir", type=Path, help="Local directory of cell JSON files.")
+    src.add_argument("--s3-prefix", type=str, help="S3 URI prefix (s3://bucket/prefix).")
+    parser.add_argument("--max-day", type=int, default=DEFAULT_REALIZED_GT_MAX_DAY)
+    parser.add_argument("--include-non-founders", action="store_true")
+    parser.add_argument("--out-json", type=Path, default=None)
+    parser.add_argument("--out-md", type=Path, default=None)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+    cells = (
+        _iter_local_cells(args.cells_dir)
+        if args.cells_dir is not None
+        else _iter_s3_cells(args.s3_prefix)
+    )
+    summary = summarize_cells(
+        cells,
+        max_day=args.max_day,
+        founders_only=not args.include_non_founders,
+    )
+    md = render_markdown_table(summary)
+    if args.out_json is not None:
+        args.out_json.parent.mkdir(parents=True, exist_ok=True)
+        args.out_json.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    if args.out_md is not None:
+        args.out_md.parent.mkdir(parents=True, exist_ok=True)
+        args.out_md.write_text(md + "\n", encoding="utf-8")
+    print(md)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

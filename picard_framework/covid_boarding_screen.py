@@ -2854,6 +2854,9 @@ def _delivery_block(sim: Any, raw: Mapping[str, Any]) -> dict[str, Any]:
             else {
                 "mode": room_air.mode,
                 "map_arm": room_air.map_arm,
+                "balcony_outdoor_air_exchange_per_hour": (
+                    room_air.balcony_outdoor_air_exchange_per_hour
+                ),
             }
         ),
         "near_field_air": (

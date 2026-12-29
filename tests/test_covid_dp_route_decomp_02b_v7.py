@@ -554,7 +554,8 @@ def test_v7_readout_all_6_factorial_contrasts_kagoshima_and_cli_flags(tmp_path: 
     assert result["threshold_verification"]["zero_goalpost_shifts_verified"] is True
     assert result["adv123_telemetry_audit"]["complete"] is True
     assert result["t4_mizumoto_day31_audit"]["boundary_clean"] is True
-    assert result["t4_mizumoto_day31_audit"]["in_band"] is True
+    assert "in_band" not in result["t4_mizumoto_day31_audit"]
+    assert result["t4_mizumoto_day31_audit"]["pooled_in_band_removed"] is True
     assert result["n_blocks_observed"] == 20
     assert result["n_total_cells"] == 20 * 4
 

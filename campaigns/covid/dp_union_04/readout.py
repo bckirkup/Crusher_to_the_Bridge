@@ -44,6 +44,10 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from picard_framework.analysis.generation_time import (  # noqa: E402
+    aggregate_realized_generation_time,
+    aggregate_role_stratified_day31,
+)
 from simulation_utils.launch_gate.models import (  # noqa: E402
     CLOSED_NONESSENTIAL_ZONE_FUNCTIONS,
 )
@@ -1549,6 +1553,8 @@ def evaluate_rung(
         "reporting_lag_sensitivity": compute_reporting_lag_sensitivity(cells),
         "t4_evaluation": t4_evaluation,
         "t4_diagnostics": _aggregate_t4_diagnostics(founders),
+        "role_stratified_day31": aggregate_role_stratified_day31(founders),
+        "realized_generation_time_d0_15": aggregate_realized_generation_time(founders),
         "provenance_audit": _aggregate_provenance_audit(cells),
         "grandplaza_hvac_enforcement_audit": _aggregate_grandplaza_hvac_audit(cells),
         "epidemic_outcomes": summarize_epidemic_outcomes(cells, arm_id=arm_id),
