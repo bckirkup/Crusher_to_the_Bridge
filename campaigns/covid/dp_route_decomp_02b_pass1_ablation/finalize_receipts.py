@@ -225,6 +225,9 @@ def compact_manifest(manifest: dict[str, Any], full_ref: dict[str, Any]) -> dict
         "job_definition_image_parity": jobdef_parity,
         "s3_cell_inventory": manifest.get("s3_cell_inventory"),
         "totals": manifest.get("totals"),
+        "production_totals": manifest.get("production_totals"),
+        "validated_prereceipt_canary_totals": manifest.get("validated_prereceipt_canary_totals"),
+        "totals_note": manifest.get("totals_note"),
         "parent_status_counts": manifest.get("parent_status_counts"),
         "completion_marker_reuse_note": manifest.get("completion_marker_reuse_note"),
         "full_batch_execution_manifest_evidence": full_ref,
@@ -273,9 +276,18 @@ def finalize(args: argparse.Namespace) -> int:
     _write_json(manifest_summary_path, manifest_summary)
     firewall = build_firewall_receipt(readout_summary_path)
     _write_json(receipts_dir / "firewall_immutability_locks.json", firewall)
+    seam_execution = (
+        (audit_summary.get("mechanism_resolution") or {}).get("feb19_21_disembarkation_execution") or {}
+    )
     index = {
         "schema": "crusher/covid-dp-pass1-ablation/receipt-artifact-index/v1",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "receipt_validity_scope": (
+            "artifact, provenance, completeness, mechanism-echo, and firewall validation; "
+            "scientific interpretability of the disembarkation contrast is separately gated by "
+            "intended_intervention_execution_complete"
+        ),
+        "intended_intervention_execution_complete": bool(seam_execution.get("operative_seam_exercised")),
         "compact_receipts": {
             "readout_summary": str(readout_summary_path.relative_to(_REPO_ROOT)),
             "execution_validation_summary": str(audit_summary_path.relative_to(_REPO_ROOT)),

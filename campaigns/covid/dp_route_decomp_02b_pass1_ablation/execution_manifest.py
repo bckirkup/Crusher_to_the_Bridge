@@ -261,6 +261,12 @@ def build_manifest(*, profile: str, region: str, account: str, queue: str) -> di
         "job_definition_image_parity": jobdef_images,
         "s3_cell_inventory": _s3_cell_inventory(s3_client, progress.get("s3_prefix_uri")),
         "totals": _runtime_totals(entries),
+        "production_totals": _runtime_totals(production),
+        "validated_prereceipt_canary_totals": _runtime_totals([scientific]),
+        "totals_note": (
+            "totals aggregates the validated 20-child prereceipt canary plus the 1,440-child production fanout; "
+            "use production_totals for the unique campaign-coordinate fanout."
+        ),
         "parent_status_counts": dict(sorted(parent_counts.items())),
         "completion_marker_reuse_note": (
             "Production pass1-only theta-2320 children at indices 0-19 reused the exact same-key artifacts "

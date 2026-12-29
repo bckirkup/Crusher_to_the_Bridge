@@ -1,0 +1,36 @@
+{
+  "schema": "crusher/covid-dp-pass1-ablation/receipt-artifact-index/v1",
+  "generated_at_utc": "2026-12-29T12:36:34.830969+00:00",
+  "receipt_validity_scope": "artifact, provenance, completeness, mechanism-echo, and firewall validation; scientific interpretability of the disembarkation contrast is separately gated by intended_intervention_execution_complete",
+  "intended_intervention_execution_complete": false,
+  "compact_receipts": {
+    "readout_summary": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/full_readout_1440_summary.json",
+    "execution_validation_summary": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/execution_validation_1440_summary.json",
+    "batch_execution_manifest_summary": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/batch_execution_manifest_summary.json",
+    "firewall_immutability_locks": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/firewall_immutability_locks.json"
+  },
+  "s3_evidence": {
+    "full_readout": {
+      "local_filename": "full_readout_1440.json",
+      "bytes": 439749,
+      "sha256": "95a9e2f89eb17a695ded3ead11c3b9117dd8e7f8477cf8f4ccbd5163d665a9e0",
+      "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/full_readout_1440.json",
+      "uploaded": true
+    },
+    "full_execution_audit": {
+      "local_filename": "execution_audit_1440.json",
+      "bytes": 3971441,
+      "sha256": "c7eaab0f715cf001b0998d9b399e49e4fed9d0a19e35d02e1780d16433a44fcc",
+      "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/execution_audit_1440.json",
+      "uploaded": true
+    },
+    "batch_execution_manifest": {
+      "local_filename": "batch_execution_manifest.json",
+      "bytes": 2105079,
+      "sha256": "8d557226e233aa08eae434c056f30cca7eca6212679b0d613364af80b57407f5",
+      "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/batch_execution_manifest.json",
+      "uploaded": true
+    }
+  },
+  "all_compact_receipts_valid": true
+}

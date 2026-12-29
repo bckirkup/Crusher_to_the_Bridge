@@ -1,0 +1,463 @@
+{
+  "schema": "crusher/covid-dp-pass1-ablation/batch-execution-manifest-summary/v1",
+  "generated_at_utc": "2026-12-29T12:36:34.799030+00:00",
+  "aws_account": "994254241749",
+  "region": "us-east-1",
+  "queue": "picard-campaign-queue",
+  "campaign_name": "covid_dp_route_decomp_02b_pass1_ablation",
+  "campaign_id": "COVID-DP-ROUTE-DECOMP-02B-PASS1-ABLATION-01",
+  "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+  "engine_git_sha": "0920dd284f889d368d6215eeabf8ca12c73a4962",
+  "engine_tree_sha256": "8d6d992ff2f797b1daccd6c170bbfd7d66086525888afe33e4d9ee412395f821",
+  "overlay_tree_sha256": "bf0689b1861f4afdbb09427d1442a9fc47e6c3620fceb0adcfa599542af57b14",
+  "s3_prefix_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/",
+  "submission_evidence": {
+    "canary_receipt": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/canary_submission_progress.json",
+    "production_receipt": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/production_submission_progress.json"
+  },
+  "operational_canary": {
+    "validation_receipt": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/operational_canary_validation.json",
+    "job": {
+      "job_id": "96be7507-45c2-4796-a1c8-4f8691af5aa4",
+      "job_name": "pass1-ablation-opcanary-20261229",
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:1",
+      "array_index": null,
+      "created_at_utc": "2026-12-29T09:50:03.845000+00:00",
+      "started_at_utc": "2026-12-29T09:51:42.983000+00:00",
+      "stopped_at_utc": "2026-12-29T10:00:27.829000+00:00",
+      "queue_wait_seconds": 99.138,
+      "runtime_seconds": 524.846,
+      "attempt_count": 1,
+      "container_exit_code": 0
+    }
+  },
+  "arrays": [
+    {
+      "block": "arm_2_3_pass1_only_t2320_ashore",
+      "size": 20,
+      "submission_role": "validated_prereceipt_canary20",
+      "job_name": "pass1-ablation-prereceipt20-20261229-first20",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:2",
+      "array_job_id": "1e06ea5c-711d-4198-96e7-db3babd0f5f0",
+      "parent": {
+        "job_id": "1e06ea5c-711d-4198-96e7-db3babd0f5f0",
+        "job_name": "pass1-ablation-prereceipt20-20261229-first20",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:2",
+        "array_index": null,
+        "created_at_utc": "2026-12-29T10:03:34.703000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 20
+      },
+      "child_details_location": "batch_execution_manifest_s3"
+    },
+    {
+      "block": "arm_2_3_control_t2220_ashore",
+      "size": 160,
+      "submission_role": "production_fanout",
+      "job_name": "pass1-prod-control-t2220-20261229",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:3",
+      "array_job_id": "cbb3156f-b139-4bbf-8f22-0ce658c6161f",
+      "parent": {
+        "job_id": "cbb3156f-b139-4bbf-8f22-0ce658c6161f",
+        "job_name": "pass1-prod-control-t2220-20261229",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:3",
+        "array_index": null,
+        "created_at_utc": "2026-12-29T10:33:55.869000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 160
+      },
+      "child_details_location": "batch_execution_manifest_s3"
+    },
+    {
+      "block": "arm_2_3_control_t2320_ashore",
+      "size": 160,
+      "submission_role": "production_fanout",
+      "job_name": "pass1-prod-control-t2320-20261229",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:4",
+      "array_job_id": "de047435-aa11-49ee-9f8e-45b477282b29",
+      "parent": {
+        "job_id": "de047435-aa11-49ee-9f8e-45b477282b29",
+        "job_name": "pass1-prod-control-t2320-20261229",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:4",
+        "array_index": null,
+        "created_at_utc": "2026-12-29T10:34:04.718000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 160
+      },
+      "child_details_location": "batch_execution_manifest_s3"
+    },
+    {
+      "block": "arm_2_3_control_t2425_ashore",
+      "size": 160,
+      "submission_role": "production_fanout",
+      "job_name": "pass1-prod-control-t2425-20261229",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:5",
+      "array_job_id": "ab422244-53d8-4199-972d-f68c7e29a619",
+      "parent": {
+        "job_id": "ab422244-53d8-4199-972d-f68c7e29a619",
+        "job_name": "pass1-prod-control-t2425-20261229",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:5",
+        "array_index": null,
+        "created_at_utc": "2026-12-29T10:34:12.466000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 160
+      },
+      "child_details_location": "batch_execution_manifest_s3"
+    },
+    {
+      "block": "arm_2_3_pass1_only_t2220_ashore",
+      "size": 160,
+      "submission_role": "production_fanout",
+      "job_name": "pass1-prod-pass1only-t2220-20261229",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:6",
+      "array_job_id": "1c63e910-503f-462d-94cd-0ec68efc9bf5",
+      "parent": {
+        "job_id": "1c63e910-503f-462d-94cd-0ec68efc9bf5",
+        "job_name": "pass1-prod-pass1only-t2220-20261229",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:6",
+        "array_index": null,
+        "created_at_utc": "2026-12-29T10:34:20.282000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 160
+      },
+      "child_details_location": "batch_execution_manifest_s3"
+    },
+    {
+      "block": "arm_2_3_pass1_only_t2320_ashore",
+      "size": 160,
+      "submission_role": "production_fanout",
+      "job_name": "pass1-prod-pass1only-t2320-20261229",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:7",
+      "array_job_id": "f20759b4-0541-42c9-80bb-3c437cf6790f",
+      "parent": {
+        "job_id": "f20759b4-0541-42c9-80bb-3c437cf6790f",
+        "job_name": "pass1-prod-pass1only-t2320-20261229",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:7",
+        "array_index": null,
+        "created_at_utc": "2026-12-29T10:34:33.037000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 160
+      },
+      "child_details_location": "batch_execution_manifest_s3"
+    },
+    {
+      "block": "arm_2_3_pass1_only_t2425_ashore",
+      "size": 160,
+      "submission_role": "production_fanout",
+      "job_name": "pass1-prod-pass1only-t2425-20261229",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:8",
+      "array_job_id": "415bc3a0-f29c-4f77-8c6a-ff25ff698fcc",
+      "parent": {
+        "job_id": "415bc3a0-f29c-4f77-8c6a-ff25ff698fcc",
+        "job_name": "pass1-prod-pass1only-t2425-20261229",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:8",
+        "array_index": null,
+        "created_at_utc": "2026-12-29T10:34:40.836000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 160
+      },
+      "child_details_location": "batch_execution_manifest_s3"
+    },
+    {
+      "block": "arm_2_3_pass1_disembark_t2220_ashore",
+      "size": 160,
+      "submission_role": "production_fanout",
+      "job_name": "pass1-prod-disembark-t2220-20261229",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:9",
+      "array_job_id": "0383229f-ce0a-4edb-aa8b-eb68f36cbac6",
+      "parent": {
+        "job_id": "0383229f-ce0a-4edb-aa8b-eb68f36cbac6",
+        "job_name": "pass1-prod-disembark-t2220-20261229",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:9",
+        "array_index": null,
+        "created_at_utc": "2026-12-29T10:34:48.738000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 160
+      },
+      "child_details_location": "batch_execution_manifest_s3"
+    },
+    {
+      "block": "arm_2_3_pass1_disembark_t2320_ashore",
+      "size": 160,
+      "submission_role": "production_fanout",
+      "job_name": "pass1-prod-disembark-t2320-20261229",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:10",
+      "array_job_id": "6fc1c408-cfe3-4c17-8168-a81345335bf1",
+      "parent": {
+        "job_id": "6fc1c408-cfe3-4c17-8168-a81345335bf1",
+        "job_name": "pass1-prod-disembark-t2320-20261229",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:10",
+        "array_index": null,
+        "created_at_utc": "2026-12-29T10:34:56.703000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 160
+      },
+      "child_details_location": "batch_execution_manifest_s3"
+    },
+    {
+      "block": "arm_2_3_pass1_disembark_t2425_ashore",
+      "size": 160,
+      "submission_role": "production_fanout",
+      "job_name": "pass1-prod-disembark-t2425-20261229",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:11",
+      "array_job_id": "eb2913a7-f104-4f8a-afde-5445bad1a6c1",
+      "parent": {
+        "job_id": "eb2913a7-f104-4f8a-afde-5445bad1a6c1",
+        "job_name": "pass1-prod-disembark-t2425-20261229",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:11",
+        "array_index": null,
+        "created_at_utc": "2026-12-29T10:35:05.799000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 160
+      },
+      "child_details_location": "batch_execution_manifest_s3"
+    }
+  ],
+  "job_definition_image_parity": {
+    "unique_job_definition_count": 11,
+    "all_images_match_campaign_digest": true,
+    "rows": [
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:1",
+        "revision": 1,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      },
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:2",
+        "revision": 2,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      },
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:3",
+        "revision": 3,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      },
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:4",
+        "revision": 4,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      },
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:5",
+        "revision": 5,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      },
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:6",
+        "revision": 6,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      },
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:7",
+        "revision": 7,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      },
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:8",
+        "revision": 8,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      },
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:9",
+        "revision": 9,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      },
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:10",
+        "revision": 10,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      },
+      {
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-route-decomp-02b-pass1-ablation:11",
+        "revision": 11,
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+        "matches_campaign_digest": true
+      }
+    ]
+  },
+  "s3_cell_inventory": {
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "prefix": "campaign/covid_dp_route_decomp_02b_pass1_ablation/",
+    "cell_json_object_count": 1440,
+    "total_cell_json_bytes": 12195959139,
+    "key_size_etag_inventory_sha256": "8c4e7a79bf5238a8de3cf83d692897040c772e8999740480c17225a4f3b081d5"
+  },
+  "totals": {
+    "array_count": 10,
+    "array_children_expected": 1460,
+    "child_status_counts": {
+      "SUCCEEDED": 1460
+    },
+    "attempt_count_total": 1460,
+    "first_child_started_at_utc": "2026-12-29T10:06:14.943000+00:00",
+    "last_child_stopped_at_utc": "2026-12-29T12:17:39.668000+00:00",
+    "batch_span_seconds": 7884.725,
+    "work_runtime_seconds_total": 685310.015,
+    "work_runtime_seconds_mean": 469.39,
+    "max_child_runtime_seconds": 635.044
+  },
+  "production_totals": {
+    "array_count": 9,
+    "array_children_expected": 1440,
+    "child_status_counts": {
+      "SUCCEEDED": 1440
+    },
+    "attempt_count_total": 1440,
+    "first_child_started_at_utc": "2026-12-29T10:35:46.267000+00:00",
+    "last_child_stopped_at_utc": "2026-12-29T12:17:39.668000+00:00",
+    "batch_span_seconds": 6113.401,
+    "work_runtime_seconds_total": 675713.615,
+    "work_runtime_seconds_mean": 469.246,
+    "max_child_runtime_seconds": 635.044
+  },
+  "validated_prereceipt_canary_totals": {
+    "array_count": 1,
+    "array_children_expected": 20,
+    "child_status_counts": {
+      "SUCCEEDED": 20
+    },
+    "attempt_count_total": 20,
+    "first_child_started_at_utc": "2026-12-29T10:06:14.943000+00:00",
+    "last_child_stopped_at_utc": "2026-12-29T10:16:13.737000+00:00",
+    "batch_span_seconds": 598.794,
+    "work_runtime_seconds_total": 9596.4,
+    "work_runtime_seconds_mean": 479.82,
+    "max_child_runtime_seconds": 598.734
+  },
+  "totals_note": "totals aggregates the validated 20-child prereceipt canary plus the 1,440-child production fanout; use production_totals for the unique campaign-coordinate fanout.",
+  "parent_status_counts": {
+    "SUCCEEDED": 10
+  },
+  "completion_marker_reuse_note": "Production pass1-only theta-2320 children at indices 0-19 reused the exact same-key artifacts uploaded by the single-child operational canary and validated 20-child prereceipt canary. All jobs ran the same immutable image digest and campaign coordinates; the canary artifacts are therefore the stored payloads for seeds 20400101-20400120.",
+  "full_batch_execution_manifest_evidence": {
+    "local_filename": "batch_execution_manifest.json",
+    "bytes": 2105079,
+    "sha256": "8d557226e233aa08eae434c056f30cca7eca6212679b0d613364af80b57407f5",
+    "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/batch_execution_manifest.json",
+    "uploaded": true
+  }
+}
