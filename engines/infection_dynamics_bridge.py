@@ -35,6 +35,7 @@ The bridge outputs agent states compatible with ``telemetry_buffer.schema``.
 from __future__ import annotations
 
 import math
+import re
 import zlib
 from dataclasses import dataclass, field
 from enum import Enum
@@ -1408,6 +1409,7 @@ class KorkinAgent:
         dining_catalog: list[dict[str, Any]] | None = None,
         free_catalog: list[dict[str, Any]] | None = None,
         agent_behavior: dict[str, Any] | None = None,
+        free_zone_allowed: bool = True,
     ) -> str:
         """Determine where this agent should be at the given hour.
 
@@ -1429,6 +1431,7 @@ class KorkinAgent:
                 rng=rng,
                 free_catalog=free_catalog,
                 agent_behavior=agent_behavior,
+                free_zone_allowed=free_zone_allowed,
             )
         if activity == "Work":
             return self.work_zone
@@ -1549,7 +1552,11 @@ class KorkinAgent:
         rng: np.random.Generator | None,
         free_catalog: list[dict[str, Any]] | None,
         agent_behavior: dict[str, Any] | None,
+        free_zone_allowed: bool = True,
     ) -> str:
+        fallback = self.free_zone
+        if not free_zone_allowed and free_catalog:
+            fallback = str(free_catalog[self.agent_id % len(free_catalog)]["name"])
         behavior = agent_behavior or {}
         p_rotate = float(behavior.get("free_zone_rotation_probability", 0.0) or 0.0)
         if (
@@ -1558,8 +1565,8 @@ class KorkinAgent:
             or p_rotate <= 0.0
             or rng.random() >= p_rotate
         ):
-            return self.free_zone
-        return weighted_zone_choice(free_catalog, rng) or self.free_zone
+            return fallback
+        return weighted_zone_choice(free_catalog, rng) or fallback
 
     def init_pathogen_susceptibility(
         self, pathogen_id: str, base_susceptibility: float = 1.0,
@@ -2648,6 +2655,137 @@ def _merged_agent_behavior(
     return behavior
 
 
+_MINOR_LEISURE_BANDS: frozenset[str] = frozenset({"0-4", "5-17", "child"})
+_TEEN_LEISURE_BANDS: frozenset[str] = frozenset({"5-17"})
+_ADULT_LEISURE_ROLES: frozenset[str] = frozenset({
+    "casino", "nightclub", "adults_retreat", "bars_lounges",
+})
+_ADULT_ZONE_NAME_TOKENS: tuple[str, ...] = (
+    "casino", "nightclub", "solarium", "sanctuary", "cigar",
+)
+_BAR_ZONE_RE = re.compile(r"(?:^|[^a-z])bars?(?:$|[^a-z])", re.IGNORECASE)
+_ADULT_DESC_RE = re.compile(
+    r"adults?-only|nightclub|casino|cigar lounge|\bbar\b", re.IGNORECASE,
+)
+_NON_ALCOHOL_BAR_RE = re.compile(r"ice[- ]cream|coffee|snack|salad", re.IGNORECASE)
+_TEEN_ZONE_RE = re.compile(r"(?:^|[^a-zA-Z])teen|Teen")
+_KIDS_ZONE_RE = re.compile(
+    r"(?:^|_)kids(?:$|_|club)|youth|adventureocean", re.IGNORECASE,
+)
+
+
+def _iter_passenger_catalog_events(catalog: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Flatten passenger-eligible events across a rhythm catalog's day templates."""
+    events: list[Mapping[str, Any]] = []
+    for tmpl in (catalog.get("baseline_day_templates") or {}).values():
+        for ev in tmpl.get("events") or []:
+            elig = ev.get("eligible") or {}
+            if "passenger" in (elig.get("role_groups") or []):
+                events.append(ev)
+    return events
+
+
+def _rhythm_adult_only_roles(catalog: Mapping[str, Any]) -> set[str]:
+    """Venue roles that appear only in minor-excluding events in a rhythm catalog."""
+    role_all_ages: set[str] = set()
+    role_adult_only: set[str] = set()
+    for ev in _iter_passenger_catalog_events(catalog):
+        elig = ev.get("eligible") or {}
+        excluded = set(elig.get("exclude_age_bands") or [])
+        roles = set(ev.get("venue_roles") or [])
+        if _MINOR_LEISURE_BANDS.issubset(excluded):
+            role_adult_only |= roles
+        elif not (elig.get("age_bands") or []):
+            role_all_ages |= roles
+    return _ADULT_LEISURE_ROLES | (role_adult_only - role_all_ages)
+
+
+def _classify_zone_by_name_desc(zone: Mapping[str, Any]) -> str:
+    """Fallback age-restriction class for a Free zone from its declared name/description."""
+    ztype = zone.get("type")
+    if ztype not in (None, "", "Free"):
+        return "all_ages"
+    name = str(zone.get("name") or "")
+    desc = str(zone.get("description") or "")
+    nl = name.lower()
+    if _TEEN_ZONE_RE.search(name):
+        return "teen_only"
+    if _KIDS_ZONE_RE.search(nl):
+        return "kids_only"
+    desc_adult = bool(
+        _ADULT_DESC_RE.search(desc) and not _NON_ALCOHOL_BAR_RE.search(desc),
+    )
+    if (
+        any(tok in nl for tok in _ADULT_ZONE_NAME_TOKENS)
+        or nl.endswith("bar")
+        or _BAR_ZONE_RE.search(name)
+        or desc_adult
+    ):
+        return "adult_only"
+    return "all_ages"
+
+
+def _rules_from_rhythm_catalog(catalog: Mapping[str, Any]) -> dict[str, str]:
+    """Extract zone age-restriction rules from a rhythm catalog's ``venue_map``."""
+    vmap = catalog.get("venue_map") or {}
+    rules: dict[str, str] = {
+        str(zname): "adult_only"
+        for role in _rhythm_adult_only_roles(catalog)
+        for zname in (vmap.get(role) or [])
+    }
+    for zname in vmap.get("kids_venue") or []:
+        zstr = str(zname)
+        rules[zstr] = "teen_only" if _TEEN_ZONE_RE.search(zstr) else "kids_only"
+    for zname in vmap.get("kids_club") or []:
+        rules[str(zname)] = "kids_only"
+    for zname in vmap.get("teen_zone") or []:
+        rules[str(zname)] = "teen_only"
+    return rules
+
+
+def _leisure_zone_age_rules_from(
+    zones: list[dict[str, Any]],
+    rhythm: RhythmLayer | None = None,
+) -> dict[str, str]:
+    """Map each Free leisure zone name to its age-restriction rule.
+
+    Rules: ``"adult_only"`` (18+ only; excludes minors), ``"kids_only"``
+    (minors only: ``0-4``, ``5-17``, ``child``), ``"teen_only"`` (``5-17``
+    only; excludes ``0-4`` toddlers and adults), or ``"all_ages"``.
+    Combines active rhythm catalog venue-role annotations with zone-name and
+    description fallbacks so uncommitted leisure placement enforces the same
+    age gates across all hulls.
+    """
+    catalog = getattr(rhythm, "catalog", None) if rhythm is not None else None
+    rules = _rules_from_rhythm_catalog(catalog) if isinstance(catalog, Mapping) else {}
+    for z in zones:
+        if z.get("type") != "Free":
+            continue
+        zname = str(z.get("name") or "")
+        if zname and zname not in rules:
+            rules[zname] = _classify_zone_by_name_desc(z)
+    return rules
+
+
+def leisure_zone_allowed_for_age_band(
+    zone_name: str,
+    age_band: str,
+    zone_age_rules: Mapping[str, str],
+) -> bool:
+    """Return True if an agent with ``age_band`` may occupy ``zone_name`` for leisure."""
+    band = str(age_band or "")
+    if not band:
+        return True
+    rule = zone_age_rules.get(str(zone_name), "all_ages")
+    if rule == "adult_only":
+        return band not in _MINOR_LEISURE_BANDS
+    if rule == "kids_only":
+        return band in _MINOR_LEISURE_BANDS
+    if rule == "teen_only":
+        return band in _TEEN_LEISURE_BANDS
+    return True
+
+
 def _leisure_catalog_from(zones: list[dict[str, str]]) -> list[dict[str, Any]]:
     """Free zones open to leisure access; every Free zone when none qualify."""
     catalog: list[dict[str, Any]] = [
@@ -2899,6 +3037,7 @@ class KorkinShipEngine:
         self._dining_zones = [z["name"] for z in self.zones if z["type"] == "Dining"]
         self._free_zones = [z["name"] for z in self.zones if z["type"] == "Free"]
         self._leisure_catalog = _leisure_catalog_from(self.zones)
+        self._leisure_zone_age_rules = _leisure_zone_age_rules_from(self.zones)
         self._room_zones = [
             z["name"] for z in self.zones
             if z["type"] in ("Room", "Cabin_Corridor")
@@ -3026,6 +3165,50 @@ class KorkinShipEngine:
             config=rhythm_config,
             symptom_withdrawal=self._symptom_withdrawal,
         )
+        self._leisure_zone_age_rules = _leisure_zone_age_rules_from(
+            self.zones, self._rhythm,
+        )
+
+    def _is_free_zone_allowed(self, agent: KorkinAgent, zone_name: str) -> bool:
+        """Return True if ``zone_name`` is age-eligible for ``agent`` during Free hours."""
+        return leisure_zone_allowed_for_age_band(
+            zone_name,
+            getattr(agent, "age_band", ""),
+            self._leisure_zone_age_rules,
+        )
+
+    def leisure_catalog_for_agent(self, agent: KorkinAgent) -> list[dict[str, Any]]:
+        """Age-eligible slice of ``_leisure_catalog`` for uncommitted Free placement."""
+        band = str(getattr(agent, "age_band", "") or "")
+        if not band:
+            return self._leisure_catalog
+        eligible = [
+            entry for entry in self._leisure_catalog
+            if leisure_zone_allowed_for_age_band(
+                entry["name"], band, self._leisure_zone_age_rules,
+            )
+        ]
+        return eligible or self._leisure_catalog
+
+    def enforce_age_restricted_free_zones(self) -> int:
+        """Re-resolve disallowed ``agent.free_zone`` assignments after ``age_band`` is stamped.
+
+        Uses a dedicated local RNG seeded from ``self._seed`` so the main engine
+        RNG stream is untouched. Unprofiled agents (empty ``age_band``) are left
+        untouched. Returns the number of agents reassigned.
+        """
+        reassigned = 0
+        local_rng = np.random.default_rng(self._seed ^ 0x41474546)
+        for agent in self.agents:
+            band = str(getattr(agent, "age_band", "") or "")
+            if not band or self._is_free_zone_allowed(agent, agent.free_zone):
+                continue
+            eligible = self.leisure_catalog_for_agent(agent)
+            replacement = weighted_zone_choice(eligible, local_rng)
+            if replacement:
+                agent.free_zone = replacement
+                reassigned += 1
+        return reassigned
 
     def _assign_gender(self) -> str:
         """Sample a gender string from the configured distribution."""
@@ -3970,8 +4153,9 @@ class KorkinShipEngine:
             randomness,
             rng=self.rng,
             dining_catalog=self._dining_catalog,
-            free_catalog=self._leisure_catalog,
+            free_catalog=self.leisure_catalog_for_agent(agent),
             agent_behavior=behavior,
+            free_zone_allowed=self._is_free_zone_allowed(agent, agent.free_zone),
         )
         agent.current_location = self._finalize_ordinary_placement(
             agent, hour, fallback,

@@ -4197,13 +4197,16 @@ class TransmissionCore:
             sample.append(factor)
         return factor
 
-    @staticmethod
-    def _cg_age_key(agent: KorkinAgent) -> str:
+    _CG_MINOR_BANDS: frozenset[str] = frozenset({"0-4", "5-17", "child"})
+    _CG_ELDERLY_BANDS: frozenset[str] = frozenset({"65-74", "75+", "senior"})
+
+    @classmethod
+    def _cg_age_key(cls, agent: KorkinAgent) -> str:
         """The spec's {child, adult, elderly} key for a roster age band."""
         band = str(getattr(agent, "age_band", "") or "")
-        if band == "child":
+        if band in cls._CG_MINOR_BANDS:
             return "child"
-        if band == "senior":
+        if band in cls._CG_ELDERLY_BANDS:
             return "elderly"
         return "adult"
 
@@ -5069,6 +5072,7 @@ class TransmissionCore:
             tuple[str, int], dict[int, float]
         ] = {}
         self._block_berths: dict[str, int] = {}
+        self._block_cabins: dict[str, int] = {}
         self._stateroom_air_shares_cache: dict[str, dict[str, float]] = {}
         self._epoch_shedding_cache: dict[tuple[int, str, int], float] | None = None
 
@@ -5604,8 +5608,9 @@ class TransmissionCore:
         """
         self._cabin_berths = {}
         self._block_berths = {}
+        self._block_cabins = {}
         self._stateroom_air_shares_cache: dict[str, dict[str, float]] = {}
-        self._stateroom_air_shares_sig: tuple[int, int, int] = (-1, -1, -1)
+        self._stateroom_air_shares_sig: tuple[int, int, int, int] = (-1, -1, -1, -1)
         self._agents_by_home_zone: dict[str, list[KorkinAgent]] = {}
         self._passive_cabin_roster = {}
         for agent in agents:
@@ -5631,6 +5636,7 @@ class TransmissionCore:
             berths = len(set(agent.cabin_mate_ids) | {agent.agent_id})
             self._cabin_berths[cabin_id] = berths
             self._block_berths[zone] = self._block_berths.get(zone, 0) + berths
+            self._block_cabins[zone] = self._block_cabins.get(zone, 0) + 1
 
     def register_seeded_founders(self, agents: Iterable[KorkinAgent]) -> None:
         """Assign founder strains and generation-0 passive marks to founders.
@@ -7301,7 +7307,12 @@ class TransmissionCore:
         return self._cabin_compartment_key(zone_name, agent)
 
     def _ensure_stateroom_air_shares_cache(self) -> dict[str, dict[str, float]]:
-        sig = (len(self._cabin_berths), len(self._block_berths), sum(self._block_berths.values()))
+        sig = (
+            len(self._cabin_berths),
+            len(self._block_cabins),
+            sum(self._block_cabins.values()),
+            sum(self._block_berths.values()),
+        )
         cache = getattr(self, "_stateroom_air_shares_cache", None)
         if cache is not None and getattr(self, "_stateroom_air_shares_sig", None) == sig:
             return cache
@@ -7310,16 +7321,20 @@ class TransmissionCore:
             if berths <= 0:
                 continue
             block = self.compartment_parent(key)
-            block_berths = self._block_berths.get(block, 0)
-            if block_berths > 0:
-                grouped.setdefault(block, {})[key] = berths / block_berths
+            block_cabins = self._block_cabins.get(block, 0)
+            if block_cabins > 0:
+                grouped.setdefault(block, {})[key] = 1.0 / block_cabins
+            else:
+                block_berths = self._block_berths.get(block, 0)
+                if block_berths > 0:
+                    grouped.setdefault(block, {})[key] = berths / block_berths
         self._stateroom_air_shares_cache = grouped
         self._stateroom_air_shares_sig = sig
         return grouped
 
     def stateroom_air_shares(self, block: str) -> dict[str, float]:
-        """Berth share of a cabin block's air held by each of its staterooms."""
-        if self._block_berths.get(block, 0) <= 0:
+        """Physical stateroom share of a cabin block's air held by each stateroom."""
+        if self._block_cabins.get(block, 0) <= 0 and self._block_berths.get(block, 0) <= 0:
             return {}
         shares = self._ensure_stateroom_air_shares_cache().get(block)
         return dict(shares) if shares else {}
@@ -7372,19 +7387,24 @@ class TransmissionCore:
     def _air_unit_volume(self, unit_name: str) -> float:
         """Volume a unit's aerosol is diluted into.
 
-        A stateroom takes its berth share of the block it sits in: the
-        partition conserves the block's declared volume, so no new volume is
-        introduced and none is invented for a cabin nobody measured. A block
-        whose berthing plan was never registered falls back to its own volume,
-        which is the pre-change dilution.
+        A stateroom takes one physical-cabin share (``block_volume /
+        block_cabins``) of the cabin block it sits in, conserving the block's
+        declared volume without inflating Pullman/sofa 3-4 berth cabins
+        relative to 1-2 berth cabins in the same hull geometry. A block whose
+        berthing plan was never registered falls back to its own volume.
         """
         if not self._is_cabin_compartment(unit_name):
             return self.zone_volumes.get(unit_name, 100.0)
         parent = self.compartment_parent(unit_name)
         block_volume = self.zone_volumes.get(parent, 100.0)
         berths = self._cabin_berths.get(unit_name, 0)
+        if berths <= 0:
+            return block_volume
+        block_cabins = self._block_cabins.get(parent, 0)
+        if block_cabins > 0:
+            return block_volume / block_cabins
         block_berths = self._block_berths.get(parent, 0)
-        if berths <= 0 or block_berths <= 0:
+        if block_berths <= 0:
             return block_volume
         return block_volume * berths / block_berths
 

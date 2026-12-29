@@ -99,15 +99,38 @@ class TestBerthRegistry:
         )
         assert total == pytest.approx(BLOCK_VOLUME)
 
-    def test_a_cabin_of_four_takes_twice_the_air_of_a_cabin_of_two(self) -> None:
+    def test_pullman_cabin_of_four_shares_physical_volume_with_cabin_of_two(self) -> None:
+        """Pullman/sofa 3-4 berth cabins occupy the same physical stateroom envelope."""
         quad = [_agent(aid, mates={1, 2, 3, 4} - {aid}) for aid in (1, 2, 3, 4)]
         double = [_agent(5, mates={6}), _agent(6, mates={5})]
         core, _ = _run([*quad, *double], cfg=COMPARTMENT_MODE)
-        volumes = sorted(
-            core._air_unit_volume(k)  # noqa: SLF001
-            for k in core._cabin_berths  # noqa: SLF001
-        )
-        assert volumes[-1] == pytest.approx(volumes[0] * 2.0)
+        keys = sorted(core._cabin_berths)  # noqa: SLF001
+        volumes = [core._air_unit_volume(k) for k in keys]  # noqa: SLF001
+        assert volumes[0] == pytest.approx(BLOCK_VOLUME / 2.0)
+        assert volumes[1] == pytest.approx(BLOCK_VOLUME / 2.0)
+        assert sum(volumes) == pytest.approx(BLOCK_VOLUME)
+        r_quad = core._room_air_residence_factor(keys[0])  # noqa: SLF001
+        r_double = core._room_air_residence_factor(keys[1])  # noqa: SLF001
+        assert r_quad == pytest.approx(r_double)
+
+    def test_airborne_dose_non_decreasing_with_cabin_occupant_count(self) -> None:
+        """Adding Pullman occupants (2 -> 3 -> 4) in the same stateroom never dilutes dose."""
+        doses_by_occ: list[float] = []
+        for n_occ in (2, 3, 4):
+            cabin = [
+                _agent(
+                    aid,
+                    mates=set(range(1, n_occ + 1)) - {aid},
+                    infected=(aid == 1),
+                )
+                for aid in range(1, n_occ + 1)
+            ]
+            other = [_agent(10, mates={11}), _agent(11, mates={10})]
+            _, exposures = _run([*cabin, *other], cfg=COMPARTMENT_MODE)
+            doses_by_occ.append(_doses(exposures)[2])
+        assert doses_by_occ[0] > 0.0
+        assert doses_by_occ[1] >= doses_by_occ[0] - 1e-12
+        assert doses_by_occ[2] >= doses_by_occ[1] - 1e-12
 
     def test_registry_ignores_who_is_aboard_the_zone_this_epoch(self) -> None:
         """Berths are the berthing plan, not this epoch's occupancy."""

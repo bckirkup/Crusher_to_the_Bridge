@@ -72,12 +72,20 @@ Each catalog event carries:
 - `window`: `[start, end]` ship-local. Windows may wrap midnight.
 - `venue_roles` → resolved to zone ids by the catalog's `venue_map`
   (verbatim zone ids from `data/platforms/*/spatial_layout.json`).
-- `eligible`: `role_groups` and, where relevant, `classes`. **Engine-room,
-  bridge, galley, and crew-mess venues are class-scoped**: only duty-posted
-  crew classes (`crew_engineering`, `crew_galley`, watch classes on
-  starships) may be assigned to them; `cleaning_rotation` is restricted to the
+- `eligible`: `role_groups` and, where relevant, `classes`, `age_bands`
+  (allowlist), and `exclude_age_bands` (denylist). **Engine-room, bridge,
+  galley, and crew-mess venues are class-scoped**: only duty-posted crew
+  classes (`crew_engineering`, `crew_galley`, watch classes on starships) may
+  be assigned to them; `cleaning_rotation` is restricted to the
   housekeeping/services classes. Passengers are never eligible for
-  `crew_mess`/`watch_turnover`/`cleaning_rotation` events.
+  `crew_mess`/`watch_turnover`/`cleaning_rotation` events. **Adult-only
+  venues** (`casino_open`, `casino_nightlife`, `casino_bar_day`, `nightlife`,
+  `happy_hour`, `happy_hour_port`, `evening_lounge`, and `solarium_open`)
+  apply `exclude_age_bands: ["0-4", "5-17", "child"]` (unprofiled agents
+  without an `age_band` remain unaffected); **youth-club blocks**
+  (`kids_club_morning`, `kids_club_afternoon`, `kids_club_evening`,
+  `kids_club_port_afternoon`, `kids_club_port_evening`) apply
+  `age_bands: ["0-4", "5-17", "child"]` over mapped `kids_venue` zones.
 - `participation_fraction`: per-occurrence Bernoulli draw over the eligible
   population (per-day for events occurring once). For `open_venue` this is
   the probability of visiting at all during the window; dwell inside is
@@ -215,6 +223,8 @@ decay process is ordered:
 | `muster_participation` | muster drill attendance | 1.0 (SOLAS mandatory) | point | M (regulation) |
 | `cleaning_passes_per_day` | stateroom service frequency | 2 declared (AM service + PM turndown) | point | C (hotel convention) |
 | `sop_capacity_multiplier` (per variant per class) | capacity decay under SOPs | [0.3, 1.0] declared per level | U | C (declared policy) |
+| `kids_club_participation_fraction` (`kids_club_*` / `teen_zone_*` sea/port blocks across all 5 youth-venue catalogs) | youth-club attendance draw (`0-4` daytime `kids_club` only; `5-17` `kids_club` + `teen_zone` + evening) | 0.30 nominal; [0.15, 0.50] declared (`occupancy_share = 0.50`); override via `rhythm.event_overrides` | U | C (Tr-derived 09:00–12:00 / 14:00–17:00 / 19:00–22:00 windows; participation declared) |
+| `solarium_participation_fraction` (`solarium_open`, `mega_cruise`) | 18+ adult-only deck-lounge attendance draw (`exclude_age_bands: ["0-4", "5-17", "child"]`) | 0.25 nominal; [0.15, 0.40] declared (`occupancy_share = 0.35`) | U | C (Tr-derived 08:00–18:00 window; participation declared) |
 
 ## 7. What the layer does not do
 

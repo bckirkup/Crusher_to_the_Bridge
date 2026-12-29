@@ -113,7 +113,9 @@
           "required": ["role_groups"],
           "properties": {
             "role_groups": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-            "classes": { "type": "array", "items": { "type": "string" } }
+            "classes": { "type": "array", "items": { "type": "string" } },
+            "age_bands": { "type": "array", "items": { "type": "string" } },
+            "exclude_age_bands": { "type": "array", "items": { "type": "string" } }
           },
           "additionalProperties": true
         },

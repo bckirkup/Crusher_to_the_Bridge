@@ -4,16 +4,32 @@
   "title": "Spatial Layout",
   "description": "Room/zone node definitions with display coordinates for the Crusher-to-the-Bridge spatial deck map.",
   "type": "object",
-  "required": ["platform", "zones"],
+  "required": [
+    "platform",
+    "zones"
+  ],
   "properties": {
-    "platform": {"type": "string"},
-    "description": {"type": "string"},
+    "platform": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
     "nominal_complement": {
       "type": "object",
-      "required": ["passengers", "crew"],
+      "required": [
+        "passengers",
+        "crew"
+      ],
       "properties": {
-        "passengers": {"type": "integer", "minimum": 0},
-        "crew": {"type": "integer", "minimum": 0}
+        "passengers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "crew": {
+          "type": "integer",
+          "minimum": 0
+        }
       },
       "additionalProperties": false,
       "description": "Archetype complement of the hull, split by role. Passengers and crew are separate populations: a passenger denominator must never be compared against their sum."
@@ -21,8 +37,14 @@
     "deck_dimensions": {
       "type": "object",
       "properties": {
-        "length_m": {"type": "number", "minimum": 0},
-        "beam_m": {"type": "number", "minimum": 0}
+        "length_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "beam_m": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "confinement_isolation_factor": {
@@ -40,18 +62,22 @@
     "food_safety_posture": {
       "type": "number",
       "minimum": 0,
-      "description": "Per-platform food-safety posture scalar multiplying FOOD-COMMON-SOURCE-01 ill_handler/ill_diner event probabilities — the VSP-conditioned covariate (per-ship inspection scores and itemized food-handling violations). v1 default 1.0 for platforms without an entry; transmission.common_source.food_safety_posture overrides."
+      "description": "Per-platform food-safety posture scalar multiplying FOOD-COMMON-SOURCE-01 ill_handler/ill_diner event probabilities \u2014 the VSP-conditioned covariate (per-ship inspection scores and itemized food-handling violations). v1 default 1.0 for platforms without an entry; transmission.common_source.food_safety_posture overrides."
     },
     "graywater_zones": {
       "type": "array",
       "minItems": 1,
-      "items": {"type": "string"},
+      "items": {
+        "type": "string"
+      },
       "description": "Canonical key: downstream graywater/blackwater collection zones for ship-wide wastewater sequencing grid sampling"
     },
     "greywater_zones": {
       "type": "array",
       "minItems": 1,
-      "items": {"type": "string"},
+      "items": {
+        "type": "string"
+      },
       "deprecated": true,
       "description": "DEPRECATED British-spelling alias for graywater_zones. Accepted for backward compatibility; graywater_zones wins when both are present."
     },
@@ -66,19 +92,36 @@
   "$defs": {
     "Zone": {
       "type": "object",
-      "required": ["id", "type", "volume_m3", "display"],
+      "required": [
+        "id",
+        "type",
+        "volume_m3",
+        "display"
+      ],
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique zone name (no spaces — use underscores)"
+          "description": "Unique zone name (no spaces \u2014 use underscores)"
         },
         "type": {
           "type": "string",
-          "enum": ["Free", "Dining", "Room", "Medical", "Engineering", "Cabin_Corridor", "Sanitary"]
+          "enum": [
+            "Free",
+            "Dining",
+            "Room",
+            "Medical",
+            "Engineering",
+            "Cabin_Corridor",
+            "Sanitary"
+          ]
         },
         "traffic": {
           "type": "string",
-          "enum": ["low", "medium", "high"]
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
         },
         "volume_m3": {
           "type": "number",
@@ -105,18 +148,30 @@
         },
         "exposure": {
           "type": "string",
-          "enum": ["weather", "enclosed"],
+          "enum": [
+            "weather",
+            "enclosed"
+          ],
           "description": "Authored exposure of the zone to the outside air (proposal D7(b), CONTAM-AMBIENT-WEATHER-CRUISE-01). 'weather' is an open or semi-open deck with no envelope; 'enclosed' is inside the hull envelope. A declared fact read from the zone's own description, not inferred from its id. Absent means not yet declared; tools.hull_audit then falls back to its id match."
         },
         "display": {
           "type": "object",
-          "required": ["x", "y"],
+          "required": [
+            "x",
+            "y"
+          ],
           "properties": {
-            "x": {"type": "number"},
-            "y": {"type": "number"}
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
           }
         },
-        "description": {"type": "string"},
+        "description": {
+          "type": "string"
+        },
         "base_ach": {
           "type": "number",
           "minimum": 0,
@@ -129,12 +184,20 @@
         },
         "serves": {
           "type": "array",
-          "items": {"type": "string"},
+          "items": {
+            "type": "string"
+          },
           "description": "Zone ids this block serves (e.g. a Sanitary head block's served deck cluster). Declared rather than derived so visit resolution does not recompute the provisioning mapping."
         },
         "dining_service_type": {
           "type": "string",
-          "enum": ["buffet", "mdr", "specialty", "crew_mess", "galley"],
+          "enum": [
+            "buffet",
+            "mdr",
+            "specialty",
+            "crew_mess",
+            "galley"
+          ],
           "description": "Dining venue class for meal rotation weights and food risk"
         },
         "food_contamination_multiplier": {
@@ -144,7 +207,11 @@
         },
         "cabin_ventilation_type": {
           "type": "string",
-          "enum": ["interior_hvac", "balcony_partial", "atrium_view"],
+          "enum": [
+            "interior_hvac",
+            "balcony_partial",
+            "atrium_view"
+          ],
           "description": "Cabin corridor ventilation class (balcony_partial reduces aerosol dose)"
         },
         "cabin_size": {
@@ -174,8 +241,31 @@
           "type": "integer",
           "minimum": 1,
           "description": "Diners per fixed table in a table-service Dining zone (dining_service_type mdr or specialty). Diners of one sitting are dealt to tables of this size, cabins kept together, and a diner's direct-contact draw at its meal lands on its table party by transmission.dining_party_contact_share. Ignored for buffet, crew_mess and galley zones. Defaults to the engine's DEFAULT_DINING_TABLE_SIZE when absent."
+        },
+        "cabin_occupancy_distribution": {
+          "$ref": "#/$defs/OccupancyDistribution",
+          "description": "Optional zone-level variable stateroom occupancy distribution ({occupants: weight}) for deterministic cabin dealing."
+        },
+        "cabin_occupancy_distribution_by_class": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/OccupancyDistribution"
+          },
+          "description": "Optional per-class/berth-group variable stateroom occupancy distributions overriding zone-level cabin_occupancy_distribution."
         }
       }
+    },
+    "OccupancyDistribution": {
+      "type": "object",
+      "minProperties": 1,
+      "patternProperties": {
+        "^[1-9][0-9]*$": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "description": "Mapping of positive integer cabin occupant count to non-negative relative weight."
     }
   }
 }

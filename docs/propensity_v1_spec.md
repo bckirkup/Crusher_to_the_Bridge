@@ -30,9 +30,12 @@ probability of discretionary events:
 
 - **Unit.** `mode: party` (shipped default): one draw shared by every member
   of a `party_id` group — a travelling family shares its activity level.
-  Agents with `party_id < 0` (solo passengers, all crew) draw individually.
-  `mode: agent` is the labelled per-agent variant; `mode: off` is the
-  labelled baseline (no draws on the propensity stream — bit-identical).
+  Solo travellers in singleton cabins (`cabin_occupancy_distribution` /
+  `solo_stays_singleton`) receive their own unique singleton `party_id`
+  (`party_member_ids = frozenset()`), and agents with `party_id < 0` (crew or
+  unassigned passengers) draw individually. `mode: agent` is the labelled
+  per-agent variant; `mode: off` is the labelled baseline (no draws on the
+  propensity stream — bit-identical).
 - **Draw.** `distribution: lognormal`, `cv` declared; mean pinned at 1.0 so
   the multiplier shifts *which* people accumulate venue hours, never the
   venue's mean. Same discipline as FRAILTY-V1. Drawn once per unit at the
@@ -41,7 +44,10 @@ probability of discretionary events:
 - **Age tilt.** `age_band_mean` maps the agent's own `age_band` label to a
   deliberate tilt applied per-agent at consumption: elderly attend less,
   mid-adults most. Not mean-pinned — the tilt is the covariate, the draw is
-  the residual dispersion. Unlisted bands read 1.0.
+  the residual dispersion. Unlisted bands read 1.0. Propensity applies after
+  event eligibility (`role_groups`, `classes`, `age_bands`,
+  `exclude_age_bands`), so adult-only 18+ venues and minor-only youth-club
+  blocks filter eligibility cleanly before propensity thinning.
 - **Scope.** Multiplies `p` in the participation Bernoulli only for events
   whose class is in `applies_to_event_classes` (discretionary classes:
   `open_venue`, `show_performance`, `scheduled_activity`, `port_call`,

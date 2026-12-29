@@ -295,27 +295,36 @@ class RhythmLayer:
         self.meals_to_cabin: bool = False
         self._commitments: dict[int, list[_Commitment]] = {}
         self._committed_agents_by_zone: dict[str, set[int]] = {}
-        self._dispo_outdoor = self._resolve_venue(
-            list(
-                (catalog.get("passenger_disposition") or {}).get(
-                    "outdoor_roles",
-                )
-                or ["exercise_deck"],
-            ),
-        )
-        self._dispo_indoor = self._resolve_venue(
-            list(
-                (catalog.get("passenger_disposition") or {}).get(
-                    "indoor_roles",
-                )
-                or ["piazza_promenade", "misc_indoor", "quiet_deck"],
-            ),
-        )
+        self._init_disposition_venues(catalog)
         self._pp_hours: dict[int, set[int]] = {}
         self._pp_by_meal: dict[tuple[int, int], set[int]] = {}
         self._attended_meals: set[tuple[int, int]] = set()
         self._sleep_mid: dict[int, int] = {}
         self.port_call_agent_overrides: dict[int, dict[int, bool]] = {}
+
+    def _init_disposition_venues(self, catalog: dict[str, Any]) -> None:
+        """Resolve uncommitted disposition venue pools and age-restricted sets."""
+        dispo = catalog.get("passenger_disposition") or {}
+        outdoor_roles = list(dispo.get("outdoor_roles") or ["exercise_deck"])
+        indoor_roles = list(
+            dispo.get("indoor_roles")
+            or ["piazza_promenade", "misc_indoor", "quiet_deck"],
+        )
+        self._dispo_outdoor = self._resolve_venue(outdoor_roles)
+        self._dispo_indoor = self._resolve_venue(indoor_roles)
+        vmap = catalog.get("venue_map") or {}
+        adult_zones: set[str] = set()
+        for role in ("casino", "nightclub", "adults_retreat", "bars_lounges"):
+            adult_zones.update(str(z) for z in (vmap.get(role) or ()))
+        self._adult_only_zones: frozenset[str] = frozenset(adult_zones)
+        self._teen_only_zones: frozenset[str] = frozenset(
+            str(z) for z in (vmap.get("teen_zone") or ())
+        )
+        kids_zones = {str(z) for z in (vmap.get("kids_club") or ())}
+        kids_zones.update(str(z) for z in (vmap.get("kids_venue") or ()))
+        self._kids_only_zones: frozenset[str] = frozenset(
+            kids_zones - self._teen_only_zones,
+        )
 
     def _init_passenger_disposition(self, cfg: dict[str, Any]) -> None:
         # DP-REPLAY-ENVIRON-01 passenger disposition: declared time-use
@@ -1019,10 +1028,31 @@ class RhythmLayer:
             return None
         return best.zone
 
+    @staticmethod
+    def _age_band_eligible(
+        agent: Any,
+        age_bands: set[str],
+        exclude_age_bands: set[str],
+    ) -> bool:
+        """Check an event's optional ``age_bands`` allowlist and ``exclude_age_bands`` denylist.
+
+        Unprofiled agents (empty/unset ``age_band``) pass ``exclude_age_bands``
+        so synthetic test agents stay compatible with adult open venues, while
+        explicit ``age_bands`` allowlists (such as youth clubs) require a match.
+        """
+        band = str(getattr(agent, "age_band", "") or "")
+        if exclude_age_bands and band and band in exclude_age_bands:
+            return False
+        if age_bands and band not in age_bands:
+            return False
+        return True
+
     def _eligible(self, event: dict[str, Any], agents: list[Any]) -> list[Any]:
         elig = event.get("eligible", {}) or {}
         role_groups = set(elig.get("role_groups") or [])
         classes = set(elig.get("classes") or [])
+        age_bands = set(elig.get("age_bands") or [])
+        exclude_age_bands = set(elig.get("exclude_age_bands") or [])
         eclass = str(event.get("event_class", ""))
         duty_event = eclass in _CREW_DUTY_EVENT_CLASSES
         day_port_overrides = (
@@ -1037,6 +1067,8 @@ class RhythmLayer:
             if classes and getattr(a, "agent_class", "") not in classes:
                 continue
             if not role_groups and not classes:
+                continue
+            if not self._age_band_eligible(a, age_bands, exclude_age_bands):
                 continue
             forced_ashore = (
                 bool(day_port_overrides.get(a.agent_id))
@@ -1809,8 +1841,8 @@ class RhythmLayer:
                 agent, self._disposition["free_time_home_share"],
             ):
                 return agent.home_zone
-            outdoor = self._dispo_outdoor
-            indoor = self._dispo_indoor
+            outdoor = self._filter_dispo_zones(self._dispo_outdoor, agent)
+            indoor = self._filter_dispo_zones(self._dispo_indoor, agent)
             if self.rng.random() < self._disposition[
                 "free_time_outdoor_share"
             ] and outdoor:
@@ -1826,6 +1858,20 @@ class RhythmLayer:
         ):
             return agent.home_zone
         return None
+
+    def _filter_dispo_zones(self, zones: list[str], agent: Any) -> list[str]:
+        """Filter uncommitted disposition zones by ``agent.age_band``."""
+        band = str(getattr(agent, "age_band", "") or "")
+        if not band or not zones:
+            return zones
+        is_minor = band in {"0-4", "5-17", "child"}
+        filtered = [
+            z for z in zones
+            if not (is_minor and z in self._adult_only_zones)
+            and not (not is_minor and (z in self._kids_only_zones or z in self._teen_only_zones))
+            and not (band == "0-4" and z in self._teen_only_zones)
+        ]
+        return filtered or zones
 
     def _disposition_home(self, agent: Any, share: float) -> bool:
         """Persistent cabin-preferring flag per travelling unit (§5)."""
