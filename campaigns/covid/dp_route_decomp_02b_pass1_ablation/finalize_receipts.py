@@ -7,6 +7,7 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -82,11 +83,15 @@ def _upload_evidence(
     skip_upload: bool,
 ) -> dict[str, Any]:
     bucket, prefix = _s3_parts(s3_uri)
-    key = f"{prefix}/{name}" if prefix else name
+    sha256 = _sha256(path)
+    stem, suffix = os.path.splitext(name)
+    archive_name = f"{stem}.sha256-{sha256}{suffix}"
+    key = f"{prefix}/{archive_name}" if prefix else archive_name
     ref = {
         "local_filename": path.name,
+        "archive_filename": archive_name,
         "bytes": path.stat().st_size,
-        "sha256": _sha256(path),
+        "sha256": sha256,
         "s3_uri": f"s3://{bucket}/{key}",
         "uploaded": not skip_upload,
     }
