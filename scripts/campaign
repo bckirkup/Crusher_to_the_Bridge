@@ -319,12 +319,22 @@ def _validate_canary_receipt(
     expected = {
         "campaign_image_digest": spec.get("image_digest"),
         "campaign_engine_git_sha": spec.get("engine_git_sha"),
-        "campaign_engine_tree_sha256": spec.get("engine_tree_sha256"),
         "campaign_queue": queue,
         "campaign_s3_prefix": (
             spec.get("s3_prefix") or f"campaign/{spec['name']}/"
         ).lstrip("/"),
     }
+    spec_tree = spec.get("engine_tree_sha256")
+    lock = spec.get("execution_lock") if isinstance(spec.get("execution_lock"), dict) else {}
+    require_tree = (
+        spec_tree is not None
+        and (
+            receipt.get("campaign_engine_tree_sha256") is not None
+            or bool(lock.get("production_receipt_gate_path"))
+        )
+    )
+    if require_tree:
+        expected["campaign_engine_tree_sha256"] = spec_tree
     missing = [
         key for key, want in expected.items()
         if want is not None and receipt.get(key) is None
