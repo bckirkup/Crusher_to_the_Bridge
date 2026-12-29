@@ -1,6 +1,6 @@
 {
   "schema": "crusher/c10-a3-expedite-ablation-firewall-immutability/v1",
-  "generated_at_utc": "2026-12-29T00:18:52.884306+00:00",
+  "generated_at_utc": "2026-12-29T00:27:34.529561+00:00",
   "pass": true,
   "execution_scope": {
     "campaign_id": "noro_c10_a3_expedite_ablation",
@@ -40,7 +40,9 @@
     "docs/ledger/README.md",
     "docs/norovirus/c10_a3_expedite_handoff_2026_12_28.md",
     "docs/norovirus/norovirus_open_ledger.md",
+    "scripts/campaign",
     "tests/test_c4_p6_sbc_stan_elsei_hygiene.py",
+    "tests/test_campaign_launch_gate.py",
     "tests/test_noro_c10_a3_expedite_ablation.py"
   ],
   "config_invariant": {

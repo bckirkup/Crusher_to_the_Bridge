@@ -97,6 +97,12 @@ def _enforce_campaign_executable(spec: dict) -> None:
             f"campaign {name!r} is hard-archived{suffix} (ADV-092) "
             "and cannot be run, rendered, or submitted",
         )
+    lifecycle_status = str(spec.get("lifecycle_status") or "").strip().lower()
+    if lifecycle_status.startswith("executed"):
+        raise _die(
+            f"campaign {name!r} has terminal lifecycle status {lifecycle_status!r} "
+            "and cannot be rendered or submitted; create a successor campaign/prefix",
+        )
     theta_lock = spec.get("theta_lock")
     lock_unlocked = isinstance(theta_lock, dict) and theta_lock.get("theta") is None
     if spec.get("sealed") is True or spec.get("status") == "sealed" or lock_unlocked:
