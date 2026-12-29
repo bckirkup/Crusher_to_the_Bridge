@@ -417,12 +417,13 @@ def _operational_rows(
     founder_min_cells: int,
     smoke_sample: bool,
     expected_coordinates: Mapping[float, Sequence[int]] | None = None,
+    treatment_arm_ids: Sequence[str] = TREATMENT_ARM_IDS,
 ) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for theta in thetas:
         expected_seeds = None if expected_coordinates is None else expected_coordinates.get(theta, ())
         row: dict[str, Any] = {}
-        for arm in (*TREATMENT_ARM_IDS, CONTROL_ARM_ID):
+        for arm in (*treatment_arm_ids, CONTROL_ARM_ID):
             source = control_cells if arm == CONTROL_ARM_ID else treatment_cells
             evaluated = _evaluate_operational_arm(
                 theta,
@@ -511,6 +512,8 @@ def _completeness(
     treatment_cells: Sequence[Mapping[str, Any]],
     control_cells: Sequence[Mapping[str, Any]],
     expected: Mapping[float, Sequence[int]],
+    *,
+    treatment_arm_ids: Sequence[str] = TREATMENT_ARM_IDS,
 ) -> dict[str, Any]:
     rows: dict[str, Any] = {}
     complete = True
@@ -518,7 +521,7 @@ def _completeness(
         key = _theta_key(float(theta))
         wanted = {int(s) for s in seeds}
         theta_row: dict[str, Any] = {"seeds_expected": len(wanted), "by_arm": {}}
-        for arm in (*TREATMENT_ARM_IDS, CONTROL_ARM_ID):
+        for arm in (*treatment_arm_ids, CONTROL_ARM_ID):
             source = control_cells if arm == CONTROL_ARM_ID else treatment_cells
             metrics = _metrics_by_seed(source, float(theta), arm)
             missing = sorted(wanted - set(metrics))
@@ -538,11 +541,16 @@ def _mechanism_row(cell: Mapping[str, Any]) -> dict[str, Any]:
     return validate_mechanism_cell(cell, require_exercised=False)
 
 
-def _mechanism_summary(treatment_cells: Sequence[Mapping[str, Any]], *, smoke_sample: bool) -> dict[str, Any]:
+def _mechanism_summary(
+    treatment_cells: Sequence[Mapping[str, Any]],
+    *,
+    smoke_sample: bool,
+    treatment_arm_ids: Sequence[str] = TREATMENT_ARM_IDS,
+) -> dict[str, Any]:
     rows = [_mechanism_row(cell) for cell in treatment_cells]
     errors = [f"cell_{index}:{err}" for index, row in enumerate(rows) for err in row.get("errors", [])]
     by_arm: dict[str, Any] = {}
-    for arm in TREATMENT_ARM_IDS:
+    for arm in treatment_arm_ids:
         arm_rows = [row for row in rows if row.get("arm_id") == arm]
         arm_errors = [err for row in arm_rows for err in row.get("errors", [])]
         retest_specimens = sum(int((row.get("retest_allocation") or {}).get("retest_specimens") or 0) for row in arm_rows)
@@ -570,9 +578,13 @@ def _mechanism_summary(treatment_cells: Sequence[Mapping[str, Any]], *, smoke_sa
     return {"valid": not errors, "errors": errors, "n_cells": len(treatment_cells), "by_arm": by_arm, "per_cell": rows}
 
 
-def _holm_adjustments(paired: Mapping[str, Any]) -> dict[str, Any]:
+def _holm_adjustments(
+    paired: Mapping[str, Any],
+    *,
+    treatment_arm_ids: Sequence[str] = TREATMENT_ARM_IDS,
+) -> dict[str, Any]:
     raw: dict[str, float | None] = {}
-    for arm in TREATMENT_ARM_IDS:
+    for arm in treatment_arm_ids:
         for theta_key, row in (paired.get(arm) or {}).items():
             for metric, contrast in (row.get("metric_contrasts") or {}).items():
                 key = f"{arm}|{theta_key}|{metric}"
@@ -607,6 +619,18 @@ def _canary_fanout_gates(
     return gates
 
 
+
+def _normalize_treatment_arm_ids(arm_ids: Sequence[str] | None) -> tuple[str, ...]:
+    active = tuple(arm_ids or TREATMENT_ARM_IDS)
+    unknown = sorted(set(active) - set(TREATMENT_ARM_IDS))
+    if unknown:
+        raise ValueError(f"unknown production treatment arm(s): {unknown}")
+    if len(set(active)) != len(active):
+        raise ValueError("production treatment arms must be unique")
+    if not active:
+        raise ValueError("at least one production treatment arm is required")
+    return active
+
 def evaluate_decoupled_readout(
     treatment_cells: Sequence[Mapping[str, Any]],
     control_cells: Sequence[Mapping[str, Any]],
@@ -615,15 +639,20 @@ def evaluate_decoupled_readout(
     smoke_sample: bool = False,
     founder_min_cells: int = 20,
     n_bootstrap: int = BOOTSTRAP_RESAMPLES,
+    production_arm_ids: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Produce the machine-readable paired decoupled-Pass-1 canary/production readout."""
+    active_arms = _normalize_treatment_arm_ids(production_arm_ids if production else None)
     expected = _expected_coordinates(production)
     thetas = sorted(expected) if not smoke_sample else sorted({_cell_theta(c) for c in treatment_cells})
-    completeness = _completeness(treatment_cells, control_cells, expected) if not smoke_sample else {"complete": True, "by_theta": {}}
-    mechanism = _mechanism_summary(treatment_cells, smoke_sample=smoke_sample)
+    completeness = (
+        _completeness(treatment_cells, control_cells, expected, treatment_arm_ids=active_arms)
+        if not smoke_sample else {"complete": True, "by_theta": {}}
+    )
+    mechanism = _mechanism_summary(treatment_cells, smoke_sample=smoke_sample, treatment_arm_ids=active_arms)
     control_provenance = validate_control_archive_provenance(control_cells)
     paired_by_arm: dict[str, Any] = {}
-    for arm in () if smoke_sample else TREATMENT_ARM_IDS:
+    for arm in () if smoke_sample else active_arms:
         paired_by_arm[arm] = {
             _theta_key(theta): evaluate_seed_pairing(
                 treatment_cells,
@@ -642,11 +671,12 @@ def evaluate_decoupled_readout(
         founder_min_cells=founder_min_cells,
         smoke_sample=smoke_sample,
         expected_coordinates=None if smoke_sample else expected,
+        treatment_arm_ids=active_arms,
     )
-    holm = _holm_adjustments(paired_by_arm) if production else {}
+    holm = _holm_adjustments(paired_by_arm, treatment_arm_ids=active_arms) if production else {}
     interpretations: dict[str, Any] = {}
     if production:
-        for arm in TREATMENT_ARM_IDS:
+        for arm in active_arms:
             interpretations[arm] = {}
             for key, pair in (paired_by_arm.get(arm) or {}).items():
                 holm_key = f"{arm}|{key}|t4_asymptomatic_share"
@@ -683,8 +713,9 @@ def evaluate_decoupled_readout(
         "theta_selection_performed": False,
         "production_fanout_authorized": canary_gates,
         "treatment_arm_ids": list(TREATMENT_ARM_IDS),
+        "evaluated_treatment_arm_ids": list(active_arms),
         "control_arm_id": CONTROL_ARM_ID,
-        "dp_to_gm_transfer_class": {arm: "dp_specific_seam" for arm in TREATMENT_ARM_IDS},
+        "dp_to_gm_transfer_class": {arm: "dp_specific_seam" for arm in active_arms},
         "reference_control": {
             "s3_prefix": CONTROL_S3_PREFIX,
             "source_sha": CONTROL_SOURCE_SHA,
@@ -719,6 +750,13 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cells-dir", required=True, help="treatment cell artifact directory")
     parser.add_argument("--control-dir", default=None, help="archived control cell artifact directory")
     parser.add_argument("--production", action="store_true")
+    parser.add_argument(
+        "--production-arm",
+        action="append",
+        choices=TREATMENT_ARM_IDS,
+        default=None,
+        help="treatment arm authorized for production fan-out; repeat when both arms pass the canary gate",
+    )
     parser.add_argument("--founder-min-cells", type=int, default=20)
     parser.add_argument("--smoke-sample", action="store_true")
     parser.add_argument("--bootstrap-resamples", type=int, default=BOOTSTRAP_RESAMPLES)
@@ -733,6 +771,10 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("Either --out or --output-dir must be provided")
     if not args.smoke_sample and not args.control_dir:
         raise SystemExit("--control-dir is required outside --smoke-sample")
+    if args.production and not args.production_arm:
+        raise SystemExit("--production requires at least one explicit --production-arm")
+    if args.production_arm and not args.production:
+        raise SystemExit("--production-arm applies only with --production")
     treatment = _load_cells(Path(args.cells_dir))
     control = _load_cells(Path(args.control_dir)) if args.control_dir else []
     result = evaluate_decoupled_readout(
@@ -742,6 +784,7 @@ def main(argv: list[str] | None = None) -> int:
         smoke_sample=bool(args.smoke_sample),
         founder_min_cells=int(args.founder_min_cells),
         n_bootstrap=int(args.bootstrap_resamples),
+        production_arm_ids=args.production_arm,
     )
     out = Path(args.out) if args.out else Path(args.output_dir) / "pass1_decoupled_readout.json"
     out.parent.mkdir(parents=True, exist_ok=True)

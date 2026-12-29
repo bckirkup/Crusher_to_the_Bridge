@@ -48,6 +48,7 @@ from campaigns.covid.dp_pass1_decoupled_01.mechanism_validation import (  # noqa
     validate_mechanism_cell,
 )
 from campaigns.covid.dp_pass1_decoupled_01.readout import (  # noqa: E402
+    _completeness,
     _load_cells,
     evaluate_decoupled_readout,
     evaluate_seed_pairing,
@@ -689,6 +690,48 @@ def test_readout_fails_closed_on_incomplete_canary_control_coverage() -> None:
     assert result["theta_selection_performed"] is False
     assert result["holm_bonferroni"] == {}
     assert result["interpretations"] == {}
+
+
+def test_production_completeness_scopes_only_authorized_treatment_arms() -> None:
+    theta = float(INTERIOR_THETAS[0])
+    seed = int(SEEDS[0])
+    treatment = [
+        _paired_cell(
+            arm_id=RETEST_DEFERRAL_ARM_ID,
+            seed=seed,
+            control_founder=False,
+            treatment_founder=True,
+            theta=theta,
+        ),
+    ]
+    control = [
+        _paired_cell(
+            arm_id=CONTROL_ARM_ID,
+            seed=seed,
+            control_founder=True,
+            theta=theta,
+        ),
+    ]
+
+    scoped = _completeness(
+        treatment,
+        control,
+        {theta: [seed]},
+        treatment_arm_ids=(RETEST_DEFERRAL_ARM_ID,),
+    )
+    unscoped = _completeness(treatment, control, {theta: [seed]})
+
+    assert scoped["complete"] is True
+    assert set(scoped["by_theta"][str(int(theta))]["by_arm"]) == {RETEST_DEFERRAL_ARM_ID, CONTROL_ARM_ID}
+    assert unscoped["complete"] is False
+    assert unscoped["by_theta"][str(int(theta))]["by_arm"][CREW_EXCLUSION_ARM_ID]["missing"] == [seed]
+
+
+def test_production_arm_selection_rejects_unknown_or_duplicate_labels() -> None:
+    with pytest.raises(ValueError, match="unknown production treatment arm"):
+        evaluate_decoupled_readout([], [], production=True, production_arm_ids=["bad-arm"])
+    with pytest.raises(ValueError, match="must be unique"):
+        evaluate_decoupled_readout([], [], production=True, production_arm_ids=[RETEST_DEFERRAL_ARM_ID, RETEST_DEFERRAL_ARM_ID])
 
 
 def test_readout_rejects_noncanonical_control_archive_provenance() -> None:

@@ -110,7 +110,10 @@ and capture-floor gate — never a production effect estimate and never a theta
 decision. After a valid nondegenerate canary, each arm independently fans out
 all 480 production cells only if both founder median and pooled ex-index capture
 remain `>= 0.67`. An arm below the floor stops before production; the other arm
-may proceed. No control array is ever submitted.
+may proceed. No control array is ever submitted. Production readout requires an
+explicit `--production-arm` for every arm whose gate passed and scopes
+completeness, pairing, mechanism exercise, and inference only to those authorized
+arms, so a stopped arm cannot invalidate a completed passing arm.
 
 ## 7. Mechanism-resolution contract
 

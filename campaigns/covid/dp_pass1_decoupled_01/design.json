@@ -409,7 +409,8 @@
   "readout_contract": {
     "implementation": "streaming/projection campaigns/covid/dp_pass1_decoupled_01/readout.py",
     "projection_rule": "read one raw artifact at a time, extract compact mechanism/provenance summaries before memory projection, and never retain full per-agent telemetry",
-    "smoke_sample_mode": "Launch Gate Tier 3 contract-only mode; never selects theta or estimates production effects"
+    "smoke_sample_mode": "Launch Gate Tier 3 contract-only mode; never selects theta or estimates production effects",
+    "production_arm_selection": "production mode requires an explicit --production-arm for each treatment arm whose canary capture gate passed; completeness, mechanism exercise, pairing, and inference are scoped only to those authorized arms"
   },
   "launch_gate_contract": {
     "tier1": "manifest provenance, immutable digest pin once frozen, coordinate/control grammar, archived-control separation, firewall",
