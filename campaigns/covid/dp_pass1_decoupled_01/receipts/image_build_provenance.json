@@ -1,0 +1,31 @@
+{
+  "schema": "crusher/covid-dp-pass1-decoupled/image-build-provenance/v1",
+  "recorded_at_utc": "2026-12-29T12:16:18.519091+00:00",
+  "campaign_name": "covid_dp_pass1_decoupled_01",
+  "image_tag": "dp-pass1-decoupled-fffee489",
+  "image_digest": "sha256:6509dea4295cf866f8460e2dce1f71b8fe8ccd4d11cd502640c0cb68c3b22d82",
+  "engine_git_sha": "fffee489c0c757d6d2769bc1dc301d5b158bbfa9",
+  "engine_tree_sha256": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145",
+  "base_tree_sha256": "9700ade8fed4c7ee3e01ac7a080e157d3e1ffd938127ca180b3466a36c445190",
+  "overlay_tree_sha256": "9700ade8fed4c7ee3e01ac7a080e157d3e1ffd938127ca180b3466a36c445190",
+  "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+  "openblas_coretype": "NEHALEM",
+  "openblas_num_threads": "1",
+  "pythonhashseed": "1",
+  "base_image_local_tag": "picard-campaign:pass1-decoupled-fffee489-base",
+  "base_smoke": "docker run --rm picard-campaign:pass1-decoupled-fffee489-base --smoke exited 0 (1 listed, 1 ok, 0 err, 0 skip)",
+  "container_layout_verified": true,
+  "receipts_stripped_from_runtime_image": true,
+  "runtime_tree_independently_recomputed": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145",
+  "runtime_tree_recompute_matches_baked": true,
+  "container_entrypoint_smoke_receipt": "campaigns/covid/dp_pass1_decoupled_01/receipts/container_smoke_validation.json",
+  "ecr_tag_verified_at_utc": "2026-12-29T12:07:53.760000+00:00",
+  "ecr_image_size_in_bytes": 732665607,
+  "build_notes": [
+    "base and overlay images were built from clean merge commit fffee489c0c757d6d2769bc1dc301d5b158bbfa9 before provenance-pin and post-run receipt edits",
+    "the overlay was built with OVERLAY_TREE_SHA256 equal to the independently baked base tree hash, without ALLOW_UNPINNED_OVERLAY=1",
+    "the final baked /etc/crusher_engine_tree_sha256 was independently recomputed inside the overlay image and matched exactly",
+    "mutable campaign receipts are stripped from the runtime image; post-build commits pin orchestration metadata/receipts only and do not alter engine, runner, or readout code used by workers",
+    "the generic job definition must reference the immutable sha256 digest above rather than the mutable tag"
+  ]
+}

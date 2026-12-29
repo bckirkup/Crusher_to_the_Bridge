@@ -1,6 +1,6 @@
 # COVID-DP-PASS1-DECOUPLED-01 — Decoupled Pass-1 Mechanism Contrast
 
-Status: **pre-registered, frozen before any cell execution; implementation PR paused for human merge**
+Status: **canary-stage measured; both arms failed the frozen capture gate and no production array was submitted**
 
 ## 1. Question
 

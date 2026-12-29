@@ -1,0 +1,1858 @@
+{
+  "schema": "crusher/covid-dp-pass1-decoupled/canary-download/v1",
+  "valid": true,
+  "downloaded_at_utc": "2026-12-29T12:44:07.897828+00:00",
+  "bucket": "crusherbucket-994254241749-us-east-1-an",
+  "region": "us-east-1",
+  "theta": 2425.0,
+  "size": 20,
+  "seeds": [
+    20300101,
+    20300102,
+    20300103,
+    20300104,
+    20300105,
+    20300106,
+    20300107,
+    20300108,
+    20300109,
+    20300110,
+    20300111,
+    20300112,
+    20300113,
+    20300114,
+    20300115,
+    20300116,
+    20300117,
+    20300118,
+    20300119,
+    20300120
+  ],
+  "treatment_arms": {
+    "arm_2_3_pass1_retest_deferral": {
+      "arm_id": "arm_2_3_pass1_retest_deferral",
+      "s3_prefix": "campaign/covid_dp_pass1_decoupled_01/",
+      "block": "arm_2_3_pass1_retest_deferral_t2425_ashore",
+      "parent_job_id": "988486d9-465d-4945-8252-e9a92fd9a999",
+      "objects_expected": 20,
+      "objects_downloaded": 20,
+      "missing_keys": [],
+      "same_key_completion_reuse_count": 0,
+      "same_key_completion_reuse_method": "object LastModified earlier than the matched array child startedAt",
+      "array_children": [
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:0",
+          "array_index": 0,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197344,
+          "started_at_epoch_ms": 1798547304970,
+          "stopped_at_epoch_ms": 1798547589594,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:1",
+          "array_index": 1,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197344,
+          "started_at_epoch_ms": 1798547304976,
+          "stopped_at_epoch_ms": 1798547754925,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:2",
+          "array_index": 2,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197345,
+          "started_at_epoch_ms": 1798547304957,
+          "stopped_at_epoch_ms": 1798547765179,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:3",
+          "array_index": 3,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197345,
+          "started_at_epoch_ms": 1798547304990,
+          "stopped_at_epoch_ms": 1798547794889,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:4",
+          "array_index": 4,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197345,
+          "started_at_epoch_ms": 1798547304973,
+          "stopped_at_epoch_ms": 1798547775526,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:5",
+          "array_index": 5,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197346,
+          "started_at_epoch_ms": 1798547306154,
+          "stopped_at_epoch_ms": 1798547772548,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:6",
+          "array_index": 6,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197346,
+          "started_at_epoch_ms": 1798547304971,
+          "stopped_at_epoch_ms": 1798547702715,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:7",
+          "array_index": 7,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197346,
+          "started_at_epoch_ms": 1798547306404,
+          "stopped_at_epoch_ms": 1798547761746,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:8",
+          "array_index": 8,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197347,
+          "started_at_epoch_ms": 1798547304965,
+          "stopped_at_epoch_ms": 1798547738277,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:9",
+          "array_index": 9,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197347,
+          "started_at_epoch_ms": 1798547306393,
+          "stopped_at_epoch_ms": 1798547761756,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:10",
+          "array_index": 10,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197350,
+          "started_at_epoch_ms": 1798547306391,
+          "stopped_at_epoch_ms": 1798547761754,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:11",
+          "array_index": 11,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197353,
+          "started_at_epoch_ms": 1798547306172,
+          "stopped_at_epoch_ms": 1798547781697,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:12",
+          "array_index": 12,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197353,
+          "started_at_epoch_ms": 1798547307186,
+          "stopped_at_epoch_ms": 1798547609930,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:13",
+          "array_index": 13,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197353,
+          "started_at_epoch_ms": 1798547307172,
+          "stopped_at_epoch_ms": 1798547791400,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:14",
+          "array_index": 14,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197355,
+          "started_at_epoch_ms": 1798547306373,
+          "stopped_at_epoch_ms": 1798547771832,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:15",
+          "array_index": 15,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197357,
+          "started_at_epoch_ms": 1798547306386,
+          "stopped_at_epoch_ms": 1798547729996,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:16",
+          "array_index": 16,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197359,
+          "started_at_epoch_ms": 1798547306384,
+          "stopped_at_epoch_ms": 1798547760425,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:17",
+          "array_index": 17,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197361,
+          "started_at_epoch_ms": 1798547306384,
+          "stopped_at_epoch_ms": 1798547791300,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:18",
+          "array_index": 18,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197361,
+          "started_at_epoch_ms": 1798547306126,
+          "stopped_at_epoch_ms": 1798547760177,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:19",
+          "array_index": 19,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547197361,
+          "started_at_epoch_ms": 1798547307191,
+          "stopped_at_epoch_ms": 1798547728481,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        }
+      ],
+      "non_succeeded_array_children": [],
+      "rows": [
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300101.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300101.json",
+          "bytes": 4531091,
+          "sha256": "0ab0ad1515d4c314aaeb31586f9c6c3c924a6340e5f9fbf1736349bdef88e5ed",
+          "etag": "e53f4e5a5b99c1c402d5d37648a08514",
+          "s3_last_modified_utc": "2026-12-29T12:33:10+00:00",
+          "s3_last_modified_epoch_ms": 1798547590000,
+          "seed": 20300101,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300101.json",
+          "array_index": 0,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:0",
+            "array_index": 0,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197344,
+            "started_at_epoch_ms": 1798547304970,
+            "stopped_at_epoch_ms": 1798547589594,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300102.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300102.json",
+          "bytes": 9229959,
+          "sha256": "ce910941cfe66d12e0a869957504d5f9ee52951c56028cae3413eafd3c4e1111",
+          "etag": "2687de6b80b71b278b663bc3d1095d9f-2",
+          "s3_last_modified_utc": "2026-12-29T12:35:55+00:00",
+          "s3_last_modified_epoch_ms": 1798547755000,
+          "seed": 20300102,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300102.json",
+          "array_index": 1,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:1",
+            "array_index": 1,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197344,
+            "started_at_epoch_ms": 1798547304976,
+            "stopped_at_epoch_ms": 1798547754925,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300103.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300103.json",
+          "bytes": 9687304,
+          "sha256": "c310f46aef475636663dd3c3861b56857715314f71104a69a89ba930b5c14a2a",
+          "etag": "b0c48dee2372f7a835c8088403d50391-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:05+00:00",
+          "s3_last_modified_epoch_ms": 1798547765000,
+          "seed": 20300103,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300103.json",
+          "array_index": 2,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:2",
+            "array_index": 2,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197345,
+            "started_at_epoch_ms": 1798547304957,
+            "stopped_at_epoch_ms": 1798547765179,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300104.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300104.json",
+          "bytes": 11178093,
+          "sha256": "c449c7d917e8c58b7ce8b882b566bc1ec2333018edf9bdd3943f76843a13138f",
+          "etag": "4b94acd44bf29faec5a2c3943ef13540-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:35+00:00",
+          "s3_last_modified_epoch_ms": 1798547795000,
+          "seed": 20300104,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300104.json",
+          "array_index": 3,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:3",
+            "array_index": 3,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197345,
+            "started_at_epoch_ms": 1798547304990,
+            "stopped_at_epoch_ms": 1798547794889,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300105.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300105.json",
+          "bytes": 10448711,
+          "sha256": "c078c42f6a76142aeaee126b2ab8d1728d36bf368934c02431d18d31cf2dbebe",
+          "etag": "4bf823c9d4a6ef7ad17d6a07ec4115d3-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:15+00:00",
+          "s3_last_modified_epoch_ms": 1798547775000,
+          "seed": 20300105,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300105.json",
+          "array_index": 4,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:4",
+            "array_index": 4,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197345,
+            "started_at_epoch_ms": 1798547304973,
+            "stopped_at_epoch_ms": 1798547775526,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300106.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300106.json",
+          "bytes": 10304313,
+          "sha256": "0415f94824a415f3051b8e59692d559cb0beed010c1d1e628bdbe47e5d03cbb8",
+          "etag": "356a60c096f77a3a654554d70b3db224-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:13+00:00",
+          "s3_last_modified_epoch_ms": 1798547773000,
+          "seed": 20300106,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300106.json",
+          "array_index": 5,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:5",
+            "array_index": 5,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197346,
+            "started_at_epoch_ms": 1798547306154,
+            "stopped_at_epoch_ms": 1798547772548,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300107.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300107.json",
+          "bytes": 6139036,
+          "sha256": "5b22e71488289a95f302d3b4a90802599b76bd943ce3d3793cf191fbcdd699e7",
+          "etag": "f3d3840df087a37eab4350da713c7fd1",
+          "s3_last_modified_utc": "2026-12-29T12:35:03+00:00",
+          "s3_last_modified_epoch_ms": 1798547703000,
+          "seed": 20300107,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300107.json",
+          "array_index": 6,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:6",
+            "array_index": 6,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197346,
+            "started_at_epoch_ms": 1798547304971,
+            "stopped_at_epoch_ms": 1798547702715,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300108.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300108.json",
+          "bytes": 9610558,
+          "sha256": "e819b43b31c44de08cccd045ee5cf3275453de9d9aef319764f6dfb9e6ef4dec",
+          "etag": "30f7697d9b7de305631fe48cc21d5871-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:00+00:00",
+          "s3_last_modified_epoch_ms": 1798547760000,
+          "seed": 20300108,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300108.json",
+          "array_index": 7,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:7",
+            "array_index": 7,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197346,
+            "started_at_epoch_ms": 1798547306404,
+            "stopped_at_epoch_ms": 1798547761746,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300109.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300109.json",
+          "bytes": 8033789,
+          "sha256": "8d144d37c379ad7a47ec5768fb94230707aa0769c5b38c20b1d45a9e42aca394",
+          "etag": "49f5f23b02359be9553cd58ba0d4620b",
+          "s3_last_modified_utc": "2026-12-29T12:35:38+00:00",
+          "s3_last_modified_epoch_ms": 1798547738000,
+          "seed": 20300109,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300109.json",
+          "array_index": 8,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:8",
+            "array_index": 8,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197347,
+            "started_at_epoch_ms": 1798547304965,
+            "stopped_at_epoch_ms": 1798547738277,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300110.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300110.json",
+          "bytes": 9304466,
+          "sha256": "cba1e66fce9762cdd0799f15cd293935141d92cbdb85052efd77ef81d3862d87",
+          "etag": "63144d046fe905f395f955f891f6de5c-2",
+          "s3_last_modified_utc": "2026-12-29T12:35:55+00:00",
+          "s3_last_modified_epoch_ms": 1798547755000,
+          "seed": 20300110,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300110.json",
+          "array_index": 9,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:9",
+            "array_index": 9,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197347,
+            "started_at_epoch_ms": 1798547306393,
+            "stopped_at_epoch_ms": 1798547761756,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300111.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300111.json",
+          "bytes": 9068531,
+          "sha256": "ada5a34377c9945efbb7248d19c2ba7b01720cfea32070766d10ff2f4134b4e8",
+          "etag": "a33e12c5ece39d863689f31b2ae5af5e-2",
+          "s3_last_modified_utc": "2026-12-29T12:35:48+00:00",
+          "s3_last_modified_epoch_ms": 1798547748000,
+          "seed": 20300111,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300111.json",
+          "array_index": 10,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:10",
+            "array_index": 10,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197350,
+            "started_at_epoch_ms": 1798547306391,
+            "stopped_at_epoch_ms": 1798547761754,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300112.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300112.json",
+          "bytes": 11014341,
+          "sha256": "8bdb15fd14ef72653e01ef2197e1c684e39d9af2adf5a6874a0d921d7cefbbdf",
+          "etag": "21af774cc158495fa6d05841109d2784-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:22+00:00",
+          "s3_last_modified_epoch_ms": 1798547782000,
+          "seed": 20300112,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300112.json",
+          "array_index": 11,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:11",
+            "array_index": 11,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197353,
+            "started_at_epoch_ms": 1798547306172,
+            "stopped_at_epoch_ms": 1798547781697,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300113.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300113.json",
+          "bytes": 4531247,
+          "sha256": "e591397deaf3041499e5798ef5e2078cc47d434d7a06f404373d2921178a39a0",
+          "etag": "97d14a805a3c41eab8c89058e7c92dd8",
+          "s3_last_modified_utc": "2026-12-29T12:33:30+00:00",
+          "s3_last_modified_epoch_ms": 1798547610000,
+          "seed": 20300113,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300113.json",
+          "array_index": 12,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:12",
+            "array_index": 12,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197353,
+            "started_at_epoch_ms": 1798547307186,
+            "stopped_at_epoch_ms": 1798547609930,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300114.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300114.json",
+          "bytes": 10037623,
+          "sha256": "38db68ccaf3e9ba907539f174fab3fdba8a3a85697677e81f38528f7871794f7",
+          "etag": "e1f60d19e106e1b4fc80eae1b8e35760-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:31+00:00",
+          "s3_last_modified_epoch_ms": 1798547791000,
+          "seed": 20300114,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300114.json",
+          "array_index": 13,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:13",
+            "array_index": 13,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197353,
+            "started_at_epoch_ms": 1798547307172,
+            "stopped_at_epoch_ms": 1798547791400,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300115.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300115.json",
+          "bytes": 10814065,
+          "sha256": "73260a9be9b2c573eb461851986412fe6f630357c97cd4d520f7b41647aaac02",
+          "etag": "49d256776f1c4b47415fc155ff942acc-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:12+00:00",
+          "s3_last_modified_epoch_ms": 1798547772000,
+          "seed": 20300115,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300115.json",
+          "array_index": 14,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:14",
+            "array_index": 14,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197355,
+            "started_at_epoch_ms": 1798547306373,
+            "stopped_at_epoch_ms": 1798547771832,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300116.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300116.json",
+          "bytes": 8049050,
+          "sha256": "07804f9cea686d091f452b6f48406b1d7fe4252ef544f5c00c27d18df56eba1c",
+          "etag": "a7ba8aaaf3fe44e09d0e2590b6aa7ce6",
+          "s3_last_modified_utc": "2026-12-29T12:35:30+00:00",
+          "s3_last_modified_epoch_ms": 1798547730000,
+          "seed": 20300116,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300116.json",
+          "array_index": 15,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:15",
+            "array_index": 15,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197357,
+            "started_at_epoch_ms": 1798547306386,
+            "stopped_at_epoch_ms": 1798547729996,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300117.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300117.json",
+          "bytes": 8886503,
+          "sha256": "a1ddd066b28c27b13fd51a93078d522a42b3af22d8b76f28fbc148b29d4a3a48",
+          "etag": "8090b9bd6ecfb01d5b2967ce4ac54154-2",
+          "s3_last_modified_utc": "2026-12-29T12:35:45+00:00",
+          "s3_last_modified_epoch_ms": 1798547745000,
+          "seed": 20300117,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300117.json",
+          "array_index": 16,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:16",
+            "array_index": 16,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197359,
+            "started_at_epoch_ms": 1798547306384,
+            "stopped_at_epoch_ms": 1798547760425,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300118.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300118.json",
+          "bytes": 11311151,
+          "sha256": "70c022669b868b4780c1acbf3a9ab74778f75193b452631244b79a45ab3f3b81",
+          "etag": "319b05ad420529b8c689fba6b0d15a5c-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:31+00:00",
+          "s3_last_modified_epoch_ms": 1798547791000,
+          "seed": 20300118,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300118.json",
+          "array_index": 17,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:17",
+            "array_index": 17,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197361,
+            "started_at_epoch_ms": 1798547306384,
+            "stopped_at_epoch_ms": 1798547791300,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300119.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300119.json",
+          "bytes": 9346693,
+          "sha256": "70f0cdfcb189281aaa3e9ea35f3455f12d6052472b94499322b6c42ac13aa1b7",
+          "etag": "0900e9c143b52d51521095be85ec1e4c-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:00+00:00",
+          "s3_last_modified_epoch_ms": 1798547760000,
+          "seed": 20300119,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300119.json",
+          "array_index": 18,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:18",
+            "array_index": 18,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197361,
+            "started_at_epoch_ms": 1798547306126,
+            "stopped_at_epoch_ms": 1798547760177,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300120.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_retest_deferral/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300120.json",
+          "bytes": 6444583,
+          "sha256": "39843c0ced81910b7402e9f62f6733c86b9e56121cc9b4e9326dfc85a922d806",
+          "etag": "0957c44589fd944fe246194e7a4b6104",
+          "s3_last_modified_utc": "2026-12-29T12:35:29+00:00",
+          "s3_last_modified_epoch_ms": 1798547729000,
+          "seed": 20300120,
+          "artifact_name": "cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300120.json",
+          "array_index": 19,
+          "batch_child": {
+            "job_id": "988486d9-465d-4945-8252-e9a92fd9a999:19",
+            "array_index": 19,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547197361,
+            "started_at_epoch_ms": 1798547307191,
+            "stopped_at_epoch_ms": 1798547728481,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        }
+      ],
+      "complete": true
+    },
+    "arm_2_3_pass1_crew_exclusion": {
+      "arm_id": "arm_2_3_pass1_crew_exclusion",
+      "s3_prefix": "campaign/covid_dp_pass1_decoupled_01/",
+      "block": "arm_2_3_pass1_crew_exclusion_t2425_ashore",
+      "parent_job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572",
+      "objects_expected": 20,
+      "objects_downloaded": 20,
+      "missing_keys": [],
+      "same_key_completion_reuse_count": 0,
+      "same_key_completion_reuse_method": "object LastModified earlier than the matched array child startedAt",
+      "array_children": [
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:0",
+          "array_index": 0,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209070,
+          "started_at_epoch_ms": 1798547306135,
+          "stopped_at_epoch_ms": 1798547588076,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:1",
+          "array_index": 1,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209070,
+          "started_at_epoch_ms": 1798547306133,
+          "stopped_at_epoch_ms": 1798547755778,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:2",
+          "array_index": 2,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209071,
+          "started_at_epoch_ms": 1798547321128,
+          "stopped_at_epoch_ms": 1798547922639,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:3",
+          "array_index": 3,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209071,
+          "started_at_epoch_ms": 1798547306123,
+          "stopped_at_epoch_ms": 1798547797151,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:4",
+          "array_index": 4,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209071,
+          "started_at_epoch_ms": 1798547306143,
+          "stopped_at_epoch_ms": 1798547774816,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:5",
+          "array_index": 5,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209072,
+          "started_at_epoch_ms": 1798547307172,
+          "stopped_at_epoch_ms": 1798547796728,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:6",
+          "array_index": 6,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209072,
+          "started_at_epoch_ms": 1798547321136,
+          "stopped_at_epoch_ms": 1798547845600,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:7",
+          "array_index": 7,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209072,
+          "started_at_epoch_ms": 1798547321117,
+          "stopped_at_epoch_ms": 1798547917740,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:8",
+          "array_index": 8,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209072,
+          "started_at_epoch_ms": 1798547307176,
+          "stopped_at_epoch_ms": 1798547771338,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:9",
+          "array_index": 9,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209073,
+          "started_at_epoch_ms": 1798547321155,
+          "stopped_at_epoch_ms": 1798547906844,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:10",
+          "array_index": 10,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209077,
+          "started_at_epoch_ms": 1798547321176,
+          "stopped_at_epoch_ms": 1798547902062,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:11",
+          "array_index": 11,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209077,
+          "started_at_epoch_ms": 1798547307272,
+          "stopped_at_epoch_ms": 1798547811791,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:12",
+          "array_index": 12,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209078,
+          "started_at_epoch_ms": 1798547307271,
+          "stopped_at_epoch_ms": 1798547607829,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:13",
+          "array_index": 13,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209078,
+          "started_at_epoch_ms": 1798547326734,
+          "stopped_at_epoch_ms": 1798547940949,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:14",
+          "array_index": 14,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209079,
+          "started_at_epoch_ms": 1798547321117,
+          "stopped_at_epoch_ms": 1798547942310,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:15",
+          "array_index": 15,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209079,
+          "started_at_epoch_ms": 1798547328988,
+          "stopped_at_epoch_ms": 1798547889337,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:16",
+          "array_index": 16,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209079,
+          "started_at_epoch_ms": 1798547328992,
+          "stopped_at_epoch_ms": 1798547908800,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:17",
+          "array_index": 17,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209080,
+          "started_at_epoch_ms": 1798547321156,
+          "stopped_at_epoch_ms": 1798547957515,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:18",
+          "array_index": 18,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209080,
+          "started_at_epoch_ms": 1798547321154,
+          "stopped_at_epoch_ms": 1798547917116,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        },
+        {
+          "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:19",
+          "array_index": 19,
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "created_at_epoch_ms": 1798547209080,
+          "started_at_epoch_ms": 1798547321108,
+          "stopped_at_epoch_ms": 1798547843894,
+          "attempt_count": 1,
+          "exit_codes": [
+            0
+          ]
+        }
+      ],
+      "non_succeeded_array_children": [],
+      "rows": [
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300101.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300101.json",
+          "bytes": 4531095,
+          "sha256": "4f7e9e5bd72198b53c8dfc753da420cddb348d92e2d46a592afb554848d451e5",
+          "etag": "90d0d12ada8c5fe44c1017a3798ad1aa",
+          "s3_last_modified_utc": "2026-12-29T12:33:08+00:00",
+          "s3_last_modified_epoch_ms": 1798547588000,
+          "seed": 20300101,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300101.json",
+          "array_index": 0,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:0",
+            "array_index": 0,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209070,
+            "started_at_epoch_ms": 1798547306135,
+            "stopped_at_epoch_ms": 1798547588076,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300102.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300102.json",
+          "bytes": 9379657,
+          "sha256": "e3c5073131fb70ff2650023d8fe3ab86fd01fd182b9da27d34599885716fb663",
+          "etag": "ceeb0a18f9388933bdac4f7334639343-2",
+          "s3_last_modified_utc": "2026-12-29T12:35:56+00:00",
+          "s3_last_modified_epoch_ms": 1798547756000,
+          "seed": 20300102,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300102.json",
+          "array_index": 1,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:1",
+            "array_index": 1,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209070,
+            "started_at_epoch_ms": 1798547306133,
+            "stopped_at_epoch_ms": 1798547755778,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300103.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300103.json",
+          "bytes": 9879908,
+          "sha256": "c285e1af9457732f4e90162412b9e92c9658215ba16cda79af19c27b0eaa5364",
+          "etag": "04dd8c844800557a612a0f566432b404-2",
+          "s3_last_modified_utc": "2026-12-29T12:38:43+00:00",
+          "s3_last_modified_epoch_ms": 1798547923000,
+          "seed": 20300103,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300103.json",
+          "array_index": 2,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:2",
+            "array_index": 2,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209071,
+            "started_at_epoch_ms": 1798547321128,
+            "stopped_at_epoch_ms": 1798547922639,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300104.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300104.json",
+          "bytes": 11141510,
+          "sha256": "76c418595d87a9a5010fedb93f2121dd5d11690964f6651715de0b63b7ebacc5",
+          "etag": "5621b5108d67c0b6f01daf6b1611c7a2-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:37+00:00",
+          "s3_last_modified_epoch_ms": 1798547797000,
+          "seed": 20300104,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300104.json",
+          "array_index": 3,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:3",
+            "array_index": 3,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209071,
+            "started_at_epoch_ms": 1798547306123,
+            "stopped_at_epoch_ms": 1798547797151,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300105.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300105.json",
+          "bytes": 10588200,
+          "sha256": "8a2d6f7d0c32d606fa843242b66d2c88de6b37b4fcf155e93e1b700cffe6fcff",
+          "etag": "cf1af0dea9b4f9339d3191e59b99749b-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:15+00:00",
+          "s3_last_modified_epoch_ms": 1798547775000,
+          "seed": 20300105,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300105.json",
+          "array_index": 4,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:4",
+            "array_index": 4,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209071,
+            "started_at_epoch_ms": 1798547306143,
+            "stopped_at_epoch_ms": 1798547774816,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300106.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300106.json",
+          "bytes": 10421421,
+          "sha256": "2da11a48cb7775a497e9f43fbeef98c843e0a871a704085e9506e1aa4d7a7540",
+          "etag": "3db4b4dbc2ba3ac9efc78f2e58813102-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:37+00:00",
+          "s3_last_modified_epoch_ms": 1798547797000,
+          "seed": 20300106,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300106.json",
+          "array_index": 5,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:5",
+            "array_index": 5,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209072,
+            "started_at_epoch_ms": 1798547307172,
+            "stopped_at_epoch_ms": 1798547796728,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300107.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300107.json",
+          "bytes": 6393495,
+          "sha256": "a6781fb8f8154b91ffbcd9d0005b20e9aad186e6f4074abe87e984485bcac3a9",
+          "etag": "e29b6b72c909a38d803ea77475dc339c",
+          "s3_last_modified_utc": "2026-12-29T12:37:26+00:00",
+          "s3_last_modified_epoch_ms": 1798547846000,
+          "seed": 20300107,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300107.json",
+          "array_index": 6,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:6",
+            "array_index": 6,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209072,
+            "started_at_epoch_ms": 1798547321136,
+            "stopped_at_epoch_ms": 1798547845600,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300108.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300108.json",
+          "bytes": 9829887,
+          "sha256": "da73784ad445af250240477f46dee2581f56cf02384195c5d83febb2613c2522",
+          "etag": "3c7c351126de18c83f2df5f328246f00-2",
+          "s3_last_modified_utc": "2026-12-29T12:38:37+00:00",
+          "s3_last_modified_epoch_ms": 1798547917000,
+          "seed": 20300108,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300108.json",
+          "array_index": 7,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:7",
+            "array_index": 7,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209072,
+            "started_at_epoch_ms": 1798547321117,
+            "stopped_at_epoch_ms": 1798547917740,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300109.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300109.json",
+          "bytes": 8343502,
+          "sha256": "875b647e8b883d697550cffb0d08360dae6624ceac11c002ac8acefea2434ef8",
+          "etag": "13f4deba0cf0f7a753f5cf6affed1fb0",
+          "s3_last_modified_utc": "2026-12-29T12:36:11+00:00",
+          "s3_last_modified_epoch_ms": 1798547771000,
+          "seed": 20300109,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300109.json",
+          "array_index": 8,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:8",
+            "array_index": 8,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209072,
+            "started_at_epoch_ms": 1798547307176,
+            "stopped_at_epoch_ms": 1798547771338,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300110.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300110.json",
+          "bytes": 9373234,
+          "sha256": "79d561159ae494faf64babb38feaa5ada6e23725e7cf186d01a5e6b560139a20",
+          "etag": "3171a8e593a3b426a548bf47a14b4f55-2",
+          "s3_last_modified_utc": "2026-12-29T12:38:27+00:00",
+          "s3_last_modified_epoch_ms": 1798547907000,
+          "seed": 20300110,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300110.json",
+          "array_index": 9,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:9",
+            "array_index": 9,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209073,
+            "started_at_epoch_ms": 1798547321155,
+            "stopped_at_epoch_ms": 1798547906844,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300111.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300111.json",
+          "bytes": 9070333,
+          "sha256": "a10d38f0f2b5677f77d24b144ed65830efb1e49f02063b85019a3b2aeba5b4da",
+          "etag": "73efd6c71b63cc8534a756db6d719d73-2",
+          "s3_last_modified_utc": "2026-12-29T12:38:22+00:00",
+          "s3_last_modified_epoch_ms": 1798547902000,
+          "seed": 20300111,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300111.json",
+          "array_index": 10,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:10",
+            "array_index": 10,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209077,
+            "started_at_epoch_ms": 1798547321176,
+            "stopped_at_epoch_ms": 1798547902062,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300112.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300112.json",
+          "bytes": 11075665,
+          "sha256": "c9459a0e03a8b154df495417afd68c11c0f691cc7d61e21e95f1fd14431f9c0a",
+          "etag": "432232f7f5d8c33dc5216a6f45aa816d-2",
+          "s3_last_modified_utc": "2026-12-29T12:36:52+00:00",
+          "s3_last_modified_epoch_ms": 1798547812000,
+          "seed": 20300112,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300112.json",
+          "array_index": 11,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:11",
+            "array_index": 11,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209077,
+            "started_at_epoch_ms": 1798547307272,
+            "stopped_at_epoch_ms": 1798547811791,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300113.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300113.json",
+          "bytes": 4531251,
+          "sha256": "a2d99890f78c8bc9884fed5b0802127bc8eb668edc1bf1c8d12a56beb71c2ba4",
+          "etag": "68ac0777c8edaaa5a28fefbff6d48e14",
+          "s3_last_modified_utc": "2026-12-29T12:33:28+00:00",
+          "s3_last_modified_epoch_ms": 1798547608000,
+          "seed": 20300113,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300113.json",
+          "array_index": 12,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:12",
+            "array_index": 12,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209078,
+            "started_at_epoch_ms": 1798547307271,
+            "stopped_at_epoch_ms": 1798547607829,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300114.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300114.json",
+          "bytes": 10279966,
+          "sha256": "3d0344fbb8ed91b9170aa3ef8956ac0eb6d9ce40678da59c0292e4df26a02498",
+          "etag": "20e6c96c23158da08eca491d03e36a97-2",
+          "s3_last_modified_utc": "2026-12-29T12:39:01+00:00",
+          "s3_last_modified_epoch_ms": 1798547941000,
+          "seed": 20300114,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300114.json",
+          "array_index": 13,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:13",
+            "array_index": 13,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209078,
+            "started_at_epoch_ms": 1798547326734,
+            "stopped_at_epoch_ms": 1798547940949,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300115.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300115.json",
+          "bytes": 10854785,
+          "sha256": "685b8b992974a7d3af21db5f2909fc4abdba8824743ae2786acda9b31afc7bc6",
+          "etag": "ed88291a27cbedb817a2a622c1293bf1-2",
+          "s3_last_modified_utc": "2026-12-29T12:39:02+00:00",
+          "s3_last_modified_epoch_ms": 1798547942000,
+          "seed": 20300115,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300115.json",
+          "array_index": 14,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:14",
+            "array_index": 14,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209079,
+            "started_at_epoch_ms": 1798547321117,
+            "stopped_at_epoch_ms": 1798547942310,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300116.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300116.json",
+          "bytes": 8125022,
+          "sha256": "0787d75dbcc50753599b032c8b755eebb87c300273788e2235fb6c913e23ab8e",
+          "etag": "8d63751a3f54abf4a6de594636a2331f",
+          "s3_last_modified_utc": "2026-12-29T12:38:09+00:00",
+          "s3_last_modified_epoch_ms": 1798547889000,
+          "seed": 20300116,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300116.json",
+          "array_index": 15,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:15",
+            "array_index": 15,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209079,
+            "started_at_epoch_ms": 1798547328988,
+            "stopped_at_epoch_ms": 1798547889337,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300117.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300117.json",
+          "bytes": 9018301,
+          "sha256": "07824d1aea03f2a85b8f524e2733cad71c300a379715efe0468b6247314f7b1f",
+          "etag": "94b575f23aea1fc749a289ca65db9399-2",
+          "s3_last_modified_utc": "2026-12-29T12:38:29+00:00",
+          "s3_last_modified_epoch_ms": 1798547909000,
+          "seed": 20300117,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300117.json",
+          "array_index": 16,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:16",
+            "array_index": 16,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209079,
+            "started_at_epoch_ms": 1798547328992,
+            "stopped_at_epoch_ms": 1798547908800,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300118.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300118.json",
+          "bytes": 11269010,
+          "sha256": "4c60af2698cc5bc4dbb8f0dc54e59914230783217602131a4c4a2a2973549b8c",
+          "etag": "e1f5c6d92434445fbfaa33a71120b7c8-2",
+          "s3_last_modified_utc": "2026-12-29T12:39:17+00:00",
+          "s3_last_modified_epoch_ms": 1798547957000,
+          "seed": 20300118,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300118.json",
+          "array_index": 17,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:17",
+            "array_index": 17,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209080,
+            "started_at_epoch_ms": 1798547321156,
+            "stopped_at_epoch_ms": 1798547957515,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300119.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300119.json",
+          "bytes": 9317638,
+          "sha256": "001db5c3b721592145d32163e5b8a423a7a094e7e2fdd44ceb9f373bf56c1cad",
+          "etag": "8c70322f43015a6af2c90c454a5606eb-2",
+          "s3_last_modified_utc": "2026-12-29T12:38:37+00:00",
+          "s3_last_modified_epoch_ms": 1798547917000,
+          "seed": 20300119,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300119.json",
+          "array_index": 18,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:18",
+            "array_index": 18,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209080,
+            "started_at_epoch_ms": 1798547321154,
+            "stopped_at_epoch_ms": 1798547917116,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        },
+        {
+          "key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300120.json",
+          "local_path": "out/dp_pass1_decoupled_scientific/treatment/arm_2_3_pass1_crew_exclusion/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300120.json",
+          "bytes": 6700298,
+          "sha256": "0b291363fe59771bf76d5bc113218ebf9a11168908eded764f3e26f2d6715851",
+          "etag": "d2e2dc4b0cf3dee2501530529c888d0d",
+          "s3_last_modified_utc": "2026-12-29T12:37:24+00:00",
+          "s3_last_modified_epoch_ms": 1798547844000,
+          "seed": 20300120,
+          "artifact_name": "cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300120.json",
+          "array_index": 19,
+          "batch_child": {
+            "job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572:19",
+            "array_index": 19,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_epoch_ms": 1798547209080,
+            "started_at_epoch_ms": 1798547321108,
+            "stopped_at_epoch_ms": 1798547843894,
+            "attempt_count": 1,
+            "exit_codes": [
+              0
+            ]
+          },
+          "reused_preexisting_completion_marker": false
+        }
+      ],
+      "complete": true
+    }
+  },
+  "control": {
+    "campaign_id": "COVID-DP-ROUTE-DECOMP-02B-ONSET-LINKAGE-01",
+    "s3_prefix": "campaign/covid_dp_route_decomp_02b_onset_linkage/",
+    "block": "arm_2_3_agnostic_t2425_ashore",
+    "objects_expected": 20,
+    "objects_downloaded": 20,
+    "missing_keys": [],
+    "rows": [
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300101.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300101.json",
+        "bytes": 4530868,
+        "sha256": "8fe961f2283278f03c460ec14bdd0b4b2efdf84ea9048665baf3904173f5d627",
+        "etag": "719af5d4c799c3d34e5bebb5f928c392",
+        "s3_last_modified_utc": "2026-12-28T20:08:07+00:00",
+        "s3_last_modified_epoch_ms": 1798488487000,
+        "seed": 20300101,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300101.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300102.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300102.json",
+        "bytes": 9282142,
+        "sha256": "29aefec2cf476c250ca9e4abf4960cf88e58fb0e2ebde27c84c93a7f8045c34d",
+        "etag": "b600a761155686c662916e7647b9a88e-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:15+00:00",
+        "s3_last_modified_epoch_ms": 1798488675000,
+        "seed": 20300102,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300102.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300103.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300103.json",
+        "bytes": 9694237,
+        "sha256": "70fd29b7465a7bd99a16a62041f8261c8c999304093018664da0468d40a0ce28",
+        "etag": "c5a35f04cef55a1d8ba1c5dc4bd1cf69-2",
+        "s3_last_modified_utc": "2026-12-28T20:10:59+00:00",
+        "s3_last_modified_epoch_ms": 1798488659000,
+        "seed": 20300103,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300103.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300104.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300104.json",
+        "bytes": 11063583,
+        "sha256": "e756be8573046e21f996e247a45d8bc116c48bcdddd8236f5baca97556647955",
+        "etag": "31066166333e304eac54645fd9eb0a4f-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:30+00:00",
+        "s3_last_modified_epoch_ms": 1798488690000,
+        "seed": 20300104,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300104.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300105.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300105.json",
+        "bytes": 10396456,
+        "sha256": "30a15f0fa26757291489bdb1f2cd7aa2ddc66afacd3d3c1d2c067c740dd961b0",
+        "etag": "78bda16b4634f4f2169aefe61ec305b1-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:05+00:00",
+        "s3_last_modified_epoch_ms": 1798488665000,
+        "seed": 20300105,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300105.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300106.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300106.json",
+        "bytes": 10332034,
+        "sha256": "b5bb0f0264d79f7f74f4086991e70f5c3deb1c8b19e914916158612f2f102f88",
+        "etag": "76b994cb0b92111491d0dbd00bf04b58-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:58+00:00",
+        "s3_last_modified_epoch_ms": 1798488718000,
+        "seed": 20300106,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300106.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300107.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300107.json",
+        "bytes": 6091530,
+        "sha256": "44c820c3b21cc19373a0d1b64f05ff4221b433a1c4fd7d86e43414fd177cbb53",
+        "etag": "376d0db873301406371d7322369a3e8b",
+        "s3_last_modified_utc": "2026-12-28T20:10:35+00:00",
+        "s3_last_modified_epoch_ms": 1798488635000,
+        "seed": 20300107,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300107.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300108.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300108.json",
+        "bytes": 9635134,
+        "sha256": "a9627f50a228570e8c2e3464495fda2066998ba72c219025457deb12d6352add",
+        "etag": "41ba852b49eb6fa0f4b1f4024210fd7b-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:09+00:00",
+        "s3_last_modified_epoch_ms": 1798488669000,
+        "seed": 20300108,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300108.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300109.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300109.json",
+        "bytes": 8089370,
+        "sha256": "342b02985f923f97f08cb1cc3f477d10ed06c42964aa40b09439c9fd329acb02",
+        "etag": "c0a475f1eb7810a8f5923c358f759eea",
+        "s3_last_modified_utc": "2026-12-28T20:10:34+00:00",
+        "s3_last_modified_epoch_ms": 1798488634000,
+        "seed": 20300109,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300109.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300110.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300110.json",
+        "bytes": 9380149,
+        "sha256": "4470302cfba5d8dbd67c343d603b0f3821290343132075a80199d425bf4f31bb",
+        "etag": "b748ccc86d976d21d0ff47e6691304cd-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:49+00:00",
+        "s3_last_modified_epoch_ms": 1798488709000,
+        "seed": 20300110,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300110.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300111.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300111.json",
+        "bytes": 8988612,
+        "sha256": "e0e4ca7e0e70d2688d7426dca4dffd1711e94a24668aea50f3fd66eb47bd4634",
+        "etag": "a50f2bca506ea2fd3c7834f029a9f831-2",
+        "s3_last_modified_utc": "2026-12-28T20:10:39+00:00",
+        "s3_last_modified_epoch_ms": 1798488639000,
+        "seed": 20300111,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300111.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300112.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300112.json",
+        "bytes": 10885395,
+        "sha256": "25616ccedd8581680e135afe1cec18b0e72dee6c0d892fef3a1fd5632fdc5b4d",
+        "etag": "a8b8ddd59fb70b292653a78dd5c7a26a-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:22+00:00",
+        "s3_last_modified_epoch_ms": 1798488682000,
+        "seed": 20300112,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300112.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300113.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300113.json",
+        "bytes": 4531060,
+        "sha256": "1ee83cbbc699969a74d10f659a9597e5b0a8a23d750bf1334be3b15eb8c03f13",
+        "etag": "943c05ea27a922c85f365086e4002ce3",
+        "s3_last_modified_utc": "2026-12-28T20:08:22+00:00",
+        "s3_last_modified_epoch_ms": 1798488502000,
+        "seed": 20300113,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300113.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300114.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300114.json",
+        "bytes": 10065977,
+        "sha256": "61a0ea6c5ccf77c8185e5059f87c3fa273cd81f267425c3b193b7d6442075d0e",
+        "etag": "621a5e76b96741783070b3df6f673923-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:25+00:00",
+        "s3_last_modified_epoch_ms": 1798488685000,
+        "seed": 20300114,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300114.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300115.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300115.json",
+        "bytes": 10813820,
+        "sha256": "78800bba75bc74787665e355145ac62a56397d88c189810222512509bd245dcb",
+        "etag": "0f3e888529a4c363fb44709fff736000-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:46+00:00",
+        "s3_last_modified_epoch_ms": 1798488706000,
+        "seed": 20300115,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300115.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300116.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300116.json",
+        "bytes": 8104620,
+        "sha256": "e678c8ee40a7449dd940ddb7bfdb1364debe99f20cf05252836cd39dee47c281",
+        "etag": "513c2e1205a8a257b5e590099e4307c0",
+        "s3_last_modified_utc": "2026-12-28T20:10:43+00:00",
+        "s3_last_modified_epoch_ms": 1798488643000,
+        "seed": 20300116,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300116.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300117.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300117.json",
+        "bytes": 8867733,
+        "sha256": "a3ee4415f41b55de005e8878f4f50a471937e97f1f093c51101e8df841d82231",
+        "etag": "ae838ad8abf67a227b46e3c661cfbc72-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:42+00:00",
+        "s3_last_modified_epoch_ms": 1798488702000,
+        "seed": 20300117,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300117.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300118.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300118.json",
+        "bytes": 11238217,
+        "sha256": "06ce3ff057f6415cf220000b296ba72c52b152c4098ab45e7e594aca1e635fbe",
+        "etag": "1ddcaf9f5db672cbc32d2dcc3fb98787-2",
+        "s3_last_modified_utc": "2026-12-28T20:12:25+00:00",
+        "s3_last_modified_epoch_ms": 1798488745000,
+        "seed": 20300118,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300118.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300119.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300119.json",
+        "bytes": 9345757,
+        "sha256": "5b603bd1125ad4f801e341965eab263d1526d071ade80f052ca62601c591dfd5",
+        "etag": "fce6690504c3d22b48e435d4cc2a1cda-2",
+        "s3_last_modified_utc": "2026-12-28T20:11:29+00:00",
+        "s3_last_modified_epoch_ms": 1798488689000,
+        "seed": 20300119,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300119.json"
+      },
+      {
+        "key": "campaign/covid_dp_route_decomp_02b_onset_linkage/arm_2_3_agnostic_t2425_ashore/cell_arm_2_3_agnostic_t2425_ashore_20300120.json",
+        "local_path": "out/dp_pass1_decoupled_scientific/control/cell_arm_2_3_agnostic_t2425_ashore_20300120.json",
+        "bytes": 6450506,
+        "sha256": "522793152c91cbd098ada3fa824543ddedec89a87b1edce9133b00995fe230da",
+        "etag": "321b9776a11aa4ff69bc133ff4e54ed0",
+        "s3_last_modified_utc": "2026-12-28T20:10:57+00:00",
+        "s3_last_modified_epoch_ms": 1798488657000,
+        "seed": 20300120,
+        "artifact_name": "cell_arm_2_3_agnostic_t2425_ashore_20300120.json"
+      }
+    ],
+    "complete": true
+  }
+}

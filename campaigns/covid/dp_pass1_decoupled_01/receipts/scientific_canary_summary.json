@@ -1,0 +1,1822 @@
+{
+  "schema": "crusher/covid-dp-pass1-decoupled/canary-summary/v1",
+  "recorded_at_utc": "2026-12-29T12:55:24.331293+00:00",
+  "status": "canary_execution_valid_both_arms_failed_capture_gate_production_not_submitted",
+  "execution": {
+    "operational_canaries": {
+      "arm_2_3_pass1_retest_deferral": {
+        "job_id": "507557c2-4207-4683-b2e4-273de6fdb580",
+        "valid": true,
+        "runtime_seconds": 265.452,
+        "queue_wait_seconds": 32.133,
+        "canary_nondegenerate": false,
+        "note": "single operational seed validates machinery only; scientific nondegeneracy is judged across the frozen 20-cell slice"
+      },
+      "arm_2_3_pass1_crew_exclusion": {
+        "job_id": "d3e5f68e-1002-4917-914c-d444e4b24b9d",
+        "valid": true,
+        "runtime_seconds": 256.029,
+        "queue_wait_seconds": 39.166,
+        "canary_nondegenerate": false,
+        "note": "single operational seed validates machinery only; scientific nondegeneracy is judged across the frozen 20-cell slice"
+      }
+    },
+    "scientific_canaries": {
+      "arm_2_3_pass1_retest_deferral": {
+        "parent_job_id": "988486d9-465d-4945-8252-e9a92fd9a999",
+        "array_size": 20,
+        "children_succeeded": 20,
+        "children_failed": 0,
+        "exit_codes_unique": [
+          "0"
+        ],
+        "objects_downloaded_treatment": 20,
+        "objects_downloaded_control": 20,
+        "same_key_completion_reuse_count": 0,
+        "execution_audit_valid": true,
+        "audit_cells_validated": 21,
+        "provenance_parity_counts": {
+          "image_digest": 21,
+          "engine_git_sha": 21,
+          "engine_tree_sha256": 21,
+          "npy_flags": 21
+        },
+        "instance_types": [
+          "c7a.4xlarge",
+          "c7i.4xlarge"
+        ],
+        "nondegeneracy_evidence": {
+          "n_cells": 20,
+          "n_founder_cells": 12,
+          "total_infections": 18303,
+          "total_positive_specimen_rows": 11459,
+          "total_transmission_tree_events": 18303,
+          "errors": [],
+          "nondegenerate": true
+        },
+        "child_runtime_seconds_min": 284.624,
+        "child_runtime_seconds_median": 455.35249999999996,
+        "child_runtime_seconds_max": 489.899,
+        "child_vcpu_hours_sum": 2.4401747222222223,
+        "first_child_start_to_last_child_stop_seconds": 489.932
+      },
+      "arm_2_3_pass1_crew_exclusion": {
+        "parent_job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572",
+        "array_size": 20,
+        "children_succeeded": 20,
+        "children_failed": 0,
+        "exit_codes_unique": [
+          "0"
+        ],
+        "objects_downloaded_treatment": 20,
+        "objects_downloaded_control": 20,
+        "same_key_completion_reuse_count": 0,
+        "execution_audit_valid": true,
+        "audit_cells_validated": 21,
+        "provenance_parity_counts": {
+          "image_digest": 21,
+          "engine_git_sha": 21,
+          "engine_tree_sha256": 21,
+          "npy_flags": 21
+        },
+        "instance_types": [
+          "c6i.8xlarge",
+          "c7a.4xlarge",
+          "c7i.4xlarge"
+        ],
+        "nondegeneracy_evidence": {
+          "n_cells": 20,
+          "n_founder_cells": 12,
+          "total_infections": 18494,
+          "total_positive_specimen_rows": 11897,
+          "total_transmission_tree_events": 18494,
+          "errors": [],
+          "nondegenerate": true
+        },
+        "child_runtime_seconds_min": 281.941,
+        "child_runtime_seconds_median": 542.4065,
+        "child_runtime_seconds_max": 636.359,
+        "child_vcpu_hours_sum": 2.9083130555555554,
+        "first_child_start_to_last_child_stop_seconds": 651.392
+      }
+    },
+    "provenance": {
+      "worker_source_sha": "fffee489c0c757d6d2769bc1dc301d5b158bbfa9",
+      "image_digest": "sha256:6509dea4295cf866f8460e2dce1f71b8fe8ccd4d11cd502640c0cb68c3b22d82",
+      "engine_tree_sha256": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145",
+      "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_pass1_decoupled_01/",
+      "job_definition_revisions": {
+        "operational_retest": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-pass1-decoupled-01:1",
+        "operational_crew": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-pass1-decoupled-01:2",
+        "scientific_retest": "picard-covid-dp-pass1-decoupled-01:3",
+        "scientific_crew": "picard-covid-dp-pass1-decoupled-01:4"
+      }
+    },
+    "completed_cell_receipt_parity": "42/42 completed treatment cells valid across both per-arm audits; 21/21 per arm including operational seed and 20 scientific seeds"
+  },
+  "mechanism_resolution": {
+    "valid": true,
+    "errors": [],
+    "n_cells": 40,
+    "ignored_out_of_scope_cells": 0,
+    "by_arm": {
+      "arm_2_3_pass1_retest_deferral": {
+        "n_cells": 20,
+        "valid": true,
+        "errors": [],
+        "retest_specimens": 4007,
+        "nonretest_specimens": 73873,
+        "crew_wave_crew_specimens": 16620,
+        "roster_days": 300
+      },
+      "arm_2_3_pass1_crew_exclusion": {
+        "n_cells": 20,
+        "valid": true,
+        "errors": [],
+        "retest_specimens": 8122,
+        "nonretest_specimens": 69758,
+        "crew_wave_crew_specimens": 16620,
+        "roster_days": 300
+      }
+    },
+    "per_cell": [
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 398,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 28875,
+          "skipped_after_prior_negative_total": 1952,
+          "reopened_any_channel_total": 8040,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 444,
+          "nonretest_specimens": 3450,
+          "retest_ordering_violation_rows": 2321,
+          "retest_ordering_violation_days": [
+            19,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 444,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30040,
+          "skipped_after_prior_negative_total": 192,
+          "reopened_any_channel_total": 6238,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 523,
+          "nonretest_specimens": 3371,
+          "retest_ordering_violation_rows": 2250,
+          "retest_ordering_violation_days": [
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 523,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30179,
+          "skipped_after_prior_negative_total": 10,
+          "reopened_any_channel_total": 5972,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 512,
+          "nonretest_specimens": 3382,
+          "retest_ordering_violation_rows": 2379,
+          "retest_ordering_violation_days": [
+            18,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 512,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30194,
+          "skipped_after_prior_negative_total": 31,
+          "reopened_any_channel_total": 5737,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 536,
+          "nonretest_specimens": 3358,
+          "retest_ordering_violation_rows": 2223,
+          "retest_ordering_violation_days": [
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 536,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29824,
+          "skipped_after_prior_negative_total": 7,
+          "reopened_any_channel_total": 5737,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 485,
+          "nonretest_specimens": 3409,
+          "retest_ordering_violation_rows": 2394,
+          "retest_ordering_violation_days": [
+            18,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 485,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30145,
+          "skipped_after_prior_negative_total": 26,
+          "reopened_any_channel_total": 5930,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 2796,
+          "retest_ordering_violation_days": [
+            18,
+            19,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 247,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29256,
+          "skipped_after_prior_negative_total": 1171,
+          "reopened_any_channel_total": 7391,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 475,
+          "nonretest_specimens": 3419,
+          "retest_ordering_violation_rows": 2402,
+          "retest_ordering_violation_days": [
+            18,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 475,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30036,
+          "skipped_after_prior_negative_total": 176,
+          "reopened_any_channel_total": 6119,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 331,
+          "nonretest_specimens": 3563,
+          "retest_ordering_violation_rows": 2436,
+          "retest_ordering_violation_days": [
+            19,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 331,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 67,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29904,
+          "skipped_after_prior_negative_total": 681,
+          "reopened_any_channel_total": 6698,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 443,
+          "nonretest_specimens": 3451,
+          "retest_ordering_violation_rows": 2355,
+          "retest_ordering_violation_days": [
+            18,
+            19,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 443,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30002,
+          "skipped_after_prior_negative_total": 93,
+          "reopened_any_channel_total": 6150,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 440,
+          "nonretest_specimens": 3454,
+          "retest_ordering_violation_rows": 2328,
+          "retest_ordering_violation_days": [
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 440,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30295,
+          "skipped_after_prior_negative_total": 137,
+          "reopened_any_channel_total": 6232,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 505,
+          "nonretest_specimens": 3389,
+          "retest_ordering_violation_rows": 2403,
+          "retest_ordering_violation_days": [
+            18,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 505,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29870,
+          "skipped_after_prior_negative_total": 7,
+          "reopened_any_channel_total": 5638,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 398,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 28887,
+          "skipped_after_prior_negative_total": 1952,
+          "reopened_any_channel_total": 8040,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 513,
+          "nonretest_specimens": 3381,
+          "retest_ordering_violation_rows": 2287,
+          "retest_ordering_violation_days": [
+            18,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 513,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30099,
+          "skipped_after_prior_negative_total": 7,
+          "reopened_any_channel_total": 6049,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 528,
+          "nonretest_specimens": 3366,
+          "retest_ordering_violation_rows": 2392,
+          "retest_ordering_violation_days": [
+            18,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 528,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29971,
+          "skipped_after_prior_negative_total": 18,
+          "reopened_any_channel_total": 5744,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 324,
+          "nonretest_specimens": 3570,
+          "retest_ordering_violation_rows": 2436,
+          "retest_ordering_violation_days": [
+            19,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 324,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 74,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29806,
+          "skipped_after_prior_negative_total": 617,
+          "reopened_any_channel_total": 6668,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 388,
+          "nonretest_specimens": 3506,
+          "retest_ordering_violation_rows": 2389,
+          "retest_ordering_violation_days": [
+            19,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 388,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 10,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30202,
+          "skipped_after_prior_negative_total": 267,
+          "reopened_any_channel_total": 6363,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 511,
+          "nonretest_specimens": 3383,
+          "retest_ordering_violation_rows": 2251,
+          "retest_ordering_violation_days": [
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 511,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30065,
+          "skipped_after_prior_negative_total": 34,
+          "reopened_any_channel_total": 5718,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 428,
+          "nonretest_specimens": 3466,
+          "retest_ordering_violation_rows": 2338,
+          "retest_ordering_violation_days": [
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 428,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29997,
+          "skipped_after_prior_negative_total": 158,
+          "reopened_any_channel_total": 6155,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_crew_exclusion",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 2595,
+          "retest_ordering_violation_days": [
+            19,
+            20,
+            21,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 217,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29417,
+          "skipped_after_prior_negative_total": 1114,
+          "reopened_any_channel_total": 7256,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 398,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 28875,
+          "skipped_after_prior_negative_total": 1952,
+          "reopened_any_channel_total": 8040,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 373,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 25,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30334,
+          "skipped_after_prior_negative_total": 16,
+          "reopened_any_channel_total": 8342,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 335,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 63,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30215,
+          "skipped_after_prior_negative_total": 16,
+          "reopened_any_channel_total": 7892,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 241,
+          "nonretest_specimens": 3653,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 241,
+          "crew_passenger_tier_leak_specimens": 455,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30446,
+          "skipped_after_prior_negative_total": 39,
+          "reopened_any_channel_total": 7272,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 208,
+          "nonretest_specimens": 3686,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 208,
+          "crew_passenger_tier_leak_specimens": 422,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30011,
+          "skipped_after_prior_negative_total": 13,
+          "reopened_any_channel_total": 7705,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 238,
+          "nonretest_specimens": 3656,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 238,
+          "crew_passenger_tier_leak_specimens": 452,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30231,
+          "skipped_after_prior_negative_total": 12,
+          "reopened_any_channel_total": 7609,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 152,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 246,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29192,
+          "skipped_after_prior_negative_total": 1299,
+          "reopened_any_channel_total": 8268,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 386,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 12,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30197,
+          "skipped_after_prior_negative_total": 13,
+          "reopened_any_channel_total": 8140,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 300,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 98,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30145,
+          "skipped_after_prior_negative_total": 452,
+          "reopened_any_channel_total": 8558,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 306,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 92,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30104,
+          "skipped_after_prior_negative_total": 5,
+          "reopened_any_channel_total": 8191,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 304,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 94,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30380,
+          "skipped_after_prior_negative_total": 8,
+          "reopened_any_channel_total": 8287,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 242,
+          "nonretest_specimens": 3652,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 242,
+          "crew_passenger_tier_leak_specimens": 456,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30040,
+          "skipped_after_prior_negative_total": 12,
+          "reopened_any_channel_total": 7300,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 398,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 28887,
+          "skipped_after_prior_negative_total": 1952,
+          "reopened_any_channel_total": 8040,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 206,
+          "nonretest_specimens": 3688,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 206,
+          "crew_passenger_tier_leak_specimens": 420,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29867,
+          "skipped_after_prior_negative_total": 10,
+          "reopened_any_channel_total": 7436,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 220,
+          "nonretest_specimens": 3674,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 220,
+          "crew_passenger_tier_leak_specimens": 434,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29978,
+          "skipped_after_prior_negative_total": 8,
+          "reopened_any_channel_total": 7274,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 282,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 116,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30014,
+          "skipped_after_prior_negative_total": 520,
+          "reopened_any_channel_total": 8545,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 391,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 7,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30506,
+          "skipped_after_prior_negative_total": 27,
+          "reopened_any_channel_total": 8317,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 260,
+          "nonretest_specimens": 3634,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 260,
+          "crew_passenger_tier_leak_specimens": 474,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 0,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30455,
+          "skipped_after_prior_negative_total": 26,
+          "reopened_any_channel_total": 7296,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 392,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 6,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30284,
+          "skipped_after_prior_negative_total": 8,
+          "reopened_any_channel_total": 8179,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      },
+      {
+        "valid": true,
+        "errors": [],
+        "arm_id": "arm_2_3_pass1_retest_deferral",
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 149,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 249,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 29392,
+          "skipped_after_prior_negative_total": 1157,
+          "reopened_any_channel_total": 8332,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      }
+    ]
+  },
+  "frozen_canary_outcomes": {
+    "theta": 2425.0,
+    "arms": {
+      "arm_2_3_pass1_retest_deferral": {
+        "n_seed_overlap": 20,
+        "control_founder_anchored_primary_pairs": 12,
+        "capture_gate": {
+          "capture_founder_median": 0.6352441606215398,
+          "capture_founder_pooled": 0.6393893350698213,
+          "median_floor_met": false,
+          "pooled_floor_met": false,
+          "capture_floor_met": false,
+          "completeness_met": true,
+          "mechanism_valid": true,
+          "fanout_authorized": false,
+          "production_cells": 480
+        },
+        "treatment_frozen_medians": {
+          "ignition_day": 6.0,
+          "ignition_day_censored": false,
+          "n_ignited_founders": 12,
+          "n_non_igniting_founders": 0,
+          "before_share": 0.2528708133971292,
+          "during_passenger": 127.5,
+          "during_crew_diagnostic": 45.0,
+          "capture_serial_icc": 0.6352441606215398,
+          "capture_serial_icc_pooled_ex_index": 0.6393893350698213,
+          "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+          "capture_unweighted_all_cell_diagnostic": 0.6289372872602653
+        },
+        "control_frozen_medians": {
+          "ignition_day": 6.0,
+          "ignition_day_censored": false,
+          "n_ignited_founders": 12,
+          "n_non_igniting_founders": 0,
+          "before_share": 0.28379790940766547,
+          "during_passenger": 157.0,
+          "during_crew_diagnostic": 55.5,
+          "capture_serial_icc": 0.7644733724859412,
+          "capture_serial_icc_pooled_ex_index": 0.7452598060500796,
+          "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+          "capture_unweighted_all_cell_diagnostic": 0.7572345802293053
+        },
+        "t4_contrast": {
+          "n_pairs": 12,
+          "mean_delta": 0.008501053662625135,
+          "mean_delta_pp": 0.8501053662625135,
+          "bootstrap_ci95": [
+            0.0014125465145550392,
+            0.01629093567750101
+          ],
+          "bootstrap_ci95_pp": [
+            0.14125465145550392,
+            1.629093567750101
+          ],
+          "median_delta": 0.00830655965322577,
+          "median_delta_pp": 0.830655965322577,
+          "paired_sign_flip_permutation": {
+            "mode": "exact",
+            "n_pairs": 12,
+            "observed_mean_delta": 0.008501053662625135,
+            "observed_median_delta": 0.00830655965322577,
+            "p_value": 0.05126953125,
+            "n_permutations": 4096
+          },
+          "paired_sign_test": {
+            "test_type": "two_sided_sign_test",
+            "mode": "exact_binomial",
+            "n_pairs": 12,
+            "n_nonzero": 12,
+            "n_positive": 8,
+            "n_negative": 4,
+            "n_ties": 0,
+            "positive_fraction": 0.6666666666666666,
+            "p0": 0.5,
+            "alternative": "two-sided",
+            "p_value": 0.3876953125
+          }
+        },
+        "capture_contrast": {
+          "n_pairs": 12,
+          "mean_delta": -0.10968264144768898,
+          "mean_delta_pp": -10.968264144768899,
+          "bootstrap_ci95": [
+            -0.13158664541749013,
+            -0.08847520348601987
+          ],
+          "bootstrap_ci95_pp": [
+            -13.158664541749014,
+            -8.847520348601986
+          ],
+          "median_delta": -0.10427739215448911,
+          "median_delta_pp": -10.427739215448911,
+          "paired_sign_flip_permutation": {
+            "mode": "exact",
+            "n_pairs": 12,
+            "observed_mean_delta": -0.10968264144768898,
+            "observed_median_delta": -0.10427739215448911,
+            "p_value": 0.00048828125,
+            "n_permutations": 4096
+          },
+          "paired_sign_test": {
+            "test_type": "two_sided_sign_test",
+            "mode": "exact_binomial",
+            "n_pairs": 12,
+            "n_nonzero": 12,
+            "n_positive": 0,
+            "n_negative": 12,
+            "n_ties": 0,
+            "positive_fraction": 0.0,
+            "p0": 0.5,
+            "alternative": "two-sided",
+            "p_value": 0.00048828125
+          }
+        },
+        "censoring": {
+          "control_missing": 0,
+          "treatment_missing": 0,
+          "control_nonfounder": 8,
+          "treatment_nonfounder": 8,
+          "control_unevaluable": 2,
+          "treatment_unevaluable": 2
+        },
+        "both_founder_intersection_sensitivity": {
+          "n_pairs": 12,
+          "mean_delta": 0.008501053662625135,
+          "mean_delta_pp": 0.8501053662625135
+        },
+        "all_evaluable_diagnostic": {
+          "n_pairs": 18,
+          "mean_delta": 0.015016182481095439,
+          "mean_delta_pp": 1.501618248109544
+        }
+      },
+      "arm_2_3_pass1_crew_exclusion": {
+        "n_seed_overlap": 20,
+        "control_founder_anchored_primary_pairs": 12,
+        "capture_gate": {
+          "capture_founder_median": 0.6551681236121265,
+          "capture_founder_pooled": 0.6505240332490061,
+          "median_floor_met": false,
+          "pooled_floor_met": false,
+          "capture_floor_met": false,
+          "completeness_met": true,
+          "mechanism_valid": true,
+          "fanout_authorized": false,
+          "production_cells": 480
+        },
+        "treatment_frozen_medians": {
+          "ignition_day": 6.0,
+          "ignition_day_censored": false,
+          "n_ignited_founders": 12,
+          "n_non_igniting_founders": 0,
+          "before_share": 0.2826704545454546,
+          "during_passenger": 159.0,
+          "during_crew_diagnostic": 21.5,
+          "capture_serial_icc": 0.6551681236121265,
+          "capture_serial_icc_pooled_ex_index": 0.6505240332490061,
+          "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+          "capture_unweighted_all_cell_diagnostic": 0.6586008423245981
+        },
+        "control_frozen_medians": {
+          "ignition_day": 6.0,
+          "ignition_day_censored": false,
+          "n_ignited_founders": 12,
+          "n_non_igniting_founders": 0,
+          "before_share": 0.28379790940766547,
+          "during_passenger": 157.0,
+          "during_crew_diagnostic": 55.5,
+          "capture_serial_icc": 0.7644733724859412,
+          "capture_serial_icc_pooled_ex_index": 0.7452598060500796,
+          "capture_serial_icc_pooled_source": "founder_ex_index_counts",
+          "capture_unweighted_all_cell_diagnostic": 0.7572345802293053
+        },
+        "t4_contrast": {
+          "n_pairs": 12,
+          "mean_delta": -0.046399844562051255,
+          "mean_delta_pp": -4.639984456205125,
+          "bootstrap_ci95": [
+            -0.05595332555935236,
+            -0.035805207566341424
+          ],
+          "bootstrap_ci95_pp": [
+            -5.5953325559352365,
+            -3.5805207566341424
+          ],
+          "median_delta": -0.0500207972892979,
+          "median_delta_pp": -5.00207972892979,
+          "paired_sign_flip_permutation": {
+            "mode": "exact",
+            "n_pairs": 12,
+            "observed_mean_delta": -0.046399844562051255,
+            "observed_median_delta": -0.0500207972892979,
+            "p_value": 0.00048828125,
+            "n_permutations": 4096
+          },
+          "paired_sign_test": {
+            "test_type": "two_sided_sign_test",
+            "mode": "exact_binomial",
+            "n_pairs": 12,
+            "n_nonzero": 12,
+            "n_positive": 0,
+            "n_negative": 12,
+            "n_ties": 0,
+            "positive_fraction": 0.0,
+            "p0": 0.5,
+            "alternative": "two-sided",
+            "p_value": 0.00048828125
+          }
+        },
+        "capture_contrast": {
+          "n_pairs": 12,
+          "mean_delta": -0.09648631379188054,
+          "mean_delta_pp": -9.648631379188053,
+          "bootstrap_ci95": [
+            -0.10798454809192949,
+            -0.08333511566814145
+          ],
+          "bootstrap_ci95_pp": [
+            -10.798454809192949,
+            -8.333511566814146
+          ],
+          "median_delta": -0.10765897283635245,
+          "median_delta_pp": -10.765897283635246,
+          "paired_sign_flip_permutation": {
+            "mode": "exact",
+            "n_pairs": 12,
+            "observed_mean_delta": -0.09648631379188054,
+            "observed_median_delta": -0.10765897283635245,
+            "p_value": 0.00048828125,
+            "n_permutations": 4096
+          },
+          "paired_sign_test": {
+            "test_type": "two_sided_sign_test",
+            "mode": "exact_binomial",
+            "n_pairs": 12,
+            "n_nonzero": 12,
+            "n_positive": 0,
+            "n_negative": 12,
+            "n_ties": 0,
+            "positive_fraction": 0.0,
+            "p0": 0.5,
+            "alternative": "two-sided",
+            "p_value": 0.00048828125
+          }
+        },
+        "censoring": {
+          "control_missing": 0,
+          "treatment_missing": 0,
+          "control_nonfounder": 8,
+          "treatment_nonfounder": 8,
+          "control_unevaluable": 2,
+          "treatment_unevaluable": 2
+        },
+        "both_founder_intersection_sensitivity": {
+          "n_pairs": 12,
+          "mean_delta": -0.046399844562051255,
+          "mean_delta_pp": -4.639984456205125
+        },
+        "all_evaluable_diagnostic": {
+          "n_pairs": 18,
+          "mean_delta": -0.03672808055251231,
+          "mean_delta_pp": -3.672808055251231
+        }
+      }
+    },
+    "absolute_frozen_t4": {
+      "population": "all founder-class cells in each arm with positive frozen Day-31 T4 denominator; founders are the same 12 seeds across control and both treatments in this canary slice",
+      "control": {
+        "founder_t4_median": 0.43373998882473463,
+        "founder_t4_pooled": 0.43483204134366926,
+        "founder_t4_numerator": 4207,
+        "founder_t4_denominator": 9675,
+        "n_founder_evaluable": 12
+      },
+      "arm_2_3_pass1_retest_deferral": {
+        "founder_t4_median": 0.45369619635378944,
+        "founder_t4_pooled": 0.4433411939928013,
+        "founder_t4_numerator": 3572,
+        "founder_t4_denominator": 8057,
+        "n_founder_evaluable": 12
+      },
+      "arm_2_3_pass1_crew_exclusion": {
+        "founder_t4_median": 0.38843351827756367,
+        "founder_t4_pooled": 0.38861616027597184,
+        "founder_t4_numerator": 2929,
+        "founder_t4_denominator": 7537,
+        "n_founder_evaluable": 12
+      }
+    }
+  },
+  "production": {
+    "fanout_submitted": false,
+    "reason": "both arms failed the frozen founder median and pooled ex-index capture >= 0.67 gate",
+    "production_cells_not_submitted_per_arm": 480,
+    "production_cells_not_submitted_total": 960,
+    "holm_bonferroni_status": "not evaluated; the exact 2 arms x 2 metrics x 3 thetas production family is defined only for production readout and no production array was submitted"
+  },
+  "firewall": {
+    "held_out_targets_read": false,
+    "blocked_targets_scored": [],
+    "gm_blind_val_02_sealed": true,
+    "clean": true
+  },
+  "decision": "campaign canary stage is closed as gate-failed; next decision is whether to stop/redirect the decoupled Pass-1 mechanism line or design a different pre-registered observation-policy seam"
+}

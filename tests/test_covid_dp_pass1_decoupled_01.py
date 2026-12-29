@@ -277,6 +277,7 @@ def test_campaign_manifest_block_grammar_matches_preregistration() -> None:
     reference = _load_json(CONTROL_CAMPAIGN_PATH)
 
     assert campaign["name"] == "covid_dp_pass1_decoupled_01"
+    assert campaign["lifecycle_status"] == "executed_canary_failed_halted_preproduction"
     assert campaign["require_image_digest"] is True
     assert campaign["s3_prefix"] == "campaign/covid_dp_pass1_decoupled_01/"
     assert campaign["s3_prefix"] != reference["s3_prefix"]
@@ -902,6 +903,7 @@ def test_readout_rejects_noncanonical_treatment_execution_provenance() -> None:
 
 def test_readout_requires_frozen_treatment_execution_pins_when_spec_is_supplied() -> None:
     spec = _load_json(CAMPAIGN_PATH)
+    spec.pop("image_digest", None)
 
     result = evaluate_decoupled_readout(
         [_paired_cell(arm_id=RETEST_DEFERRAL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=False, treatment_founder=True)],

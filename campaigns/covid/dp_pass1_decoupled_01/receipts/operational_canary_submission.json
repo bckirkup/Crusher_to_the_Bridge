@@ -1,0 +1,44 @@
+{
+  "schema": "crusher/covid-dp-pass1-decoupled/operational-canary-submission/v1",
+  "recorded_at_utc": "2026-12-29T12:55:24.331293+00:00",
+  "shape": "two independent single-child operational canaries, array index 20 / seed 20300121",
+  "image_digest": "sha256:6509dea4295cf866f8460e2dce1f71b8fe8ccd4d11cd502640c0cb68c3b22d82",
+  "engine_git_sha": "fffee489c0c757d6d2769bc1dc301d5b158bbfa9",
+  "engine_tree_sha256": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145",
+  "queue": "picard-campaign-queue",
+  "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_pass1_decoupled_01/",
+  "arms": {
+    "arm_2_3_pass1_retest_deferral": {
+      "block": "arm_2_3_pass1_retest_deferral_t2425_ashore",
+      "job_name": "pass1dec-retest-opcanary-20261229",
+      "job_id": "507557c2-4207-4683-b2e4-273de6fdb580",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-pass1-decoupled-01:1",
+      "seed": 20300121,
+      "array_index": 20,
+      "launch_gate": "PASS",
+      "submission_stdout_receipt": "campaigns/covid/dp_pass1_decoupled_01/receipts/operational_retest_submission_stdout.txt",
+      "validation_receipt": "campaigns/covid/dp_pass1_decoupled_01/receipts/operational_retest_validation.json",
+      "status": "SUCCEEDED",
+      "valid": true,
+      "queue_wait_seconds": 32.133,
+      "runtime_seconds": 265.452,
+      "artifact_key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_retest_deferral_t2425_ashore/cell_arm_2_3_pass1_retest_deferral_t2425_ashore_20300121.json"
+    },
+    "arm_2_3_pass1_crew_exclusion": {
+      "block": "arm_2_3_pass1_crew_exclusion_t2425_ashore",
+      "job_name": "pass1dec-crew-opcanary-20261229",
+      "job_id": "d3e5f68e-1002-4917-914c-d444e4b24b9d",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-dp-pass1-decoupled-01:2",
+      "seed": 20300121,
+      "array_index": 20,
+      "launch_gate": "PASS",
+      "submission_stdout_receipt": "campaigns/covid/dp_pass1_decoupled_01/receipts/operational_crew_submission_stdout.txt",
+      "validation_receipt": "campaigns/covid/dp_pass1_decoupled_01/receipts/operational_crew_validation.json",
+      "status": "SUCCEEDED",
+      "valid": true,
+      "queue_wait_seconds": 39.166,
+      "runtime_seconds": 256.029,
+      "artifact_key": "campaign/covid_dp_pass1_decoupled_01/arm_2_3_pass1_crew_exclusion_t2425_ashore/cell_arm_2_3_pass1_crew_exclusion_t2425_ashore_20300121.json"
+    }
+  }
+}

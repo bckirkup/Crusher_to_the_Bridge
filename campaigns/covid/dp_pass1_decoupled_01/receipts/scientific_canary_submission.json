@@ -1,0 +1,79 @@
+{
+  "schema": "crusher/covid-dp-pass1-decoupled/scientific-canary-submission/v1",
+  "recorded_at_utc": "2026-12-29T12:55:24.331293+00:00",
+  "shape": "two independent 20-child theta-2425 scientific canaries, array indices 0..19 / seeds 20300101..20300120",
+  "image_digest": "sha256:6509dea4295cf866f8460e2dce1f71b8fe8ccd4d11cd502640c0cb68c3b22d82",
+  "engine_git_sha": "fffee489c0c757d6d2769bc1dc301d5b158bbfa9",
+  "engine_tree_sha256": "703bc5e37ec5bfc1caae7eb70afca9a52821d2b9cc7a9d4335a1cbe010c9d145",
+  "queue": "picard-campaign-queue",
+  "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_pass1_decoupled_01/",
+  "theta": 2425.0,
+  "seeds": [
+    20300101,
+    20300102,
+    20300103,
+    20300104,
+    20300105,
+    20300106,
+    20300107,
+    20300108,
+    20300109,
+    20300110,
+    20300111,
+    20300112,
+    20300113,
+    20300114,
+    20300115,
+    20300116,
+    20300117,
+    20300118,
+    20300119,
+    20300120
+  ],
+  "arms": {
+    "arm_2_3_pass1_retest_deferral": {
+      "block": "arm_2_3_pass1_retest_deferral_t2425_ashore",
+      "job_name": "pass1dec-retest-scicanary20-20261229-first20",
+      "parent_job_id": "988486d9-465d-4945-8252-e9a92fd9a999",
+      "job_definition": "picard-covid-dp-pass1-decoupled-01:3",
+      "array_size": 20,
+      "array_indices": "0..19",
+      "launch_gate": "PASS",
+      "operational_canary_receipt": "campaigns/covid/dp_pass1_decoupled_01/receipts/operational_retest_validation.json",
+      "submission_stdout_receipt": "campaigns/covid/dp_pass1_decoupled_01/receipts/scientific_retest_submission_stdout.txt",
+      "objects_expected": 20,
+      "objects_downloaded": 20,
+      "same_key_completion_reuse_count": 0,
+      "children_succeeded": 20,
+      "children_failed": 0,
+      "exit_codes_unique": [
+        "0"
+      ],
+      "created_at_epoch_ms": 1798547197344,
+      "first_child_started_at_epoch_ms": 1798547304957,
+      "last_child_stopped_at_epoch_ms": 1798547794889
+    },
+    "arm_2_3_pass1_crew_exclusion": {
+      "block": "arm_2_3_pass1_crew_exclusion_t2425_ashore",
+      "job_name": "pass1dec-crew-scicanary20-20261229-first20",
+      "parent_job_id": "d8ea22f5-4371-4d7a-8c17-b3a20ed4e572",
+      "job_definition": "picard-covid-dp-pass1-decoupled-01:4",
+      "array_size": 20,
+      "array_indices": "0..19",
+      "launch_gate": "PASS",
+      "operational_canary_receipt": "campaigns/covid/dp_pass1_decoupled_01/receipts/operational_crew_validation.json",
+      "submission_stdout_receipt": "campaigns/covid/dp_pass1_decoupled_01/receipts/scientific_crew_submission_stdout.txt",
+      "objects_expected": 20,
+      "objects_downloaded": 20,
+      "same_key_completion_reuse_count": 0,
+      "children_succeeded": 20,
+      "children_failed": 0,
+      "exit_codes_unique": [
+        "0"
+      ],
+      "created_at_epoch_ms": 1798547209070,
+      "first_child_started_at_epoch_ms": 1798547306123,
+      "last_child_stopped_at_epoch_ms": 1798547957515
+    }
+  }
+}
