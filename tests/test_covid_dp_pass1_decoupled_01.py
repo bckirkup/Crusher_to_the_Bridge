@@ -793,6 +793,8 @@ def test_production_arm_selection_rejects_unknown_or_duplicate_labels() -> None:
         evaluate_decoupled_readout([], [], production=True, production_arm_ids=["bad-arm"])
     with pytest.raises(ValueError, match="must be unique"):
         evaluate_decoupled_readout([], [], production=True, production_arm_ids=[RETEST_DEFERRAL_ARM_ID, RETEST_DEFERRAL_ARM_ID])
+    with pytest.raises(ValueError, match="at least one production treatment arm"):
+        evaluate_decoupled_readout([], [], production=True, production_arm_ids=[])
 
 
 def test_readout_rejects_noncanonical_treatment_execution_provenance() -> None:

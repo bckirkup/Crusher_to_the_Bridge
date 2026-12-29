@@ -672,7 +672,7 @@ def _canary_fanout_gates(
 
 
 def _normalize_treatment_arm_ids(arm_ids: Sequence[str] | None) -> tuple[str, ...]:
-    active = tuple(arm_ids or TREATMENT_ARM_IDS)
+    active = tuple(TREATMENT_ARM_IDS if arm_ids is None else arm_ids)
     unknown = sorted(set(active) - set(TREATMENT_ARM_IDS))
     if unknown:
         raise ValueError(f"unknown production treatment arm(s): {unknown}")
