@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import campaigns.covid.dp_route_decomp_02b_pass1_ablation.readout as ablation_readout  # noqa: E402
 from campaigns.covid.dp_route_decomp_02b_pass1_ablation import (  # noqa: E402
     ARM_CONTROLS,
     ARM_IDS,
@@ -36,6 +37,7 @@ from campaigns.covid.dp_route_decomp_02b_pass1_ablation.mechanism_validation imp
 from campaigns.covid.dp_route_decomp_02b_pass1_ablation.readout import (  # noqa: E402
     METRIC_EXTRACTORS,
     _allocation_diagnostics,
+    _completeness_report,
     bootstrap_t4_cis,
     evaluate_paired_contrasts,
 )
@@ -484,6 +486,60 @@ def test_allocation_pass_split_is_exact_only_for_flagged_arms() -> None:
     assert control["pass1_vs_pass2_exact_for_this_arm"] is False
     assert control["pass1_never_swabbed_specimens_exact_when_flagged"] is None
     assert control["retest_true_first_positive_share"] == pytest.approx(0.25)
+
+
+def _coordinate_cell(arm: str, theta: float, seed: int) -> dict[str, Any]:
+    return {
+        "pass1_ablation_arm_id": arm,
+        "biology_seed": seed,
+        "cell": {"theta": theta, "biology_seed": seed},
+    }
+
+
+def test_full_completeness_requires_exact_unique_coordinate_coverage() -> None:
+    one_cell = _coordinate_cell(CONTROL_ARM_ID, 2220.0, SEEDS[0])
+    partial = _completeness_report([one_cell], smoke_sample=False)
+    assert partial["complete"] is False
+    assert partial["missing_cells"] == TOTAL_CELLS - 1
+    assert partial["coordinateless_cells"] == 0
+
+    duplicated = _completeness_report([one_cell, dict(one_cell)], smoke_sample=False)
+    assert duplicated["complete"] is False
+    assert duplicated["duplicate_extra_cells"] == 1
+
+    smoke = _completeness_report([one_cell], smoke_sample=True)
+    assert smoke["complete"] is True
+    assert smoke["missing_cells"] == 0
+
+
+def test_full_readout_writes_fail_closed_receipt_and_exits_nonzero_when_incomplete(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cell = _coordinate_cell(CONTROL_ARM_ID, 2220.0, SEEDS[0])
+    monkeypatch.setattr(ablation_readout, "_iter_projected_cells_and_summaries", lambda _path: ([cell], []))
+    monkeypatch.setattr(ablation_readout, "evaluate_formal_joint_admissibility", lambda _cells, smoke_sample: {})
+    monkeypatch.setattr(ablation_readout, "evaluate_paired_contrasts", lambda _cells: {})
+    monkeypatch.setattr(ablation_readout, "summarize_swab_allocation", lambda _summaries: {})
+    monkeypatch.setattr(ablation_readout, "audit_adv123_cell_telemetry", lambda _cells: {"complete": True})
+    monkeypatch.setattr(ablation_readout, "audit_mizumoto_day31_t4", lambda _cells: {"boundary_clean": True})
+    out = tmp_path / "readout.json"
+    argv = [
+        "--cells-dir",
+        str(tmp_path),
+        "--design",
+        str(DESIGN_PATH),
+        "--out",
+        str(out),
+    ]
+
+    assert ablation_readout.main(argv) == 2
+    receipt = json.loads(out.read_text(encoding="utf-8"))
+    assert receipt["valid"] is False
+    assert receipt["completeness"]["complete"] is False
+    assert receipt["completeness"]["missing_cells"] == TOTAL_CELLS - 1
+
+    assert ablation_readout.main([*argv, "--smoke-sample"]) == 0
 
 
 def test_paired_contrasts_use_same_seeds_and_global_holm_family(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -6,8 +6,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Mapping, Sequence
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,7 @@ from campaigns.covid.dp_route_decomp_02b_pass1_ablation import (  # noqa: E402
     CONTRASTS,
     HOLM_FAMILY_SIZE,
     INTERIOR_THETAS,
+    SEEDS,
     STRATUM,
     TOTAL_CELLS,
     TRANSFER_CLASSES,
@@ -95,6 +97,80 @@ def _group_cells(
         theta = float(meta.get("theta", cell.get("theta", 0.0)))
         grouped[(arm, theta)].append(cell)
     return grouped
+
+
+def _theta_key(theta: float) -> float:
+    return round(float(theta), 6)
+
+
+def _cell_coordinate(cell: Mapping[str, Any]) -> tuple[str, float, int] | None:
+    meta = cell.get("cell") if isinstance(cell.get("cell"), Mapping) else {}
+    arm = str(cell.get("pass1_ablation_arm_id") or cell.get("decomp_02b_v7_arm_id") or meta.get("arm_id") or "")
+    theta_raw = meta.get("theta", cell.get("theta"))
+    seed_raw = cell.get("biology_seed", meta.get("biology_seed"))
+    if arm not in ARM_IDS or theta_raw is None or seed_raw is None:
+        return None
+    try:
+        return arm, _theta_key(float(theta_raw)), int(seed_raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def _expected_coordinates() -> set[tuple[str, float, int]]:
+    return {
+        (arm, _theta_key(float(theta)), int(seed))
+        for arm, theta, seed in product(ARM_IDS, INTERIOR_THETAS, SEEDS)
+    }
+
+
+def _format_coordinate(coordinate: tuple[str, float, int]) -> str:
+    arm, theta, seed = coordinate
+    return f"{arm}|{_theta_label(theta)}|{seed}"
+
+
+def _coordinate_examples(coordinates: Sequence[tuple[str, float, int]], *, limit: int = 20) -> list[str]:
+    return [_format_coordinate(coordinate) for coordinate in sorted(coordinates)[:limit]]
+
+
+def _completeness_report(cells: Sequence[Mapping[str, Any]], *, smoke_sample: bool) -> dict[str, Any]:
+    expected = _expected_coordinates()
+    counts: Counter[tuple[str, float, int]] = Counter()
+    coordinateless = 0
+    for cell in cells:
+        coordinate = _cell_coordinate(cell)
+        if coordinate is None:
+            coordinateless += 1
+        else:
+            counts[coordinate] += 1
+    observed = set(counts)
+    duplicate_coordinates = sorted(coordinate for coordinate, count in counts.items() if count > 1)
+    missing = sorted(expected - observed)
+    unexpected = sorted(observed - expected)
+    duplicate_extra_cells = sum(counts[coordinate] - 1 for coordinate in duplicate_coordinates)
+    if smoke_sample:
+        complete = bool(cells) and not coordinateless and not duplicate_coordinates and not unexpected
+    else:
+        complete = bool(
+            len(cells) == len(expected)
+            and not coordinateless
+            and not duplicate_coordinates
+            and not missing
+            and not unexpected,
+        )
+    return {
+        "expected_cells": 0 if smoke_sample else len(expected),
+        "expected_cells_full_campaign": len(expected),
+        "observed_cells": len(cells),
+        "observed_unique_coordinates": len(observed),
+        "missing_cells": 0 if smoke_sample else len(missing),
+        "coordinateless_cells": coordinateless,
+        "unexpected_cells": len(unexpected),
+        "duplicate_extra_cells": duplicate_extra_cells,
+        "missing_cell_examples": [] if smoke_sample else _coordinate_examples(missing),
+        "unexpected_cell_examples": _coordinate_examples(unexpected),
+        "duplicate_cell_examples": _coordinate_examples(duplicate_coordinates),
+        "complete": complete,
+    }
 
 
 def _bootstrap_interval(values: np.ndarray, ci_level: float = 0.95) -> list[float | None]:
@@ -404,8 +480,18 @@ def evaluate_pass1_ablation(
         resolved_design = _REPO_ROOT / resolved_design
     design_validation = verify_design(resolved_design, repo_root=_REPO_ROOT)
     formal = evaluate_formal_joint_admissibility(cells, smoke_sample=smoke_sample)
+    adv123_audit = audit_adv123_cell_telemetry(cells)
+    t4_audit = audit_mizumoto_day31_t4(cells)
+    completeness = _completeness_report(cells, smoke_sample=smoke_sample)
+    valid = bool(
+        design_validation["valid"]
+        and completeness["complete"]
+        and adv123_audit["complete"]
+        and t4_audit["boundary_clean"],
+    )
     return {
         "schema": "crusher/covid-dp-route-decomp-02b-pass1-ablation/v1",
+        "valid": valid,
         "campaign_id": CAMPAIGN_ID,
         "campaign_class": "exploratory_diagnostic",
         "mode": "smoke_sample" if smoke_sample else "full",
@@ -436,13 +522,9 @@ def evaluate_pass1_ablation(
         "formal_joint_admissibility": formal,
         "paired_crn_contrasts": evaluate_paired_contrasts(cells),
         "swab_allocation_diagnostics": summarize_swab_allocation(artifact_summaries),
-        "adv123_telemetry_audit": audit_adv123_cell_telemetry(cells),
-        "t4_mizumoto_day31_audit": audit_mizumoto_day31_t4(cells),
-        "completeness": {
-            "expected_cells": 0 if smoke_sample else TOTAL_CELLS,
-            "observed_cells": len(cells),
-            "missing_cells": 0 if smoke_sample else max(TOTAL_CELLS - len(cells), 0),
-        },
+        "adv123_telemetry_audit": adv123_audit,
+        "t4_mizumoto_day31_audit": t4_audit,
+        "completeness": completeness,
     }
 
 
@@ -472,7 +554,9 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(f"WROTE {out} ({result['n_total_cells']} cells, mode={result['mode']})")
-    return 0
+    if args.smoke_sample or result["valid"]:
+        return 0
+    return 2
 
 
 if __name__ == "__main__":
