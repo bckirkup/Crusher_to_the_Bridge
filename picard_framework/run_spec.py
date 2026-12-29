@@ -184,6 +184,11 @@ class PicardRunSpec:
     @classmethod
     def from_picard_dict(cls, repo_root: str, raw: dict[str, Any]) -> PicardRunSpec:
         """Build a run spec from an in-memory Picard JSON mapping."""
+        if "voyage_overrides" in raw:
+            raise ValueError(
+                "top-level voyage_overrides is not consumed by PicardRunSpec; "
+                "write the voyage block under config_overrides.voyage",
+            )
         reg = CatalogRegistry.from_repo(repo_root)
         catalog = raw.get("catalog", {})
         run = raw.get("run", {})

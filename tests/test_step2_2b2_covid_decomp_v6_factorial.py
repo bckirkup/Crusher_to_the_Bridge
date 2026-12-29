@@ -338,9 +338,10 @@ def test_arm1b_feb19_21_disembarkation_and_day34_sop_continuity() -> None:
     spec_1b = build_v6_run_spec(3160.0, 20200401, arm_id="arm_1b_dp_seam")
     spec_days = [
         int(m["voyage_day"])
-        for m in spec_1b["voyage_overrides"]["disembarkation_schedule"]["milestones"]
+        for m in spec_1b["config_overrides"]["voyage"]["disembarkation_schedule"]["milestones"]
     ]
-    assert {30, 31, 32}.issubset(set(spec_days))
+    assert spec_days == [16, 25, 28, 30, 31, 32]
+    assert "voyage_overrides" not in spec_1b
     protos = spec_1b["config_overrides"]["scenario_schedule"]["protocols"]
     deddept = [p for p in protos if p["protocol_id"] == DP_DEDICATED_QUARANTINE_PROTOCOL_ID]
     assert len(deddept) == 1

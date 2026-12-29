@@ -22,6 +22,7 @@ from campaigns.covid.dp_union_04.readout import (
 from campaigns.covid.dp_union_04.runner import (
     ALL_ARM_IDS,
     SENSITIVITY_ARMS,
+    apply_arm_controls_to_run_spec,
     build_dp_union_04_run_spec,
     load_dp_union_04_raw,
     run_adaptive_founder_quota,
@@ -96,6 +97,56 @@ def test_dp_union_04_design_invariants_and_quarantine_berthed_schedule() -> None
     run_spec = build_dp_union_04_run_spec(theta=1e7, seed=20200205, repo_root=REPO)
     assert run_spec["config_overrides"]["voyage"]["disembarkation_schedule"]["enabled"] is True
     assert run_spec["config_overrides"]["initiation"]["explicit_seeds"][0]["infection_age_days"] == pytest.approx(2.8)
+
+
+def _operative_milestone_days(run_spec: dict[str, Any]) -> list[int]:
+    milestones = run_spec["config_overrides"]["voyage"]["disembarkation_schedule"]["milestones"]
+    return [int(row["voyage_day"]) for row in milestones]
+
+
+def test_feb19_21_control_wires_operative_voyage_and_off_is_exactly_inert() -> None:
+    absent = build_dp_union_04_run_spec(theta=1e7, seed=20200205, num_epochs=1, repo_root=REPO)
+    explicit_false = build_dp_union_04_run_spec(
+        theta=1e7,
+        seed=20200205,
+        num_epochs=1,
+        repo_root=REPO,
+        arm_controls={"dp_feb19_21_disembarkation": False},
+    )
+    active = build_dp_union_04_run_spec(
+        theta=1e7,
+        seed=20200205,
+        num_epochs=1,
+        repo_root=REPO,
+        arm_controls={"dp_feb19_21_disembarkation": True},
+    )
+
+    assert explicit_false == absent
+    assert _operative_milestone_days(absent) == [16, 25, 28]
+    assert "voyage_overrides" not in absent
+    assert "voyage_overrides" not in explicit_false
+    assert "voyage_overrides" not in active
+    assert _operative_milestone_days(active) == [16, 25, 28, 30, 31, 32]
+
+    protocols = active["config_overrides"]["scenario_schedule"]["protocols"]
+    deddept = next(row for row in protocols if row["protocol_id"] == "SOP-017-DEDDEPT")
+    assert deddept["end_day"] == 34
+
+    spec = PicardRunSpec.from_picard_dict(str(REPO), active)
+    merged = spec.cfg["voyage"]["disembarkation_schedule"]["milestones"]
+    assert [int(row["voyage_day"]) for row in merged] == [16, 25, 28, 30, 31, 32]
+
+
+def test_unconsumed_top_level_voyage_overrides_fail_closed() -> None:
+    raw = build_dp_union_04_run_spec(theta=1e7, seed=20200205, num_epochs=1, repo_root=REPO)
+    raw["voyage_overrides"] = {"effects_enabled": True}
+    with pytest.raises(ValueError, match="top-level voyage_overrides is not consumed"):
+        PicardRunSpec.from_picard_dict(str(REPO), raw)
+
+    runner_raw = build_dp_union_04_run_spec(theta=1e7, seed=20200205, num_epochs=1, repo_root=REPO)
+    runner_raw["voyage_overrides"] = {"effects_enabled": True}
+    with pytest.raises(ValueError, match="top-level voyage_overrides is not consumed"):
+        apply_arm_controls_to_run_spec(runner_raw, {}, 1e7, None)
 
 
 def test_blocked_t3_stripped_and_fail_closed_in_fit_targets_and_theta_objective(
@@ -258,17 +309,23 @@ def test_dp_union_04_schedules_all_four_virological_sensitivity_arms() -> None:
     assert davies["dose_response"]["susceptibility_by_age_band"]["65-74"] == pytest.approx(1.0)
 
 
-def test_ship_simulation_disembarkation_schedule_enforces_day25_and_day28_census() -> None:
-    """ADV-053 integration test: real ShipSimulation enforces Day-25 <= 3,451 and Day-28 <= 3,183."""
-    raw = build_dp_union_04_run_spec(theta=1e2, seed=20200205, num_epochs=30, repo_root=REPO)
+def test_ship_simulation_feb19_21_schedule_removes_passengers_on_days30_to32() -> None:
+    """Real DP simulation: the repaired seam fires passenger removals at Days 30-32."""
+    raw = build_dp_union_04_run_spec(
+        theta=1e2,
+        seed=20200205,
+        num_epochs=33,
+        repo_root=REPO,
+        arm_controls={"dp_feb19_21_disembarkation": True},
+    )
     raw["config_overrides"]["epoch_duration_hours"] = 24
     raw["config_overrides"]["voyage"]["epoch_duration_hours"] = 24
-    raw["config_overrides"]["voyage"]["total_epochs"] = 30
+    raw["config_overrides"]["voyage"]["total_epochs"] = 33
     spec = PicardRunSpec.from_picard_dict(str(REPO), raw)
     sim = ShipSimulation(spec, display=False)
     with contextlib.redirect_stdout(io.StringIO()):
         sim.initialize()
-        for _ in range(30):
+        for _ in range(33):
             sim.step()
 
     telem = sim.disembarkation_telemetry
@@ -279,6 +336,16 @@ def test_ship_simulation_disembarkation_schedule_enforces_day25_and_day28_census
     assert census["25"] <= 3451
     assert census["28"] <= 3183
     assert telem["total_disembarked"] > 0
+
+    fired = {int(row["voyage_day"]): row for row in telem["milestones_fired"]}
+    assert set(fired) == {16, 25, 28, 30, 31, 32}
+    for day, target in ((30, 2460), (31, 1750), (32, 1050)):
+        row = fired[day]
+        assert row["passengers_disembarked_at_milestone"] > 0
+        assert row["passengers_disembarked_at_milestone"] == row["disembarked_at_milestone"]
+        assert row["crew_disembarked_at_milestone"] == 0
+        assert row["aboard_after"] <= target
+        assert census[str(day)] <= target
 
 
 def test_dp_union_04_readout_fails_closed_on_missing_kagoshima_labels() -> None:

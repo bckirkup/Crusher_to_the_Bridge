@@ -163,6 +163,8 @@ class DisembarkationController:
         aboard = [a for a in agents if _is_currently_aboard(a, epoch)]
         excess = len(aboard) - milestone.aboard_ex_index
         removed = 0
+        passengers_removed = 0
+        crew_removed = 0
         if excess > 0:
             passengers = [a for a in aboard if _is_passenger_agent(a)]
             crew = [a for a in aboard if not _is_passenger_agent(a)]
@@ -173,6 +175,10 @@ class DisembarkationController:
             for agent in pool[:excess]:
                 _mark_agent_departed(agent, epoch)
                 removed += 1
+                if _is_passenger_agent(agent):
+                    passengers_removed += 1
+                else:
+                    crew_removed += 1
             self.milestone_disembarked += removed
         aboard_after = sum(1 for a in agents if _is_currently_aboard(a, epoch))
         self._fired_days.add(milestone.voyage_day)
@@ -181,6 +187,8 @@ class DisembarkationController:
             "calendar_date": milestone.calendar_date,
             "target_aboard_ex_index": milestone.aboard_ex_index,
             "disembarked_at_milestone": removed,
+            "passengers_disembarked_at_milestone": passengers_removed,
+            "crew_disembarked_at_milestone": crew_removed,
             "aboard_after": aboard_after,
             "epoch": int(epoch),
         })
