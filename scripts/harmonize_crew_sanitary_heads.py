@@ -375,24 +375,43 @@ def apply_and_recommission(platforms: list[str]) -> int:
             print(f"ERROR: dry-run failed for {pid}: {check}", file=sys.stderr)
             return 1
         src_dir = REPO_ROOT / "data" / "platforms" / pid
-        spatial = json.loads((src_dir / "spatial_layout.json").read_text(encoding="utf-8"))
-        airflow = json.loads((src_dir / "air_flow_paths.json").read_text(encoding="utf-8"))
+        spatial_path = src_dir / "spatial_layout.json"
+        airflow_path = src_dir / "air_flow_paths.json"
+        contam_dir = src_dir / "contam"
+        spatial = json.loads(spatial_path.read_text(encoding="utf-8"))
+        airflow = json.loads(airflow_path.read_text(encoding="utf-8"))
         new_spatial, new_airflow = build_harmonized_platform_data(pid, spatial, airflow)
-        (src_dir / "spatial_layout.json").write_text(
-            json.dumps(new_spatial, indent=2) + "\n", encoding="utf-8",
-        )
-        (src_dir / "air_flow_paths.json").write_text(
-            json.dumps(new_airflow, indent=2) + "\n", encoding="utf-8",
-        )
-        for cmd in (
-            [sys.executable, str(REPO_ROOT / "scripts/generate_platform_contam_prj.py"),
-             "--platform", pid, "--ahs-terminal-mode", "commissioned"],
-            [sys.executable, str(REPO_ROOT / "scripts/commission_platform_contam.py"),
-             "--platform", pid],
-            [sys.executable, str(REPO_ROOT / "tools/contam_commissioned_check.py"),
-             "--platform", pid],
-        ):
-            subprocess.run(cmd, check=True)
+        with tempfile.TemporaryDirectory(prefix=f"harmonize_backup_{pid}_") as backup_tmp:
+            backup_root = Path(backup_tmp)
+            shutil.copy2(spatial_path, backup_root / "spatial_layout.json")
+            shutil.copy2(airflow_path, backup_root / "air_flow_paths.json")
+            had_contam_dir = contam_dir.exists()
+            if had_contam_dir:
+                shutil.copytree(contam_dir, backup_root / "contam")
+            try:
+                spatial_path.write_text(
+                    json.dumps(new_spatial, indent=2) + "\n", encoding="utf-8",
+                )
+                airflow_path.write_text(
+                    json.dumps(new_airflow, indent=2) + "\n", encoding="utf-8",
+                )
+                for cmd in (
+                    [sys.executable, str(REPO_ROOT / "scripts/generate_platform_contam_prj.py"),
+                     "--platform", pid, "--ahs-terminal-mode", "commissioned"],
+                    [sys.executable, str(REPO_ROOT / "scripts/commission_platform_contam.py"),
+                     "--platform", pid],
+                    [sys.executable, str(REPO_ROOT / "tools/contam_commissioned_check.py"),
+                     "--platform", pid],
+                ):
+                    subprocess.run(cmd, check=True)
+            except BaseException:
+                shutil.copy2(backup_root / "spatial_layout.json", spatial_path)
+                shutil.copy2(backup_root / "air_flow_paths.json", airflow_path)
+                if contam_dir.exists():
+                    shutil.rmtree(contam_dir)
+                if had_contam_dir:
+                    shutil.copytree(backup_root / "contam", contam_dir)
+                raise
     return 0
 
 

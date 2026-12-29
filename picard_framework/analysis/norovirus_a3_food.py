@@ -122,17 +122,20 @@ def _extract_clinical_cases(
 
 
 def _case_reported_onboard(case: Mapping[str, Any]) -> bool:
-    if case.get("report_epoch") is not None:
-        return True
-    ch = str(case.get("detection_channel", "")).strip()
-    return bool(ch) and ch not in ("unreported", "none")
+    return str(case.get("reported_via") or "").strip() == "sick_call"
 
 
 def _case_is_uncensored(case: Mapping[str, Any], voyage_days: float) -> bool:
-    rec = _parse_float(case.get("recovery_day"))
-    if rec is None or not math.isfinite(rec):
+    onset = _parse_float(case.get("onset_day"))
+    rec_duration = _parse_float(case.get("recovery_day"))
+    if (
+        onset is None
+        or rec_duration is None
+        or not math.isfinite(onset)
+        or not math.isfinite(rec_duration)
+    ):
         return False
-    return rec <= float(voyage_days) + 1e-9
+    return (onset + rec_duration) <= float(voyage_days) + 1e-9
 
 
 def compute_dual_a3_estimands(
@@ -320,6 +323,8 @@ def compute_food3_telemetry(
     common_source_telemetry: Mapping[str, Any] | None,
     secondary_fomite_telemetry: Mapping[str, Any] | None,
     line_list_or_cases: Mapping[str, Any] | Sequence[Mapping[str, Any]] | None,
+    *,
+    lots_minted_by_item_line: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build ADV-134 FOOD-3 object-level telemetry and Days 3-6 fomite hub decomposition."""
     cs = common_source_telemetry if isinstance(common_source_telemetry, Mapping) else {}
@@ -348,7 +353,11 @@ def compute_food3_telemetry(
     by_hub = sf.get("by_spatial_hub") if isinstance(sf.get("by_spatial_hub"), Mapping) else {}
     ranked_hubs = _rank_hub_breakdown(by_hub, day3_6_fomite_flush)
 
-    lots_by_line = cs.get("lots_minted_by_item_line")
+    lots_by_line = (
+        lots_minted_by_item_line
+        if isinstance(lots_minted_by_item_line, Mapping)
+        else cs.get("lots_minted_by_item_line")
+    )
     return {
         "lots_minted": int(cs.get("lots_minted", 0) or 0),
         "lots_minted_by_item_line": (
@@ -440,11 +449,27 @@ def _evaluate_food_stratum(rows: Sequence[Mapping[str, Any]], label: str) -> dic
     food_share = (totals["food"] / denom) if denom > 0.0 else 0.0
     sec_share = (totals["fomite_plus_flush"] / denom) if denom > 0.0 else 1.0
     hvac_zero = totals["hvac"] == 0.0
-    lots_total = sum(int(_parse_nonneg_int(r.get("food3_lots_minted")) or 0) for r in rows)
-    servings_total = sum(int(_parse_nonneg_int(r.get("food3_servings_served")) or 0) for r in rows)
-    prim_onsets = sum(int(_parse_nonneg_int(r.get("food3_primary_food_onsets")) or 0) for r in rows)
-    d02_onsets = sum(int(_parse_nonneg_int(r.get("food3_day0_2_food_onsets")) or 0) for r in rows)
-    sec_onsets = sum(int(_parse_nonneg_int(r.get("food3_secondary_nonfood_onsets")) or 0) for r in rows)
+    def _food3_field(row: Mapping[str, Any], flat_key: str, diag_key: str) -> int:
+        val = _parse_nonneg_int(row.get(flat_key))
+        if val is not None:
+            return val
+        diag = row.get("diagnostics")
+        if isinstance(diag, Mapping):
+            f3 = diag.get("food3_telemetry")
+            if isinstance(f3, Mapping):
+                nested = _parse_nonneg_int(f3.get(diag_key))
+                if nested is not None:
+                    return nested
+        return 0
+
+    lots_total = sum(_food3_field(r, "food3_lots_minted", "lots_minted") for r in rows)
+    servings_total = sum(_food3_field(r, "food3_servings_served", "servings_served") for r in rows)
+    prim_onsets = sum(_food3_field(r, "food3_primary_food_onsets", "primary_food_onsets") for r in rows)
+    d02_onsets = sum(_food3_field(r, "food3_day0_2_food_onsets", "day0_2_food_onsets") for r in rows)
+    sec_onsets = sum(
+        _food3_field(r, "food3_secondary_nonfood_onsets", "secondary_nonfood_onsets")
+        for r in rows
+    )
     gate_pass = all((
         crew_leaks == 0,
         inelig_total == 0,
@@ -487,36 +512,100 @@ def _evaluate_food_stratum(rows: Sequence[Mapping[str, Any]], label: str) -> dic
     }
 
 
-def _classify_food_conditioning(row: Mapping[str, Any]) -> str | None:
+def _parse_optional_bool(value: Any) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return None
+    norm = str(value).strip().lower()
+    if norm in ("true", "1", "yes"):
+        return True
+    if norm in ("false", "0", "no"):
+        return False
+    return None
+
+
+def _classify_food_conditioning(
+    row: Mapping[str, Any],
+    *,
+    legacy_food_parity_conditioned: bool | None = None,
+) -> str | None:
     cohort = str(row.get("cohort_type", "")).strip()
     if cohort == "food_only_unconditional":
         return "unconditional"
-    if cohort in ("food_only_parity", "food_only_receipt_conditioned"):
-        flag = row.get("food_receipt_conditioned")
-        if flag is False or str(flag).strip().lower() in ("false", "0", "no"):
+    if cohort == "food_only_receipt_conditioned":
+        flag = _parse_optional_bool(row.get("food_receipt_conditioned"))
+        return "unconditional" if flag is False else "receipt_conditioned_0xF00D"
+    if cohort == "food_only_parity":
+        flag = _parse_optional_bool(row.get("food_receipt_conditioned"))
+        if flag is not None:
+            return "receipt_conditioned_0xF00D" if flag else "unconditional"
+        if legacy_food_parity_conditioned is True:
+            return "receipt_conditioned_0xF00D"
+        if legacy_food_parity_conditioned is False:
             return "unconditional"
-        return "receipt_conditioned_0xF00D"
+        return "unspecified"
     return None
+
+
+def _hydrate_food3_row(
+    row: Mapping[str, Any],
+    diag: Mapping[str, Any] | None,
+) -> Mapping[str, Any]:
+    if not isinstance(diag, Mapping):
+        return row
+    f3 = diag.get("food3_telemetry")
+    if not isinstance(f3, Mapping):
+        return row
+    hydrated = dict(row)
+    for flat_key, diag_key in (
+        ("food3_lots_minted", "lots_minted"),
+        ("food3_servings_served", "servings_served"),
+        ("food3_primary_food_onsets", "primary_food_onsets"),
+        ("food3_day0_2_food_onsets", "day0_2_food_onsets"),
+        ("food3_secondary_nonfood_onsets", "secondary_nonfood_onsets"),
+    ):
+        if hydrated.get(flat_key) is None and f3.get(diag_key) is not None:
+            hydrated[flat_key] = f3[diag_key]
+    return hydrated
 
 
 def evaluate_food_posting_by_conditioning(
     rows: Sequence[Mapping[str, Any]],
+    *,
+    legacy_food_parity_conditioned: bool | None = None,
+    diagnostics_by_row: Sequence[Mapping[str, Any] | None] | None = None,
 ) -> dict[str, Any]:
     """Separate unconditional vs. 0xF00D receipt-conditioned food posting readouts (ADV-134)."""
     unconditional_rows: list[Mapping[str, Any]] = []
     conditioned_rows: list[Mapping[str, Any]] = []
-    for row in rows:
-        bucket = _classify_food_conditioning(row)
+    unspecified_rows: list[Mapping[str, Any]] = []
+    for idx, row in enumerate(rows):
+        diag = (
+            diagnostics_by_row[idx]
+            if diagnostics_by_row is not None and idx < len(diagnostics_by_row)
+            else None
+        )
+        view = _hydrate_food3_row(row, diag)
+        bucket = _classify_food_conditioning(
+            view,
+            legacy_food_parity_conditioned=legacy_food_parity_conditioned,
+        )
         if bucket == "unconditional":
-            unconditional_rows.append(row)
+            unconditional_rows.append(view)
         elif bucket == "receipt_conditioned_0xF00D":
-            conditioned_rows.append(row)
-    return {
+            conditioned_rows.append(view)
+        elif bucket == "unspecified":
+            unspecified_rows.append(view)
+    out: dict[str, Any] = {
         "unconditional": _evaluate_food_stratum(unconditional_rows, "unconditional"),
         "receipt_conditioned_0xF00D": _evaluate_food_stratum(
             conditioned_rows, "receipt_conditioned_0xF00D",
         ),
     }
+    if unspecified_rows:
+        out["unspecified"] = _evaluate_food_stratum(unspecified_rows, "unspecified")
+    return out
 
 
 def _pax_driven(row: Mapping[str, Any]) -> bool:

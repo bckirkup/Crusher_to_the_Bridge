@@ -166,6 +166,12 @@ def _summary_counts(
     syn_result: dict[str, Any],
 ) -> dict[str, Any]:
     reported_counts = {"passenger": 0, "crew": 0}
+    genuine_reported_ids = (
+        state.ever_genuine_reported_ids
+        if getattr(state, "ever_gi_noise_misclassification_ids", None)
+        else state.ever_reported_ids
+    )
+    genuine_reported_counts = {"passenger": 0, "crew": 0}
     # reported_cases_by_dominant_route (PROVISIONED-SOURCE-01 §3): each
     # reported agent buckets by the dominant route of their established
     # infection (argmax over the per-agent acquired ledger — the same
@@ -196,6 +202,8 @@ def _summary_counts(
         group_totals[group] += 1
         if aid in preboarding_ids:
             preboarding_counts[group] += 1
+        if aid in genuine_reported_ids:
+            genuine_reported_counts[group] += 1
         if aid in state.ever_reported_ids:
             reported_counts[group] += 1
             dominant, channel = _reported_route_and_channel(
@@ -238,6 +246,9 @@ def _summary_counts(
         "cumulative_reported_cases": len(state.ever_reported_ids),
         "cumulative_reported_cases_passenger": reported_counts["passenger"],
         "cumulative_reported_cases_crew": reported_counts["crew"],
+        "cumulative_genuine_reported_cases": len(genuine_reported_ids),
+        "cumulative_genuine_reported_cases_passenger": genuine_reported_counts["passenger"],
+        "cumulative_genuine_reported_cases_crew": genuine_reported_counts["crew"],
         "preboarding_declared_cases": len(preboarding_ids),
         "preboarding_declared_cases_passenger": preboarding_counts["passenger"],
         "preboarding_declared_cases_crew": preboarding_counts["crew"],

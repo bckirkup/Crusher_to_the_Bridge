@@ -175,10 +175,20 @@ def run_cell(
         cell, spec, result, payload, sim, line_list, prevalent_ids, watch, wall_clock_s,
     )
     a3_telemetry = _C10._extract_a3_expedite_telemetry(sim)
-    dual_a3 = compute_dual_a3_estimands(line_list, voyage_days=float(context["n_days"]))
+    dual_a3 = compute_dual_a3_estimands(
+        line_list, voyage_days=float(context["voyage_days_exact"]),
+    )
     sf_tel = dict(getattr(sim.tx_core, "secondary_fomite_cascade_telemetry", {}) or {})
-    food3 = compute_food3_telemetry(sim.tx_core.common_source_telemetry, sf_tel, line_list)
+    food3 = compute_food3_telemetry(
+        sim.tx_core.common_source_telemetry,
+        sf_tel,
+        line_list,
+        lots_minted_by_item_line=getattr(
+            sim.tx_core, "common_source_lots_by_item_line", None,
+        ),
+    )
 
+    row["run_id"] = run_id
     row["arm_group"] = str(cell["arm"]["group"])
     row["food_receipt_conditioned"] = bool(cell["food_receipt_conditioned"])
     row["gi_specificity"] = float(cell["arm"].get("gi_specificity", 1.0))

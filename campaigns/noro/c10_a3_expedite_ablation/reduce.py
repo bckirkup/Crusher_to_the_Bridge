@@ -844,7 +844,12 @@ def _row_matches_designed_epochs(row: dict[str, Any]) -> bool:
 
 
 
-def _wave1c_reducer_diagnostics(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def _wave1c_reducer_diagnostics(
+    rows: list[dict[str, Any]],
+    *,
+    legacy_food_parity_conditioned: bool | None = False,
+    diagnostics_by_row: list[dict[str, Any] | None] | None = None,
+) -> dict[str, Any]:
     """Additive ADV-117 / ADV-134 readouts (small-crew A5 bootstrap & food conditioning)."""
     small_crew_a5: dict[str, Any] = {}
     for arm in ARMS:
@@ -862,7 +867,11 @@ def _wave1c_reducer_diagnostics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         )
     return {
         "small_crew_complement_weighted_a5_bootstrap": small_crew_a5,
-        "food_posting_by_conditioning": evaluate_food_posting_by_conditioning(rows),
+        "food_posting_by_conditioning": evaluate_food_posting_by_conditioning(
+            rows,
+            legacy_food_parity_conditioned=legacy_food_parity_conditioned,
+            diagnostics_by_row=diagnostics_by_row,
+        ),
     }
 
 
@@ -870,6 +879,8 @@ def evaluate_ablation(
     rows: list[dict[str, Any]],
     *,
     n_permutations: int = DEFAULT_PERMUTATIONS,
+    legacy_food_parity_conditioned: bool | None = False,
+    diagnostics_by_row: list[dict[str, Any] | None] | None = None,
 ) -> dict[str, Any]:
     """Evaluate all C10 Option A1-expedite ablation gates and permutation contrasts."""
     arms_summary = _evaluate_arm_gates(rows)
@@ -893,7 +904,11 @@ def evaluate_ablation(
         "arms": arms_summary,
         "food_only_parity_overall": food_overall,
         "orthogonal_contrasts": contrasts,
-        "wave1c_diagnostics": _wave1c_reducer_diagnostics(rows),
+        "wave1c_diagnostics": _wave1c_reducer_diagnostics(
+            rows,
+            legacy_food_parity_conditioned=legacy_food_parity_conditioned,
+            diagnostics_by_row=diagnostics_by_row,
+        ),
     }
 
 
@@ -975,9 +990,14 @@ def reduce_directory(
     if missing and not allow_partial:
         raise RuntimeError(f"missing {len(missing)} C10 cell artifacts (first 5: {missing[:5]})")
 
+    ordered_indices = sorted(cells)
     rows = [
         _validate_and_extract_row(idx, cells[idx], allow_short_epochs=allow_short_epochs)
-        for idx in sorted(cells)
+        for idx in ordered_indices
+    ]
+    diagnostics_by_row = [
+        cells[idx].get("diagnostics") if isinstance(cells[idx].get("diagnostics"), dict) else None
+        for idx in ordered_indices
     ]
 
     out_path = Path(
@@ -987,7 +1007,12 @@ def reduce_directory(
     )
     csv_path = Path(resolve_child_path(str(out_path), "c10_a3_expedite_ablation_run_summary.csv"))
     _write_summary_csv(rows, csv_path)
-    evaluation = evaluate_ablation(rows, n_permutations=n_permutations)
+    evaluation = evaluate_ablation(
+        rows,
+        n_permutations=n_permutations,
+        legacy_food_parity_conditioned=False,
+        diagnostics_by_row=diagnostics_by_row,
+    )
     report = {
         "schema": REDUCTION_SCHEMA,
         "summary_csv": str(csv_path),

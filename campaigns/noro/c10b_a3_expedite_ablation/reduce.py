@@ -76,9 +76,15 @@ def evaluate_ablation(
     rows: list[dict[str, Any]],
     *,
     n_permutations: int = DEFAULT_PERMUTATIONS,
+    diagnostics_by_row: list[dict[str, Any] | None] | None = None,
 ) -> dict[str, Any]:
     """Evaluate all C10b Option A1-expedite ablation gates and permutation contrasts."""
-    base = _C10_RED.evaluate_ablation(rows, n_permutations=n_permutations)
+    base = _C10_RED.evaluate_ablation(
+        rows,
+        n_permutations=n_permutations,
+        legacy_food_parity_conditioned=True,
+        diagnostics_by_row=diagnostics_by_row,
+    )
     short_epoch_rows = int(base["short_epoch_rows"])
     designed_epochs_valid = bool(rows) and short_epoch_rows == 0
     return {
@@ -147,9 +153,14 @@ def reduce_directory(
     if missing and not allow_partial:
         raise RuntimeError(f"missing {len(missing)} C10b cell artifacts (first 5: {missing[:5]})")
 
+    ordered_indices = sorted(cells)
     rows = [
         _validate_and_extract_row(idx, cells[idx], allow_short_epochs=allow_short_epochs)
-        for idx in sorted(cells)
+        for idx in ordered_indices
+    ]
+    diagnostics_by_row = [
+        cells[idx].get("diagnostics") if isinstance(cells[idx].get("diagnostics"), dict) else None
+        for idx in ordered_indices
     ]
     out_path = Path(
         prepare_output_directory(
@@ -158,7 +169,11 @@ def reduce_directory(
     )
     csv_path = Path(resolve_child_path(str(out_path), "c10b_a3_expedite_ablation_run_summary.csv"))
     _C10_RED._write_summary_csv(rows, csv_path)
-    evaluation = evaluate_ablation(rows, n_permutations=n_permutations)
+    evaluation = evaluate_ablation(
+        rows,
+        n_permutations=n_permutations,
+        diagnostics_by_row=diagnostics_by_row,
+    )
     report = {
         "schema": REDUCTION_SCHEMA,
         "summary_csv": str(csv_path),

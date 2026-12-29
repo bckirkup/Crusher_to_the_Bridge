@@ -115,19 +115,34 @@ def test_adv133_sentinel_ledger_episode_fields_and_schema_validity() -> None:
 
 
 def test_adv133_dual_a3_algebraic_decomposition() -> None:
-    """Dual A3-1 vs A3-2 separates AGE-eligibility and voyage-end right-censoring cleanly."""
+    """Dual A3-1 vs A3-2 uses voyage-clock recovery (onset_day + recovery_day) and sick_call only."""
     cases = [
-        {"person_id": "1", "onset_day": 1.0, "recovery_day": 3.0, "episode_age_eligible": True, "report_epoch": 30, "reported_by_caregiver": False},
-        {"person_id": "2", "onset_day": 1.5, "recovery_day": 4.0, "episode_age_eligible": True, "report_epoch": None, "reported_by_caregiver": False},
-        {"person_id": "3", "onset_day": 2.0, "recovery_day": 4.5, "episode_age_eligible": False, "report_epoch": None, "reported_by_caregiver": False},
-        {"person_id": "4", "onset_day": 6.5, "recovery_day": 8.5, "episode_age_eligible": True, "report_epoch": None, "reported_by_caregiver": False},
+        # onset 1.0 + duration 2.0 = 3.0 <= 7.0 -> uncensored, AGE-eligible, sick_call
+        {"person_id": "1", "onset_day": 1.0, "recovery_day": 2.0, "episode_age_eligible": True, "reported_via": "sick_call", "report_epoch": 30, "reported_by_caregiver": False},
+        # onset 1.5 + duration 2.5 = 4.0 <= 7.0 -> uncensored, AGE-eligible, screening ONLY (must NOT count in A3)
+        {"person_id": "2", "onset_day": 1.5, "recovery_day": 2.5, "episode_age_eligible": True, "reported_via": "screening", "report_epoch": 40, "reported_by_caregiver": False},
+        # onset 2.0 + duration 2.5 = 4.5 <= 7.0 -> uncensored, AGE-ineligible, cascade ONLY (must NOT count in A3)
+        {"person_id": "3", "onset_day": 2.0, "recovery_day": 2.5, "episode_age_eligible": False, "reported_via": "cascade", "report_epoch": 50, "reported_by_caregiver": False},
+        # Late onset: onset 6.5 + duration 2.0 = 8.5 > 7.0 -> RIGHT-CENSORED even though duration 2.0 < 7.0
+        {"person_id": "4", "onset_day": 6.5, "recovery_day": 2.0, "episode_age_eligible": True, "reported_via": "unreported", "report_epoch": None, "reported_by_caregiver": False},
     ]
     est = compute_dual_a3_estimands(cases, voyage_days=7.0)
+    assert est["counts"]["uncensored_total"] == 3
+    assert est["counts"]["right_censored_total"] == 1
+    assert est["counts"]["reported_total"] == 1
     assert est["a3_1_pre_censoring_age_reportable"] == pytest.approx(0.5)
     assert est["a3_1_uncensored_all_symptomatic"] == pytest.approx(1.0 / 3.0)
     assert est["a3_2_onboard_right_censored"] == pytest.approx(0.25)
     assert est["censoring_delta"] == pytest.approx(0.25 - 1.0 / 3.0)
     assert est["age_eligibility_delta"] == pytest.approx(1.0 / 3.0 - 0.5)
+
+    # Fractional voyage cutoff: 176 hourly epochs = 7.333333 days (must NOT be rounded up to 8.0)
+    frac_case = [
+        {"person_id": "5", "onset_day": 5.5, "recovery_day": 2.0, "episode_age_eligible": True, "reported_via": "unreported", "report_epoch": None},
+    ]
+    est_frac = compute_dual_a3_estimands(frac_case, voyage_days=176.0 / 24.0)
+    assert est_frac["counts"]["right_censored_total"] == 1
+    assert est_frac["counts"]["uncensored_total"] == 0
 
     pooled = aggregate_dual_a3_across_cells([est, est])
     assert pooled["a3_1_pre_censoring_age_reportable"]["pooled"] == pytest.approx(0.5)
@@ -326,16 +341,25 @@ def test_regime1_noro_cell_and_reduce_smoke(tmp_path: Path) -> None:
     )
     cell_out = tmp_path / "cells"
     cell_out.mkdir()
-    j1, _ = r1_cell.run_cell(nf_idx, cell_out, epochs_override=2)
-    j2, _ = r1_cell.run_cell(food_idx, cell_out, epochs_override=2)
+    j1, z1 = r1_cell.run_cell(nf_idx, cell_out, epochs_override=2)
+    j2, z2 = r1_cell.run_cell(food_idx, cell_out, epochs_override=2)
 
     p1 = json.loads(j1.read_text(encoding="utf-8"))
     p2 = json.loads(j2.read_text(encoding="utf-8"))
+    assert p1["row"]["run_id"] == r1_design.run_id_for_cell(r1_design.cell_for_index(nf_idx))
+    assert p1["row"]["run_id"] == z1.stem
+    assert p2["row"]["run_id"] == r1_design.run_id_for_cell(r1_design.cell_for_index(food_idx))
+    assert p2["row"]["run_id"] == z2.stem
     assert p1["row"]["day5_cabinmate_or_scored"] is False
     assert p1["row"]["gi_specificity"] == pytest.approx(0.98)
-    assert "dual_a3_estimands" in p1["diagnostics"]
+    assert p1["diagnostics"]["dual_a3_estimands"]["voyage_days"] == pytest.approx(2.0 / 24.0, abs=1e-6)
     assert "food3_telemetry" in p2["diagnostics"]
     assert p2["diagnostics"]["food3_telemetry"]["lots_minted"] >= 0
+
+    r1_validate = _load_r1_module("validate.py", "_test_r1_validate_smoke")
+    val_report = r1_validate.validate_directory(cell_out, allow_short_epochs=True)
+    assert val_report["valid"] is True
+    assert val_report["errors"] == []
 
     red_out = tmp_path / "reduced"
     report = r1_reduce.reduce_directory(
@@ -346,3 +370,268 @@ def test_regime1_noro_cell_and_reduce_smoke(tmp_path: Path) -> None:
     assert "N3_rot0" in ev["retired_arm_ids"]
     assert ev["observed_cells"] == 2
     assert ev["food_posting_by_conditioning"]["receipt_conditioned_0xF00D"]["rows"] == 1
+
+
+# ── PR #1632 review regressions ──────────────────────────────────────────
+
+
+def test_pr1632_common_source_telemetry_stays_all_zero_ints() -> None:
+    """TransmissionCore.common_source_telemetry holds strictly integer zeros when mode is off."""
+    import numpy as np
+
+    from engines.transmission_core import TransmissionCore
+
+    core = TransmissionCore(
+        rng=np.random.default_rng(7),
+        zone_volumes={"Dining_1": 500.0},
+        pathogen_profiles={},
+    )
+    for v in core.common_source_telemetry.values():
+        assert isinstance(v, (int, float))
+        assert not isinstance(v, bool)
+        assert v == 0
+    assert core.common_source_lots_by_item_line == {}
+
+
+def test_pr1632_regime1_campaign_registration_and_pre_execution_lock() -> None:
+    """Regime 1 campaign.json registers all 580 cells with scripts/campaign and fails closed pre-pin."""
+    from importlib.machinery import SourceFileLoader
+
+    cli_loader = SourceFileLoader("_test_campaign_cli_r1", str(REPO_ROOT / "scripts" / "campaign"))
+    cli_spec = importlib.util.spec_from_loader(cli_loader.name, cli_loader)
+    assert cli_spec is not None
+    assert cli_spec.loader is not None
+    cli_mod = importlib.util.module_from_spec(cli_spec)
+    cli_spec.loader.exec_module(cli_mod)
+
+    directory, spec = cli_mod._load_spec("noro/regime1_exploratory_v1")
+    assert directory == R1_DIR
+    assert spec["name"] == "noro_regime1_exploratory_v1"
+    assert spec["lifecycle_status"] == "declared_pre_execution"
+    all_seeds = [s for blk in spec["blocks"].values() for s in blk["seeds"]]
+    assert sorted(all_seeds) == list(range(580))
+    with pytest.raises(SystemExit, match="image_digest is required"):
+        cli_mod._render_jobdef(spec, "123456789012", "us-east-1")
+
+
+def test_pr1632_harmonize_apply_rolls_back_on_commissioning_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Failed ContamX commissioning restores spatial_layout, air_flow_paths, and contam/ intact."""
+    import shutil
+    import subprocess as sp
+
+    import scripts.harmonize_crew_sanitary_heads as hmod
+
+    fake_root = tmp_path / "repo"
+    pid = "classic_cruise_1900"
+    src_platform = REPO_ROOT / "data" / "platforms" / pid
+    dst_platform = fake_root / "data" / "platforms" / pid
+    dst_platform.parent.mkdir(parents=True)
+    shutil.copytree(src_platform, dst_platform)
+
+    orig_spatial = (dst_platform / "spatial_layout.json").read_bytes()
+    orig_airflow = (dst_platform / "air_flow_paths.json").read_bytes()
+    orig_contam_files = {
+        p.relative_to(dst_platform / "contam"): p.read_bytes()
+        for p in sorted((dst_platform / "contam").rglob("*"))
+        if p.is_file()
+    }
+
+    monkeypatch.setattr(hmod, "REPO_ROOT", fake_root)
+    monkeypatch.setattr(hmod, "find_contamx", lambda: Path("/fake/contamx3"))
+    monkeypatch.setattr(hmod, "dry_run_platform", lambda _pid: {"dry_run_ok": True})
+
+    def _failing_run(cmd: list[str], *, check: bool = True) -> None:
+        del check
+        # Simulate first command mutating contam/, then failing on validation.
+        (dst_platform / "contam" / "spurious_unverified.prj").write_text("bad", encoding="utf-8")
+        raise sp.CalledProcessError(returncode=1, cmd=cmd)
+
+    monkeypatch.setattr(hmod.subprocess, "run", _failing_run)
+    with pytest.raises(sp.CalledProcessError):
+        hmod.apply_and_recommission([pid])
+
+    assert (dst_platform / "spatial_layout.json").read_bytes() == orig_spatial
+    assert (dst_platform / "air_flow_paths.json").read_bytes() == orig_airflow
+    restored_contam = {
+        p.relative_to(dst_platform / "contam"): p.read_bytes()
+        for p in sorted((dst_platform / "contam").rglob("*"))
+        if p.is_file()
+    }
+    assert restored_contam == orig_contam_files
+
+
+def test_pr1632_c10_vs_c10b_food_conditioning_and_diagnostics_hydration() -> None:
+    """C10 legacy parity rows classify unconditional; C10b classify 0xF00D; both hydrate diagnostics."""
+    c10_mod_path = REPO_ROOT / "campaigns" / "noro" / "c10_a3_expedite_ablation" / "reduce.py"
+    c10b_mod_path = REPO_ROOT / "campaigns" / "noro" / "c10b_a3_expedite_ablation" / "reduce.py"
+
+    def _load_mod(path: Path, name: str) -> Any:
+        saved_path = list(sys.path)
+        saved_design = sys.modules.get("design")
+        try:
+            sys.path.insert(0, str(path.parent))
+            sys.modules.pop("design", None)
+            spec = importlib.util.spec_from_file_location(name, path)
+            assert spec is not None
+            assert spec.loader is not None
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+        finally:
+            sys.path[:] = saved_path
+            if saved_design is not None:
+                sys.modules["design"] = saved_design
+            else:
+                sys.modules.pop("design", None)
+
+    c10_red = _load_mod(c10_mod_path, "_test_c10_red_pr1632")
+    c10b_red = _load_mod(c10b_mod_path, "_test_c10b_red_pr1632")
+
+    legacy_row = {
+        "arm_id": "N0_baseline",
+        "cohort_type": "food_only_parity",
+        "hull_label": "expedition_cruise_450",
+        "seed": 9401,
+        "num_epochs": 168,
+        "vsp_posted": False,
+        "pax_reported_ar": 0.0,
+        "age_ineligible_reported_count": 0,
+        "route_count_food": 6,
+        "route_count_fomite": 2,
+        "route_count_flush_aerosol": 0,
+        "route_count_hvac_airborne": 0,
+    }
+    diag = {
+        "food3_telemetry": {
+            "lots_minted": 2,
+            "servings_served": 80,
+            "primary_food_onsets": 6,
+            "day0_2_food_onsets": 5,
+            "secondary_nonfood_onsets": 2,
+        },
+    }
+
+    # Without campaign hint, bare food_only_parity is never mislabeled 0xF00D.
+    bare = evaluate_food_posting_by_conditioning([legacy_row], diagnostics_by_row=[diag])
+    assert bare["receipt_conditioned_0xF00D"]["rows"] == 0
+    assert bare["unconditional"]["rows"] == 0
+    assert bare["unspecified"]["rows"] == 1
+    assert bare["unspecified"]["food3_summary"]["lots_minted_total"] == 2
+    assert bare["unspecified"]["food3_summary"]["servings_served_total"] == 80
+
+    # C10 reducer labels unscreened parity rows unconditional and hydrates food3 counts.
+    ev_c10 = c10_red.evaluate_ablation([legacy_row], n_permutations=10, diagnostics_by_row=[diag])
+    c10_food = ev_c10["wave1c_diagnostics"]["food_posting_by_conditioning"]
+    assert c10_food["unconditional"]["rows"] == 1
+    assert c10_food["receipt_conditioned_0xF00D"]["rows"] == 0
+    assert c10_food["unconditional"]["food3_summary"]["lots_minted_total"] == 2
+    assert c10_food["unconditional"]["food3_summary"]["servings_served_total"] == 80
+
+    # C10b reducer labels 0xF00D-screened parity rows receipt_conditioned_0xF00D and hydrates counts.
+    ev_c10b = c10b_red.evaluate_ablation([legacy_row], n_permutations=10, diagnostics_by_row=[diag])
+    c10b_food = ev_c10b["wave1c_diagnostics"]["food_posting_by_conditioning"]
+    assert c10b_food["receipt_conditioned_0xF00D"]["rows"] == 1
+    assert c10b_food["unconditional"]["rows"] == 0
+    assert c10b_food["receipt_conditioned_0xF00D"]["food3_summary"]["lots_minted_total"] == 2
+    assert c10b_food["receipt_conditioned_0xF00D"]["food3_summary"]["primary_food_onsets_total"] == 6
+
+
+def test_pr1632_gi_specificity_reconciliation_preserves_genuine_and_apparent_tallies() -> None:
+    """GI noise false positives inflate apparent posting while reconciling genuine sick calls."""
+    import numpy as np
+
+    from campaigns.noro.c5_confirmatory_n20.cell import _reconciliation
+    from orchestrator_init import update_ever_reported_ids
+    from orchestrator_record import _summary_counts
+    from orchestrator_types import SimulationState
+
+    state = SimulationState()
+    # Agent 1: healthy passenger who has a GI background noise visit on epoch 1,
+    # then later becomes genuinely symptomatic and sick-calls on epoch 2.
+    # Agent 2: healthy passenger with GI noise false positive who stays healthy.
+    agents_e1 = [
+        {
+            "agent_id": 1,
+            "role": "passenger",
+            "infection_state": "susceptible",
+            "symptom_presentation": "asymptomatic",
+        },
+        {
+            "agent_id": 2,
+            "role": "passenger",
+            "infection_state": "susceptible",
+            "symptom_presentation": "asymptomatic",
+        },
+    ]
+    syn_e1 = {
+        "true_positive_ids": [],
+        "noise_ids": [1, 2],
+        "noise_reasons": [{"agent_id": 1, "reason": "seasickness"}, {"agent_id": 2, "syndrome": "gastrointestinal"}],
+        "sick_call_count": 2,
+    }
+    update_ever_reported_ids(
+        agents_e1,
+        syn_e1,
+        state.ever_reported_ids,
+        state.ever_reported_noise_ids,
+        ever_genuine_reported_ids=state.ever_genuine_reported_ids,
+        gi_specificity=0.0,
+        gi_noise_misclassification_ids=state.ever_gi_noise_misclassification_ids,
+        rng=np.random.default_rng(1),
+    )
+    assert state.ever_reported_ids == {1, 2}
+    assert state.ever_gi_noise_misclassification_ids == {1, 2}
+    assert state.ever_genuine_reported_ids == set()
+
+    # Epoch 2: Agent 1 now catches norovirus and submits a genuine sick call.
+    agents_e2 = [
+        {
+            "agent_id": 1,
+            "role": "passenger",
+            "infection_state": "infected",
+            "symptom_presentation": "symptomatic",
+        },
+        {
+            "agent_id": 2,
+            "role": "passenger",
+            "infection_state": "susceptible",
+            "symptom_presentation": "asymptomatic",
+        },
+    ]
+    syn_e2 = {
+        "true_positive_ids": [1],
+        "noise_ids": [],
+        "noise_reasons": [],
+        "sick_call_count": 1,
+    }
+    update_ever_reported_ids(
+        agents_e2,
+        syn_e2,
+        state.ever_reported_ids,
+        state.ever_reported_noise_ids,
+        ever_genuine_reported_ids=state.ever_genuine_reported_ids,
+        gi_specificity=0.0,
+        gi_noise_misclassification_ids=state.ever_gi_noise_misclassification_ids,
+        rng=np.random.default_rng(2),
+    )
+    assert state.ever_reported_ids == {1, 2}
+    assert state.ever_genuine_reported_ids == {1}
+
+    class _DummyEngine:
+        agents: list[Any] = []
+
+    summary = _summary_counts(agents_e2, _DummyEngine(), state, syn_e2)
+    assert summary["cumulative_reported_cases_passenger"] == 2
+    assert summary["cumulative_genuine_reported_cases_passenger"] == 1
+    assert summary["cumulative_gi_noise_misclassifications"] == 2
+
+    line_list = {
+        "clinical_cases": [
+            {"person_id": "1", "crew": False, "reported_via": "sick_call", "onset_epoch": 2, "report_epoch": 2},
+        ],
+    }
+    recon = _reconciliation(line_list, summary, {"passenger": 0, "crew": 0})
+    assert recon["reconciled"] is True

@@ -1757,6 +1757,7 @@ def update_ever_reported_ids(
     ever_reported_ids: set[int],
     ever_reported_noise_ids: set[int],
     *,
+    ever_genuine_reported_ids: set[int] | None = None,
     gi_specificity: float = 1.0,
     gi_noise_misclassification_ids: set[int] | None = None,
     gi_noise_reasons: frozenset[str] = DEFAULT_GI_NOISE_REASONS,
@@ -1791,11 +1792,12 @@ def update_ever_reported_ids(
         if agent_has_symptomatic_presentation(agent)
         and not agent_is_departed(agent)
     }
-    ever_reported_ids.update(
-        symptomatic_ids.intersection(
-            int(aid) for aid in syn_result.get("true_positive_ids", [])
-        ),
+    genuine_hits = symptomatic_ids.intersection(
+        int(aid) for aid in syn_result.get("true_positive_ids", [])
     )
+    ever_reported_ids.update(genuine_hits)
+    if ever_genuine_reported_ids is not None:
+        ever_genuine_reported_ids.update(genuine_hits)
     noise_ids = {int(aid) for aid in syn_result.get("noise_ids", [])}
     ever_reported_noise_ids.update(noise_ids)
     if spec < 1.0:

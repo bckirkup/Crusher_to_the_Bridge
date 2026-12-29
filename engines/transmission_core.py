@@ -4719,7 +4719,6 @@ class TransmissionCore:
             "objects_ill_handler": 0,
             "objects_ill_diner": 0,
             "lots_minted": 0,
-            "lots_minted_by_item_line": {},
             "servings_served": 0,
             "servings_served_provisioned_lot": 0,
             "servings_served_ill_handler": 0,
@@ -4730,6 +4729,7 @@ class TransmissionCore:
             "objects_exhausted": 0,
             "objects_perished": 0,
         }
+        self.common_source_lots_by_item_line: dict[str, int] = {}
         self.secondary_fomite_cascade_telemetry: dict[str, Any] = {
             "total_secondary_events": 0,
             "day3_6_secondary_events": 0,
@@ -20801,8 +20801,9 @@ class TransmissionCore:
         self.common_source_telemetry["objects_provisioned_lot"] += 1
         self.common_source_telemetry["lots_minted"] += 1
         item_key = str(row.get("item_line") or item or "unknown")
-        by_line = self.common_source_telemetry["lots_minted_by_item_line"]
-        by_line[item_key] = int(by_line.get(item_key, 0)) + 1
+        self.common_source_lots_by_item_line[item_key] = (
+            int(self.common_source_lots_by_item_line.get(item_key, 0)) + 1
+        )
         return row
 
     def _cs_served_windows(self) -> list[tuple[str, str, int]]:

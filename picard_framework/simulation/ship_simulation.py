@@ -1206,8 +1206,13 @@ class ShipSimulation:
         role_by_id = {int(a.agent_id): str(a.role) for a in agents}
         channel_reconciliation = None
         if self.state is not None:
+            recon_reported_ids = (
+                self.state.ever_genuine_reported_ids
+                if self.state.ever_gi_noise_misclassification_ids
+                else self.state.ever_reported_ids
+            )
             reported_by_role = {"passenger": 0, "crew": 0}
-            for aid in self.state.ever_reported_ids:
+            for aid in recon_reported_ids:
                 role = role_by_id.get(int(aid), "passenger")
                 reported_by_role[role] = reported_by_role.get(role, 0) + 1
             preboard_by_role = {"passenger": 0, "crew": 0}
@@ -1663,6 +1668,7 @@ class ShipSimulation:
             work.syn_result,
             work.state.ever_reported_ids,
             work.state.ever_reported_noise_ids,
+            ever_genuine_reported_ids=work.state.ever_genuine_reported_ids,
             gi_specificity=gi_spec,
             gi_noise_misclassification_ids=work.state.ever_gi_noise_misclassification_ids,
             rng=gi_rng,

@@ -164,12 +164,15 @@ def run_cell(
                 getattr(sim.tx_core, "secondary_fomite_cascade_telemetry", {}) or {},
             ),
             "dual_a3_estimands": compute_dual_a3_estimands(
-                line_list, voyage_days=float(context["n_days"]),
+                line_list, voyage_days=float(context["voyage_days_exact"]),
             ),
             "food3_telemetry": compute_food3_telemetry(
                 sim.tx_core.common_source_telemetry,
                 getattr(sim.tx_core, "secondary_fomite_cascade_telemetry", None),
                 line_list,
+                lots_minted_by_item_line=getattr(
+                    sim.tx_core, "common_source_lots_by_item_line", None,
+                ),
             ),
             "gi_specificity": float((sim.cfg.get("syndromic") or {}).get("gi_specificity", 1.0)),
             "cumulative_gi_noise_misclassifications": int(

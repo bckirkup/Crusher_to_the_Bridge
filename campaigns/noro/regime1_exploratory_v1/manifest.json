@@ -1,0 +1,45 @@
+{
+  "campaign": "noro_regime1_exploratory_v1",
+  "campaign_class": "exploratory_diagnostic",
+  "description": "580-cell Regime 1 exploratory multi-hull Norovirus sweep across all 5 canonical cruise hulls (expedition_cruise_450, classic_cruise_1900, spirit_cruise_3000, explorer_seas_06, mega_cruise_5000) promoting N1_hand_wash as baseline, retiring N3_rot0, testing syndromic.gi_specificity=0.98 and Johnson (2013) flushometer upper endpoint (8e-8), and separating unconditional vs. 0xF00D receipt-conditioned food-only strata with dual A3-1/A3-2 and FOOD-3 telemetry.",
+  "schema": "crusher/noro-regime1-exploratory-v1-design-matrix-manifest/v1",
+  "matrix_rows": 580,
+  "design_file": "campaigns/noro/regime1_exploratory_v1/design.py",
+  "coordinated_parameter_keys": [
+    "sanitary_visit_mode",
+    "dining_rotation_probability",
+    "emesis_detectable_min_episodes",
+    "flush_aerosol_fraction",
+    "flush_aerosol_exhaust_overboard",
+    "flush_cabin_wet_unit_exhaust",
+    "sanitary_exit_hand_wash",
+    "gi_specificity"
+  ],
+  "governance": {
+    "structural_epoch_reset_pr": 1629,
+    "promoted_baseline_arm_id": "N1_hand_wash",
+    "retired_arm_ids": [
+      "N3_rot0"
+    ],
+    "food_receipt_seed_screening": {
+      "method": "pre_voyage_embarkation_receipt_stream_only",
+      "rng_stream_key": "0xF00D",
+      "pathogen_id": "norwalk_gi",
+      "source_id": "generic_cruise_port",
+      "lot_layer_mode": "single_line_receipt",
+      "prevalence_scale": 0.1,
+      "scan_range": [
+        21001,
+        27509
+      ],
+      "receipt_positive_selected": 16,
+      "zero_outcome_peeking": true
+    },
+    "holdout_protections": {
+      "day5_cabinmate_or_scored": false,
+      "c5_confirmatory_read_prohibited": true,
+      "greg_mortimer_sealed": true,
+      "production_config_untouched": true
+    }
+  }
+}
