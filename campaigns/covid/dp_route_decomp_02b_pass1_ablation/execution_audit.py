@@ -173,6 +173,7 @@ def _payload_evidence_fields(payload: Mapping[str, Any], mechanism: Mapping[str,
             "retest_allocation": mechanism["retest_allocation"],
             "crew_allocation": mechanism["crew_allocation"],
             "roster_counters": mechanism["roster_counters"],
+            "disembarkation": mechanism["disembarkation"],
         },
     }
 
@@ -277,14 +278,64 @@ def _mechanism_metric(records: Sequence[dict[str, Any]], section: str, key: str)
     )
 
 
-def _mechanism_summary(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+def _mechanism_totals(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    milestone_days = sorted({
+        day
+        for record in records
+        for day in ((record.get("mechanism_validation") or {}).get("disembarkation") or {}).get("milestone_voyage_days", [])
+    })
     return {
-        "valid": all((record.get("mechanism_validation") or {}).get("valid") is True for record in records),
         "retest_ordering_violation_rows": _mechanism_metric(records, "retest_allocation", "retest_ordering_violation_rows"),
         "crew_passenger_tier_leak_specimens": _mechanism_metric(records, "crew_allocation", "crew_passenger_tier_leak_specimens"),
         "retest_specimens": _mechanism_metric(records, "retest_allocation", "retest_specimens"),
         "nonretest_specimens": _mechanism_metric(records, "retest_allocation", "nonretest_specimens"),
         "crew_wave_crew_specimens": _mechanism_metric(records, "crew_allocation", "crew_wave_crew_specimens"),
+        "cells_with_disembarkation_telemetry": sum(
+            1 for record in records
+            if ((record.get("mechanism_validation") or {}).get("disembarkation") or {}).get("telemetry_present") is True
+        ),
+        "milestone_voyage_day_union": milestone_days,
+        "cells_with_feb19_21_milestones": sum(
+            1 for record in records
+            if int(((record.get("mechanism_validation") or {}).get("disembarkation") or {}).get("feb19_21_milestones_fired_count") or 0) > 0
+        ),
+        "feb19_21_milestones_fired_rows": _mechanism_metric(records, "disembarkation", "feb19_21_milestones_fired_count"),
+        "feb19_21_milestone_disembarked": _mechanism_metric(records, "disembarkation", "feb19_21_milestone_disembarked"),
+    }
+
+
+def _arm_from_block(block: Any) -> str:
+    text = str(block or "unknown")
+    return text.rsplit("_t", 1)[0] if "_t" in text else text
+
+
+def _mechanism_summary(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    by_block_records: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    by_arm_records: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for record in records:
+        block = str(record.get("block") or "unknown")
+        by_block_records[block].append(record)
+        by_arm_records[_arm_from_block(block)].append(record)
+    by_arm = {arm: _mechanism_totals(rows) for arm, rows in sorted(by_arm_records.items())}
+    disembark_totals = by_arm.get("arm_2_3_pass1_disembark") or {}
+    feb_rows = int(disembark_totals.get("feb19_21_milestones_fired_rows") or 0)
+    return {
+        "valid": all((record.get("mechanism_validation") or {}).get("valid") is True for record in records),
+        "semantics": (
+            "Control-arm nonzero retest-ordering and crew-passenger-tier counts are the measured legacy allocation "
+            "contrast; the pass1 arms are required to have zero of both."
+        ),
+        "feb19_21_disembarkation_execution": {
+            "expected_milestone_voyage_days": [30, 31, 32],
+            "operative_seam_exercised": feb_rows > 0,
+            "pass1_disembark_cells_with_milestones": disembark_totals.get("cells_with_feb19_21_milestones"),
+            "pass1_disembark_milestone_rows": feb_rows,
+            "pass1_disembark_milestone_disembarked": disembark_totals.get("feb19_21_milestone_disembarked"),
+            "pass1_disembark_milestone_voyage_day_union": disembark_totals.get("milestone_voyage_day_union"),
+        },
+        "all_arms": _mechanism_totals(records),
+        "by_arm": by_arm,
+        "by_block": {block: _mechanism_totals(rows) for block, rows in sorted(by_block_records.items())},
     }
 
 

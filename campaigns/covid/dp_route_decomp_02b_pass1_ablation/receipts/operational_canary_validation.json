@@ -1,0 +1,120 @@
+{
+  "schema": "crusher/covid-dp-pass1-ablation/execution-provenance-audit/v1",
+  "valid": true,
+  "errors": [],
+  "campaign_id": "COVID-DP-ROUTE-DECOMP-02B-PASS1-ABLATION-01",
+  "campaign_name": "covid_dp_route_decomp_02b_pass1_ablation",
+  "campaign_image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+  "campaign_engine_git_sha": "0920dd284f889d368d6215eeabf8ca12c73a4962",
+  "campaign_engine_tree_sha256": "8d6d992ff2f797b1daccd6c170bbfd7d66086525888afe33e4d9ee412395f821",
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/covid_dp_route_decomp_02b_pass1_ablation/",
+  "audited_at_utc": "2026-12-29T10:02:57.097952+00:00",
+  "cells_dir": "/tmp/pass1_opcanary/cells",
+  "block_filter": "arm_2_3_pass1_only_t2320_ashore",
+  "seeds_per_block": 1,
+  "canary_block": "arm_2_3_pass1_only_t2320_ashore",
+  "cells_expected": 1,
+  "cells_present": 1,
+  "cells_validated": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": false,
+  "missing_artifacts": [],
+  "unexpected_artifacts": [],
+  "duplicate_artifact_names": [],
+  "duplicate_expected_artifacts": [],
+  "failed_attempt_artifacts_excluded": [],
+  "n_failed_attempt_artifacts_excluded": 0,
+  "parity_counts": {
+    "image_digest": 1,
+    "engine_git_sha": 1,
+    "engine_tree_sha256": 1,
+    "npy_flags": 1
+  },
+  "per_block_validated": {
+    "arm_2_3_pass1_only_t2320_ashore": 1
+  },
+  "unique_batch_job_ids": [
+    "96be7507-45c2-4796-a1c8-4f8691af5aa4"
+  ],
+  "instance_types": [
+    "c6i.8xlarge"
+  ],
+  "nondegeneracy_evidence": {
+    "n_founder_cells": 0,
+    "n_cells_with_infections": 1,
+    "total_infections": 1070,
+    "total_campaign_positives": 586,
+    "total_transmission_tree_events": 1070
+  },
+  "mechanism_resolution": {
+    "valid": true,
+    "retest_ordering_violation_rows": 0,
+    "crew_passenger_tier_leak_specimens": 0,
+    "retest_specimens": 184,
+    "nonretest_specimens": 3710,
+    "crew_wave_crew_specimens": 831
+  },
+  "cell_records": [
+    {
+      "block": "arm_2_3_pass1_only_t2320_ashore",
+      "seed": 20400101,
+      "artifact_name": "cell_arm_2_3_pass1_only_t2320_ashore_20400101.json",
+      "artifact_sha256": "057f2bf1ee513267557d60700865e0ed882a0dbc50b81228392ce0b8e8a2180c",
+      "artifact_bytes": 9739044,
+      "valid": true,
+      "errors": [],
+      "image_digest_match": true,
+      "engine_git_sha_match": true,
+      "engine_tree_sha256_match": true,
+      "npy_flags_match": true,
+      "job_id": "96be7507-45c2-4796-a1c8-4f8691af5aa4",
+      "array_index": null,
+      "job_attempt": "1",
+      "instance_type": "c6i.8xlarge",
+      "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+      "completed_at_utc": "2026-12-29T10:00:27.060210+00:00",
+      "infections_total": 1070,
+      "attack_rate": 0.2883319859876044,
+      "recorded_onsets": 168,
+      "campaign_positives": 586,
+      "aboard_window_acquisitions": 6,
+      "is_founder_by_readout_rule": false,
+      "transmission_tree_events": 1070,
+      "positive_specimen_rows": 586,
+      "dated_onset_records_serialized": 168,
+      "linked_positive_specimen_rows": 586,
+      "positive_hosts_without_dated_onset_record": 418,
+      "t4_asymptomatic_share": 0.4211618257261411,
+      "t4_through_day": 31,
+      "mechanism_validation": {
+        "valid": true,
+        "errors": [],
+        "retest_allocation": {
+          "campaign_specimens": 3894,
+          "retest_specimens": 184,
+          "nonretest_specimens": 3710,
+          "retest_ordering_violation_rows": 0,
+          "retest_ordering_violation_days": []
+        },
+        "crew_allocation": {
+          "campaign_specimen_tuples": 3894,
+          "prior_negative_specimen_tuples": 184,
+          "crew_passenger_tier_leak_specimens": 0,
+          "crew_unknown_tier_specimens": 0,
+          "crew_pre_wave_crew_tier_specimens": 398,
+          "crew_wave_crew_specimens": 831
+        },
+        "roster_counters": {
+          "roster_days": 15,
+          "rostered_total": 3894,
+          "unreached_capacity_exhausted_total": 30236,
+          "skipped_after_prior_negative_total": 88,
+          "reopened_any_channel_total": 8477,
+          "candidate_unreconciled_days": 0,
+          "capacity_unreconciled_days": 0
+        }
+      }
+    }
+  ]
+}

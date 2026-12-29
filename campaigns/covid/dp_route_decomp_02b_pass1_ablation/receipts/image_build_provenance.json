@@ -1,0 +1,22 @@
+{
+  "schema": "crusher/covid-dp-pass1-ablation/image-build-provenance/v1",
+  "recorded_at_utc": "2026-12-29T09:45:08.163564+00:00",
+  "campaign_name": "covid_dp_route_decomp_02b_pass1_ablation",
+  "image_tag": "dp-route-decomp-02b-pass1-ablation",
+  "image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+  "engine_git_sha": "0920dd284f889d368d6215eeabf8ca12c73a4962",
+  "engine_tree_sha256": "8d6d992ff2f797b1daccd6c170bbfd7d66086525888afe33e4d9ee412395f821",
+  "base_tree_sha256": "bf0689b1861f4afdbb09427d1442a9fc47e6c3620fceb0adcfa599542af57b14",
+  "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+  "openblas_coretype": "NEHALEM",
+  "openblas_num_threads": "1",
+  "pythonhashseed": "1",
+  "container_layout_verified": true,
+  "root_image_smoke_passed": true,
+  "build_notes": [
+    "base and overlay images were built from clean post-merge origin/main at 0920dd284f889d368d6215eeabf8ca12c73a4962",
+    "the overlay was pushed under the first-use immutable ECR tag dp-route-decomp-02b-pass1-ablation and resolves to the recorded sha256 digest",
+    "in-container verification found deploy/aws, tools, campaigns, the ablation runner/design, 9 blocks, 1440 cells, and canary size [20]",
+    "post-build commits pin orchestration metadata and receipts only; they do not alter engine, runner, or readout code used by workers"
+  ]
+}

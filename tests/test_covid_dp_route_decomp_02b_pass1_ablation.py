@@ -126,16 +126,43 @@ def test_design_validator_fails_closed_on_goalpost_shift(tmp_path: Path) -> None
 
 def test_manifest_geometry_and_fresh_seed_reuse_contract() -> None:
     spec = _load_json(CAMPAIGN_PATH)
-    assert spec["status"] == "declared_pre_execution"
+    assert spec["status"] == "pre_registered_unexecuted"
     assert spec["pathogen_id"] == PATHOGEN_ID
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
+    assert isinstance(spec["image_digest"], str) and spec["image_digest"].startswith("sha256:")
+    assert isinstance(spec["engine_git_sha"], str) and len(spec["engine_git_sha"]) == 40
+    assert isinstance(spec["engine_tree_sha256"], str) and len(spec["engine_tree_sha256"]) == 64
     assert len(spec["blocks"]) == 9
     assert sum(len(block["seeds"]) for block in spec["blocks"].values()) == TOTAL_CELLS
     assert {tuple(block["seeds"]) for block in spec["blocks"].values()} == {SEEDS}
     canary = spec["blocks"]["arm_2_3_pass1_only_t2320_ashore"]
     assert canary["prereceipt_canary_sizes"] == [20]
     assert verify_campaign(CAMPAIGN_PATH)["valid"] is True
+
+
+def test_campaign_validator_pinning_transitions_fail_closed(tmp_path: Path) -> None:
+    spec = _load_json(CAMPAIGN_PATH)
+    spec["status"] = "declared_pre_execution"
+    for field in ("image_digest", "engine_git_sha", "engine_tree_sha256"):
+        spec[field] = None
+    unpinned = tmp_path / "unpinned.json"
+    unpinned.write_text(json.dumps(spec), encoding="utf-8")
+    assert verify_campaign(unpinned)["valid"] is True
+
+    spec["image_digest"] = VALID_DIGEST
+    pinned_in_phase1 = tmp_path / "pinned_in_phase1.json"
+    pinned_in_phase1.write_text(json.dumps(spec), encoding="utf-8")
+    result = verify_campaign(pinned_in_phase1)
+    assert result["valid"] is False
+    assert "Phase-1 campaign must remain unpinned" in result["failures"]
+
+    spec = _load_json(CAMPAIGN_PATH)
+    spec["status"] = "pre_registered_unexecuted"
+    spec["image_digest"] = "not-a-digest"
+    malformed = tmp_path / "malformed.json"
+    malformed.write_text(json.dumps(spec), encoding="utf-8")
+    result = verify_campaign(malformed)
+    assert result["valid"] is False
+    assert any("pinned image_digest" in failure for failure in result["failures"])
 
 
 def test_campaign_validator_fails_closed_on_seed_overlap(tmp_path: Path) -> None:

@@ -1,0 +1,54 @@
+{
+  "schema": "crusher/covid-dp-route-decomp-02b-pass1-ablation/firewall-immutability-locks/v1",
+  "generated_at_utc": "2026-12-29T12:55:24.556584+00:00",
+  "readout_path": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/full_readout_1440_summary.json",
+  "gm_blind_val_02": {
+    "design_path": "picard_framework/runs/covid_gm_blind_val_02_design.json",
+    "status": "pre_registered_unexecuted",
+    "theta_lock_theta": null,
+    "sealed": true
+  },
+  "held_out_target_firewall": {
+    "held_out_targets_read": false,
+    "blocked_targets_scored": [],
+    "external_validation_sealed": true,
+    "clean": true
+  },
+  "theta_selection_performed": false,
+  "primary_reporting_lag": "lag_0d",
+  "t4_day31_boundary": {
+    "band": [
+      0.44,
+      0.5
+    ],
+    "in_band": true,
+    "crew_wave_boundary_breaches": 0,
+    "boundary_clean": true
+  },
+  "adv123_telemetry": {
+    "complete": true,
+    "missing_counts": {
+      "n_hotel_stewards": 0,
+      "galley_crew_cabin_deliveries": 0,
+      "galley_crew_emesis_cleanups": 0,
+      "closed_deck_workers": 0,
+      "service_to_host": 0,
+      "transmission_tree": 0,
+      "cabin_roster": 0
+    },
+    "total_closed_deck_workers": 0,
+    "total_galley_crew_cabin_deliveries": 0,
+    "total_galley_crew_emesis_cleanups": 0
+  },
+  "c5_confirmatory_csv": {
+    "path": "docs/norovirus/c5_confirmatory_n20_run_summary.csv",
+    "sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+    "expected_sha256": "35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f",
+    "unchanged": true
+  },
+  "runtime_scope_lock": {
+    "crusher_labs_engines_data_paths_modified": [],
+    "clean": true
+  },
+  "all_locks_clean": true
+}

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -44,6 +45,10 @@ PRIOR_MANIFEST_RELS = {
     "dp_union_04_reserve": "campaigns/covid/dp_union_04/campaign.json",
     "sealed_external_validation": "campaigns/covid/gm_blind_val_02/campaign.json",
 }
+CAMPAIGN_STATUSES = {"declared_pre_execution", "pre_registered_unexecuted"}
+DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+GIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+TREE_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _values_equal(left: Any, right: Any) -> bool:
@@ -171,13 +176,28 @@ def verify_design(
     }
 
 
+def _verify_campaign_pinning(spec: Mapping[str, Any], status: str, failures: list[str]) -> None:
+    pin_fields = ("image_digest", "engine_git_sha", "engine_tree_sha256")
+    if status == "declared_pre_execution":
+        if any(spec.get(field) is not None for field in pin_fields):
+            failures.append("Phase-1 campaign must remain unpinned")
+        return
+    if not isinstance(spec.get("image_digest"), str) or not DIGEST_RE.match(str(spec.get("image_digest"))):
+        failures.append("pinned image_digest must be sha256:<64 lowercase hex>")
+    if not isinstance(spec.get("engine_git_sha"), str) or not GIT_SHA_RE.match(str(spec.get("engine_git_sha"))):
+        failures.append("pinned engine_git_sha must be a 40-character lowercase hex SHA")
+    if not isinstance(spec.get("engine_tree_sha256"), str) or not TREE_SHA_RE.match(str(spec.get("engine_tree_sha256"))):
+        failures.append("pinned engine_tree_sha256 must be 64 lowercase hex characters")
+
+
 def _verify_campaign_identity(spec: Mapping[str, Any], failures: list[str]) -> None:
     if spec.get("name") != CAMPAIGN_NAME:
         failures.append("campaign name mismatch")
-    if spec.get("status") != "declared_pre_execution":
-        failures.append("campaign status must be declared_pre_execution in Phase 1")
-    if spec.get("image_digest") is not None or spec.get("engine_git_sha") is not None:
-        failures.append("Phase-1 campaign must remain unpinned")
+    status = str(spec.get("status") or "")
+    if status not in CAMPAIGN_STATUSES:
+        failures.append("campaign status must be declared_pre_execution or pre_registered_unexecuted")
+    else:
+        _verify_campaign_pinning(spec, status, failures)
     if spec.get("require_image_digest") is not True:
         failures.append("require_image_digest must be true")
     if spec.get("runtime_block_args") is not True:

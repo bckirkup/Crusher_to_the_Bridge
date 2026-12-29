@@ -131,6 +131,34 @@ def _roster_counter_metrics(payload: Mapping[str, Any]) -> dict[str, int]:
     }
 
 
+def _disembarkation_metrics(payload: Mapping[str, Any]) -> dict[str, Any]:
+    telemetry = payload.get("disembarkation_telemetry")
+    if not isinstance(telemetry, Mapping):
+        return {
+            "telemetry_present": False,
+            "total_disembarked": 0,
+            "confirmed_positive_disembarked": 0,
+            "milestone_disembarked": 0,
+            "milestone_voyage_days": [],
+            "feb19_21_milestones_fired_count": 0,
+            "feb19_21_milestone_disembarked": 0,
+        }
+    fired = [
+        row for row in (telemetry.get("milestones_fired") if _is_sequence(telemetry.get("milestones_fired")) else [])
+        if isinstance(row, Mapping)
+    ]
+    feb_rows = [row for row in fired if int(row.get("voyage_day") or -1) in {30, 31, 32}]
+    return {
+        "telemetry_present": True,
+        "total_disembarked": int(telemetry.get("total_disembarked") or 0),
+        "confirmed_positive_disembarked": int(telemetry.get("confirmed_positive_disembarked") or 0),
+        "milestone_disembarked": int(telemetry.get("milestone_disembarked") or 0),
+        "milestone_voyage_days": sorted(int(row.get("voyage_day") or -1) for row in fired),
+        "feb19_21_milestones_fired_count": len(feb_rows),
+        "feb19_21_milestone_disembarked": sum(int(row.get("disembarked_at_milestone") or 0) for row in feb_rows),
+    }
+
+
 def validate_ablation_mechanism_cell(
     payload: Mapping[str, Any],
     *,
@@ -163,4 +191,5 @@ def validate_ablation_mechanism_cell(
         "retest_allocation": retest,
         "crew_allocation": crew,
         "roster_counters": roster,
+        "disembarkation": _disembarkation_metrics(payload),
     }

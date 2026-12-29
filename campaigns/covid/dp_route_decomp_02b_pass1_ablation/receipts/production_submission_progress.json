@@ -1,0 +1,98 @@
+{
+  "schema": "crusher/covid-dp-pass1-ablation/production-submission-progress/v1",
+  "generated_at_utc": "2026-12-29T10:36:37.985310+00:00",
+  "campaign_name": "covid_dp_route_decomp_02b_pass1_ablation",
+  "campaign_id": "COVID-DP-ROUTE-DECOMP-02B-PASS1-ABLATION-01",
+  "campaign_image_digest": "sha256:ab3926ba1b33ce6a0da5ada29b124156362e1ab73d826868d03a4b7721c5b133",
+  "campaign_engine_git_sha": "0920dd284f889d368d6215eeabf8ca12c73a4962",
+  "campaign_engine_tree_sha256": "8d6d992ff2f797b1daccd6c170bbfd7d66086525888afe33e4d9ee412395f821",
+  "queue": "picard-campaign-queue",
+  "s3_prefix_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/",
+  "canary_receipt": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/prereceipt_canary20_validation.json",
+  "total_cells_declared": 1440,
+  "array_count": 9,
+  "submissions": [
+    {
+      "block": "arm_2_3_control_t2220_ashore",
+      "array_size": 160,
+      "job_name": "pass1-prod-control-t2220-20261229",
+      "array_job_id": "cbb3156f-b139-4bbf-8f22-0ce658c6161f",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:3",
+      "launch_gate": "PASS",
+      "status": "PENDING"
+    },
+    {
+      "block": "arm_2_3_control_t2320_ashore",
+      "array_size": 160,
+      "job_name": "pass1-prod-control-t2320-20261229",
+      "array_job_id": "de047435-aa11-49ee-9f8e-45b477282b29",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:4",
+      "launch_gate": "PASS",
+      "status": "PENDING"
+    },
+    {
+      "block": "arm_2_3_control_t2425_ashore",
+      "array_size": 160,
+      "job_name": "pass1-prod-control-t2425-20261229",
+      "array_job_id": "ab422244-53d8-4199-972d-f68c7e29a619",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:5",
+      "launch_gate": "PASS",
+      "status": "PENDING"
+    },
+    {
+      "block": "arm_2_3_pass1_only_t2220_ashore",
+      "array_size": 160,
+      "job_name": "pass1-prod-pass1only-t2220-20261229",
+      "array_job_id": "1c63e910-503f-462d-94cd-0ec68efc9bf5",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:6",
+      "launch_gate": "PASS",
+      "status": "PENDING"
+    },
+    {
+      "block": "arm_2_3_pass1_only_t2320_ashore",
+      "array_size": 160,
+      "job_name": "pass1-prod-pass1only-t2320-20261229",
+      "array_job_id": "f20759b4-0541-42c9-80bb-3c437cf6790f",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:7",
+      "launch_gate": "PASS",
+      "status": "PENDING"
+    },
+    {
+      "block": "arm_2_3_pass1_only_t2425_ashore",
+      "array_size": 160,
+      "job_name": "pass1-prod-pass1only-t2425-20261229",
+      "array_job_id": "415bc3a0-f29c-4f77-8c6a-ff25ff698fcc",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:8",
+      "launch_gate": "PASS",
+      "status": "PENDING"
+    },
+    {
+      "block": "arm_2_3_pass1_disembark_t2220_ashore",
+      "array_size": 160,
+      "job_name": "pass1-prod-disembark-t2220-20261229",
+      "array_job_id": "0383229f-ce0a-4edb-aa8b-eb68f36cbac6",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:9",
+      "launch_gate": "PASS",
+      "status": "PENDING"
+    },
+    {
+      "block": "arm_2_3_pass1_disembark_t2320_ashore",
+      "array_size": 160,
+      "job_name": "pass1-prod-disembark-t2320-20261229",
+      "array_job_id": "6fc1c408-cfe3-4c17-8168-a81345335bf1",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:10",
+      "launch_gate": "PASS",
+      "status": "PENDING"
+    },
+    {
+      "block": "arm_2_3_pass1_disembark_t2425_ashore",
+      "array_size": 160,
+      "job_name": "pass1-prod-disembark-t2425-20261229",
+      "array_job_id": "eb2913a7-f104-4f8a-afde-5445bad1a6c1",
+      "job_definition": "picard-covid-dp-route-decomp-02b-pass1-ablation:11",
+      "launch_gate": "PASS",
+      "status": "PENDING"
+    }
+  ],
+  "updated_at_utc": "2026-12-29T10:36:37.985310+00:00"
+}
