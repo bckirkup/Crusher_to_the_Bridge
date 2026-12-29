@@ -24,6 +24,15 @@ def _load_platform(platform_id: str) -> tuple[dict, dict]:
     )
 
 
+def _with_adv117_overlay(platform_id: str, spatial: dict, airflow: dict) -> tuple[dict, dict]:
+    """Apply the committed ADV-117 migration overlay to recipe-generated hulls."""
+    import scripts.harmonize_crew_sanitary_heads as harmonize
+
+    if platform_id not in harmonize.HARMONIZATION_PLANS:
+        return spatial, airflow
+    return harmonize.build_harmonized_platform_data(platform_id, spatial, airflow)
+
+
 def test_spirit_3000_corridor_topology() -> None:
     spatial, airflow = _load_platform("spirit_cruise_3000")
     zones = spatial["zones"]
@@ -33,8 +42,9 @@ def test_spirit_3000_corridor_topology() -> None:
     assert len(pax) == 48
     assert len(crew) == 9
     # Previously 86: +27 shared sanitary (head) zones from the sanitary
-    # change, then +1 Bridge zone and +1 bridge head.
-    assert len(zones) == 115
+    # change, then +1 Bridge zone and +1 bridge head. ADV-117 adds six net
+    # dedicated crew heads while preserving the two HD_2C medical heads.
+    assert len(zones) == 121
     vents = {z["cabin_ventilation_type"] for z in corridors}
     assert vents == {"balcony_partial", "interior_hvac", "atrium_view"}
     assert all(len(z["id"]) <= 15 for z in zones)
@@ -55,7 +65,7 @@ def test_spirit_3000_corridor_topology() -> None:
     assert {"SpecialtyA", "SpecialtyB", "SpecialtyC", "TeenZone", "SportsDeck"} <= zone_ids
 
 
-def test_spirit_3000_generator_roundtrip() -> None:
+def test_spirit_3000_generator_plus_adv117_overlay_roundtrip() -> None:
     from cruise_platform_recipes import RECIPES
     from generate_cruise_platform_layout import (
         build_air_flow_paths,
@@ -65,6 +75,7 @@ def test_spirit_3000_generator_roundtrip() -> None:
     recipe = RECIPES["spirit_cruise_3000"]
     spatial = build_spatial_layout(recipe)
     airflow = build_air_flow_paths(recipe, {z["id"] for z in spatial["zones"]})
+    spatial, airflow = _with_adv117_overlay("spirit_cruise_3000", spatial, airflow)
     committed_s, committed_a = _load_platform("spirit_cruise_3000")
     assert {z["id"] for z in spatial["zones"]} == {z["id"] for z in committed_s["zones"]}
     assert {hz["id"] for hz in airflow["hvac_zones"]} == {
@@ -90,8 +101,9 @@ def test_classic_1900_corridor_topology() -> None:
     assert len(pax) == 36
     assert len(crew) == 6
     # Previously 61: +16 shared sanitary (head) zones from the sanitary
-    # change, then +1 Bridge zone and +1 bridge head.
-    assert len(zones) == 79
+    # change, then +1 Bridge zone and +1 bridge head. ADV-117 adds four net
+    # dedicated laundry/galley crew heads.
+    assert len(zones) == 83
     vents = {z["cabin_ventilation_type"] for z in corridors}
     assert vents == {"balcony_partial", "interior_hvac", "atrium_view"}
     assert all(len(z["id"]) <= 15 for z in zones)
@@ -110,7 +122,7 @@ def test_classic_1900_corridor_topology() -> None:
     assert any(a["type"] == "multi_deck_void" for a in airflow["adjacency"])
 
 
-def test_classic_1900_generator_roundtrip() -> None:
+def test_classic_1900_generator_plus_adv117_overlay_roundtrip() -> None:
     from cruise_platform_recipes import RECIPES
     from generate_cruise_platform_layout import (
         build_air_flow_paths,
@@ -120,6 +132,7 @@ def test_classic_1900_generator_roundtrip() -> None:
     recipe = RECIPES["classic_cruise_1900"]
     spatial = build_spatial_layout(recipe)
     airflow = build_air_flow_paths(recipe, {z["id"] for z in spatial["zones"]})
+    spatial, airflow = _with_adv117_overlay("classic_cruise_1900", spatial, airflow)
     committed_s, committed_a = _load_platform("classic_cruise_1900")
     assert {z["id"] for z in spatial["zones"]} == {z["id"] for z in committed_s["zones"]}
     assert {hz["id"] for hz in airflow["hvac_zones"]} == {

@@ -41,12 +41,19 @@ ARMS = [
 SEEDS = list(range(1, 21))
 PILOT_BLOCK = "mega_cruise_5000_e_baseline"
 
-# Manifest §3 hull panel: zones, volume m³, path-map entries, supply / duty-0 groups.
+# Frozen as-run v1 hull panel: zones, volume m³, path-map entries, supply / duty-0 groups.
 HULL_PANEL = {
     "expedition_cruise_450": (47, 19_358.98, 343, 9, 13),
     "classic_cruise_1900": (79, 56_403.33, 835, 13, 17),
     "spirit_cruise_3000": (115, 84_704.15, 1302, 17, 28),
     "mega_cruise_5000": (192, 403_554.55, 2623, 20, 63),
+}
+# Current pre-execution v2 hull panel after the commissioned platform migrations.
+HULL_PANEL_V2 = {
+    "expedition_cruise_450": (47, 19_358.98, 314, 10, 13),
+    "classic_cruise_1900": (83, 56_428.17, 687, 14, 21),
+    "spirit_cruise_3000": (121, 84_791.09, 1083, 17, 34),
+    "mega_cruise_5000": (192, 403_554.55, 2198, 20, 63),
 }
 # Manifest §5 materialized pools (large_venue 4, sanitary_branch 3, remote_weak 3).
 POOLS = {
@@ -381,17 +388,19 @@ class TestV2SuccessorDesign:
         # ADV-074 SOLAS II-2 / ISO 7547 AHU_Crew / AHU_CrewMess split:
         # expedition +1 supply group (10), -5 path_map entries (314);
         # classic +1 supply group (14), -9 path_map entries (651).
+        # ADV-117 crew sanitary-head harmonization: classic +36 path_map
+        # entries (687), spirit +60 path_map entries (1083).
         panel = design_v2["hull_panel"]
         assert panel["expedition_cruise_450"]["path_map_entries"] == 314
-        assert panel["classic_cruise_1900"]["path_map_entries"] == 651
-        assert panel["spirit_cruise_3000"]["path_map_entries"] == 1023
+        assert panel["classic_cruise_1900"]["path_map_entries"] == 687
+        assert panel["spirit_cruise_3000"]["path_map_entries"] == 1083
         assert panel["mega_cruise_5000"]["path_map_entries"] == 2198
-        assert sum(row["path_map_entries"] for row in panel.values()) == 314 + 651 + 1023 + 2198
-        v2_supply_delta = {"expedition_cruise_450": 1, "classic_cruise_1900": 1}
-        for hull, (zones, volume, _entries, supply, duty0) in HULL_PANEL.items():
+        assert sum(row["path_map_entries"] for row in panel.values()) == 314 + 687 + 1083 + 2198
+        for hull, (zones, volume, entries, supply, duty0) in HULL_PANEL_V2.items():
             assert panel[hull]["zones"] == zones
             assert panel[hull]["volume_m3"] == pytest.approx(volume, abs=0.005)
-            assert panel[hull]["supply_groups"] == supply + v2_supply_delta.get(hull, 0)
+            assert panel[hull]["path_map_entries"] == entries
+            assert panel[hull]["supply_groups"] == supply
             assert panel[hull]["duty0_groups"] == duty0
 
     def test_v2_field_cache_uses_v2_schema_and_prefix(self, design_v2) -> None:

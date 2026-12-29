@@ -175,8 +175,10 @@ def test_sanitary_wiring_invariants(platform_id: str) -> None:
 def test_sanitary_provisioning_counts() -> None:
     """Change-detector: the signed-off per-hull head counts."""
     expected = {
-        "classic_cruise_1900": 17,      # 16 cluster heads + 1 bridge head
-        "spirit_cruise_3000": 28,
+        # ADV-117: classic adds 4 dedicated laundry/galley crew heads;
+        # spirit adds 6 net crew heads while preserving the HD_2C medical heads.
+        "classic_cruise_1900": 21,
+        "spirit_cruise_3000": 34,
         "expedition_cruise_450": 13,
         "expedition_cruise_300": 11,
         "mega_cruise_5000": 63,

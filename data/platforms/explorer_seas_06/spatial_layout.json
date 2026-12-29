@@ -1,6 +1,6 @@
 {
   "platform": "explorer_seas_06",
-  "description": "Explorer of the Seas, Feb 26 - Mar 5 2006 voyage (3,245 passengers + 1,183 crew = 4,428; CDC VSP investigation denominators). Royal Caribbean Voyager-class, maiden voyage 2000: ~311m LOA × 48m beam, 138,000 GT, 3,114 guests at double occupancy. Bins to mega_cruise_5000 under the passenger-complement rule (3,245 > 3,240.37 boundary). Staterooms on 7 decks (2-3 oceanview, 6-10 balcony / Promenade-view / inside); decks 4-5 are all-public, with the four-story Royal Promenade void through decks 5-8. Cabin-corridor resolution (38 pax + 6 crew corridors). Key venues: three-tier main dining room (Magellan / Da Gama / Columbus), Windjammer Café buffet, Royal Promenade, Palace Theatre, Studio B. Layout follows the Royal Caribbean deck plans (Feb 2006 configuration, valid 12-Feb-2006 to 22-Apr-2007: Portofino, Maharaja's Lounge, ShipShape spa; later refit venues and the deck-12 staterooms added in 2015 are not modeled) and cruisedeckplans.com deck plans for stateroom-bank geometry. Simplifications: corridor occupancy is the voyage complement spread evenly within each bank, not a per-stateroom count; each corridor carries one ventilation label (decks 6-8 midship atrium_view for the Promenade-view bank, other deck 6-10 corridors balcony_partial although they also serve inside staterooms); the Royal Promenade and each Centrum are single zones; venue volumes and capacities are plan-scaled estimates; crew decks, medical center, galley, laundry, stores and bridge are not on the published passenger plans and are placed as in the sibling recipes; no HVAC drawing is published, so air handlers are grouped by longitudinal position and function.",
+  "description": "Explorer of the Seas, Feb 26 - Mar 5 2006 voyage (3,245 passengers + 1,183 crew = 4,428; CDC VSP investigation denominators). Royal Caribbean Voyager-class, maiden voyage 2000: ~311m LOA \u00d7 48m beam, 138,000 GT, 3,114 guests at double occupancy. Bins to mega_cruise_5000 under the passenger-complement rule (3,245 > 3,240.37 boundary). Staterooms on 7 decks (2-3 oceanview, 6-10 balcony / Promenade-view / inside); decks 4-5 are all-public, with the four-story Royal Promenade void through decks 5-8. Cabin-corridor resolution (38 pax + 6 crew corridors). Key venues: three-tier main dining room (Magellan / Da Gama / Columbus), Windjammer Caf\u00e9 buffet, Royal Promenade, Palace Theatre, Studio B. Layout follows the Royal Caribbean deck plans (Feb 2006 configuration, valid 12-Feb-2006 to 22-Apr-2007: Portofino, Maharaja's Lounge, ShipShape spa; later refit venues and the deck-12 staterooms added in 2015 are not modeled) and cruisedeckplans.com deck plans for stateroom-bank geometry. Simplifications: corridor occupancy is the voyage complement spread evenly within each bank, not a per-stateroom count; each corridor carries one ventilation label (decks 6-8 midship atrium_view for the Promenade-view bank, other deck 6-10 corridors balcony_partial although they also serve inside staterooms); the Royal Promenade and each Centrum are single zones; venue volumes and capacities are plan-scaled estimates; crew decks, medical center, galley, laundry, stores and bridge are not on the published passenger plans and are placed as in the sibling recipes; no HVAC drawing is published, so air handlers are grouped by longitudinal position and function.",
   "isolation_unit_capacity": 0,
   "deck_dimensions": {
     "length_m": 311.0,
@@ -227,7 +227,7 @@
         "x": 95,
         "y": 50
       },
-      "description": "Café Promenade (self-service coffee, snacks and ice cream). Deck 5.",
+      "description": "Caf\u00e9 Promenade (self-service coffee, snacks and ice cream). Deck 5.",
       "dining_service_type": "buffet",
       "food_contamination_multiplier": 3.0,
       "meal_seatings": 2,
@@ -374,7 +374,7 @@
         "x": 170,
         "y": 14
       },
-      "description": "Windjammer Café (buffet breakfast and lunch, casual dinner). Deck 11 aft.",
+      "description": "Windjammer Caf\u00e9 (buffet breakfast and lunch, casual dinner). Deck 11 aft.",
       "dining_service_type": "buffet",
       "food_contamination_multiplier": 3.0,
       "meal_seatings": 2,
@@ -1670,7 +1670,7 @@
         "x": 120.0,
         "y": 78.0
       },
-      "description": "Medical/isolation dedicated head (male, 1 water closet) serving MedicalCenter, IsolWard (VSP §7.3.1).",
+      "description": "Medical/isolation dedicated head (male, 1 water closet) serving MedicalCenter, IsolWard (VSP \u00a77.3.1).",
       "zone_function": "sanitary_medical"
     },
     {
@@ -1691,56 +1691,8 @@
         "x": 120.0,
         "y": 78.0
       },
-      "description": "Medical/isolation dedicated head (female, 1 water closet) serving MedicalCenter, IsolWard (VSP §7.3.1).",
+      "description": "Medical/isolation dedicated head (female, 1 water closet) serving MedicalCenter, IsolWard (VSP \u00a77.3.1).",
       "zone_function": "sanitary_medical"
-    },
-    {
-      "id": "HD_1S_M",
-      "type": "Sanitary",
-      "traffic": "high",
-      "volume_m3": 31.05,
-      "floor_area_m2": 13.5,
-      "ceiling_height_m": 2.3,
-      "deck": "1_Service",
-      "base_ach": 19.2,
-      "max_occupancy": 5,
-      "serves": [
-        "CrewMess",
-        "CrewMessOff",
-        "Laundry",
-        "Stores",
-        "MainGalley"
-      ],
-      "display": {
-        "x": 118.0,
-        "y": 78.0
-      },
-      "description": "Crew head (male, 5 water closets) serving CrewMess, CrewMessOff, Laundry, Stores, MainGalley (VSP §7.3.1 segregated from MedicalCenter/IsolWard).",
-      "zone_function": "sanitary_crew"
-    },
-    {
-      "id": "HD_1S_F",
-      "type": "Sanitary",
-      "traffic": "high",
-      "volume_m3": 31.05,
-      "floor_area_m2": 13.5,
-      "ceiling_height_m": 2.3,
-      "deck": "1_Service",
-      "base_ach": 19.2,
-      "max_occupancy": 5,
-      "serves": [
-        "CrewMess",
-        "CrewMessOff",
-        "Laundry",
-        "Stores",
-        "MainGalley"
-      ],
-      "display": {
-        "x": 118.0,
-        "y": 78.0
-      },
-      "description": "Crew head (female, 5 water closets) serving CrewMess, CrewMessOff, Laundry, Stores, MainGalley (VSP §7.3.1 segregated from MedicalCenter/IsolWard).",
-      "zone_function": "sanitary_crew"
     },
     {
       "id": "HD_2L_M",
@@ -2151,6 +2103,206 @@
       },
       "description": "Public head (female, 1 water closet) serving RCOnline.",
       "zone_function": "sanitary_passenger"
+    },
+    {
+      "id": "HD_1S_M",
+      "type": "Sanitary",
+      "traffic": "high",
+      "volume_m3": 24.84,
+      "floor_area_m2": 10.8,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Service",
+      "base_ach": 19.2,
+      "max_occupancy": 4,
+      "serves": [
+        "CrewMess"
+      ],
+      "display": {
+        "x": 116.0,
+        "y": 78.0
+      },
+      "description": "Crew head (male, 4 water closets) serving CrewMess (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_1S_F",
+      "type": "Sanitary",
+      "traffic": "high",
+      "volume_m3": 24.84,
+      "floor_area_m2": 10.8,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Service",
+      "base_ach": 19.2,
+      "max_occupancy": 4,
+      "serves": [
+        "CrewMess"
+      ],
+      "display": {
+        "x": 120.0,
+        "y": 78.0
+      },
+      "description": "Crew head (female, 4 water closets) serving CrewMess (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_1O_M",
+      "type": "Sanitary",
+      "traffic": "medium",
+      "volume_m3": 12.42,
+      "floor_area_m2": 5.4,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Service",
+      "base_ach": 19.2,
+      "max_occupancy": 2,
+      "serves": [
+        "CrewMessOff"
+      ],
+      "display": {
+        "x": 124.0,
+        "y": 78.0
+      },
+      "description": "Crew head (male, 2 water closets) serving CrewMessOff (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_1O_F",
+      "type": "Sanitary",
+      "traffic": "medium",
+      "volume_m3": 12.42,
+      "floor_area_m2": 5.4,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Service",
+      "base_ach": 19.2,
+      "max_occupancy": 2,
+      "serves": [
+        "CrewMessOff"
+      ],
+      "display": {
+        "x": 128.0,
+        "y": 78.0
+      },
+      "description": "Crew head (female, 2 water closets) serving CrewMessOff (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_1L_M",
+      "type": "Sanitary",
+      "traffic": "medium",
+      "volume_m3": 12.42,
+      "floor_area_m2": 5.4,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Service",
+      "base_ach": 19.2,
+      "max_occupancy": 2,
+      "serves": [
+        "Laundry"
+      ],
+      "display": {
+        "x": 116.0,
+        "y": 83.0
+      },
+      "description": "Crew head (male, 2 water closets) serving Laundry (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_1L_F",
+      "type": "Sanitary",
+      "traffic": "medium",
+      "volume_m3": 12.42,
+      "floor_area_m2": 5.4,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Service",
+      "base_ach": 19.2,
+      "max_occupancy": 2,
+      "serves": [
+        "Laundry"
+      ],
+      "display": {
+        "x": 120.0,
+        "y": 83.0
+      },
+      "description": "Crew head (female, 2 water closets) serving Laundry (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_1ST_M",
+      "type": "Sanitary",
+      "traffic": "low",
+      "volume_m3": 6.21,
+      "floor_area_m2": 2.7,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Service",
+      "base_ach": 19.2,
+      "max_occupancy": 1,
+      "serves": [
+        "Stores"
+      ],
+      "display": {
+        "x": 124.0,
+        "y": 83.0
+      },
+      "description": "Crew head (male, 1 water closets) serving Stores (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_1ST_F",
+      "type": "Sanitary",
+      "traffic": "low",
+      "volume_m3": 6.21,
+      "floor_area_m2": 2.7,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Service",
+      "base_ach": 19.2,
+      "max_occupancy": 1,
+      "serves": [
+        "Stores"
+      ],
+      "display": {
+        "x": 128.0,
+        "y": 83.0
+      },
+      "description": "Crew head (female, 1 water closets) serving Stores (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_4G_M",
+      "type": "Sanitary",
+      "traffic": "high",
+      "volume_m3": 24.84,
+      "floor_area_m2": 10.8,
+      "ceiling_height_m": 2.3,
+      "deck": "4_Public",
+      "base_ach": 19.2,
+      "max_occupancy": 4,
+      "serves": [
+        "MainGalley"
+      ],
+      "display": {
+        "x": 116.0,
+        "y": 68.0
+      },
+      "description": "Crew head (male, 4 water closets) serving MainGalley (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_4G_F",
+      "type": "Sanitary",
+      "traffic": "high",
+      "volume_m3": 24.84,
+      "floor_area_m2": 10.8,
+      "ceiling_height_m": 2.3,
+      "deck": "4_Public",
+      "base_ach": 19.2,
+      "max_occupancy": 4,
+      "serves": [
+        "MainGalley"
+      ],
+      "display": {
+        "x": 120.0,
+        "y": 68.0
+      },
+      "description": "Crew head (female, 4 water closets) serving MainGalley (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
     }
   ],
   "nominal_complement": {
