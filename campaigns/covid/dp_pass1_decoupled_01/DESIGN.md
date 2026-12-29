@@ -1,6 +1,6 @@
 # COVID-DP-PASS1-DECOUPLED-01 — Decoupled Pass-1 Mechanism Contrast
 
-Status: **pre-registered, frozen before any cell execution; implementation PR paused for human merge**
+Status: **pre-registered, frozen before any cell execution; implementation merged and immutable image pinned for Step-2 execution**
 
 ## 1. Question
 
