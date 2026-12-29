@@ -446,41 +446,33 @@ def test_adv138_worker_shaped_seed_age_and_canonical_founder_parity(tmp_path: Pa
 
 def test_adv135_firewall_receipt_writers_preserve_legacy_pooled_in_band_status(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """PR #1631: archived readouts containing legacy in_band report pooled_in_band_removed=False."""
-    from campaigns.covid.dp_route_decomp_02b_onset_linkage.write_firewall_receipt import (
-        DEFAULT_READOUT as ONSET_READOUT,
-    )
-    from campaigns.covid.dp_route_decomp_02b_onset_linkage.write_firewall_receipt import (
-        build_receipt as build_onset_receipt,
-    )
-    from campaigns.covid.dp_route_decomp_02b_pass1_ablation.write_firewall_receipt import (
-        DEFAULT_READOUT as PASS1_READOUT,
-    )
-    from campaigns.covid.dp_route_decomp_02b_pass1_ablation.write_firewall_receipt import (
-        build_receipt as build_pass1_receipt,
-    )
-    from campaigns.covid.dp_route_decomp_02b_theta_bracket.write_firewall_receipt import (
-        DEFAULT_READOUT as TB_READOUT,
-    )
-    from campaigns.covid.dp_route_decomp_02b_theta_bracket.write_firewall_receipt import (
-        build_receipt as build_tb_receipt,
-    )
+    import campaigns.covid.dp_route_decomp_02b_onset_linkage.write_firewall_receipt as onset_mod
+    import campaigns.covid.dp_route_decomp_02b_pass1_ablation.write_firewall_receipt as pass1_mod
+    import campaigns.covid.dp_route_decomp_02b_theta_bracket.write_firewall_receipt as tb_mod
+
+    # Isolate receipt serialization tests from shallow CI git clones (where origin/main or
+    # historical base SHAs may not be fetched) and from working-tree dirtiness.
+    monkeypatch.setattr(tb_mod, "_runtime_paths_touched", lambda _repo: [])
+    monkeypatch.setattr(pass1_mod, "_runtime_paths_touched", lambda _repo: [])
+    monkeypatch.setattr(onset_mod, "_changed_paths", lambda _repo, _base: [])
 
     for build_fn, default_path in (
-        (build_tb_receipt, TB_READOUT),
-        (build_pass1_receipt, PASS1_READOUT),
-        (build_onset_receipt, ONSET_READOUT),
+        (tb_mod.build_receipt, tb_mod.DEFAULT_READOUT),
+        (pass1_mod.build_receipt, pass1_mod.DEFAULT_READOUT),
+        (onset_mod.build_receipt, onset_mod.DEFAULT_READOUT),
     ):
         archived_receipt = build_fn(default_path)
         assert archived_receipt["t4_day31_boundary"]["pooled_in_band_removed"] is False
 
     # Modern readout with explicit pooled_in_band_removed=True (and no in_band) reports True.
-    modern_readout = json.loads(TB_READOUT.read_text(encoding="utf-8"))
+    modern_readout = json.loads(tb_mod.DEFAULT_READOUT.read_text(encoding="utf-8"))
     modern_readout["t4_mizumoto_day31_audit"].pop("in_band", None)
     modern_readout["t4_mizumoto_day31_audit"]["pooled_in_band_removed"] = True
     modern_path = tmp_path / "modern_readout.json"
     modern_path.write_text(json.dumps(modern_readout), encoding="utf-8")
-    modern_receipt = build_tb_receipt(modern_path)
+    modern_receipt = tb_mod.build_receipt(modern_path)
     assert modern_receipt["t4_day31_boundary"]["pooled_in_band_removed"] is True
 
