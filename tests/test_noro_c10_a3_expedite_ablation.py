@@ -342,14 +342,14 @@ def test_c10_matrix_structure_seed_disjointness_and_governance() -> None:
     assert prior_seeds.isdisjoint(c10_seeds)
     assert set(c10_design.NONFOOD_FULL_SEEDS).isdisjoint(set(c10_design.FOOD_PARITY_SEEDS))
 
-    # campaign.json remains declared_pre_execution with execution_lock until container build
+    # campaign.json is pinned to the frozen execution image/source/tree after the container build
     spec = json.loads((C10_DIR / "campaign.json").read_text(encoding="utf-8"))
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["image_digest"] == "sha256:7d32179dda6f899dd6219ea4cbaab1a137b9dc2bc0b44e20bfa96982f75e235a"
+    assert spec["engine_git_sha"] == "bdc20c35148816bf27e46dae8fd73f4d0d712747"
+    assert spec["engine_tree_sha256"] == "7402070e97bb63850580d3dfca38b04e2b13037cc238a7fa7725fd8554ccad0a"
     assert spec["require_image_digest"] is True
-    assert spec["lifecycle_status"] == "declared_pre_execution"
-    assert spec["execution_lock"]["submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"] is True
+    assert spec["lifecycle_status"] != "declared_pre_execution"
+    assert "execution_lock" not in spec
     expected_blocks = {
         "N0_baseline",
         "N1_hand_wash",
@@ -539,15 +539,16 @@ def test_c10_launch_gate_tier1_and_tier15_compliance() -> None:
 
     spec = json.loads((C10_DIR / "campaign.json").read_text(encoding="utf-8"))
 
-    # Unpinned campaign.json must fail closed in Tier 1
-    t1_unpinned = run_tier1_manifest_gate(spec, "N0_baseline", campaign_dir=C10_DIR, repo_root=REPO_ROOT)
+    # An unpinned copy of campaign.json must still fail closed in Tier 1
+    unpinned_spec = dict(spec)
+    unpinned_spec["image_digest"] = None
+    unpinned_spec["engine_git_sha"] = None
+    unpinned_spec["engine_tree_sha256"] = None
+    t1_unpinned = run_tier1_manifest_gate(unpinned_spec, "N0_baseline", campaign_dir=C10_DIR, repo_root=REPO_ROOT)
     assert t1_unpinned.passed is False
 
-    # Simulated post-build pinned spec passes Tier 1
+    # The committed post-build pinned spec passes Tier 1
     pinned_spec = dict(spec)
-    pinned_spec["image_digest"] = "sha256:" + "a" * 64
-    pinned_spec["engine_git_sha"] = "b" * 40
-    pinned_spec["engine_tree_sha256"] = "c" * 64
     t1_pinned = run_tier1_manifest_gate(pinned_spec, "N0_baseline", campaign_dir=C10_DIR, repo_root=REPO_ROOT)
     failed_t1 = [c for c in t1_pinned.checks if not c.passed]
     assert t1_pinned.passed is True, [(c.name, c.detail) for c in failed_t1]

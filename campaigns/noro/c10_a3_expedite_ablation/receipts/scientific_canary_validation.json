@@ -1,0 +1,14 @@
+{
+  "valid": false,
+  "errors": [
+    "scientific payload hashes are duplicated across ablation cells"
+  ],
+  "warnings": [],
+  "cells_present": 36,
+  "canary_cells_validated": 0,
+  "canary_nondegenerate": false,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_c10_a3_expedite_ablation/",
+  "campaign_image_digest": "sha256:7d32179dda6f899dd6219ea4cbaab1a137b9dc2bc0b44e20bfa96982f75e235a",
+  "campaign_engine_git_sha": "bdc20c35148816bf27e46dae8fd73f4d0d712747"
+}

@@ -1,0 +1,445 @@
+{
+  "schema": "crusher/c10-a3-expedite-ablation-s3-object-enumeration/v1",
+  "generated_at_utc": "2026-12-29T00:14:58.048921+00:00",
+  "bucket": "crusherbucket-994254241749-us-east-1-an",
+  "prefix": "campaign/noro_c10_a3_expedite_ablation/",
+  "object_count": 72,
+  "total_bytes": 3811257,
+  "cell_json_count": 36,
+  "evidence_zip_count": 36,
+  "failed_prefix_object_count": 0,
+  "objects": [
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/c10_cell_000.json",
+      "size_bytes": 14494,
+      "etag_md5": "6610076446a325e74978befe8aa69e83",
+      "last_modified": "2026-12-29T00:01:00+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/c10_cell_001.json",
+      "size_bytes": 14398,
+      "etag_md5": "fe6ee61cfcd53e3de1a456ed1a6fa281",
+      "last_modified": "2026-12-29T00:11:30+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/c10_cell_002.json",
+      "size_bytes": 14401,
+      "etag_md5": "01c6ac1544b3c2b532a16f513f086906",
+      "last_modified": "2026-12-29T00:05:11+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/c10_cell_015.json",
+      "size_bytes": 14592,
+      "etag_md5": "ebc69e8530bcf5940fd0ee8e18b31ff2",
+      "last_modified": "2026-12-29T00:09:13+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/c10_cell_016.json",
+      "size_bytes": 14551,
+      "etag_md5": "4b654ea08442e38a71faa699fd8409e3",
+      "last_modified": "2026-12-29T00:13:00+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/c10_cell_017.json",
+      "size_bytes": 14340,
+      "etag_md5": "f92f784bfd731b101682c7ee4ce81281",
+      "last_modified": "2026-12-29T00:05:09+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/nonfood_primary__N0_baseline__expedition_cruise_450__s9301.zip",
+      "size_bytes": 40153,
+      "etag_md5": "4f10cc82cf57e025a661109ff4b24dbe",
+      "last_modified": "2026-12-29T00:05:11+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/nonfood_primary__N0_baseline__expedition_cruise_450__s9302.zip",
+      "size_bytes": 36285,
+      "etag_md5": "d6643d70e4b7ff762aad1915ddfb1c8e",
+      "last_modified": "2026-12-29T00:05:09+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/nonfood_primary__N0_baseline__explorer_seas_06__s9301.zip",
+      "size_bytes": 94676,
+      "etag_md5": "fa0bc258966c7fe2415f084d110b2547",
+      "last_modified": "2026-12-29T00:01:00+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/nonfood_primary__N0_baseline__explorer_seas_06__s9302.zip",
+      "size_bytes": 112223,
+      "etag_md5": "356c0f6b8a9e06f50b6b2341b9bab98f",
+      "last_modified": "2026-12-29T00:09:13+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/nonfood_primary__N0_baseline__mega_cruise_5000__s9301.zip",
+      "size_bytes": 129548,
+      "etag_md5": "c5d1579d912dc123b43dbd6b05e2b824",
+      "last_modified": "2026-12-29T00:11:30+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N0_baseline/nonfood_primary__N0_baseline__mega_cruise_5000__s9302.zip",
+      "size_bytes": 146513,
+      "etag_md5": "78dc79d9530c4a43e50738fcf30fef45",
+      "last_modified": "2026-12-29T00:13:00+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/c10_cell_003.json",
+      "size_bytes": 14373,
+      "etag_md5": "54d1bd9c2eff9491d11b96c89b2aa2cb",
+      "last_modified": "2026-12-29T00:07:44+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/c10_cell_004.json",
+      "size_bytes": 14459,
+      "etag_md5": "daf8a82c8c1185275aaa407ebbc05bf4",
+      "last_modified": "2026-12-29T00:11:44+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/c10_cell_005.json",
+      "size_bytes": 14297,
+      "etag_md5": "b13ca5369060c3545a2b53eebbd39c3a",
+      "last_modified": "2026-12-29T00:05:10+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/c10_cell_018.json",
+      "size_bytes": 14565,
+      "etag_md5": "d33d690f6d5582d73abe4bfdf74668a8",
+      "last_modified": "2026-12-29T00:08:40+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/c10_cell_019.json",
+      "size_bytes": 14550,
+      "etag_md5": "601d6c63c15125d248dad268cdbccf3c",
+      "last_modified": "2026-12-29T00:12:43+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/c10_cell_020.json",
+      "size_bytes": 14456,
+      "etag_md5": "56c33ccebdc3852eb4d049045393a57b",
+      "last_modified": "2026-12-29T00:05:09+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/nonfood_primary__N1_hand_wash__expedition_cruise_450__s9301.zip",
+      "size_bytes": 47586,
+      "etag_md5": "590509d8329c566bfa0519b9dadb2531",
+      "last_modified": "2026-12-29T00:05:10+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/nonfood_primary__N1_hand_wash__expedition_cruise_450__s9302.zip",
+      "size_bytes": 45878,
+      "etag_md5": "8363c13bd602806a8c4dbc2b2350b670",
+      "last_modified": "2026-12-29T00:05:09+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/nonfood_primary__N1_hand_wash__explorer_seas_06__s9301.zip",
+      "size_bytes": 87378,
+      "etag_md5": "97c44eb2455f38e65a73ed3bcb6f1c24",
+      "last_modified": "2026-12-29T00:07:44+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/nonfood_primary__N1_hand_wash__explorer_seas_06__s9302.zip",
+      "size_bytes": 109190,
+      "etag_md5": "fb31b120cc3b4a3f3992150d0bb5b240",
+      "last_modified": "2026-12-29T00:08:40+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/nonfood_primary__N1_hand_wash__mega_cruise_5000__s9301.zip",
+      "size_bytes": 140103,
+      "etag_md5": "db77a76fa83dfd008f46b41e4945909c",
+      "last_modified": "2026-12-29T00:11:43+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N1_hand_wash/nonfood_primary__N1_hand_wash__mega_cruise_5000__s9302.zip",
+      "size_bytes": 148794,
+      "etag_md5": "42774c6a3fa71e0a40e7c2a8468d1245",
+      "last_modified": "2026-12-29T00:12:43+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/c10_cell_009.json",
+      "size_bytes": 14575,
+      "etag_md5": "930d44f478624a3ee86b163dbf7bf55c",
+      "last_modified": "2026-12-29T00:07:58+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/c10_cell_010.json",
+      "size_bytes": 14610,
+      "etag_md5": "0961a09c4e01a9fe73649614d1230360",
+      "last_modified": "2026-12-29T00:10:36+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/c10_cell_011.json",
+      "size_bytes": 14493,
+      "etag_md5": "0786ccfd9ac5575bd7cfee217cb4ddc6",
+      "last_modified": "2026-12-29T00:05:15+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/c10_cell_024.json",
+      "size_bytes": 14702,
+      "etag_md5": "f6f8f9d41642dbe7b680adb147e69b2f",
+      "last_modified": "2026-12-29T00:08:12+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/c10_cell_025.json",
+      "size_bytes": 14686,
+      "etag_md5": "c4366b911bdbe20f072b92708b66f246",
+      "last_modified": "2026-12-29T00:10:57+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/c10_cell_026.json",
+      "size_bytes": 14463,
+      "etag_md5": "77254811b88d62ca58c1c6b865b3c895",
+      "last_modified": "2026-12-29T00:05:14+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/nonfood_primary__N2_wet_unit_flush_johnson_hi__expedition_cruise_450__s9301.zip",
+      "size_bytes": 50164,
+      "etag_md5": "83a579a490987ad252906fd47626e756",
+      "last_modified": "2026-12-29T00:05:15+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/nonfood_primary__N2_wet_unit_flush_johnson_hi__expedition_cruise_450__s9302.zip",
+      "size_bytes": 45542,
+      "etag_md5": "a8b458889f12b753346f4dc063e8335f",
+      "last_modified": "2026-12-29T00:05:14+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/nonfood_primary__N2_wet_unit_flush_johnson_hi__explorer_seas_06__s9301.zip",
+      "size_bytes": 107619,
+      "etag_md5": "b4fe5cc9d5110ea6db12dd113ba81cde",
+      "last_modified": "2026-12-29T00:07:58+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/nonfood_primary__N2_wet_unit_flush_johnson_hi__explorer_seas_06__s9302.zip",
+      "size_bytes": 126285,
+      "etag_md5": "bf12052f8bb1600b52d81ff990c85b0e",
+      "last_modified": "2026-12-29T00:08:12+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/nonfood_primary__N2_wet_unit_flush_johnson_hi__mega_cruise_5000__s9301.zip",
+      "size_bytes": 144627,
+      "etag_md5": "c36644c357f91b458299cfa6c28e5cc5",
+      "last_modified": "2026-12-29T00:10:36+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_johnson_hi/nonfood_primary__N2_wet_unit_flush_johnson_hi__mega_cruise_5000__s9302.zip",
+      "size_bytes": 159872,
+      "etag_md5": "115519f4c65925bf50e641042b4affae",
+      "last_modified": "2026-12-29T00:10:57+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/c10_cell_006.json",
+      "size_bytes": 14622,
+      "etag_md5": "76d36629326e08593362a25d24c6ca67",
+      "last_modified": "2026-12-29T00:08:28+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/c10_cell_007.json",
+      "size_bytes": 14496,
+      "etag_md5": "c33792db5a40c50e2169257e738db74a",
+      "last_modified": "2026-12-29T00:11:34+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/c10_cell_008.json",
+      "size_bytes": 14431,
+      "etag_md5": "620a27ddfb25c1cc152201b5ee4d4a03",
+      "last_modified": "2026-12-29T00:05:19+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/c10_cell_021.json",
+      "size_bytes": 14649,
+      "etag_md5": "603b25e88af21f2794cd1d363c3e782a",
+      "last_modified": "2026-12-29T00:08:04+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/c10_cell_022.json",
+      "size_bytes": 14627,
+      "etag_md5": "f7ecca36ae34d17cf782be95893bb48d",
+      "last_modified": "2026-12-29T00:11:05+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/c10_cell_023.json",
+      "size_bytes": 14410,
+      "etag_md5": "2aafe01393e6c831ed4a24feeb9b923c",
+      "last_modified": "2026-12-29T00:05:14+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/nonfood_primary__N2_wet_unit_flush_low__expedition_cruise_450__s9301.zip",
+      "size_bytes": 49166,
+      "etag_md5": "b9038e0d5e9ec7632d51f27679b63338",
+      "last_modified": "2026-12-29T00:05:19+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/nonfood_primary__N2_wet_unit_flush_low__expedition_cruise_450__s9302.zip",
+      "size_bytes": 44029,
+      "etag_md5": "e27a9a8aecf36b8a803d34ce51017416",
+      "last_modified": "2026-12-29T00:05:14+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/nonfood_primary__N2_wet_unit_flush_low__explorer_seas_06__s9301.zip",
+      "size_bytes": 106840,
+      "etag_md5": "ef44e6cb80064e792b2ff25964e31248",
+      "last_modified": "2026-12-29T00:08:28+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/nonfood_primary__N2_wet_unit_flush_low__explorer_seas_06__s9302.zip",
+      "size_bytes": 120600,
+      "etag_md5": "b43f4e9dd626021a81b8d17df2bd2a35",
+      "last_modified": "2026-12-29T00:08:04+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/nonfood_primary__N2_wet_unit_flush_low__mega_cruise_5000__s9301.zip",
+      "size_bytes": 141751,
+      "etag_md5": "787c728f916e69ddd0c47bb450d74101",
+      "last_modified": "2026-12-29T00:11:34+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N2_wet_unit_flush_low/nonfood_primary__N2_wet_unit_flush_low__mega_cruise_5000__s9302.zip",
+      "size_bytes": 161931,
+      "etag_md5": "197fffe76f2e7f424b7b509f3975c53a",
+      "last_modified": "2026-12-29T00:11:05+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/c10_cell_012.json",
+      "size_bytes": 14512,
+      "etag_md5": "3b722531eda11912294b449426428c44",
+      "last_modified": "2026-12-29T00:08:23+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/c10_cell_013.json",
+      "size_bytes": 14480,
+      "etag_md5": "0c2e8c28c71e05dc33c1d77a28d3d0da",
+      "last_modified": "2026-12-29T00:11:44+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/c10_cell_014.json",
+      "size_bytes": 14242,
+      "etag_md5": "93512e3697bf00774e6623d33f2c0272",
+      "last_modified": "2026-12-29T00:05:19+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/c10_cell_027.json",
+      "size_bytes": 14546,
+      "etag_md5": "494bb7b9519ae05e141acfe34d07a223",
+      "last_modified": "2026-12-29T00:09:12+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/c10_cell_028.json",
+      "size_bytes": 14537,
+      "etag_md5": "70696058df5bc099bd04702c7a7d27e7",
+      "last_modified": "2026-12-29T00:11:33+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/c10_cell_029.json",
+      "size_bytes": 14240,
+      "etag_md5": "6b0156f0855c86a251cb29246e59eb4c",
+      "last_modified": "2026-12-29T00:05:18+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/nonfood_primary__N3_rot0__expedition_cruise_450__s9301.zip",
+      "size_bytes": 37707,
+      "etag_md5": "f038a3a7ec75901c24c3567000742956",
+      "last_modified": "2026-12-29T00:05:18+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/nonfood_primary__N3_rot0__expedition_cruise_450__s9302.zip",
+      "size_bytes": 38502,
+      "etag_md5": "4a0d179c1b09d1d1c65634f77588dc85",
+      "last_modified": "2026-12-29T00:05:18+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/nonfood_primary__N3_rot0__explorer_seas_06__s9301.zip",
+      "size_bytes": 91884,
+      "etag_md5": "8482084bc37435f8fbe0693f38267dfd",
+      "last_modified": "2026-12-29T00:08:23+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/nonfood_primary__N3_rot0__explorer_seas_06__s9302.zip",
+      "size_bytes": 103133,
+      "etag_md5": "70d6abdeb107e76a13bf6c4ced2bfd56",
+      "last_modified": "2026-12-29T00:09:12+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/nonfood_primary__N3_rot0__mega_cruise_5000__s9301.zip",
+      "size_bytes": 131525,
+      "etag_md5": "5b39a8d8bed97525aae83143fb2f826b",
+      "last_modified": "2026-12-29T00:11:44+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/N3_rot0/nonfood_primary__N3_rot0__mega_cruise_5000__s9302.zip",
+      "size_bytes": 147355,
+      "etag_md5": "991f92c8d086eead9e65d0ee4c0f61b0",
+      "last_modified": "2026-12-29T00:11:33+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/c10_cell_030.json",
+      "size_bytes": 13626,
+      "etag_md5": "b66789bd6d7e48ff2047f57efaeef4d2",
+      "last_modified": "2026-12-29T00:05:57+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/c10_cell_031.json",
+      "size_bytes": 13637,
+      "etag_md5": "9dda2dc19a860a12e4d091f10ec3f685",
+      "last_modified": "2026-12-29T00:07:15+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/c10_cell_032.json",
+      "size_bytes": 13624,
+      "etag_md5": "41cc29148a9a6f6479898cf88f3a8707",
+      "last_modified": "2026-12-29T00:05:27+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/c10_cell_033.json",
+      "size_bytes": 13662,
+      "etag_md5": "b7dbb3eb422065cff3899b6cfffd664b",
+      "last_modified": "2026-12-29T00:06:11+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/c10_cell_034.json",
+      "size_bytes": 13637,
+      "etag_md5": "856e22f3bb106af25cbe1527127c6493",
+      "last_modified": "2026-12-29T00:07:17+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/c10_cell_035.json",
+      "size_bytes": 13624,
+      "etag_md5": "29fa0f94ccaba2fff07512bdad596c7d",
+      "last_modified": "2026-12-29T00:05:27+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/food_only_parity__N0_baseline__expedition_cruise_450__s9401.zip",
+      "size_bytes": 20167,
+      "etag_md5": "e83ba7a914490ac0d2dbaadfb0238fd9",
+      "last_modified": "2026-12-29T00:05:27+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/food_only_parity__N0_baseline__expedition_cruise_450__s9402.zip",
+      "size_bytes": 19931,
+      "etag_md5": "bedf59c401f1bef042209f7bb9f3ccf8",
+      "last_modified": "2026-12-29T00:05:27+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/food_only_parity__N0_baseline__explorer_seas_06__s9401.zip",
+      "size_bytes": 63439,
+      "etag_md5": "3663c7509798dc87540f6e92b8ed6595",
+      "last_modified": "2026-12-29T00:05:57+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/food_only_parity__N0_baseline__explorer_seas_06__s9402.zip",
+      "size_bytes": 63499,
+      "etag_md5": "cca15402b2042e13295eb39c3887b86f",
+      "last_modified": "2026-12-29T00:06:11+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/food_only_parity__N0_baseline__mega_cruise_5000__s9401.zip",
+      "size_bytes": 90340,
+      "etag_md5": "f910485731e27745f5d7aa8162cf8183",
+      "last_modified": "2026-12-29T00:07:15+00:00"
+    },
+    {
+      "key": "campaign/noro_c10_a3_expedite_ablation/food_only_parity/food_only_parity__N0_baseline__mega_cruise_5000__s9402.zip",
+      "size_bytes": 90415,
+      "etag_md5": "5efc3510bb813a79f2cb8036ba51f6e9",
+      "last_modified": "2026-12-29T00:07:17+00:00"
+    }
+  ]
+}

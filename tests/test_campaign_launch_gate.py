@@ -199,6 +199,93 @@ def test_scripts_campaign_submit_blocks_defective_manifest_before_aws(
     assert aws_calls == []
 
 
+@pytest.mark.parametrize(
+    "lifecycle_status",
+    ["executed_canary_failed_halted_preproduction", "executed_matrix_complete_gate_failed"],
+)
+def test_scripts_campaign_submit_blocks_terminal_execution_lifecycle_before_aws(
+    monkeypatch: pytest.MonkeyPatch,
+    lifecycle_status: str,
+) -> None:
+    """Measured terminal campaigns cannot be re-rendered or resubmitted into their recorded prefix."""
+    launcher = _load_campaign_launcher()
+    aws_calls: list[Any] = []
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **kw: aws_calls.append(a))
+    monkeypatch.setattr(launcher, "_register_jobdef", lambda *a, **kw: aws_calls.append(a))
+
+    def fake_load_spec(_name: str) -> tuple[Path, dict[str, Any]]:
+        spec = {
+            "name": "synthetic_terminal",
+            "manifest": None,
+            "pathogen_id": "norwalk_gi",
+            "image_digest": VALID_DIGEST,
+            "engine_git_sha": "0" * 40,
+            "lifecycle_status": lifecycle_status,
+            "blocks": {
+                "b": {
+                    "worker": "campaigns/noro/c10_a3_expedite_ablation/cell.py",
+                    "artifact": "cell_{seed}.json",
+                    "seeds": [1, 2],
+                },
+            },
+        }
+        return REPO_ROOT / "campaigns" / "noro" / "c10_a3_expedite_ablation", spec
+
+    monkeypatch.setattr(launcher, "_load_spec", fake_load_spec)
+    args = launcher.parse_args([
+        "submit", "noro/c10_a3_expedite_ablation", "--block", "b",
+        "--bucket", "campaign-bucket", "--account", "123456789012", "--dry-run",
+    ])
+    with pytest.raises(SystemExit, match="terminal lifecycle status"):
+        launcher.cmd_submit(args)
+    assert aws_calls == []
+
+
+def test_scripts_campaign_run_allows_terminal_execution_local_replay(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Terminal execution status blocks AWS submission, not local replay into a separate output directory."""
+    launcher = _load_campaign_launcher()
+
+    def fake_load_spec(_name: str) -> tuple[Path, dict[str, Any]]:
+        spec = {
+            "name": "synthetic_terminal",
+            "manifest": None,
+            "pathogen_id": "norwalk_gi",
+            "lifecycle_status": "executed_matrix_complete_gate_failed",
+            "blocks": {
+                "b": {
+                    "worker": "campaigns/noro/c9_orthogonal_ablation/cell.py",
+                    "artifact": "cell_{seed}.json",
+                    "seeds": [1, 2],
+                },
+            },
+        }
+        return REPO_ROOT / "campaigns" / "noro" / "c9_orthogonal_ablation", spec
+
+    class Result:
+        returncode = 0
+
+    calls: list[list[str]] = []
+
+    def fake_run(command: list[str], **_kwargs: Any) -> Result:
+        calls.append(command)
+        return Result()
+
+    monkeypatch.setattr(launcher, "_load_spec", fake_load_spec)
+    monkeypatch.setattr(launcher.subprocess, "run", fake_run)
+    args = launcher.parse_args([
+        "run", "noro/c9_orthogonal_ablation", "--block", "b",
+        "--index", "0", "--out", "telemetry_buffer/local-c9-replay",
+    ])
+    assert launcher.cmd_run(args) == 0
+    assert len(calls) == 1
+    command = calls[0]
+    assert "--local" in command
+    assert "telemetry_buffer/local-c9-replay" in command
+    assert not any(token.startswith("s3://") for token in command)
+
+
 def test_scripts_campaign_submit_contam_manifest_passes_tier1_and_prints_gate_pass(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],

@@ -106,6 +106,18 @@ def _enforce_campaign_executable(spec: dict) -> None:
         )
 
 
+def _enforce_campaign_submittable(spec: dict) -> None:
+    """Fail closed on archived/sealed campaigns and terminal measured executions."""
+    _enforce_campaign_executable(spec)
+    lifecycle_status = str(spec.get("lifecycle_status") or "").strip().lower()
+    if lifecycle_status.startswith("executed"):
+        raise _die(
+            f"campaign {spec.get('name')!r} has terminal lifecycle status "
+            f"{lifecycle_status!r} and cannot be rendered or submitted; "
+            "create a successor campaign/prefix",
+        )
+
+
 def _resolve_pinned_image(spec: dict) -> tuple[str, str]:
     """Resolve an immutable '@sha256:<64 hex>' image reference or fail closed (ADV-065/ADV-096)."""
     if "require_image_digest" in spec and spec.get("require_image_digest") is False:
@@ -381,7 +393,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def _render_jobdef(spec: dict, account: str, region: str) -> dict:
-    _enforce_campaign_executable(spec)
+    _enforce_campaign_submittable(spec)
     template = _read_confined_text(_JOBDEF_TEMPLATE, allowed_roots=(str(_JOBDEF_TEMPLATE),))
     resources = spec.get("resources") or {}
     image_sep, image_ref = _resolve_pinned_image(spec)
@@ -673,7 +685,7 @@ def cmd_submit(args: argparse.Namespace) -> int:
             "submit needs a campaign and --block (or --analysis-spec)",
         )
     directory, spec = _load_spec(args.campaign)
-    _enforce_campaign_executable(spec)
+    _enforce_campaign_submittable(spec)
     _resolve_pinned_image(spec)
     block = _block(spec, args.block)
     # Validate the submission shape before registering anything: a

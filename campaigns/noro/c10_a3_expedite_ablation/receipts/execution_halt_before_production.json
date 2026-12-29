@@ -1,0 +1,51 @@
+{
+  "schema": "crusher/c10-a3-expedite-ablation-execution-halt/v1",
+  "generated_at_utc": "2026-12-29T00:15:18.942560+00:00",
+  "campaign_id": "noro_c10_a3_expedite_ablation",
+  "status": "halted_before_production",
+  "design_cells": 408,
+  "scientific_canary_cells_measured": 36,
+  "production_cells_executed": 0,
+  "production_arrays_submitted": false,
+  "production_parent_array_job_ids": {},
+  "halt_reason": "scientific canary failed the frozen nondegeneracy gate; production submission is prohibited by the campaign preflight contract",
+  "scientific_canary_validation": {
+    "valid": false,
+    "errors": [
+      "scientific payload hashes are duplicated across ablation cells"
+    ],
+    "cells_present": 36,
+    "canary_cells_validated": 0,
+    "canary_nondegenerate": false
+  },
+  "operational_canary_job_id": "4831e685-4743-4cfe-b67c-181e4eb5f765",
+  "scientific_canary_parent_array_job_ids": {
+    "N0_baseline": "afc5edb4-023f-49f9-91d4-f42d91e62319",
+    "N1_hand_wash": "fb04a444-95e5-4863-a298-310cac2fae1b",
+    "N2_wet_unit_flush_low": "6c5f9184-8341-46ea-a8f3-0e010539d4e5",
+    "N2_wet_unit_flush_johnson_hi": "8ba62e30-d68e-4bc5-8ab4-70ca6a7658eb",
+    "N3_rot0": "a91a33f8-400a-4346-8964-b569e06aecc7",
+    "food_only_parity": "9ab98281-d177-4936-8301-02f26a50dade"
+  },
+  "artifact_source_counts": {
+    "operational_canary_reused": 1,
+    "scientific_canary_executed": 35
+  },
+  "s3_inventory_at_halt": {
+    "object_count": 72,
+    "total_bytes": 3811257,
+    "cell_json_count": 36,
+    "evidence_zip_count": 36,
+    "failed_prefix_object_count": 0
+  },
+  "completion_marker_reuse": {
+    "operational_artifact_reused_by_scientific_array": 1,
+    "scientific_artifacts_reused_by_production": 0,
+    "new_scientific_measurements": 35,
+    "new_production_measurements": 0,
+    "note": "index 0 was measured by the operational canary and reused by the scientific N0 array under the same immutable image/provenance; no production arrays were submitted, so no scientific artifacts were reused as production measurements"
+  },
+  "provenance_audit_pass": true,
+  "provenance_errors": [],
+  "batch_failure_prefix_objects": 0
+}
