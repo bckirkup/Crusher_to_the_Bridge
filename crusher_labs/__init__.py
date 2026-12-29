@@ -220,6 +220,18 @@ def testing_campaigns_from_config(
             block.get("dp_pass1_never_swabbed_only", False),
         ),
     )
+    pass1_retest_deferral = bool(
+        syn_cfg.get(
+            "dp_pass1_retest_deferral_only",
+            block.get("dp_pass1_retest_deferral_only", False),
+        ),
+    )
+    pass1_crew_exclusion = bool(
+        syn_cfg.get(
+            "dp_pass1_crew_tier_exclusion_only",
+            block.get("dp_pass1_crew_tier_exclusion_only", False),
+        ),
+    )
     loaded = load_campaigns(
         path,
         start_days=start_days,
@@ -229,6 +241,8 @@ def testing_campaigns_from_config(
         capacity_mode=block.get("campaign_capacity_mode", "published"),
         subclinical_predicate_mode=subclinical_mode,
         dp_pass1_never_swabbed_only=pass1_never_swabbed,
+        dp_pass1_retest_deferral_only=pass1_retest_deferral,
+        dp_pass1_crew_tier_exclusion_only=pass1_crew_exclusion,
     )
     return [loaded[campaign_id] for campaign_id in start_days]
 
@@ -366,6 +380,12 @@ def build_modalities(
             ),
             dp_pass1_never_swabbed_only=bool(
                 syn_cfg.get("dp_pass1_never_swabbed_only", False),
+            ),
+            dp_pass1_retest_deferral_only=bool(
+                syn_cfg.get("dp_pass1_retest_deferral_only", False),
+            ),
+            dp_pass1_crew_tier_exclusion_only=bool(
+                syn_cfg.get("dp_pass1_crew_tier_exclusion_only", False),
             ),
             pcr_sensitivity_mode=str(
                 syn_cfg.get("pcr_sensitivity_mode", "legacy_beta_binomial"),
