@@ -210,6 +210,9 @@ def test_c10b_launch_gate_tier1_tier15_and_tier3_enumeration() -> None:
     failed_t15 = [(c.name, c.detail) for c in t15.checks if not c.passed]
     assert t15.passed is True, failed_t15
 
+    from simulation_utils.launch_gate.models import bind_epoch_override_argv
+    from simulation_utils.launch_gate.tier3_dryrun import _build_reducer_argv
+
     arm_entries = enumerate_campaign_arms(spec, "N0_baseline")
     assert {arm_id for arm_id, _, _ in arm_entries} == {
         "N0_baseline",
@@ -219,6 +222,31 @@ def test_c10b_launch_gate_tier1_tier15_and_tier3_enumeration() -> None:
         "N3_rot0",
         "food_only_parity",
     }
+
+    # Tier 2 preflight: bind_epoch_override_argv must discover --epochs-override directly in c10b/cell.py
+    worker_text = (C10B_DIR / "cell.py").read_text(encoding="utf-8")
+    base_worker_argv = [
+        sys.executable, str(C10B_DIR / "cell.py"), "--matrix-index", "0", "--out", "/tmp/c10b_preflight",
+    ]
+    bound_worker_argv = bind_epoch_override_argv(base_worker_argv, worker_text, epochs=0)
+    assert bound_worker_argv is not None
+    c10b_cell = _load_isolated(C10B_DIR / "cell.py", "_test_c10b_cell_cli_bind")
+    parsed_worker = c10b_cell.parse_args(bound_worker_argv[2:])
+    assert parsed_worker.matrix_index == 0
+    assert parsed_worker.epochs_override == 0
+
+    # Tier 3 dry-run: _build_reducer_argv must discover --input-dir/--output-dir/--smoke-sample in c10b/reduce.py
+    readout_text = (C10B_DIR / "reduce.py").read_text(encoding="utf-8")
+    bound_red_argv, uses_smoke = _build_reducer_argv(
+        readout_text, Path("/tmp/c10b_cells"), Path("/tmp/c10b_red/receipt.json"), design_rel=None,
+    )
+    assert bound_red_argv is not None
+    assert uses_smoke is True
+    c10b_red = _load_isolated(C10B_DIR / "reduce.py", "_test_c10b_red_cli_bind")
+    parsed_red = c10b_red.parse_args(bound_red_argv)
+    assert parsed_red.input_dir == Path("/tmp/c10b_cells")
+    assert parsed_red.out == Path("/tmp/c10b_red")
+    assert parsed_red.smoke_sample is True
 
 
 def test_c10b_real_smoke_cells_lot_minting_validation_and_reduction(tmp_path: Path) -> None:
@@ -280,14 +308,24 @@ def test_c10b_real_smoke_cells_lot_minting_validation_and_reduction(tmp_path: Pa
     assert any("cs_objects_count" in e for e in zero_errs)
     assert any("objects_provisioned_lot" in e for e in zero_errs)
 
-    # Reducer --smoke-sample succeeds cleanly and emits C10b summary CSV + evaluation JSON
+    # Execute Tier 3-discovered reducer CLI args end-to-end through c10b_red.main()
+    from simulation_utils.launch_gate.tier3_dryrun import _build_reducer_argv
+
     red_dir = tmp_path / "reduced"
-    report = c10b_red.reduce_directory(
-        out_dir, red_dir, allow_partial=True, allow_short_epochs=True, n_permutations=50,
+    readout_text = (C10B_DIR / "reduce.py").read_text(encoding="utf-8")
+    red_argv, uses_smoke = _build_reducer_argv(
+        readout_text, out_dir, red_dir / "receipt.json", design_rel=None,
     )
+    assert red_argv is not None
+    assert uses_smoke is True
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = c10b_red.main([*red_argv, "--permutations", "50"])
+    assert rc == 0
+    eval_path = red_dir / "c10b_a3_expedite_ablation_evaluation.json"
+    assert (red_dir / "c10b_a3_expedite_ablation_run_summary.csv").is_file()
+    assert eval_path.is_file()
+    report = json.loads(eval_path.read_text(encoding="utf-8"))
     assert report["smoke_sample"] is True
     assert report["evaluation"]["campaign_id"] == "noro_c10b_a3_expedite_ablation"
     assert report["evaluation"]["observed_cells"] == 3
     assert report["evaluation"]["matrix_complete"] is False
-    assert (red_dir / "c10b_a3_expedite_ablation_run_summary.csv").is_file()
-    assert (red_dir / "c10b_a3_expedite_ablation_evaluation.json").is_file()

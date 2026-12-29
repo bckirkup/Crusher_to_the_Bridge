@@ -9,6 +9,7 @@ contrasts) bound to the C10b matrix and schema.
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import sys
@@ -173,8 +174,25 @@ def reduce_directory(
     return report
 
 
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse CLI flags for the C10b reducer (declared locally for Tier 3 argument discovery)."""
+    parser = argparse.ArgumentParser(description="Reduce C10b Norovirus A3-expedite cell artifacts.")
+    parser.add_argument("--input-dir", type=Path, required=True, help="Directory with c10b_cell_*.json files.")
+    parser.add_argument("--output-dir", "--out", dest="out", type=Path, required=True, help="Output directory.")
+    parser.add_argument("--allow-partial", action="store_true", help="Allow incomplete cell directories.")
+    parser.add_argument(
+        "--smoke-sample", action="store_true",
+        help="Tier 3 dry-run mode: permit partial short-epoch samples and stamp smoke_sample=true.",
+    )
+    parser.add_argument(
+        "--permutations", type=int, default=DEFAULT_PERMUTATIONS,
+        help="Sign-flip / permutation resamples for contrast p-values.",
+    )
+    return parser.parse_args(argv)
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = _C10_RED.parse_args(argv)
+    args = parse_args(argv)
     report = reduce_directory(
         args.input_dir,
         args.out,

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import os
@@ -180,8 +181,21 @@ def run_cell(
     return json_path, zip_path
 
 
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse CLI flags for one C10b worker cell (declared locally for Launch Gate preflight)."""
+    parser = argparse.ArgumentParser(description="Execute one C10b Norovirus A3-expedite cell.")
+    parser.add_argument("--matrix-index", type=int, required=True, help="0-based C10b matrix index.")
+    parser.add_argument("--out", type=Path, required=True, help="Output directory for cell artifacts.")
+    parser.add_argument(
+        "--epochs-override", "--epochs", dest="epochs_override", type=int, default=None,
+        help="Optional epoch cap used by Launch Gate preflight and smoke dry-runs.",
+    )
+    parser.add_argument("--evidence-artifact", type=Path, default=None, help="Optional evidence zip path.")
+    return parser.parse_args(argv)
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = _C10.parse_args(argv)
+    args = parse_args(argv)
     if argv is None:
         _C5.pin_hash_seed()
     out_dir = Path(
