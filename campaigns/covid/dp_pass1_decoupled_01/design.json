@@ -410,7 +410,8 @@
     "implementation": "streaming/projection campaigns/covid/dp_pass1_decoupled_01/readout.py",
     "projection_rule": "read one raw artifact at a time, extract compact mechanism/provenance summaries before memory projection, and never retain full per-agent telemetry",
     "smoke_sample_mode": "Launch Gate Tier 3 contract-only mode; never selects theta or estimates production effects",
-    "production_arm_selection": "production mode requires an explicit --production-arm for each treatment arm whose canary capture gate passed; completeness, mechanism exercise, pairing, and inference are scoped only to those authorized arms"
+    "production_arm_selection": "production mode requires an explicit --production-arm for each treatment arm whose canary capture gate passed; completeness, mechanism exercise, pairing, and inference are scoped only to those authorized arms",
+    "submission_receipt_compatibility": "scientific canary mode emits scripts/campaign-compatible valid/errors/cells/nondegeneracy/pin fields plus per-arm production_fanout_authorized gates; production submission is rejected unless the gate for the submitted arm is true"
   },
   "launch_gate_contract": {
     "tier1": "manifest provenance, immutable digest pin once frozen, coordinate/control grammar, archived-control separation, firewall",
@@ -440,7 +441,8 @@
       "ETA"
     ],
     "production_fanout_authorized": "conditional_per_arm_after_valid_canary_capture_floor",
-    "production_fanout_rule": "for each arm independently, immediately submit all 480 production cells after its valid theta-2425 20-cell canary if founder median and pooled capture both remain >= 0.67; do not fan out an arm failing that floor"
+    "production_fanout_rule": "for each arm independently, immediately submit all 480 production cells after its valid theta-2425 20-cell canary if founder median and pooled capture both remain >= 0.67; do not fan out an arm failing that floor",
+    "production_receipt_requirement": "the --canary-receipt for production submission must be the valid scientific-canary readout for the same frozen image/source pins; scripts/campaign enforces production_fanout_authorized.<submitted arm>.fanout_authorized == true"
   },
   "stop_rules": [
     "stop before further submission if operational canary fails, artifact completion is incomplete, provenance/coordinate/control echo mismatches, mechanism resolution fails, or null/control-path validation drifts",

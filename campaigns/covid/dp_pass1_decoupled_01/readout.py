@@ -682,6 +682,47 @@ def _normalize_treatment_arm_ids(arm_ids: Sequence[str] | None) -> tuple[str, ..
         raise ValueError("at least one production treatment arm is required")
     return active
 
+
+def _len_or_zero(value: Any) -> int:
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+        return len(value)
+    return 0
+
+
+def _canary_nondegeneracy(treatment_cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Summarize aggregate scientific-canary nondegeneracy evidence per treatment arm."""
+    by_arm: dict[str, Any] = {}
+    errors: list[str] = []
+    for arm in TREATMENT_ARM_IDS:
+        rows = [
+            cell for cell in treatment_cells
+            if _cell_arm(cell) == arm
+            and math.isclose(_cell_theta(cell), float(CANARY_THETA), rel_tol=0.0, abs_tol=1e-9)
+        ]
+        evidence = {
+            "n_cells": len(rows),
+            "n_founder_cells": sum(1 for cell in rows if _is_founder(cell)),
+            "total_infections": sum(int(cell.get("infections_total") or 0) for cell in rows),
+            "total_positive_specimen_rows": sum(_len_or_zero(cell.get("campaign_specimen_log")) for cell in rows),
+            "total_transmission_tree_events": sum(_len_or_zero(cell.get("transmission_tree")) for cell in rows),
+        }
+        arm_errors = []
+        if not rows:
+            arm_errors.append("canary_cells_missing")
+        if evidence["n_founder_cells"] < 1:
+            arm_errors.append("founder_cell_missing")
+        if evidence["total_infections"] <= 0:
+            arm_errors.append("infections_missing")
+        if evidence["total_positive_specimen_rows"] <= 0:
+            arm_errors.append("campaign_positives_missing")
+        if evidence["total_transmission_tree_events"] <= 0:
+            arm_errors.append("transmission_tree_events_missing")
+        evidence["errors"] = arm_errors
+        evidence["nondegenerate"] = not arm_errors
+        by_arm[arm] = evidence
+        errors.extend(f"{arm}:{err}" for err in arm_errors)
+    return {"valid": not errors, "errors": errors, "by_arm": by_arm}
+
 def evaluate_decoupled_readout(
     treatment_cells: Sequence[Mapping[str, Any]],
     control_cells: Sequence[Mapping[str, Any]],
@@ -760,6 +801,13 @@ def evaluate_decoupled_readout(
         if not smoke_sample and not production
         else {}
     )
+    nondegeneracy = _canary_nondegeneracy(treatment_cells) if not smoke_sample and not production else {
+        "valid": None,
+        "errors": [],
+        "by_arm": {},
+    }
+    spec = execution_spec if isinstance(execution_spec, Mapping) else {}
+    receipt_errors = [] if valid else ["readout_invalid"]
     return {
         "schema": "crusher/covid-dp-pass1-decoupled-readout/v1",
         "campaign_id": CAMPAIGN_ID,
@@ -767,6 +815,18 @@ def evaluate_decoupled_readout(
         "campaign_class": "exploratory_diagnostic",
         "mode": "smoke_sample" if smoke_sample else ("production" if production else "scientific_canary20"),
         "valid": valid,
+        "errors": receipt_errors,
+        "cells_present": len(treatment_cells),
+        "canary_cells_validated": sum(
+            1 for row in (mechanism.get("per_cell") or []) if row.get("valid") is True
+        ),
+        "canary_nondegenerate": nondegeneracy["valid"],
+        "nondegeneracy_evidence": nondegeneracy,
+        "campaign_image_digest": spec.get("image_digest"),
+        "campaign_engine_git_sha": spec.get("engine_git_sha"),
+        "campaign_engine_tree_sha256": spec.get("engine_tree_sha256"),
+        "campaign_queue": spec.get("queue"),
+        "campaign_s3_prefix": str(spec.get("s3_prefix") or "").lstrip("/") or None,
         "readout_at_utc": datetime.now(timezone.utc).isoformat(),
         "theta_selection_performed": False,
         "production_fanout_authorized": canary_gates,

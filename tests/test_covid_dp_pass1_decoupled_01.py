@@ -289,6 +289,7 @@ def test_campaign_manifest_block_grammar_matches_preregistration() -> None:
             assert args["decoupled_design"] == "campaigns/covid/dp_pass1_decoupled_01/design.json"
     lock = campaign["execution_lock"]
     assert lock["production_fanout_authorized"] is True
+    assert lock["production_receipt_gate_path"] == "production_fanout_authorized.{arm_id}.fanout_authorized"
     assert "capture" in lock["production_gate"]
     for arm_id in TREATMENT_ARM_IDS:
         canary_block = f"{arm_id}_t{int(CANARY_THETA)}_ashore"
@@ -498,6 +499,15 @@ def test_streaming_projection_preserves_pre_projection_mechanism_evidence(tmp_pa
 # ── Bounded execution lock ───────────────────────────────────────────────
 
 
+def _load_campaign_launcher(name: str = "decoupled_campaign_launcher") -> Any:
+    loader = importlib.machinery.SourceFileLoader(name, str(REPO_ROOT / "scripts/campaign"))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    assert spec is not None
+    launcher = importlib.util.module_from_spec(spec)
+    loader.exec_module(launcher)
+    return launcher
+
+
 def test_campaign_execution_lock_allows_exact_canaries_and_production_shape() -> None:
     loader = importlib.machinery.SourceFileLoader("decoupled_campaign_launcher", str(REPO_ROOT / "scripts/campaign"))
     spec = importlib.util.spec_from_loader(loader.name, loader)
@@ -546,6 +556,42 @@ def test_pin_only_execution_lock_does_not_invent_empty_canary_allowlists() -> No
         SimpleNamespace(register_only=False, canary=True, block="N0_baseline", index=0),
         pin_only,
         6,
+    )
+
+
+def test_production_receipt_gate_rejects_capture_failed_arm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    launcher = _load_campaign_launcher("capture_gate_campaign_launcher")
+    campaign = _pinned_spec()
+    block_name = f"{RETEST_DEFERRAL_ARM_ID}_t2220_ashore"
+    block = campaign["blocks"][block_name]
+    receipt = {
+        "valid": True,
+        "errors": [],
+        "cells_present": 40,
+        "canary_cells_validated": 40,
+        "canary_nondegenerate": True,
+        "campaign_image_digest": VALID_DIGEST,
+        "campaign_engine_git_sha": VALID_SHA,
+        "campaign_queue": campaign["queue"],
+        "campaign_s3_prefix": campaign["s3_prefix"].lstrip("/"),
+        "production_fanout_authorized": {
+            RETEST_DEFERRAL_ARM_ID: {"fanout_authorized": False},
+            CREW_EXCLUSION_ARM_ID: {"fanout_authorized": True},
+        },
+    }
+    receipt_path = tmp_path / "canary.json"
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    with pytest.raises(SystemExit, match="production gate is not true"):
+        launcher._validate_canary_receipt(
+            str(receipt_path), campaign, campaign["queue"], block_name=block_name, block=block,
+        )
+
+    receipt["production_fanout_authorized"][RETEST_DEFERRAL_ARM_ID]["fanout_authorized"] = True
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+    launcher._validate_canary_receipt(
+        str(receipt_path), campaign, campaign["queue"], block_name=block_name, block=block,
     )
 
 
@@ -780,6 +826,27 @@ def test_readout_requires_frozen_treatment_execution_pins_when_spec_is_supplied(
 
     assert result["treatment_provenance_validation"]["valid"] is False
     assert "treatment_execution_pin_missing:image_digest" in result["treatment_provenance_validation"]["spec_errors"]
+
+
+def test_scientific_canary_readout_carries_submission_receipt_fields() -> None:
+    spec = _pinned_spec()
+
+    result = evaluate_decoupled_readout(
+        [_paired_cell(arm_id=RETEST_DEFERRAL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=False, treatment_founder=True)],
+        [_paired_cell(arm_id=CONTROL_ARM_ID, seed=int(CANARY_SEEDS[0]), control_founder=True)],
+        smoke_sample=False,
+        n_bootstrap=20,
+        execution_spec=spec,
+    )
+
+    assert result["errors"] == ["readout_invalid"]
+    assert result["cells_present"] == 1
+    assert "canary_cells_validated" in result
+    assert result["canary_nondegenerate"] is False
+    assert result["campaign_image_digest"] == VALID_DIGEST
+    assert result["campaign_engine_git_sha"] == VALID_SHA
+    assert result["campaign_queue"] == spec["queue"]
+    assert result["campaign_s3_prefix"] == spec["s3_prefix"].lstrip("/")
 
 
 def test_readout_rejects_noncanonical_control_archive_provenance() -> None:

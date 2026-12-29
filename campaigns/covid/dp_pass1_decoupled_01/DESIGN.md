@@ -113,7 +113,11 @@ remain `>= 0.67`. An arm below the floor stops before production; the other arm
 may proceed. No control array is ever submitted. Production readout requires an
 explicit `--production-arm` for every arm whose gate passed and scopes
 completeness, pairing, mechanism exercise, and inference only to those authorized
-arms, so a stopped arm cannot invalidate a completed passing arm.
+arms, so a stopped arm cannot invalidate a completed passing arm. The scientific
+canary readout is also the production submission receipt: it carries the frozen
+image/source pins, nondegeneracy evidence, and per-arm fan-out booleans in the
+shape enforced by `scripts/campaign submit`; a production block cannot submit
+when its own arm's capture gate is false.
 
 ## 7. Mechanism-resolution contract
 

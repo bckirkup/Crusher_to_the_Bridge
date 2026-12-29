@@ -257,6 +257,33 @@ def _read_canary_receipt(path: str) -> dict:
     return receipt
 
 
+
+def _nested_receipt_value(receipt: dict, dotted_path: str) -> object:
+    current: object = receipt
+    for part in dotted_path.split("."):
+        if not isinstance(current, dict) or part not in current:
+            return None
+        current = current[part]
+    return current
+
+
+def _enforce_production_receipt_gate(receipt: dict, spec: dict, block: dict, block_name: str) -> None:
+    """Enforce a campaign-declared boolean production gate inside the canary receipt."""
+    lock = spec.get("execution_lock")
+    if not isinstance(lock, dict):
+        return
+    gate_path = lock.get("production_receipt_gate_path")
+    if not isinstance(gate_path, str) or not gate_path:
+        return
+    args = block.get("args") if isinstance(block.get("args"), dict) else {}
+    arm_id = str(args.get("arm_id") or block_name)
+    resolved_path = gate_path.replace("{arm_id}", arm_id)
+    if _nested_receipt_value(receipt, resolved_path) is not True:
+        raise _die(
+            "--canary-receipt production gate is not true at "
+            f"{resolved_path!r} for block {block_name!r}",
+        )
+
 def _validate_canary_receipt(
     path: str,
     spec: dict,
@@ -320,6 +347,8 @@ def _validate_canary_receipt(
         )
         if sat_errs:
             raise _die("--canary-receipt failed multi-day saturation evidence check: " + "; ".join(sat_errs))
+        if isinstance(block, dict) and block_name is not None:
+            _enforce_production_receipt_gate(receipt, spec, block, block_name)
 
 
 def _jobdef_name(spec: dict) -> str:

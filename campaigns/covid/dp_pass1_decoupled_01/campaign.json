@@ -45,7 +45,8 @@
       "arm_2_3_pass1_crew_exclusion_t2425_ashore": [
         20
       ]
-    }
+    },
+    "production_receipt_gate_path": "production_fanout_authorized.{arm_id}.fanout_authorized"
   },
   "manifest": null,
   "blocks": {
