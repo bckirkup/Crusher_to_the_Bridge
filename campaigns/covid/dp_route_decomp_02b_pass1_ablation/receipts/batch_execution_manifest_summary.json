@@ -1,6 +1,6 @@
 {
   "schema": "crusher/covid-dp-pass1-ablation/batch-execution-manifest-summary/v1",
-  "generated_at_utc": "2026-12-29T12:36:34.799030+00:00",
+  "generated_at_utc": "2026-12-29T12:55:24.526120+00:00",
   "aws_account": "994254241749",
   "region": "us-east-1",
   "queue": "picard-campaign-queue",
@@ -455,9 +455,10 @@
   "completion_marker_reuse_note": "Production pass1-only theta-2320 children at indices 0-19 reused the exact same-key artifacts uploaded by the single-child operational canary and validated 20-child prereceipt canary. All jobs ran the same immutable image digest and campaign coordinates; the canary artifacts are therefore the stored payloads for seeds 20400101-20400120.",
   "full_batch_execution_manifest_evidence": {
     "local_filename": "batch_execution_manifest.json",
+    "archive_filename": "batch_execution_manifest.sha256-8d557226e233aa08eae434c056f30cca7eca6212679b0d613364af80b57407f5.json",
     "bytes": 2105079,
     "sha256": "8d557226e233aa08eae434c056f30cca7eca6212679b0d613364af80b57407f5",
-    "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/batch_execution_manifest.json",
+    "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/batch_execution_manifest.sha256-8d557226e233aa08eae434c056f30cca7eca6212679b0d613364af80b57407f5.json",
     "uploaded": true
   }
 }

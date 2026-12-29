@@ -1,6 +1,6 @@
 {
   "schema": "crusher/covid-dp-route-decomp-02b-pass1-ablation/firewall-immutability-locks/v1",
-  "generated_at_utc": "2026-12-29T12:36:34.830646+00:00",
+  "generated_at_utc": "2026-12-29T12:55:24.556584+00:00",
   "readout_path": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/full_readout_1440_summary.json",
   "gm_blind_val_02": {
     "design_path": "picard_framework/runs/covid_gm_blind_val_02_design.json",

@@ -42,7 +42,7 @@ The executed Pass-1 ablation audit is explicit across all `480/480`
 
 Machine evidence is the full execution audit at SHA-256
 `c7eaab0f715cf001b0998d9b399e49e4fed9d0a19e35d02e1780d16433a44fcc`, uploaded to
-`s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/execution_audit_1440.json`; the compact committed copy is
+`s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/execution_audit_1440.sha256-c7eaab0f715cf001b0998d9b399e49e4fed9d0a19e35d02e1780d16433a44fcc.json`; the compact committed copy is
 `campaigns/covid/dp_route_decomp_02b_pass1_ablation/receipts/execution_validation_1440_summary.json`.
 
 One direct cell witness is

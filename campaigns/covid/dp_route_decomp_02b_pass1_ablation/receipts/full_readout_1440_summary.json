@@ -83,12 +83,13 @@
     "duplicate_cell_examples": [],
     "complete": true
   },
-  "generated_at_utc": "2026-12-29T12:36:34.772720+00:00",
+  "generated_at_utc": "2026-12-29T12:55:24.497892+00:00",
   "full_readout_evidence": {
     "local_filename": "full_readout_1440.json",
+    "archive_filename": "full_readout_1440.sha256-95a9e2f89eb17a695ded3ead11c3b9117dd8e7f8477cf8f4ccbd5163d665a9e0.json",
     "bytes": 439749,
     "sha256": "95a9e2f89eb17a695ded3ead11c3b9117dd8e7f8477cf8f4ccbd5163d665a9e0",
-    "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/full_readout_1440.json",
+    "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/full_readout_1440.sha256-95a9e2f89eb17a695ded3ead11c3b9117dd8e7f8477cf8f4ccbd5163d665a9e0.json",
     "uploaded": true
   },
   "formal_joint_admissibility": {

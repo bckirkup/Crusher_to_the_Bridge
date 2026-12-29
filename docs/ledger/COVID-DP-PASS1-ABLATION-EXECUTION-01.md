@@ -180,9 +180,14 @@ Full evidence remains in S3 with SHA-256 pointers in the index:
 
 | evidence | SHA-256 | S3 key under `analysis/final_receipts/` |
 |---|---|---|
-| full readout | `95a9e2f89eb17a695ded3ead11c3b9117dd8e7f8477cf8f4ccbd5163d665a9e0` | `full_readout_1440.json` |
-| full execution audit | `c7eaab0f715cf001b0998d9b399e49e4fed9d0a19e35d02e1780d16433a44fcc` | `execution_audit_1440.json` |
-| full Batch manifest | `8d557226e233aa08eae434c056f30cca7eca6212679b0d613364af80b57407f5` | `batch_execution_manifest.json` |
+| full readout | `95a9e2f89eb17a695ded3ead11c3b9117dd8e7f8477cf8f4ccbd5163d665a9e0` | `full_readout_1440.sha256-95a9e2f89eb17a695ded3ead11c3b9117dd8e7f8477cf8f4ccbd5163d665a9e0.json` |
+| full execution audit | `c7eaab0f715cf001b0998d9b399e49e4fed9d0a19e35d02e1780d16433a44fcc` | `execution_audit_1440.sha256-c7eaab0f715cf001b0998d9b399e49e4fed9d0a19e35d02e1780d16433a44fcc.json` |
+| full Batch manifest | `8d557226e233aa08eae434c056f30cca7eca6212679b0d613364af80b57407f5` | `batch_execution_manifest.sha256-8d557226e233aa08eae434c056f30cca7eca6212679b0d613364af80b57407f5.json` |
+
+The hash-keyed objects above are canonical. Earlier non-content-addressed copies
+of the same three evidence files may remain in the prefix because the campaign
+role lacks delete permission; they are superseded and are not referenced by the
+receipt index.
 
 A small write-permission test copy named
 `upload_test_operational_canary_validation.json` also remains under

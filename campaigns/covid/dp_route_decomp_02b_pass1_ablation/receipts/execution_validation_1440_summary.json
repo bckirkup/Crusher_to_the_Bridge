@@ -1,6 +1,6 @@
 {
   "schema": "crusher/covid-dp-pass1-ablation/execution-validation-summary/v1",
-  "generated_at_utc": "2026-12-29T12:36:34.792094+00:00",
+  "generated_at_utc": "2026-12-29T12:55:24.518975+00:00",
   "valid": true,
   "errors": [],
   "campaign_id": "COVID-DP-ROUTE-DECOMP-02B-PASS1-ABLATION-01",
@@ -298,9 +298,10 @@
   "cell_records_location": "full_execution_audit_s3",
   "full_execution_audit_evidence": {
     "local_filename": "execution_audit_1440.json",
+    "archive_filename": "execution_audit_1440.sha256-c7eaab0f715cf001b0998d9b399e49e4fed9d0a19e35d02e1780d16433a44fcc.json",
     "bytes": 3971441,
     "sha256": "c7eaab0f715cf001b0998d9b399e49e4fed9d0a19e35d02e1780d16433a44fcc",
-    "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/execution_audit_1440.json",
+    "s3_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_pass1_ablation/analysis/final_receipts/execution_audit_1440.sha256-c7eaab0f715cf001b0998d9b399e49e4fed9d0a19e35d02e1780d16433a44fcc.json",
     "uploaded": true
   }
 }
