@@ -25,15 +25,11 @@ def _runtime_paths_touched(repo: Path) -> list[str]:
         if " -> " in path:
             path = path.split(" -> ", 1)[1]
         paths.add(path)
-    try:
-        diff = subprocess.check_output(
-            ["git", "diff", "--name-only", "origin/main...HEAD"],
-            cwd=repo,
-            text=True,
-            stderr=subprocess.DEVNULL,
-        )
-    except subprocess.CalledProcessError:
-        diff = ""
+    diff = subprocess.check_output(
+        ["git", "diff", "--name-only", "origin/main...HEAD"],
+        cwd=repo,
+        text=True,
+    )
     paths.update(line for line in diff.splitlines() if line)
     return sorted(
         path
