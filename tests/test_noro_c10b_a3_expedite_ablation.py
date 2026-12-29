@@ -3,7 +3,8 @@
 Covers:
   1. C10b 408-cell 3-hull matrix structure (PI ADV-048 waiver preserved), strict
      seed disjointness against C5/C7, C9, and halted C10 (9301..9330, 9401..9416),
-     declared_pre_execution lock, fresh S3 prefix, and governance invariants.
+     execution provenance pins, terminal lifecycle status, fresh S3 prefix, and
+     governance invariants.
   2. Pre-voyage 0xF00D embarkation-receipt positivity across all 16/16
      FOOD_PARITY_SEEDS (exact item-line concordance, zero outcome peeking, and
      distinct item lines on canary seeds 10153 vs 10263).
@@ -138,6 +139,58 @@ def test_c10b_matrix_disjointness_execution_provenance_and_governance() -> None:
     cfg = yaml.safe_load((REPO_ROOT / "crusher_labs/config.yaml").read_text(encoding="utf-8"))
     assert cfg["transmission"]["sanitary_visit_mode"] == "none"
     assert hashlib.sha256(C5_CSV.read_bytes()).hexdigest() == C5_EXPECTED_SHA256
+
+
+def test_c10b_full_matrix_execution_receipts_and_reduction_are_committed() -> None:
+    """The terminal measured execution is complete, provenance-exact, and gate-failed."""
+    spec = json.loads((C10B_DIR / "campaign.json").read_text(encoding="utf-8"))
+    assert spec["lifecycle_status"] == "executed_matrix_complete_gate_failed"
+
+    validation = json.loads((C10B_DIR / "receipts/matrix408_validation.json").read_text(encoding="utf-8"))
+    assert validation["valid"] is True
+    assert validation["cells_present"] == 408
+    assert validation["errors"] == []
+
+    manifest = json.loads(
+        (C10B_DIR / "receipts/matrix408_batch_execution_manifest.json").read_text(encoding="utf-8"),
+    )
+    assert manifest["totals"] == {
+        "array_count": 12,
+        "array_children": 444,
+        "children_succeeded": 444,
+        "children_failed": 0,
+        "retried_children": 0,
+    }
+
+    provenance = json.loads(
+        (C10B_DIR / "receipts/matrix408_provenance_audit.json").read_text(encoding="utf-8"),
+    )
+    assert provenance["pass"] is True
+    assert provenance["errors"] == []
+    assert provenance["artifact_source_counts"] == {
+        "operational_canary_reused": 1,
+        "scientific_canary_reused": 35,
+        "production_executed": 372,
+    }
+
+    inventory = json.loads((C10B_DIR / "receipts/matrix408_s3_objects.json").read_text(encoding="utf-8"))
+    assert inventory["object_count"] == 816
+    assert inventory["cell_json_count"] == 408
+    assert inventory["evidence_zip_count"] == 408
+    assert inventory["failed_prefix_object_count"] == 0
+
+    evaluation = json.loads(
+        (C10B_DIR / "receipts/reduction_matrix408/c10b_a3_expedite_ablation_evaluation.json").read_text(encoding="utf-8"),
+    )["evaluation"]
+    assert evaluation["matrix_complete"] is True
+    assert evaluation["observed_cells"] == 408
+    assert evaluation["expected_cells"] == 408
+    assert all(not row["arm_gates_pass"] for row in evaluation["arms"].values())
+    assert evaluation["food_only_parity_overall"]["pass"] is False
+
+    firewall = json.loads((C10B_DIR / "receipts/firewall_immutability.json").read_text(encoding="utf-8"))
+    assert firewall["pass"] is True
+    assert firewall["forbidden_source_tree_changes"]["changed_paths"] == []
 
 
 def test_c10b_all_16_food_parity_seeds_are_receipt_positive_on_0xf00d(tmp_path: Path) -> None:

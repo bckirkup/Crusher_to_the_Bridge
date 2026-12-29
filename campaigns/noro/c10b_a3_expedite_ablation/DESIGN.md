@@ -41,5 +41,5 @@ Root-cause audit verified zero engine or Option A1-expedite defects:
 ## Governance & Safeguards Preserved
 - **Fresh S3 Prefix & Campaign Directory:** `campaign/noro_c10b_a3_expedite_ablation/` (leaves halted `noro_c10_a3_expedite_ablation` and its PR #1619 evidence completely untouched).
 - **PI `ADV-048` Waiver Preserved:** `30` CRN seeds/primary arm-group/hull (`360` primary + `48` `food_only_parity` = `408` cells total; authorized by `bckirkup`, `2026-12-28`).
-- **Execution Status:** `lifecycle_status` advanced to `"execution_in_progress"` after the immutable container digest, source SHA, and runtime tree SHA were recorded; `require_image_digest: true` continues to fail closed for unpinned submissions.
+- **Execution Status:** `lifecycle_status` is `"executed_matrix_complete_gate_failed"`: the full 408-cell matrix completed with exact provenance, but all five arm specs and the restored `food_only_parity` stratum fail frozen gates; `require_image_digest: true` remains fail-closed for unpinned submissions.
 - **Unchanged Core Safeguards:** Option A1-expedite untouched; `crusher_labs/config.yaml` keeps `sanitary_visit_mode: "none"`; `docs/norovirus/c5_confirmatory_n20_run_summary.csv` remains bit-identical (`SHA-256: 35fd164dd496f092fd9849f900c5efbc8feefcd4f472ef47b236cb5ff85d652f`); `GM-BLIND-VAL-02` remains sealed; held-out anchors remain unscored.
