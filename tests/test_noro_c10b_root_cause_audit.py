@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import math
+import random
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
 from tools.noro_diag.c10b_root_cause_audit import (
     ObservationModel,
+    _gate_aligned_a3_caption,
     a3_cell_aggregate,
     bootstrap_residual,
     capture_curves,
@@ -18,6 +21,8 @@ from tools.noro_diag.c10b_root_cause_audit import (
     illness_duration_pmf,
     posting_gap_accounting,
     recognition_epoch,
+    resample_rows_by_seed,
+    validate_archive_completeness,
 )
 
 
@@ -191,7 +196,7 @@ def test_food_group_decomposition_is_additive_and_bounded() -> None:
             "primary_food_onsets": 12,
             "aboard_food_onsets": 1,
             "nonfood_onsets": 40,
-            "secondary_onset_lag_epochs": 30,
+            "secondary_onset_lag_hours": 30,
             "food_onset_day_histogram": Counter({1: 12}),
             "nonfood_onset_day_histogram": Counter({2: 20, 3: 20}),
             "objects_provisioned_lot": 1.0,
@@ -264,28 +269,78 @@ def test_food_cell_aggregate_separates_supply_primary_from_aboard_food() -> None
         },
     }
     evidence = {
+        "line_list": {"epoch_duration_hours": 0.5},
         "onset_provenance": {
             "cases": [
                 {"dominant_route": "common_source_food", "channel": "supply_chain", "onset_epoch": 10, "onset_day": 0},
                 {"dominant_route": "common_source_food", "channel": "aboard", "onset_epoch": 20, "onset_day": 1},
                 {"dominant_route": "fomite", "channel": "aboard", "onset_epoch": 30, "onset_day": 1},
             ]
-        }
+        },
     }
     out = food_cell_aggregate(cell, evidence, "shellfish")
     assert out["primary_food_onsets"] == 1
     assert out["aboard_food_onsets"] == 1
     assert out["nonfood_onsets"] == 1
-    assert out["secondary_onset_lag_epochs"] == 20
+    assert out["secondary_onset_lag_hours"] == pytest.approx(10.0)
     assert out["category"] == "shellfish"
 
 
 def test_bootstrap_residual_stays_bounded_and_reproducible() -> None:
     rows = [
-        {"cases": 10, "sick_call": 3, "eligible_boundary": 2.5},
-        {"cases": 20, "sick_call": 7, "eligible_boundary": 6.5},
+        {"seed": 11, "cases": 10, "sick_call": 3, "eligible_boundary": 2.5},
+        {"seed": 12, "cases": 20, "sick_call": 7, "eligible_boundary": 6.5},
     ]
     first = bootstrap_residual(rows, iterations=200, seed=11)
     second = bootstrap_residual(rows, iterations=200, seed=11)
     assert first == second
     assert -1.0 <= first["ci95_low"] <= first["mean"] <= first["ci95_high"] <= 1.0
+
+
+def test_seed_cluster_bootstrap_resamples_whole_seed_clusters() -> None:
+    rows = [
+        {"seed": 1, "cases": 10, "sick_call": 3, "eligible_boundary": 2.5},
+        {"seed": 1, "cases": 10, "sick_call": 4, "eligible_boundary": 3.5},
+        {"seed": 2, "cases": 10, "sick_call": 2, "eligible_boundary": 2.5},
+        {"seed": 2, "cases": 10, "sick_call": 2, "eligible_boundary": 2.5},
+        {"seed": 2, "cases": 10, "sick_call": 2, "eligible_boundary": 2.5},
+    ]
+    original_sizes = Counter(row["seed"] for row in rows)
+    for seed in (3, 4, 5):
+        sample = resample_rows_by_seed(rows, random.Random(seed))
+        sample_sizes = Counter(row["seed"] for row in sample)
+        for cluster_seed, count in sample_sizes.items():
+            assert count % original_sizes[cluster_seed] == 0
+
+
+def test_archive_completeness_rejects_duplicate_cell_despite_expected_count() -> None:
+    cell = {
+        "matrix_index": 0,
+        "cell": {"cohort_type": "nonfood_primary", "arm_id": "N0", "seed": 1, "hull_label": "hull"},
+        "row": {"run_id": "rid"},
+    }
+    with pytest.raises(ValueError, match="duplicate compact cell artifacts"):
+        validate_archive_completeness([cell, dict(cell)], {"rid": Path("rid.zip"), "missing": Path("missing.zip")}, expect_cells=2)
+
+
+def test_archive_completeness_rejects_missing_and_unreferenced_evidence() -> None:
+    cells = []
+    for index, run_id in enumerate(("a", "b")):
+        cells.append({
+            "matrix_index": index,
+            "cell": {"cohort_type": "nonfood_primary", "arm_id": "N0", "seed": index + 1, "hull_label": "hull"},
+            "row": {"run_id": run_id},
+        })
+    zips = {"a": Path("a.zip"), "c": Path("c.zip")}
+    with pytest.raises(ValueError, match="compact/evidence run-id mismatch"):
+        validate_archive_completeness(cells, zips, expect_cells=2)
+
+
+def test_gate_aligned_caption_does_not_claim_full_matrix_for_canary_subset() -> None:
+    groups = {"N0": {"observed_sick_call_capture": 0.327501}}
+    canary = _gate_aligned_a3_caption(groups, 30)
+    full = _gate_aligned_a3_caption(groups, 360)
+    assert "30-cell nonfood subset" in canary
+    assert "not a full-matrix reducer reproduction" in canary
+    assert "exactly reproduce" not in canary
+    assert "exactly reproduce" in full

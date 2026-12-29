@@ -202,10 +202,62 @@ def load_compact_cells(cell_json_dir: Path) -> list[dict[str, Any]]:
 
 
 def evidence_zip_index(evidence_root: Path) -> dict[str, Path]:
-    index = {path.stem: path for path in evidence_root.glob("*/*.zip")}
-    if not index:
+    paths = sorted(evidence_root.glob("*/*.zip"))
+    if not paths:
         raise ValueError(f"no evidence zips under {evidence_root}")
-    return index
+    stem_counts = Counter(path.stem for path in paths)
+    duplicates = sorted(stem for stem, count in stem_counts.items() if count > 1)
+    if duplicates:
+        raise ValueError(f"duplicate evidence zip run id(s): {duplicates[:5]}")
+    return {path.stem: path for path in paths}
+
+
+def compact_cell_identity(cell: dict[str, Any]) -> tuple[str, str, int, str]:
+    spec = cell["cell"]
+    return (
+        str(spec["cohort_type"]),
+        str(spec["arm_id"]),
+        int(spec["seed"]),
+        str(spec["hull_label"]),
+    )
+
+
+def validate_archive_completeness(
+    cells: list[dict[str, Any]],
+    zips: dict[str, Path],
+    expect_cells: int | None,
+) -> None:
+    if expect_cells is not None and len(cells) != expect_cells:
+        raise ValueError(f"expected {expect_cells} compact cell JSONs, found {len(cells)}")
+    if expect_cells is not None and len(zips) != expect_cells:
+        raise ValueError(f"expected {expect_cells} evidence zips, found {len(zips)}")
+
+    run_ids = [str(cell["row"]["run_id"]) for cell in cells]
+    matrix_indexes = [int(cell["matrix_index"]) for cell in cells]
+    identities = [compact_cell_identity(cell) for cell in cells]
+    duplicate_parts = []
+    for label, values in (
+        ("run_id", run_ids),
+        ("matrix_index", matrix_indexes),
+        ("matrix_coordinate", identities),
+    ):
+        counts = Counter(values)
+        duplicates = sorted(value for value, count in counts.items() if count > 1)
+        if duplicates:
+            duplicate_parts.append(f"{label} duplicates {duplicates[:5]}")
+    if duplicate_parts:
+        raise ValueError("duplicate compact cell artifacts: " + "; ".join(duplicate_parts))
+
+    compact_ids = set(run_ids)
+    evidence_ids = set(zips)
+    missing_evidence = sorted(compact_ids - evidence_ids)
+    unreferenced_evidence = sorted(evidence_ids - compact_ids)
+    if missing_evidence or unreferenced_evidence:
+        raise ValueError(
+            "compact/evidence run-id mismatch: "
+            f"missing evidence for {missing_evidence[:5]}; "
+            f"unreferenced evidence for {unreferenced_evidence[:5]}"
+        )
 
 
 def read_evidence(zip_path: Path) -> dict[str, Any]:
@@ -389,11 +441,22 @@ def finalize_a3_group(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def resample_rows_by_seed(rows: list[dict[str, Any]], rng: random.Random) -> list[dict[str, Any]]:
+    if not rows:
+        raise ValueError("bootstrap requires at least one row")
+    clusters = group_rows(rows, lambda row: int(row["seed"]))
+    keys = sorted(clusters)
+    sample: list[dict[str, Any]] = []
+    for _ in keys:
+        sample.extend(clusters[keys[rng.randrange(len(keys))]])
+    return sample
+
+
 def bootstrap_residual(rows: list[dict[str, Any]], iterations: int = 10000, seed: int = 1) -> dict[str, float]:
     rng = random.Random(seed)
     values: list[float] = []
     for _ in range(iterations):
-        sample = [rows[rng.randrange(len(rows))] for _ in rows]
+        sample = resample_rows_by_seed(rows, rng)
         cases = sum(row["cases"] for row in sample)
         observed = sum(row["sick_call"] for row in sample)
         expected = sum(row["eligible_boundary"] for row in sample)
@@ -480,6 +543,11 @@ def food_cell_aggregate(cell: dict[str, Any], evidence: dict[str, Any], category
     nonfood = [case for case in cases if case["dominant_route"] not in FOOD_ROUTES]
     first_food = min((int(case["onset_epoch"]) for case in food_supply), default=None)
     first_nonfood = min((int(case["onset_epoch"]) for case in nonfood), default=None)
+    lag_epochs = (
+        first_nonfood - first_food
+        if first_food is not None and first_nonfood is not None else None
+    )
+    epoch_hours = float(evidence["line_list"].get("epoch_duration_hours", 1.0))
     out: dict[str, Any] = {
         "run_id": row["run_id"],
         "hull": cell["cell"]["hull_label"],
@@ -500,10 +568,7 @@ def food_cell_aggregate(cell: dict[str, Any], evidence: dict[str, Any], category
         "nonfood_onsets": len(nonfood),
         "food_onset_min": first_food,
         "food_onset_max": max((int(case["onset_epoch"]) for case in food_supply), default=None),
-        "secondary_onset_lag_epochs": (
-            first_nonfood - first_food
-            if first_food is not None and first_nonfood is not None else None
-        ),
+        "secondary_onset_lag_hours": lag_epochs * epoch_hours if lag_epochs is not None else None,
         "food_onset_day_histogram": Counter(int(case["onset_day"]) for case in food_supply),
         "nonfood_onset_day_histogram": Counter(int(case["onset_day"]) for case in nonfood),
         "objects_provisioned_lot": float(cs["objects_provisioned_lot"]),
@@ -663,8 +728,8 @@ def finalize_food_group(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "primary_food_onsets": sum(row["primary_food_onsets"] for row in rows),
         "aboard_food_onsets": sum(row["aboard_food_onsets"] for row in rows),
         "nonfood_onsets": sum(row["nonfood_onsets"] for row in rows),
-        "mean_secondary_onset_lag_epochs": _mean(rows, "secondary_onset_lag_epochs"),
-        "median_secondary_onset_lag_epochs": _median(rows, "secondary_onset_lag_epochs"),
+        "mean_secondary_onset_lag_hours": _mean(rows, "secondary_onset_lag_hours"),
+        "median_secondary_onset_lag_hours": _median(rows, "secondary_onset_lag_hours"),
         "mean_food_route_infections": _mean(rows, "route_count_food"),
         "median_food_route_infections": _median(rows, "route_count_food"),
         "mean_fomite_route_infections": _mean(rows, "route_count_fomite"),
@@ -762,6 +827,7 @@ def caregiver_arithmetic_verdict(a3: dict[str, Any]) -> dict[str, Any]:
         "merged_sha_verdict": "repair_effective_no_material_net_addition_or_suppression",
         "measured_residual_delta": residual,
         "bootstrap_ci95": [boot["ci95_low"], boot["ci95_high"]],
+        "bootstrap_method": "seed-cluster bootstrap preserving CRN-shared cells",
         "caregiver_share_of_sick_call": overall["caregiver_share_of_sick_call"],
         "indexing_verdict": (
             "total_epochs/rem_epochs is internally coherent: before the current self-draw "
@@ -791,10 +857,7 @@ def audit(
     a3_rows: list[dict[str, Any]] = []
     food_rows: list[dict[str, Any]] = []
     cells = load_compact_cells(cell_json_dir)
-    if expect_cells is not None and len(cells) != expect_cells:
-        raise ValueError(f"expected {expect_cells} compact cell JSONs, found {len(cells)}")
-    if expect_cells is not None and len(zips) != expect_cells:
-        raise ValueError(f"expected {expect_cells} evidence zips, found {len(zips)}")
+    validate_archive_completeness(cells, zips, expect_cells)
     for cell in cells:
         run_id = cell["row"]["run_id"]
         evidence = read_evidence(zips[run_id])
@@ -931,7 +994,7 @@ def _onset_timing_summary(group: dict[str, Any]) -> str:
     return (
         f"Supply-chain food onsets are early: {food_first_two:.2%} occur on days 0–2. "
         f"Nonfood secondary onsets are later: {nonfood_days_three_to_six:.2%} occur on days 3–6. "
-        f"Mean first-secondary minus first-food onset lag is {_fmt(group['mean_secondary_onset_lag_epochs'], 2)} epochs."
+        f"Mean first-secondary minus first-food onset lag is {_fmt(group['mean_secondary_onset_lag_hours'], 2)} hours."
     )
 
 
@@ -1033,6 +1096,19 @@ def _candidate_interventions() -> list[str]:
     ]
 
 
+def _gate_aligned_a3_caption(groups: dict[str, dict[str, Any]], nonfood_cells: int) -> str:
+    values = "/".join(_fmt(group["observed_sick_call_capture"]) for group in groups.values())
+    if nonfood_cells == 360:
+        return (
+            "Gate-aligned passenger-driven posted rows by arm (these observed values exactly reproduce "
+            f"the reducer's published pooled A3 values `{values}`):"
+        )
+    return (
+        f"Gate-aligned passenger-driven posted rows by arm for the audited {nonfood_cells}-cell nonfood subset "
+        f"(observed pooled values `{values}`; not a full-matrix reducer reproduction):"
+    )
+
+
 def write_markdown(result: dict[str, Any], path: Path) -> None:
     a3_groups = result["a3_audit"]["groups"]
     a3_overall = a3_groups["overall"]["all"]
@@ -1061,7 +1137,7 @@ def write_markdown(result: dict[str, Any], path: Path) -> None:
         "",
         "> **Status:** Measured read-only audit of archived C10b artifacts",
         "",
-        "Read-only aggregation of the archived 408-cell evidence at",
+        f"Read-only aggregation of the archived {source['compact_cell_json_count']}-cell evidence at",
         f"`{source['s3_prefix']}`. Raw cell JSONs and evidence zips are not committed; the object inventory receipt is `campaigns/noro/c10b_a3_expedite_ablation/receipts/matrix408_s3_objects.json`.",
         "",
         f"Executed campaign provenance: image digest `{source['image_digest']}`, engine git SHA `{source['engine_git_sha']}`, runtime tree SHA256 `{source['engine_tree_sha256']}`.",
@@ -1076,7 +1152,7 @@ def write_markdown(result: dict[str, Any], path: Path) -> None:
         "  --md-out docs/norovirus/c10b_root_cause_audit.md",
         "```",
         "",
-        "## A3 reporting waterfall (all 360 nonfood cells)",
+        f"## A3 reporting waterfall (all {result['cell_counts']['nonfood_primary']} nonfood cells)",
         "",
         _waterfall_table(a3_overall),
         "",
@@ -1088,7 +1164,7 @@ def write_markdown(result: dict[str, Any], path: Path) -> None:
         "",
         "### Denominator alignment",
         "",
-        "Three denominators are distinguishable in the archive: the frozen all-symptomatic denominator (`ever_ill` / clinical-case count), the syndrome-eligible AGE/VSP-reportable denominator (`age_eligible_count`), and the onboard incident denominator excluding initially infected seed cases (`not is_initially_infected` in onset provenance). Evidence-line-list and compact reducer frozen numerators/denominators reconcile exactly across the matrix: "
+        "Three denominators are distinguishable in the archive: the frozen all-symptomatic denominator (`ever_ill` / clinical-case count), the syndrome-eligible AGE/VSP-reportable denominator (`age_eligible_count`), and the onboard incident denominator excluding initially infected seed cases (`not is_initially_infected` in onset provenance). Evidence-line-list and compact reducer frozen numerators/denominators reconcile exactly across the audited cells: "
         f"`{a3_recon['cells_with_case_count_mismatch']}` cells have case-count mismatch and `{a3_recon['cells_with_reported_total_mismatch']}` cells have reported-total mismatch. Onboard incident sick-call counts reconcile exactly with compact infirmary counts (`{a3_recon['cells_with_incident_infirmary_mismatch']}` mismatching cells; maximum absolute mismatch `{a3_recon['max_abs_incident_infirmary_mismatch']}`). The compact `infirmary_ex_decl_pax` name is legacy: the archived numerator excludes initially infected seed IDs, which coincide one-for-one with declared seeds in these cells (`{a3_overall['declared_seed_cases']}` declared, `{a3_overall['initially_infected_cases']}` initially infected, `{a3_overall['declared_initial_mismatch_cases']}` mismatches).",
         "",
         _a3_denominator_table(a3_groups),
@@ -1101,7 +1177,10 @@ def write_markdown(result: dict[str, Any], path: Path) -> None:
         "",
         _a3_slice_table(a3_groups["by_passenger_driven_posting"]),
         "",
-        "Gate-aligned passenger-driven posted rows by arm (these observed values exactly reproduce the reducer's published pooled A3 values `0.327501/0.325751/0.319615/0.323261/0.323020`):",
+        _gate_aligned_a3_caption(
+            a3_groups["by_arm_passenger_driven_posted"],
+            int(result["cell_counts"]["nonfood_primary"]),
+        ),
         "",
         _a3_slice_table(a3_groups["by_arm_passenger_driven_posted"]),
         "",
@@ -1119,7 +1198,7 @@ def write_markdown(result: dict[str, Any], path: Path) -> None:
         "",
         "### Caregiver-expedite verdict ([PR #1615](https://github.com/bckirkup/Crusher_to_the_Bridge/pull/1615) line-803 finding)",
         "",
-        f"The original review finding was correct for the pre-repair code. In the merged implementation, the measured caregiver/survival residual is `{_fmt(verdict['measured_residual_delta'])}` with cell-bootstrap 95% CI `[{_fmt(verdict['bootstrap_ci95'][0])}, {_fmt(verdict['bootstrap_ci95'][1])}]`; caregiver-expedited reports are active (`{verdict['caregiver_share_of_sick_call']:.2%}` of sick-call reports), so the mechanism is exercised but does not materially add or suppress counts. {verdict['indexing_verdict']} This is independently locked by `tests/test_noro_c10_a3_expedite_ablation.py::test_option_a1_expedite_mid_illness_recognition_flip_parity`, which requires exact witnessed/unwitnessed reported-set equality under a mid-illness recognition flip.",
+        f"The original review finding was correct for the pre-repair code. In the merged implementation, the measured caregiver/survival residual is `{_fmt(verdict['measured_residual_delta'])}` with seed-cluster bootstrap 95% CI `[{_fmt(verdict['bootstrap_ci95'][0])}, {_fmt(verdict['bootstrap_ci95'][1])}]`; caregiver-expedited reports are active (`{verdict['caregiver_share_of_sick_call']:.2%}` of sick-call reports), so the mechanism is exercised but does not materially add or suppress counts. {verdict['indexing_verdict']} This is independently locked by `tests/test_noro_c10_a3_expedite_ablation.py::test_option_a1_expedite_mid_illness_recognition_flip_parity`, which requires exact witnessed/unwitnessed reported-set equality under a mid-illness recognition flip.",
         "",
         "## Food-only parity decomposition",
         "",
