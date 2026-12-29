@@ -1,0 +1,74 @@
+{
+  "campaign": "noro_c10b_a3_expedite_ablation",
+  "campaign_class": "exploratory_diagnostic",
+  "description": "408-cell exploratory diagnostic Norovirus Option A1-expedite ablation across 3 canonical cruise hulls (explorer_seas_06, mega_cruise_5000 [A5 diagnostic-only pending ADV-117], expedition_cruise_450), superseding halted C10 with 16 fresh disjoint pre-voyage 0xF00D receipt-positive food_only_parity seeds (10153..20593; 48 cells) and 30 fresh disjoint nonfood_primary CRN seeds (9501..9530; 360 cells) under preserved PI ADV-048 waiver.",
+  "schema": "crusher/c10b-a3-expedite-ablation-design-matrix-manifest/v1",
+  "matrix_rows": 408,
+  "design_file": "campaigns/noro/c10b_a3_expedite_ablation/design.py",
+  "coordinated_parameter_keys": [
+    "sanitary_visit_mode",
+    "dining_rotation_probability",
+    "emesis_detectable_min_episodes",
+    "flush_aerosol_fraction",
+    "flush_aerosol_exhaust_overboard",
+    "flush_cabin_wet_unit_exhaust",
+    "sanitary_exit_hand_wash"
+  ],
+  "governance": {
+    "predecessor_campaign": "noro_c10_a3_expedite_ablation",
+    "predecessor_status": "executed_canary_failed_halted_preproduction",
+    "food_parity_seed_screening": {
+      "method": "pre_voyage_embarkation_receipt_stream_only",
+      "rng_stream_key": "0xF00D",
+      "pathogen_id": "norwalk_gi",
+      "source_id": "generic_cruise_port",
+      "lot_layer_mode": "single_line_receipt",
+      "prevalence_scale": 0.1,
+      "scan_range": [
+        10001,
+        20593
+      ],
+      "seeds_scanned": 10593,
+      "receipt_positive_selected": 16,
+      "empirical_hit_rate": 0.00151,
+      "item_line_counts": {
+        "shellfish": 10,
+        "fresh_produce": 4,
+        "salad_leaf": 2
+      },
+      "canary_food_seeds": [
+        10153,
+        10263
+      ],
+      "zero_outcome_peeking": true
+    },
+    "adv048_waiver": {
+      "waiver_granted": true,
+      "waiver_type": "retroactive_primary_arms",
+      "supersedes_policy": "ADV-048",
+      "default_seed_cap_per_arm_hull": 24,
+      "authorized_seeds_per_primary_arm_group_hull": 30,
+      "authorized_n2_seeds_per_endpoint_hull": 15,
+      "authorized_food_parity_seeds_per_hull": 16,
+      "authorized_primary_arms": [
+        "N0_baseline",
+        "N1_hand_wash",
+        "N2_wet_unit_flush_low",
+        "N2_wet_unit_flush_johnson_hi",
+        "N3_rot0"
+      ],
+      "authorized_total_cells": 408,
+      "authorized_by": "bckirkup",
+      "authorizing_role": "Principal Investigator",
+      "authorized_date": "2026-12-28",
+      "purpose": "Preserved PI ADV-048 waiver authorizing 30 CRN seeds/arm-group/hull across the C10b nonfood_primary arms (360 primary + 48 receipt-screened food_only_parity = 408 cells total) across 3 canonical cruise hulls for higher-power AWS ablation of Option A1-expedite reporting and fixed-arm contrasts.",
+      "safeguards_preserved": {
+        "external_val_02_sealed": true,
+        "held_out_and_blocked_targets_unscored": true,
+        "c5_confirmatory_csv_immutable": true,
+        "sanitary_visit_mode_config_none": true,
+        "disjoint_fresh_seeds_verified": true
+      }
+    }
+  }
+}
