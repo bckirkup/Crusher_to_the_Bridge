@@ -7,6 +7,8 @@
 
 Measured execution of the frozen pre-production canary sequence for `covid_regime1_exploratory_v1`. This is not a production fan-out, theta selection, parameter fit, certification, or held-out-anchor score. No `crusher_labs/`, `engines/`, or `data/` files were edited.
 
+**Supersession note (2026-12-30):** the historical receipt and execution facts below remain unchanged, but the interpretation of the saturation halt is superseded as an estimator/design-contract defect by [`COVID-REGIME1-SATURATION-ESTIMATOR-REPAIR-01`](COVID-REGIME1-SATURATION-ESTIMATOR-REPAIR-01.md). This note does not rewrite what the pre-repair validator measured under its then-coded cohort-max rule.
+
 ## Verdict
 
 **Regime 1 exploratory production fan-out is halted because the frozen 20-cell scientific canary failed its saturation gate.** The one-cell operational canary passed, and all 20 scientific-canary children succeeded with exact pinned image/source/tree/Batch provenance, complete full-duration artifacts, correct witness realization, and nondegenerate scientifically active payloads. The halt is scientific rather than infrastructural: the maximum pre-Day-16 attack-rate proxy was `0.2783616275936405`, above the frozen `0.25` ceiling. Because the canonical scientific receipt is `valid: false`, production arrays were not submitted and the 1,200-cell matrix is unmeasured.

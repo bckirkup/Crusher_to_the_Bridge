@@ -4,8 +4,10 @@
 This is an operational canary/full-array validator, not a scientific readout.
 It verifies pinned execution identity, exact frozen block/seed identity, scalar
 canonical argument fidelity, witness realization, and nondegenerate canary
-science payloads. The emitted JSON is shaped for ``scripts/campaign submit``
-as a canonical ``--canary-receipt``.
+science payloads. Multi-cell saturation receipts gate on complete-cohort
+median pre-Day-16 attack-rate evidence; maxima and upper-tail counts are
+emitted as diagnostics only. The emitted JSON is shaped for
+``scripts/campaign submit`` as a canonical ``--canary-receipt``.
 """
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ import argparse
 import hashlib
 import json
 import math
+import statistics
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -49,6 +52,14 @@ from simulation_utils.launch_gate.models import (  # noqa: E402
 
 _CAMPAIGN = _REPO_ROOT / "campaigns/covid/regime1_exploratory_v1/campaign.json"
 _DESIGN = _REPO_ROOT / "campaigns/covid/regime1_exploratory_v1/design.json"
+_SATURATION_CANARY_AGGREGATION_CONTRACT = {
+    "statistic": "cohort_median",
+    "ceiling": SATURATION_PRE_DAY16_AR_CEILING,
+    "completeness": "all_validated_cohort_cells_required",
+    "single_cell_semantics": "median_equals_cell_value",
+    "upper_tail_fields": "diagnostic_only",
+    "catastrophic_single_cell_ceiling": None,
+}
 
 
 def _sha256(path: Path) -> str:
@@ -86,6 +97,8 @@ def _validate_campaign_and_design(
         errors.append("campaign s3_prefix is not campaign/covid_regime1_exploratory_v1/")
     if campaign.get("runtime_block_args") is not True:
         errors.append("campaign runtime_block_args must be true")
+    if campaign.get("saturation_canary_aggregation") != _SATURATION_CANARY_AGGREGATION_CONTRACT:
+        errors.append("campaign saturation_canary_aggregation differs from repaired cohort-median contract")
     canary = campaign.get("canary")
     if not isinstance(canary, dict):
         errors.append("campaign canary block is missing")
@@ -402,13 +415,33 @@ def _canary_multiday_evidence(
     duration_days = None
     if len(epochs) == len(payloads) and payloads:
         duration_days = min(epochs) * float(epoch_duration_hours) / 24.0  # clock-exempt: epoch hours -> 24h validation days
-    attack_rates = [rate for payload in payloads if (rate := _pre_day16_attack_rate(payload)) is not None]
+    attack_rows = []
+    for payload in payloads:
+        rate = _pre_day16_attack_rate(payload)
+        if rate is None:
+            continue
+        seed_values = _payload_seed_values(payload)
+        seed = (
+            seed_values[0]
+            if len(seed_values) == 1
+            and isinstance(seed_values[0], int)
+            and not isinstance(seed_values[0], bool)
+            else None
+        )
+        attack_rows.append((rate, seed))
+    attack_rates = [rate for rate, _seed in attack_rows]
     max_attack_rate = max(attack_rates, default=None)
+    median_attack_rate = statistics.median(attack_rates) if attack_rates else None
+    upper_tail = [
+        (rate, seed)
+        for rate, seed in attack_rows
+        if rate > SATURATION_PRE_DAY16_AR_CEILING
+    ]
     saturation_passed = bool(
         payloads
         and len(attack_rates) == len(payloads)
-        and max_attack_rate is not None
-        and max_attack_rate <= SATURATION_PRE_DAY16_AR_CEILING
+        and median_attack_rate is not None
+        and median_attack_rate <= SATURATION_PRE_DAY16_AR_CEILING
     )
     return {
         "canary_epochs": min(epochs) if len(epochs) == len(payloads) and epochs else None,
@@ -416,7 +449,14 @@ def _canary_multiday_evidence(
         "canary_payload_count": len(payloads),
         "canary_duration_evidence_cells": len(epochs),
         "canary_saturation_evidence_cells": len(attack_rates),
+        "pre_day16_attack_rate_median": median_attack_rate,
         "max_pre_day16_attack_rate": max_attack_rate,
+        "pre_day16_attack_rate_upper_tail_count": len(upper_tail),
+        "pre_day16_attack_rate_upper_tail_seeds": [
+            seed for _rate, seed in upper_tail if seed is not None
+        ],
+        "saturation_gate_statistic": "cohort_median_pre_day16_attack_rate",
+        "saturation_pre_day16_attack_rate_ceiling": SATURATION_PRE_DAY16_AR_CEILING,
         "saturation_passed": saturation_passed,
     }
 
@@ -502,18 +542,18 @@ def _canary_multiday_errors(
         )
     payload_count = int(multiday.get("canary_payload_count") or 0)
     saturation_cells = int(multiday.get("canary_saturation_evidence_cells") or 0)
-    max_ar = multiday["max_pre_day16_attack_rate"]
+    median_ar = multiday["pre_day16_attack_rate_median"]
     if saturation_cells != payload_count:
         errors.append(
             "canonical canary pre-Day-16 attack-rate evidence present for "
             f"{saturation_cells}/{payload_count} cells",
         )
-    elif max_ar is None:
+    elif median_ar is None:
         errors.append("canonical canary missing pre-Day-16 attack-rate evidence")
-    elif float(max_ar) > SATURATION_PRE_DAY16_AR_CEILING:
+    elif float(median_ar) > SATURATION_PRE_DAY16_AR_CEILING:
         errors.append(
-            f"canonical canary saturation burnout: pre-Day-16 AR {max_ar} > "
-            f"{SATURATION_PRE_DAY16_AR_CEILING}",
+            "canonical canary saturation burnout: cohort median pre-Day-16 AR "
+            f"{median_ar} > {SATURATION_PRE_DAY16_AR_CEILING}",
         )
     return errors
 

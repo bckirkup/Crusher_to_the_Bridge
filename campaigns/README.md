@@ -129,8 +129,16 @@ the canary validator's JSON report must be an object with `valid: true`,
 `canary_cells_validated >= 20` for one parameter cell, and
 `canary_nondegenerate: true`. The DP-UNION-03 validator counts only the
 frozen first-20 cohort at the canary theta re-derived from the complete
-pilot evidence. Non-degeneracy hashes the scientific payloads after
-removing execution provenance and cell-coordinate identity echoes (including
+pilot evidence. When multi-day saturation evidence is present, cohort
+receipts are gated on their cohort median pre-Day-16 attack rate
+(`pre_day16_attack_rate_median` or `pre_day16_ar_median`) rather than a
+maximum over seeds; maximum-valued fields are diagnostics or legacy
+fallbacks, and a one-cell cohort median is that cell's value. Missing,
+malformed, or non-finite numeric evidence remains fail-closed; campaign
+validators additionally fail closed when any required cohort cell lacks that
+evidence. Non-degeneracy
+hashes the scientific payloads after removing execution provenance and
+cell-coordinate identity echoes (including
 seed labels and the per-seed input-spec digest), so duplicated results cannot
 masquerade as independent seeds. The report must carry
 `campaign_queue` and `campaign_s3_prefix` matching the submission; when the

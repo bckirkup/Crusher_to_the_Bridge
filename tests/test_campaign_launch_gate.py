@@ -931,6 +931,63 @@ def test_tier3_saturation_burnout_fails_closed_unless_declared() -> None:
     assert len(nested_errs) == 1
 
 
+def test_tier3_pre_day16_extraction_prefers_cohort_median() -> None:
+    """Cohort medians gate multi-cell receipts; maximums remain diagnostic fallbacks."""
+    assert t3_mod.extract_pre_day16_ar({
+        "pre_day16_attack_rate_median": 0.15,
+        "max_pre_day16_attack_rate": 0.96,
+        "pre_day16_attack_rate": 0.90,
+    }) == pytest.approx(0.15)
+    assert t3_mod.extract_pre_day16_ar({
+        "pre_day16_ar_median": 0.16,
+        "pre_day16_ar_max": 0.95,
+    }) == pytest.approx(0.16)
+    assert t3_mod.extract_pre_day16_ar({"pre_day16_attack_rate": 0.17}) == pytest.approx(0.17)
+    assert t3_mod.extract_pre_day16_ar({"max_pre_day16_attack_rate": 0.28}) == pytest.approx(0.28)
+    assert t3_mod.extract_pre_day16_ar({
+        "dp_union": {"pre_day16_attack_rate_median": 0.18},
+    }) == pytest.approx(0.18)
+    assert t3_mod.extract_pre_day16_ar({
+        "pre_day16_attack_rate_median": "malformed",
+        "max_pre_day16_attack_rate": 0.10,
+    }) is None
+
+
+def test_tier3_multiday_receipt_validation_prefers_cohort_median() -> None:
+    """Launch-gate receipt validation uses cohort median while leaving upper-tail diagnostics ungated."""
+    dp4_path, dp4_spec = _pinned_dp_union_04_spec()
+    assert dp4_path.exists()
+    sens_block = dp4_spec["blocks"]["sens_puhach_correlated_bursts_t3160"]
+    kwargs = {
+        "spec": dp4_spec,
+        "block": sens_block,
+        "block_name": "sens_puhach_correlated_bursts_t3160",
+    }
+    passing = {
+        "sensitivity_arms": {
+            "sens_puhach_correlated_bursts": {
+                "canary_duration_days": 18,
+                "pre_day16_ar_median": 0.14,
+                "pre_day16_ar_max": 0.96,
+            },
+        },
+    }
+    assert t3_mod.validate_multiday_canary_receipt(passing, **kwargs) == []
+
+    failing = copy.deepcopy(passing)
+    failing["sensitivity_arms"]["sens_puhach_correlated_bursts"]["pre_day16_ar_median"] = 0.30
+    failing["sensitivity_arms"]["sens_puhach_correlated_bursts"]["pre_day16_ar_max"] = 0.10
+    violations = t3_mod.validate_multiday_canary_receipt(failing, **kwargs)
+    assert any("saturation burnout" in violation for violation in violations)
+
+    malformed = copy.deepcopy(passing)
+    malformed["saturation_passed"] = True
+    malformed["pre_day16_attack_rate_median"] = 0.10
+    malformed["sensitivity_arms"]["sens_puhach_correlated_bursts"]["pre_day16_ar_median"] = "malformed"
+    malformed_violations = t3_mod.validate_multiday_canary_receipt(malformed, **kwargs)
+    assert any("invalid saturation check evidence" in violation for violation in malformed_violations)
+
+
 def test_tier3_reducer_receipt_firewall_and_sensitivity_arms() -> None:
     assert len(validate_reducer_receipt({}, {})) == 1
 
