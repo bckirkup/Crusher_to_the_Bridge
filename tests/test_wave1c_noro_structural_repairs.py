@@ -7,6 +7,7 @@ import importlib.util
 import json
 import math
 import sys
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -558,6 +559,17 @@ def test_regime1_noro_cell_and_reduce_smoke(tmp_path: Path) -> None:
     assert p1["diagnostics"]["dual_a3_estimands"]["voyage_days"] == pytest.approx(2.0 / 24.0, abs=1e-6)
     assert "food3_telemetry" in p2["diagnostics"]
     assert p2["diagnostics"]["food3_telemetry"]["lots_minted"] >= 0
+    for zip_path in (z1, z2):
+        with zipfile.ZipFile(zip_path) as zf:
+            assert "receipt_planner_witness.json" in zf.namelist()
+            planner_witness = json.loads(zf.read("receipt_planner_witness.json"))
+        witness = planner_witness[r1_design.PATHOGEN_ID]
+        assert witness["planner_executed"] is True
+        assert witness["n_positive_receipts"] + witness["n_negative_receipts"] == witness["n_receipts"]
+        assert len(witness["negative_receipt_rows_sha256"]) == 64
+    food_witness = p2["diagnostics"]["common_source_receipt_planner_witness"][r1_design.PATHOGEN_ID]
+    assert food_witness["n_positive_receipts"] >= 1
+    assert food_witness["n_lots_realized"] >= 1
 
     r1_validate = _load_r1_module("validate.py", "_test_r1_validate_smoke")
     val_report = r1_validate.validate_directory(cell_out, allow_short_epochs=True)

@@ -1,0 +1,814 @@
+{
+  "schema_version": "crusher/pre-voyage-conditional-seed-bank/v1",
+  "bank_id": "noro-regime1-post1646-receipt-v1",
+  "bank_version": "v1",
+  "zero_epoch_contract": {
+    "meaning": "pre-voyage stream replay only: no agents, no epoch loop, no movement/contact/infection process, and no outcome fields",
+    "outcome_peeking": "impossible_by_contract",
+    "windows": "inclusive, fixed, disjoint; every candidate evaluated",
+    "negative_witness": "per-seed negative/non-qualifying draw SHA-256 digests rolled into per-window scan_draws_sha256 and negative_draws_sha256"
+  },
+  "probe": {
+    "probe_type": "norovirus_provisioned_receipt_stream",
+    "pathogen_id": "norwalk_gi",
+    "source_id": "generic_cruise_port",
+    "stream_key": "0xf00d",
+    "lot_layer_mode": "single_line_receipt",
+    "preparation_survival_mode": "raw_rte_only",
+    "service_venues_present": true,
+    "prevalence_scale_spec": 0.1,
+    "receipts_per_item_line_spec": null,
+    "q_source_by_item_line": {
+      "shellfish": {
+        "prevalence": [
+          0.039,
+          0.144
+        ],
+        "implicated_share": 0.141
+      },
+      "salad_leaf": {
+        "prevalence": [
+          0.0,
+          0.053
+        ],
+        "implicated_share": 0.141
+      },
+      "fresh_produce": {
+        "prevalence": [
+          0.0036,
+          0.036
+        ],
+        "implicated_share": 0.141
+      }
+    },
+    "rate_names": [
+      "q_source",
+      "handler_span_contamination_probability",
+      "diner_course_contamination_probability"
+    ],
+    "rate_specs": {
+      "q_source": [
+        0.00086,
+        0.0047
+      ],
+      "handler_span_contamination_probability": [
+        0.01,
+        0.3
+      ],
+      "diner_course_contamination_probability": [
+        0.005,
+        0.15
+      ]
+    },
+    "stratum_assignment": "first canonical positive item line; null otherwise",
+    "analytic_method": "independent per-line prevalence uniforms with exact shared prevalence-scale moments; canonical-first partition",
+    "config_sha256": "81a535f6d35866d56650d97afa97577953c9f5821c77b7ede6838b59249fe1b6"
+  },
+  "windows": [
+    {
+      "stratum": "shellfish",
+      "start_seed": 30001,
+      "end_seed": 80000,
+      "candidates_evaluated": 50000,
+      "quota": 11,
+      "selected_count": 11,
+      "selected_seeds": [
+        30545,
+        31160,
+        32851,
+        32986,
+        33434,
+        33560,
+        34584,
+        35419,
+        36085,
+        36957,
+        38052
+      ],
+      "selected": [
+        {
+          "seed": 30545,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "d4cb1de7cb3a399bbb2d9c4a0785139e91cce30292caca2d9dbd80b6fe827b6c",
+          "negative_draw_sha256": "87e86966a4ed85e64890780a19c34062f369766ca7ee765a09a46154ef52928b",
+          "positive_draw_sha256": "6986271a1181954a1e205f6983568c346a254e76481cc4f82608588a6d062610",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        },
+        {
+          "seed": 31160,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "4b8d425c14005c757fe2ac0132d135388a9c721eaae94d071820673e7182ff42",
+          "negative_draw_sha256": "ca38200457e6a22b56d18cf9efc88ea403762dadd7c08ddbfd2d0cd4546a9c45",
+          "positive_draw_sha256": "2813587eaefb012bb02b9233475f825ec9f4f50f95c196c50d9c3883dcf0a296",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        },
+        {
+          "seed": 32851,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "3b884936e69ed897825b80ee119717fae494d1bff3ee70905765dfd036032716",
+          "negative_draw_sha256": "033fdafbb68ef8ccee1919f6bc265532daef419e876f6f6095ea931d24ca6bd9",
+          "positive_draw_sha256": "c81e277aed6a54be7a8004b4e6f14877f734a99a969e419081a5ce6f9ab28ef3",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        },
+        {
+          "seed": 32986,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "023770dc6d1b47f3f2f12043d94ac72456a48fe1171265f77f06de863d4eda98",
+          "negative_draw_sha256": "b232861ecabb59feae3c13be916ea402ae9a58b176cdcaae36ea72ddfd2146f9",
+          "positive_draw_sha256": "84e3bde609d180de6babfbc51752914fb598fdc33879408d3682096b5361d1b5",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        },
+        {
+          "seed": 33434,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "b03ec62bbd0b8ff02ba2ca9d3620f18c5e7663638dd90a9723288b6eebe4bbca",
+          "negative_draw_sha256": "22a9c9cc2c8c3725ad5b2c3c9a28e4ab23eb6fc725a3240166aa019c5de58021",
+          "positive_draw_sha256": "fadc568d35d8001cf6c2c3bc30227bd6d378020f053ec62bd50bdca35f5a5246",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        },
+        {
+          "seed": 33560,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "3fa9b93c2638d79f4a8b520c60438eec1cdf3f2e6cbae7282c30b38b89216dcd",
+          "negative_draw_sha256": "94a1467ad6e256fe209b77c644936683c813571cc7ee9af95c2f1059c095c044",
+          "positive_draw_sha256": "3378db42e8afd3e9dcff8876a9ebe155c306b4b9d57bb0ac5697ff261fb48ab5",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        },
+        {
+          "seed": 34584,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "a6cb7a8d7cb3b9af2e99abc084484a38270ff60e84feacc5d37316b64fa25a2b",
+          "negative_draw_sha256": "c3afe44feff9c7d3056d7531583dd36aa725760816c72ab14909febecf25266b",
+          "positive_draw_sha256": "0aa64545dfdea6b114458a7470b3de1e3f9afc9e1278495efe35035fed3081ff",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        },
+        {
+          "seed": 35419,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "08169a571ef29f691bb5f7f0f417daf7d75b026735164f9c51c340be46da5b77",
+          "negative_draw_sha256": "191e7a54d65423067e8fd5bf3924cbe74dbfd7fd2a889b476031ba641e62b7e2",
+          "positive_draw_sha256": "05e15bf0b2779febe524fd5b267ea0a5768150bd6f8d1e8126309929aa6283e5",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        },
+        {
+          "seed": 36085,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "de0569220504576ac1f96bc69eba5fcc21d48c5d3759a6abdb2a2dd37a6764dd",
+          "negative_draw_sha256": "f1cc264c45282f0341d62ee1665da358d2d8bd13886af5cd06f3f32f3a6d40e7",
+          "positive_draw_sha256": "ca987ed3e14e8eeee4a4c3e077816948ee7004198a039713dfe87905347ae728",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        },
+        {
+          "seed": 36957,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "e599da676e7102271cc86a7224f9ca6ef450dc3ce70f40e0c9f1b20450f91abc",
+          "negative_draw_sha256": "16bc4898964ae749e01c456e61f6b82e01a844ce6e5d18e0ae67c1d5d5ec468a",
+          "positive_draw_sha256": "48535ba6f3166c87e70570fb84bbe1e6e443e4b88c383b4c293270484e9bb1e4",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        },
+        {
+          "seed": 38052,
+          "stratum": "shellfish",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "b30b5cea94ccf8c318f0c3ebde24cedd72b8905f075df2142f55757a61d088d8",
+          "negative_draw_sha256": "5efcfb52f8cc22ac493d4c22ee9dc5357c13542d443ba53567e3f9b8ca2a3928",
+          "positive_draw_sha256": "1bc31ff37821e29da7dc3eff571e20d1bd7acc697d9ae8ee7081624b2dd01753",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "shellfish"
+            ],
+            "canonical_first_assignment": "shellfish"
+          }
+        }
+      ],
+      "stratum_counts": {
+        "fresh_produce": 7,
+        "null": 49909,
+        "salad_leaf": 16,
+        "shellfish": 68
+      },
+      "empirical_stratum_rates": {
+        "fresh_produce": 0.00014,
+        "null": 0.99818,
+        "salad_leaf": 0.00032,
+        "shellfish": 0.00136
+      },
+      "scan_draws_sha256": "2fea68b0b2abec606b815be96682dd0cce5b52e92ea8bb7c68762b43acdfec5b",
+      "negative_draws_sha256": "a9bf2240af476e59bb1481cf9741179156f7bdb0ca45216f11352e5ab50f45a3"
+    },
+    {
+      "stratum": "salad_leaf",
+      "start_seed": 80001,
+      "end_seed": 130000,
+      "candidates_evaluated": 50000,
+      "quota": 11,
+      "selected_count": 11,
+      "selected_seeds": [
+        80349,
+        82005,
+        83656,
+        84363,
+        90482,
+        91727,
+        94547,
+        97992,
+        107706,
+        112656,
+        115777
+      ],
+      "selected": [
+        {
+          "seed": 80349,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "a7fa5241ca8e2be72351485dfe993f4aa3fa8deb76ef4dabe15b3ca5860eb915",
+          "negative_draw_sha256": "951e09b984e11b6c47be9e0794ec4f84bf2d3461161113051b58c6f027cb5b8b",
+          "positive_draw_sha256": "dd6f5b2d411794370424ca99cd064a48d4830706940a896c0eaf20a67d2c9a06",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        },
+        {
+          "seed": 82005,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "25b30c0a7dd70f40d78cd9e0529ed96818d92efc43fda63c6e8a1e95bb564db7",
+          "negative_draw_sha256": "098396ffd5e8d7c97480d40db0483215b67dc789f75be120611b229104e1f4f5",
+          "positive_draw_sha256": "d4eec9c3620876bc180e980ec877857dc0fa7485885f1c4b3b0d6b7bfdcba012",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        },
+        {
+          "seed": 83656,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "faeda43f4f27dd7cb1b209475895327cf689e96bee60d3efec9c827aedfd3ff2",
+          "negative_draw_sha256": "112b179108165c665efa8b3d2c97708545d5bd2d9d7e8d868bf547424769e047",
+          "positive_draw_sha256": "110cc27c3f50be762328bbf85117434f8ca0ae770eab03df4f95b10a38eb12fe",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        },
+        {
+          "seed": 84363,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "fd9f4c558f318dc6783c5104706c16abd03ab025cef9b35709f8cb4914dd4a75",
+          "negative_draw_sha256": "1e48bd9d650a0af7cb68f84d55ac16d189b1c1fb43dda57ff0d3b2de180da1b8",
+          "positive_draw_sha256": "3d31c99f4217d628324f2f137df638fbc5db1f3684b023805a5ed6a1081d259a",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        },
+        {
+          "seed": 90482,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "56477750a765c545c19007a1f80162ddf39c592b9ce0fe5c3b0e16b76ad91822",
+          "negative_draw_sha256": "9d46f5db8f6e1ed65cc800451de09db5638f371e628aa85313e02c6513f50be0",
+          "positive_draw_sha256": "e9ed66207453288dad0d96a9f89960d959fcc66cb674ced4cb302aacdffb1e3a",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        },
+        {
+          "seed": 91727,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "d04749b3b1b2814abbfeb0aca3f69bf5397fd6120db2d821d2893f157b189643",
+          "negative_draw_sha256": "bf50835589ebbd4abb381ef7f972995ae426c8ad87bf30fc7511129d3cc0deac",
+          "positive_draw_sha256": "f56e4b95e8026f5f307483f318a451a6f3af5214fe2078560c644ddfefb8ebce",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        },
+        {
+          "seed": 94547,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "a06b10fc490c47e7ac25161265c5effb0b2811ef9118e83a754770ffa8c08f7c",
+          "negative_draw_sha256": "598b8371244fec7b9f4fca50121dfa9871fa7b4576f213574e95feb5868d4512",
+          "positive_draw_sha256": "d7509da1a23f9c83549b1c6b3d0905527328baaa6c261941932f9a8b48ef3820",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        },
+        {
+          "seed": 97992,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "2e836b59a9318698082826260c837b9f16a7e665362d5ccec9a876b46a0a0833",
+          "negative_draw_sha256": "c95a483bb2b3d30b83f7368253f48eaf05694d75f55d1d72e13f48beaddea8fe",
+          "positive_draw_sha256": "5f61adafa6e48321fff9290a1cfbb2edcd00c902739afd3888b14f22e4e6767a",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        },
+        {
+          "seed": 107706,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "83015c57218f8802870938ca6237a9be96f2589825cd8e2717c6af93778553d2",
+          "negative_draw_sha256": "ea8a361a2c972123f71f9c292123ee3cd2bf964e6be30224b04c7343114a3274",
+          "positive_draw_sha256": "1f4eeb1a9bb99fe217e25ef5c344695b15424d31e888a241bcb183285a254149",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        },
+        {
+          "seed": 112656,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "6e0f3834f284f670ac11604e2aa5977fc364c6c98f093a8ec7cd3da84e287081",
+          "negative_draw_sha256": "431a9d7322b3568fa195481c907a21cf788d87a18f1d53196a05bddee6f599b1",
+          "positive_draw_sha256": "63419a806d0cdac0e6eff691c40f977d3c018ecec0b86afa2f8bb59d4902a3ed",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        },
+        {
+          "seed": 115777,
+          "stratum": "salad_leaf",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "854b61b2a802a132a371045a2305cd751d2bd735074c97f2430b545157b4c6e6",
+          "negative_draw_sha256": "d518ec1481e7b7d3ce7383bcd52d24eb7b8c83225d8e586cf00907267ebffc9d",
+          "positive_draw_sha256": "e6a52f098eb7c62ddb37affeec1a210f0ee20a0ca633c34a3b1ea4d647e9cdc6",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "salad_leaf"
+            ],
+            "canonical_first_assignment": "salad_leaf"
+          }
+        }
+      ],
+      "stratum_counts": {
+        "fresh_produce": 18,
+        "null": 49903,
+        "salad_leaf": 13,
+        "shellfish": 66
+      },
+      "empirical_stratum_rates": {
+        "fresh_produce": 0.00036,
+        "null": 0.99806,
+        "salad_leaf": 0.00026,
+        "shellfish": 0.00132
+      },
+      "scan_draws_sha256": "19f55cf278b60b652f7794aad4d4c50024bcfd0adc55ee6b7fc9a4830bb6bb23",
+      "negative_draws_sha256": "499c7392a9ab3771d6dcd1d3b57d374bd79fc7e5a9a55ccc7a59a64ddc0373f4"
+    },
+    {
+      "stratum": "fresh_produce",
+      "start_seed": 130001,
+      "end_seed": 180000,
+      "candidates_evaluated": 50000,
+      "quota": 10,
+      "selected_count": 10,
+      "selected_seeds": [
+        132490,
+        133322,
+        134701,
+        134959,
+        143646,
+        147010,
+        152465,
+        153273,
+        155593,
+        156894
+      ],
+      "selected": [
+        {
+          "seed": 132490,
+          "stratum": "fresh_produce",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "25b3e7c3c239b6b9facd79bff91a297be4d18aaeacf3714cdce3e790b20ee1fb",
+          "negative_draw_sha256": "66cf5327ec6fc7c1f2f7237f36293a7d9b611e9116b128debee8b454130b9955",
+          "positive_draw_sha256": "37210c4941036aaa366f6bc4b1fc72b69dd311cb49dfa4b2caebc543c5ef1c99",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "fresh_produce"
+            ],
+            "canonical_first_assignment": "fresh_produce"
+          }
+        },
+        {
+          "seed": 133322,
+          "stratum": "fresh_produce",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "a09b631c5b9be1447a2c3d60bb0aa08f6eb15f0b674b4ef90ffe0fcb40ccc0fc",
+          "negative_draw_sha256": "421be9477cdf7503ace47a3b09215ce772297b67d67e8ccd936f849e4aa94f83",
+          "positive_draw_sha256": "9466a096c2992e74807d2240c4d70931357d057625575b43fef5679ce72e2699",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "fresh_produce"
+            ],
+            "canonical_first_assignment": "fresh_produce"
+          }
+        },
+        {
+          "seed": 134701,
+          "stratum": "fresh_produce",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "f91296aab575d7911bc9ad59d590174a2ea72b49eeb151cb9bcf192fbbbe992b",
+          "negative_draw_sha256": "0de61160d204b3fe881ea5c23b17f72d2493bf91826c375e6053cd857f6b4c23",
+          "positive_draw_sha256": "3b31a8444436449f6d816b8ece0b95f16b4a0a5ea929ee78e885821369b5e7ef",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "fresh_produce"
+            ],
+            "canonical_first_assignment": "fresh_produce"
+          }
+        },
+        {
+          "seed": 134959,
+          "stratum": "fresh_produce",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "0fad3ea4a3ba7e9a5fa0ad6bccdafa47f8e8b273a6dab499068ff166f4f7c9d6",
+          "negative_draw_sha256": "a9813402843e9f8b04dda593aeccc4c3f932e0365ea62fc04ef657af845d5c32",
+          "positive_draw_sha256": "e02c886877ddce93bcf2399330087872c3bcd69bcdadb65fcf26d1f94f1a449c",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "fresh_produce"
+            ],
+            "canonical_first_assignment": "fresh_produce"
+          }
+        },
+        {
+          "seed": 143646,
+          "stratum": "fresh_produce",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "edf1f72714ce041ae9a517b36064dce55475a0b05c20251e5c7f70722f96abab",
+          "negative_draw_sha256": "76f0f4453384f5f618e106c872172b65b774b792801e190c749c580d7c0f586f",
+          "positive_draw_sha256": "810d307634e23b04d3a074f77dd9cff3f3568b257e46808fa1efc48c8a7b4efb",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "fresh_produce"
+            ],
+            "canonical_first_assignment": "fresh_produce"
+          }
+        },
+        {
+          "seed": 147010,
+          "stratum": "fresh_produce",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "44af209d3f88420ceadf2589729297f34d716c304cdf606bae045400ee64bac4",
+          "negative_draw_sha256": "88fbf941fa6cfffd109faa7fceaf0c6b312473cf8cc515c3c999074ca12e48d5",
+          "positive_draw_sha256": "45c101f17927f467fcf47e17ec9f4e7d9266e69144ad9f32aee066ff3113cfd4",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "fresh_produce"
+            ],
+            "canonical_first_assignment": "fresh_produce"
+          }
+        },
+        {
+          "seed": 152465,
+          "stratum": "fresh_produce",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "3b59c000e1e1817e310b2084af17e0074617fad9a266c870f01811979600051c",
+          "negative_draw_sha256": "cfa82df9463488ea18b26c4f6b00f1e0969d385fa5fdaa0170b4e5c332f255d8",
+          "positive_draw_sha256": "470e0389da367ee7db7467444c9a98ba0be722546ee9b96561295140399669f0",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "fresh_produce"
+            ],
+            "canonical_first_assignment": "fresh_produce"
+          }
+        },
+        {
+          "seed": 153273,
+          "stratum": "fresh_produce",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "b4f0399528f8e983ccc2ebdec5faa13eb428c74bfeb6b4c2c4236a0695419b83",
+          "negative_draw_sha256": "bfba2b124397f0218a15a714f70ed706a825666c0e01601e26d6889403fa73f0",
+          "positive_draw_sha256": "94a68b5f99e29fcc5b3181deb6fdc6fb4a68e808268964538c8e773c380167de",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "fresh_produce"
+            ],
+            "canonical_first_assignment": "fresh_produce"
+          }
+        },
+        {
+          "seed": 155593,
+          "stratum": "fresh_produce",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "af75f8e730d05221fcec415e521003ace537d62bed44bb6d188e0f4e70d8a8ed",
+          "negative_draw_sha256": "b72ad7d141c6e1afe02ecf6dbed920cfc8a158c2340f84f1a1144bb961add6da",
+          "positive_draw_sha256": "f4809b027e738b05fa11e9fd8daee1c519524626775c869894390509b7dde0cf",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "fresh_produce"
+            ],
+            "canonical_first_assignment": "fresh_produce"
+          }
+        },
+        {
+          "seed": 156894,
+          "stratum": "fresh_produce",
+          "draw_count": 7,
+          "negative_draw_count": 6,
+          "draw_sha256": "2a1d88e7eb377ad67a2b20335b8631d3d0a28b911eeae00613cc6a1a50f59b94",
+          "negative_draw_sha256": "250950100786a330337768427b0bd2016d7428a678dc5befdf08ae09e8fadbb3",
+          "positive_draw_sha256": "f1ec0258df72cfa139ea719688dcedcc01bf776fdddcd81c742be9279108f0d9",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [
+              "fresh_produce"
+            ],
+            "canonical_first_assignment": "fresh_produce"
+          }
+        }
+      ],
+      "stratum_counts": {
+        "fresh_produce": 19,
+        "null": 49911,
+        "salad_leaf": 18,
+        "shellfish": 52
+      },
+      "empirical_stratum_rates": {
+        "fresh_produce": 0.00038,
+        "null": 0.99822,
+        "salad_leaf": 0.00036,
+        "shellfish": 0.00104
+      },
+      "scan_draws_sha256": "54c9c163cae62731a3fdf2cd1bfdd0464edefd85e28547c9fe5b0f103a408579",
+      "negative_draws_sha256": "e5822ccc5eb9422589d29ba62b9212a2c549c921f101758477181716b33b2aa2"
+    },
+    {
+      "stratum": "null",
+      "start_seed": 180001,
+      "end_seed": 190000,
+      "candidates_evaluated": 10000,
+      "quota": 5,
+      "selected_count": 5,
+      "selected_seeds": [
+        180001,
+        180002,
+        180003,
+        180004,
+        180005
+      ],
+      "selected": [
+        {
+          "seed": 180001,
+          "stratum": "null",
+          "draw_count": 7,
+          "negative_draw_count": 7,
+          "draw_sha256": "33db0ee9d4d5d5b5a3ad217fb77c51ab2ec351c3c9180956e9efb85c598f84e0",
+          "negative_draw_sha256": "33db0ee9d4d5d5b5a3ad217fb77c51ab2ec351c3c9180956e9efb85c598f84e0",
+          "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [],
+            "canonical_first_assignment": null
+          }
+        },
+        {
+          "seed": 180002,
+          "stratum": "null",
+          "draw_count": 7,
+          "negative_draw_count": 7,
+          "draw_sha256": "ef8731fc33556bf1fa6c52bcdca75928066369ad829b5f519187446bd1cdab59",
+          "negative_draw_sha256": "ef8731fc33556bf1fa6c52bcdca75928066369ad829b5f519187446bd1cdab59",
+          "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [],
+            "canonical_first_assignment": null
+          }
+        },
+        {
+          "seed": 180003,
+          "stratum": "null",
+          "draw_count": 7,
+          "negative_draw_count": 7,
+          "draw_sha256": "2cc5f5e18f7e2093667f2b8e9ae08951f49be915be7ee704893126d02118e4ad",
+          "negative_draw_sha256": "2cc5f5e18f7e2093667f2b8e9ae08951f49be915be7ee704893126d02118e4ad",
+          "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [],
+            "canonical_first_assignment": null
+          }
+        },
+        {
+          "seed": 180004,
+          "stratum": "null",
+          "draw_count": 7,
+          "negative_draw_count": 7,
+          "draw_sha256": "ae1630bcbe85ccf2dbf1f5cc2d239436a5c341a0dfd21789a66a9b4797d84a5a",
+          "negative_draw_sha256": "ae1630bcbe85ccf2dbf1f5cc2d239436a5c341a0dfd21789a66a9b4797d84a5a",
+          "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [],
+            "canonical_first_assignment": null
+          }
+        },
+        {
+          "seed": 180005,
+          "stratum": "null",
+          "draw_count": 7,
+          "negative_draw_count": 7,
+          "draw_sha256": "2138b836596b209cc2405d8d1a2d98ab9a9ee8ea0975c92116c5b2751858ce2e",
+          "negative_draw_sha256": "2138b836596b209cc2405d8d1a2d98ab9a9ee8ea0975c92116c5b2751858ce2e",
+          "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "detail": {
+            "pathogen_id": "norwalk_gi",
+            "positive_item_lines": [],
+            "canonical_first_assignment": null
+          }
+        }
+      ],
+      "stratum_counts": {
+        "fresh_produce": 2,
+        "null": 9983,
+        "salad_leaf": 2,
+        "shellfish": 13
+      },
+      "empirical_stratum_rates": {
+        "fresh_produce": 0.0002,
+        "null": 0.9983,
+        "salad_leaf": 0.0002,
+        "shellfish": 0.0013
+      },
+      "scan_draws_sha256": "33f7d38c855acdced6d448331f27dc4800be75ce3d30013f187901fe33f3b9e1",
+      "negative_draws_sha256": "fa0672fa16b192ad0b82655162ed9a801a1bdf6a22c4c306a3704bca568ddb72"
+    }
+  ],
+  "pooled": {
+    "candidates_evaluated": 160000,
+    "stratum_counts": {
+      "fresh_produce": 46,
+      "null": 159706,
+      "salad_leaf": 49,
+      "shellfish": 199
+    },
+    "empirical_stratum_rates": {
+      "fresh_produce": 0.0002875,
+      "null": 0.9981625,
+      "salad_leaf": 0.00030625,
+      "shellfish": 0.00124375
+    },
+    "analytic_stratum_probabilities": {
+      "shellfish": 0.0012901499999999999,
+      "salad_leaf": 0.00037316793545249995,
+      "fresh_produce": 0.0002787156348987803,
+      "null": 0.9980579664296487
+    }
+  },
+  "manifest_sha256": "b5332c99555d4c37a30eab370ae7b6dab2ae5e65abef7a5940a7e3079f32e016"
+}
