@@ -3,11 +3,11 @@
 
 This is an operational canary/full-array validator, not a scientific readout.
 It verifies pinned execution identity, exact frozen block/seed identity, scalar
-canonical argument fidelity, witness realization, and nondegenerate canary
-science payloads. Multi-cell saturation receipts gate on complete-cohort
-median pre-Day-16 attack-rate evidence; maxima and upper-tail counts are
-emitted as diagnostics only. The emitted JSON is shaped for
-``scripts/campaign submit`` as a canonical ``--canary-receipt``.
+canonical argument fidelity, realized platform evidence, witness realization,
+and nondegenerate canary science payloads. Multi-cell saturation receipts gate
+on complete-cohort median pre-Day-16 attack-rate evidence; maxima and
+upper-tail counts are emitted as diagnostics only. The emitted JSON is shaped
+for ``scripts/campaign submit`` as a canonical ``--canary-receipt``.
 """
 from __future__ import annotations
 
@@ -60,6 +60,11 @@ _SATURATION_CANARY_AGGREGATION_CONTRACT = {
     "upper_tail_fields": "diagnostic_only",
     "catastrophic_single_cell_ceiling": None,
 }
+_FROZEN_PLATFORM_ID = "diamond_princess"
+_PLATFORM_EVIDENCE_PATHS = (
+    ("platform_fidelity.resolved_platform_id", ("platform_fidelity", "resolved_platform_id")),
+    ("exposure_cap_status.platform_id", ("exposure_cap_status", "platform_id")),
+)
 
 
 def _sha256(path: Path) -> str:
@@ -73,6 +78,59 @@ def _is_transportable_scalar(value: Any) -> bool:
         return True
     return isinstance(value, float) and math.isfinite(value)
 
+
+def _nested_platform_evidence(
+    payload: Mapping[str, Any],
+    path: tuple[str, str],
+) -> tuple[str, Any]:
+    current: Any = payload
+    for key in path:
+        if not isinstance(current, Mapping):
+            return "malformed", None
+        if key not in current:
+            return "missing", None
+        current = current[key]
+    return "present", current
+
+
+def _platform_witness_values(payload: Mapping[str, Any]) -> tuple[list[tuple[str, str]], list[str]]:
+    values: list[tuple[str, str]] = []
+    malformed: list[str] = []
+    for label, path in _PLATFORM_EVIDENCE_PATHS:
+        status, value = _nested_platform_evidence(payload, path)
+        if status == "missing":
+            continue
+        if status != "present" or not isinstance(value, str) or not value.strip():
+            malformed.append(label)
+            continue
+        values.append((label, value))
+    return values, malformed
+
+
+def _platform_witness_errors(payload: Mapping[str, Any], expected_platform_id: str) -> list[str]:
+    values, malformed = _platform_witness_values(payload)
+    errors = [
+        f"malformed realized platform evidence at {label}"
+        for label in malformed
+    ]
+    if not expected_platform_id:
+        errors.append("frozen design platform_id is missing")
+    if not values:
+        errors.append(
+            "missing realized platform evidence (expected one of "
+            + ", ".join(label for label, _path in _PLATFORM_EVIDENCE_PATHS)
+            + ")",
+        )
+        return errors
+    distinct = sorted({value for _label, value in values})
+    if len(distinct) > 1:
+        errors.append(f"conflicting realized platform evidence: {distinct}")
+    elif expected_platform_id and distinct[0] != expected_platform_id:
+        errors.append(
+            f"realized platform {distinct[0]!r} does not match frozen platform "
+            f"{expected_platform_id!r}",
+        )
+    return errors
 
 
 def _validate_campaign_and_design(
@@ -91,6 +149,8 @@ def _validate_campaign_and_design(
         "regime1_design_sha256": _sha256(design_path),
     }
     errors.extend(campaign_execution_pin_errors(campaign))
+    if design.get("platform_id") != _FROZEN_PLATFORM_ID:
+        errors.append(f"design platform_id is not frozen {_FROZEN_PLATFORM_ID!r}")
     if campaign.get("queue") != "picard-campaign-queue":
         errors.append("campaign queue is not picard-campaign-queue")
     if campaign.get("s3_prefix") != "campaign/covid_regime1_exploratory_v1/":
@@ -301,6 +361,13 @@ def _audit_payload(
             file_seed=file_seed,
             design_sha=design_sha,
         ),
+    )
+    errors.extend(
+        f"{path}: {issue}"
+        for issue in _platform_witness_errors(
+            payload,
+            str(design.get("platform_id") or ""),
+        )
     )
     errors.extend(
         f"{path}: {issue}"
