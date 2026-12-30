@@ -1,0 +1,408 @@
+{
+  "schema": "crusher/noro-regime1-exploratory-v1-production-completion-marker-skip-verification/v1",
+  "generated_at_utc": "2026-12-30T17:32:42.220913Z",
+  "expected_canary_reused_cells": 44,
+  "production_skip_lines_verified": 44,
+  "missing_final_attempt_log_stream": 0,
+  "no_skip_line": 0,
+  "query_errors": [],
+  "all_expected_skip_lines_verified": true,
+  "rows": [
+    {
+      "matrix_index": 0,
+      "block": "N1_hand_wash",
+      "array_index": 0,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:0",
+      "log_stream": "noro-regime1-exploratory-v1/default/a06a02f999bb456dacb6dfaaf7ae17ad",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_000.json already uploaded"
+    },
+    {
+      "matrix_index": 1,
+      "block": "N1_hand_wash",
+      "array_index": 1,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:1",
+      "log_stream": "noro-regime1-exploratory-v1/default/6858515f8b1649b0a66802c94473385f",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_001.json already uploaded"
+    },
+    {
+      "matrix_index": 2,
+      "block": "N1_hand_wash",
+      "array_index": 2,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:2",
+      "log_stream": "noro-regime1-exploratory-v1/default/37bffdb457f949089aca9e2578e45e42",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_002.json already uploaded"
+    },
+    {
+      "matrix_index": 3,
+      "block": "N1_hand_wash",
+      "array_index": 3,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:3",
+      "log_stream": "noro-regime1-exploratory-v1/default/0d346544a0a1452382e40cd5e1d9f305",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_003.json already uploaded"
+    },
+    {
+      "matrix_index": 4,
+      "block": "N1_hand_wash",
+      "array_index": 4,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:4",
+      "log_stream": "noro-regime1-exploratory-v1/default/c2a83ee208044de2bd00cba182f8202a",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_004.json already uploaded"
+    },
+    {
+      "matrix_index": 5,
+      "block": "N1_hand_wash",
+      "array_index": 5,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:5",
+      "log_stream": "noro-regime1-exploratory-v1/default/d935cd15ef8d4b968b39c464560a050f",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_005.json already uploaded"
+    },
+    {
+      "matrix_index": 10,
+      "block": "N1_hand_wash",
+      "array_index": 6,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:6",
+      "log_stream": "noro-regime1-exploratory-v1/default/b0f0f9be34794cadbf3cb1834727060a",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_010.json already uploaded"
+    },
+    {
+      "matrix_index": 15,
+      "block": "N1_hand_wash",
+      "array_index": 7,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:7",
+      "log_stream": "noro-regime1-exploratory-v1/default/0d045a078c2f403e85c2afcae979fdfd",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_015.json already uploaded"
+    },
+    {
+      "matrix_index": 20,
+      "block": "N1_hand_wash",
+      "array_index": 8,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:8",
+      "log_stream": "noro-regime1-exploratory-v1/default/988e172dc37542d6a495aa3ef5762b51",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_020.json already uploaded"
+    },
+    {
+      "matrix_index": 25,
+      "block": "N1_hand_wash",
+      "array_index": 9,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:9",
+      "log_stream": "noro-regime1-exploratory-v1/default/122568d80c7a441c9a77410e09777d2f",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_025.json already uploaded"
+    },
+    {
+      "matrix_index": 30,
+      "block": "N1_hand_wash",
+      "array_index": 10,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:10",
+      "log_stream": "noro-regime1-exploratory-v1/default/771466eee485454e8e1d7a4e9d89153d",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_030.json already uploaded"
+    },
+    {
+      "matrix_index": 35,
+      "block": "N1_hand_wash",
+      "array_index": 11,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:11",
+      "log_stream": "noro-regime1-exploratory-v1/default/0c9eeca6cbab42d0949c64c93e1b1460",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_035.json already uploaded"
+    },
+    {
+      "matrix_index": 40,
+      "block": "N1_hand_wash",
+      "array_index": 12,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:12",
+      "log_stream": "noro-regime1-exploratory-v1/default/aa859120b83e49d69cb32f26d829955f",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_040.json already uploaded"
+    },
+    {
+      "matrix_index": 45,
+      "block": "N1_hand_wash",
+      "array_index": 13,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:13",
+      "log_stream": "noro-regime1-exploratory-v1/default/942464d0f05e478b9df8f0d189a8d4e1",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_045.json already uploaded"
+    },
+    {
+      "matrix_index": 50,
+      "block": "N1_hand_wash",
+      "array_index": 14,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:14",
+      "log_stream": "noro-regime1-exploratory-v1/default/6791906afc0e4677811711af9a9a5bd1",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_050.json already uploaded"
+    },
+    {
+      "matrix_index": 55,
+      "block": "N1_hand_wash",
+      "array_index": 15,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:15",
+      "log_stream": "noro-regime1-exploratory-v1/default/1365b8e1c2b54013bc429438aa77cd62",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_055.json already uploaded"
+    },
+    {
+      "matrix_index": 60,
+      "block": "N1_hand_wash",
+      "array_index": 16,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:16",
+      "log_stream": "noro-regime1-exploratory-v1/default/5b31c139053c4d56b2d165c0a2213156",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_060.json already uploaded"
+    },
+    {
+      "matrix_index": 65,
+      "block": "N1_hand_wash",
+      "array_index": 17,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:17",
+      "log_stream": "noro-regime1-exploratory-v1/default/d7f8f49b6e0f4faf9ba7bb9b0b2f2187",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_065.json already uploaded"
+    },
+    {
+      "matrix_index": 70,
+      "block": "N1_hand_wash",
+      "array_index": 18,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:18",
+      "log_stream": "noro-regime1-exploratory-v1/default/11cc2d7c6efb4eb7a2b79e97edac3d81",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_070.json already uploaded"
+    },
+    {
+      "matrix_index": 75,
+      "block": "N1_hand_wash",
+      "array_index": 19,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:19",
+      "log_stream": "noro-regime1-exploratory-v1/default/533416318821464b9a13f39fa4c527b7",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_075.json already uploaded"
+    },
+    {
+      "matrix_index": 80,
+      "block": "N1_hand_wash",
+      "array_index": 20,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:20",
+      "log_stream": "noro-regime1-exploratory-v1/default/adfeab0b8cee4289a82a9387e89f283d",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_080.json already uploaded"
+    },
+    {
+      "matrix_index": 85,
+      "block": "N1_hand_wash",
+      "array_index": 21,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:21",
+      "log_stream": "noro-regime1-exploratory-v1/default/ebd0752a03fa434398f062cd898341c6",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_085.json already uploaded"
+    },
+    {
+      "matrix_index": 90,
+      "block": "N1_hand_wash",
+      "array_index": 22,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:22",
+      "log_stream": "noro-regime1-exploratory-v1/default/c8c42533ee71400cb91e5bb808d8fcd8",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_090.json already uploaded"
+    },
+    {
+      "matrix_index": 95,
+      "block": "N1_hand_wash",
+      "array_index": 23,
+      "job_id": "4fc2e485-80d2-469e-8e5c-019360982b07:23",
+      "log_stream": "noro-regime1-exploratory-v1/default/f0caa83bd4e14d9ca06f34139afb3811",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_095.json already uploaded"
+    },
+    {
+      "matrix_index": 150,
+      "block": "N1_hw_gi_spec_098",
+      "array_index": 0,
+      "job_id": "fff5d3de-5a6e-4e3c-ab24-5eb20a966087:0",
+      "log_stream": "noro-regime1-exploratory-v1/default/daf7984d62fa4578bf1c0bcc0390768c",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_150.json already uploaded"
+    },
+    {
+      "matrix_index": 151,
+      "block": "N1_hw_gi_spec_098",
+      "array_index": 1,
+      "job_id": "fff5d3de-5a6e-4e3c-ab24-5eb20a966087:1",
+      "log_stream": "noro-regime1-exploratory-v1/default/76a14afa85d74141b383960994ae2241",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_151.json already uploaded"
+    },
+    {
+      "matrix_index": 152,
+      "block": "N1_hw_gi_spec_098",
+      "array_index": 2,
+      "job_id": "fff5d3de-5a6e-4e3c-ab24-5eb20a966087:2",
+      "log_stream": "noro-regime1-exploratory-v1/default/d4bc9abf2cc94b79ae0f7a9b3a284f10",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_152.json already uploaded"
+    },
+    {
+      "matrix_index": 153,
+      "block": "N1_hw_gi_spec_098",
+      "array_index": 3,
+      "job_id": "fff5d3de-5a6e-4e3c-ab24-5eb20a966087:3",
+      "log_stream": "noro-regime1-exploratory-v1/default/39c5c14937644d88bb206abe9861c548",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_153.json already uploaded"
+    },
+    {
+      "matrix_index": 154,
+      "block": "N1_hw_gi_spec_098",
+      "array_index": 4,
+      "job_id": "fff5d3de-5a6e-4e3c-ab24-5eb20a966087:4",
+      "log_stream": "noro-regime1-exploratory-v1/default/9df2d703ab344aeb8a1d801a1ee2bce1",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_154.json already uploaded"
+    },
+    {
+      "matrix_index": 300,
+      "block": "N2_hw_flush_johnson_hi",
+      "array_index": 0,
+      "job_id": "4080f21d-5464-48b5-a7eb-6141a8955995:0",
+      "log_stream": "noro-regime1-exploratory-v1/default/e21a81673d65427c86e16e5454617ebf",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_300.json already uploaded"
+    },
+    {
+      "matrix_index": 301,
+      "block": "N2_hw_flush_johnson_hi",
+      "array_index": 1,
+      "job_id": "4080f21d-5464-48b5-a7eb-6141a8955995:1",
+      "log_stream": "noro-regime1-exploratory-v1/default/6bf04f05edc8401b8e781c60f86e3641",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_301.json already uploaded"
+    },
+    {
+      "matrix_index": 302,
+      "block": "N2_hw_flush_johnson_hi",
+      "array_index": 2,
+      "job_id": "4080f21d-5464-48b5-a7eb-6141a8955995:2",
+      "log_stream": "noro-regime1-exploratory-v1/default/50ff6f9a5b6f4239bf6ca44000293d80",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_302.json already uploaded"
+    },
+    {
+      "matrix_index": 303,
+      "block": "N2_hw_flush_johnson_hi",
+      "array_index": 3,
+      "job_id": "4080f21d-5464-48b5-a7eb-6141a8955995:3",
+      "log_stream": "noro-regime1-exploratory-v1/default/5675dbed4f0f47a1a5e94bac8575b56a",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_303.json already uploaded"
+    },
+    {
+      "matrix_index": 304,
+      "block": "N2_hw_flush_johnson_hi",
+      "array_index": 4,
+      "job_id": "4080f21d-5464-48b5-a7eb-6141a8955995:4",
+      "log_stream": "noro-regime1-exploratory-v1/default/ced60fdf71b447cf9dcc020d6c8304d6",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_304.json already uploaded"
+    },
+    {
+      "matrix_index": 500,
+      "block": "food_only_receipt_conditioned",
+      "array_index": 0,
+      "job_id": "13cf59db-2cde-4547-8c36-4572ae2576f8:0",
+      "log_stream": "noro-regime1-exploratory-v1/default/be91ef3326bc4dc6adf56f050452b183",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_500.json already uploaded"
+    },
+    {
+      "matrix_index": 501,
+      "block": "food_only_receipt_conditioned",
+      "array_index": 1,
+      "job_id": "13cf59db-2cde-4547-8c36-4572ae2576f8:1",
+      "log_stream": "noro-regime1-exploratory-v1/default/03ff3592db894021829669a45e2e5869",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_501.json already uploaded"
+    },
+    {
+      "matrix_index": 502,
+      "block": "food_only_receipt_conditioned",
+      "array_index": 2,
+      "job_id": "13cf59db-2cde-4547-8c36-4572ae2576f8:2",
+      "log_stream": "noro-regime1-exploratory-v1/default/daa2836a7f914a6c9a19cf6a84708b46",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_502.json already uploaded"
+    },
+    {
+      "matrix_index": 503,
+      "block": "food_only_receipt_conditioned",
+      "array_index": 3,
+      "job_id": "13cf59db-2cde-4547-8c36-4572ae2576f8:3",
+      "log_stream": "noro-regime1-exploratory-v1/default/68875bf4022541e89490565fad4eaac6",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_503.json already uploaded"
+    },
+    {
+      "matrix_index": 504,
+      "block": "food_only_receipt_conditioned",
+      "array_index": 4,
+      "job_id": "13cf59db-2cde-4547-8c36-4572ae2576f8:4",
+      "log_stream": "noro-regime1-exploratory-v1/default/220c87f718654464bd0796cc0584da02",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_504.json already uploaded"
+    },
+    {
+      "matrix_index": 400,
+      "block": "food_only_unconditional",
+      "array_index": 0,
+      "job_id": "da9cb6b9-bd0c-4803-b422-ba3a4075ac96:0",
+      "log_stream": "noro-regime1-exploratory-v1/default/67d261dd478e4e1796387088d82ae13a",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_400.json already uploaded"
+    },
+    {
+      "matrix_index": 401,
+      "block": "food_only_unconditional",
+      "array_index": 1,
+      "job_id": "da9cb6b9-bd0c-4803-b422-ba3a4075ac96:1",
+      "log_stream": "noro-regime1-exploratory-v1/default/6c04693c4f334c48a6f7b62e9bc1470e",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_401.json already uploaded"
+    },
+    {
+      "matrix_index": 402,
+      "block": "food_only_unconditional",
+      "array_index": 2,
+      "job_id": "da9cb6b9-bd0c-4803-b422-ba3a4075ac96:2",
+      "log_stream": "noro-regime1-exploratory-v1/default/b63c017c311a4e41b53ba00f4a01047d",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_402.json already uploaded"
+    },
+    {
+      "matrix_index": 403,
+      "block": "food_only_unconditional",
+      "array_index": 3,
+      "job_id": "da9cb6b9-bd0c-4803-b422-ba3a4075ac96:3",
+      "log_stream": "noro-regime1-exploratory-v1/default/101162d8506c404fb03a5f346cb5f91e",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_403.json already uploaded"
+    },
+    {
+      "matrix_index": 404,
+      "block": "food_only_unconditional",
+      "array_index": 4,
+      "job_id": "da9cb6b9-bd0c-4803-b422-ba3a4075ac96:4",
+      "log_stream": "noro-regime1-exploratory-v1/default/26fc7efbd98740b9ae5d8f27f6f43e2b",
+      "skip_verified": true,
+      "skip_message": "SKIP campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_404.json already uploaded"
+    }
+  ]
+}

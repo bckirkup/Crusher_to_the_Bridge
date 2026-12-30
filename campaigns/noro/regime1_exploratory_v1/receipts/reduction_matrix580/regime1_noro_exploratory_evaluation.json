@@ -1,0 +1,764 @@
+{
+  "schema": "crusher/noro-regime1-exploratory-v1-reduction/v1",
+  "summary_csv": "/home/ubuntu/repos/Crusher-to-the-Bridge/campaigns/noro/regime1_exploratory_v1/receipts/reduction_matrix580/regime1_noro_exploratory_summary.csv",
+  "missing_indexes": [],
+  "smoke_sample": false,
+  "evaluation": {
+    "campaign_id": "noro_regime1_exploratory_v1",
+    "campaign_class": "exploratory_diagnostic",
+    "promoted_baseline_arm_id": "N1_hand_wash",
+    "retired_arm_ids": [
+      "N3_rot0"
+    ],
+    "expected_cells": 580,
+    "observed_cells": 580,
+    "holdout_protections": {
+      "day5_cabinmate_or_scored": false,
+      "c5_confirmatory_read_prohibited": true,
+      "greg_mortimer_sealed": true,
+      "production_config_untouched": true
+    },
+    "arms": {
+      "N1_hand_wash": {
+        "nonfood_rows": 150,
+        "gi_specificity": 1.0,
+        "cumulative_gi_noise_misclassifications_total": 0,
+        "dual_a3": {
+          "cells": 150,
+          "a3_1_pre_censoring_age_reportable": {
+            "numerator": 5971,
+            "denominator": 10642,
+            "pooled": 0.5610787445968803,
+            "wilson_ci_95": [
+              0.5516299004731028,
+              0.5704835092586263
+            ]
+          },
+          "a3_1_uncensored_all_symptomatic": {
+            "numerator": 5971,
+            "denominator": 16002,
+            "pooled": 0.3731408573928259,
+            "wilson_ci_95": [
+              0.3656786823337195,
+              0.3806639257418737
+            ]
+          },
+          "a3_2_onboard_right_censored": {
+            "numerator": 11186,
+            "denominator": 36237,
+            "pooled": 0.3086900129701686,
+            "wilson_ci_95": [
+              0.30395419551138764,
+              0.3134663874032129
+            ]
+          },
+          "a3_2_onboard_age_reportable": {
+            "numerator": 11186,
+            "denominator": 24161,
+            "pooled": 0.46297752576466206,
+            "wilson_ci_95": [
+              0.45669656997215247,
+              0.4692702524028821
+            ]
+          },
+          "counts": {
+            "total_symptomatic": 36237,
+            "age_eligible_total": 24161,
+            "age_ineligible_total": 12076,
+            "age_unknown_total": 0,
+            "reported_total": 11186,
+            "reported_age_eligible": 11186,
+            "reported_age_ineligible": 0,
+            "reported_by_caregiver": 3840,
+            "uncensored_total": 16002,
+            "uncensored_reported": 5971,
+            "uncensored_age_eligible": 10642,
+            "uncensored_age_eligible_reported": 5971,
+            "right_censored_total": 20235,
+            "right_censored_reported": 5215
+          }
+        },
+        "complement_weighted_a5_pooled": {
+          "posted_rows": 75,
+          "zero_crew_posted_rows": 4,
+          "n_clusters": 29,
+          "point_estimate": 3.5368352849159694,
+          "ci_95": [
+            3.020513829513607,
+            4.124883677294277
+          ],
+          "bootstrap_inf_fraction": 0.0,
+          "bootstrap_resamples": 2000,
+          "bootstrap_seed": 117100,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "in_band": true
+        },
+        "complement_weighted_a5_per_hull": {
+          "expedition_cruise_450": {
+            "posted_rows": 20,
+            "zero_crew_posted_rows": 4,
+            "n_clusters": 20,
+            "point_estimate": 4.611111111111111,
+            "ci_95": [
+              3.183399814471243,
+              7.825027173913043
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117001,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": false
+          },
+          "classic_cruise_1900": {
+            "posted_rows": 17,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 17,
+            "point_estimate": 3.174561972744971,
+            "ci_95": [
+              2.4879093100658523,
+              4.330795100820641
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117002,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "spirit_cruise_3000": {
+            "posted_rows": 14,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 14,
+            "point_estimate": 3.2173615857826383,
+            "ci_95": [
+              2.398174940042536,
+              4.588287381068129
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117003,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "explorer_seas_06": {
+            "posted_rows": 14,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 14,
+            "point_estimate": 3.552308692191414,
+            "ci_95": [
+              2.4746896801027978,
+              5.335851031474803
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117004,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "mega_cruise_5000": {
+            "posted_rows": 10,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 10,
+            "point_estimate": 4.005687203791469,
+            "ci_95": [
+              2.95327608415629,
+              5.47954908675799
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117005,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          }
+        },
+        "secondary_fomite_cascade": {
+          "cells": 150,
+          "total_secondary_events": 58829,
+          "day3_6_secondary_events": 37392,
+          "total_fomite_flush_events": 0,
+          "day3_6_fomite_flush_events": 0,
+          "ranked_spatial_hubs": [],
+          "by_cleaning_cadence": {},
+          "by_pathway": {
+            "caregiver:norwalk_gi": {
+              "total": 1368,
+              "day3_6": 1146
+            },
+            "fomite:norwalk_gi": {
+              "total": 41627,
+              "day3_6": 26474
+            },
+            "direct_contact:norwalk_gi": {
+              "total": 15529,
+              "day3_6": 9527
+            },
+            "common_source_food:norwalk_gi": {
+              "total": 83,
+              "day3_6": 72
+            },
+            "food:norwalk_gi": {
+              "total": 205,
+              "day3_6": 162
+            },
+            "emesis_aerosol:norwalk_gi": {
+              "total": 17,
+              "day3_6": 11
+            }
+          }
+        }
+      },
+      "N1_hw_gi_spec_098": {
+        "nonfood_rows": 150,
+        "gi_specificity": 0.98,
+        "cumulative_gi_noise_misclassifications_total": 325,
+        "dual_a3": {
+          "cells": 150,
+          "a3_1_pre_censoring_age_reportable": {
+            "numerator": 5994,
+            "denominator": 10636,
+            "pooled": 0.5635577284693494,
+            "wilson_ci_95": [
+              0.5541112341111912,
+              0.572958328460078
+            ]
+          },
+          "a3_1_uncensored_all_symptomatic": {
+            "numerator": 5994,
+            "denominator": 15964,
+            "pooled": 0.3754698070658983,
+            "wilson_ci_95": [
+              0.36798885395884356,
+              0.38301067780293724
+            ]
+          },
+          "a3_2_onboard_right_censored": {
+            "numerator": 11175,
+            "denominator": 36077,
+            "pooled": 0.30975413698478255,
+            "wilson_ci_95": [
+              0.305003230353971,
+              0.3145455538486724
+            ]
+          },
+          "a3_2_onboard_age_reportable": {
+            "numerator": 11175,
+            "denominator": 24070,
+            "pooled": 0.4642708766098878,
+            "wilson_ci_95": [
+              0.4579766740728177,
+              0.47057648172734257
+            ]
+          },
+          "counts": {
+            "total_symptomatic": 36077,
+            "age_eligible_total": 24070,
+            "age_ineligible_total": 12007,
+            "age_unknown_total": 0,
+            "reported_total": 11175,
+            "reported_age_eligible": 11175,
+            "reported_age_ineligible": 0,
+            "reported_by_caregiver": 3848,
+            "uncensored_total": 15964,
+            "uncensored_reported": 5994,
+            "uncensored_age_eligible": 10636,
+            "uncensored_age_eligible_reported": 5994,
+            "right_censored_total": 20113,
+            "right_censored_reported": 5181
+          }
+        },
+        "complement_weighted_a5_pooled": {
+          "posted_rows": 76,
+          "zero_crew_posted_rows": 1,
+          "n_clusters": 29,
+          "point_estimate": 3.3488341196578126,
+          "ci_95": [
+            2.7824223331739044,
+            3.966412802486106
+          ],
+          "bootstrap_inf_fraction": 0.0,
+          "bootstrap_resamples": 2000,
+          "bootstrap_seed": 117100,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "in_band": true
+        },
+        "complement_weighted_a5_per_hull": {
+          "expedition_cruise_450": {
+            "posted_rows": 20,
+            "zero_crew_posted_rows": 1,
+            "n_clusters": 20,
+            "point_estimate": 4.1499999999999995,
+            "ci_95": [
+              3.02612959285005,
+              6.142857142857142
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117001,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "classic_cruise_1900": {
+            "posted_rows": 17,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 17,
+            "point_estimate": 2.8973567914616862,
+            "ci_95": [
+              2.2097110737716723,
+              4.025990910587014
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117002,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "spirit_cruise_3000": {
+            "posted_rows": 14,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 14,
+            "point_estimate": 3.2080443828016643,
+            "ci_95": [
+              2.4499294671275726,
+              4.530118907066959
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117003,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "explorer_seas_06": {
+            "posted_rows": 15,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 15,
+            "point_estimate": 3.4649132444563544,
+            "ci_95": [
+              2.4558535487457998,
+              5.110947996918335
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117004,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "mega_cruise_5000": {
+            "posted_rows": 10,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 10,
+            "point_estimate": 3.6301255230125524,
+            "ci_95": [
+              2.6017509781585857,
+              5.355172619047618
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117005,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          }
+        },
+        "secondary_fomite_cascade": {
+          "cells": 150,
+          "total_secondary_events": 58601,
+          "day3_6_secondary_events": 37146,
+          "total_fomite_flush_events": 0,
+          "day3_6_fomite_flush_events": 0,
+          "ranked_spatial_hubs": [],
+          "by_cleaning_cadence": {},
+          "by_pathway": {
+            "caregiver:norwalk_gi": {
+              "total": 1366,
+              "day3_6": 1145
+            },
+            "fomite:norwalk_gi": {
+              "total": 41480,
+              "day3_6": 26310
+            },
+            "direct_contact:norwalk_gi": {
+              "total": 15458,
+              "day3_6": 9454
+            },
+            "common_source_food:norwalk_gi": {
+              "total": 74,
+              "day3_6": 63
+            },
+            "food:norwalk_gi": {
+              "total": 206,
+              "day3_6": 163
+            },
+            "emesis_aerosol:norwalk_gi": {
+              "total": 17,
+              "day3_6": 11
+            }
+          }
+        }
+      },
+      "N2_hw_flush_johnson_hi": {
+        "nonfood_rows": 100,
+        "gi_specificity": 1.0,
+        "cumulative_gi_noise_misclassifications_total": 0,
+        "dual_a3": {
+          "cells": 100,
+          "a3_1_pre_censoring_age_reportable": {
+            "numerator": 3892,
+            "denominator": 6897,
+            "pooled": 0.5643033202841815,
+            "wilson_ci_95": [
+              0.5525685575626507,
+              0.5759664921545444
+            ]
+          },
+          "a3_1_uncensored_all_symptomatic": {
+            "numerator": 3892,
+            "denominator": 10320,
+            "pooled": 0.37713178294573646,
+            "wilson_ci_95": [
+              0.36782824093905525,
+              0.38652676246587986
+            ]
+          },
+          "a3_2_onboard_right_censored": {
+            "numerator": 7187,
+            "denominator": 23176,
+            "pooled": 0.31010528132550913,
+            "wilson_ci_95": [
+              0.3041822567006242,
+              0.31609124622057255
+            ]
+          },
+          "a3_2_onboard_age_reportable": {
+            "numerator": 7187,
+            "denominator": 15461,
+            "pooled": 0.4648470344738374,
+            "wilson_ci_95": [
+              0.45699491438450124,
+              0.4727166185209972
+            ]
+          },
+          "counts": {
+            "total_symptomatic": 23176,
+            "age_eligible_total": 15461,
+            "age_ineligible_total": 7715,
+            "age_unknown_total": 0,
+            "reported_total": 7187,
+            "reported_age_eligible": 7187,
+            "reported_age_ineligible": 0,
+            "reported_by_caregiver": 2538,
+            "uncensored_total": 10320,
+            "uncensored_reported": 3892,
+            "uncensored_age_eligible": 6897,
+            "uncensored_age_eligible_reported": 3892,
+            "right_censored_total": 12856,
+            "right_censored_reported": 3295
+          }
+        },
+        "complement_weighted_a5_pooled": {
+          "posted_rows": 50,
+          "zero_crew_posted_rows": 2,
+          "n_clusters": 19,
+          "point_estimate": 3.584804463657384,
+          "ci_95": [
+            2.896375091933044,
+            4.396762174913513
+          ],
+          "bootstrap_inf_fraction": 0.0,
+          "bootstrap_resamples": 2000,
+          "bootstrap_seed": 117100,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "in_band": true
+        },
+        "complement_weighted_a5_per_hull": {
+          "expedition_cruise_450": {
+            "posted_rows": 12,
+            "zero_crew_posted_rows": 1,
+            "n_clusters": 12,
+            "point_estimate": 3.216666666666667,
+            "ci_95": [
+              2.2916666666666665,
+              4.833333333333333
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117001,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "classic_cruise_1900": {
+            "posted_rows": 13,
+            "zero_crew_posted_rows": 1,
+            "n_clusters": 13,
+            "point_estimate": 2.5176556243174373,
+            "ci_95": [
+              1.6715961676334485,
+              3.731081081081081
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117002,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "spirit_cruise_3000": {
+            "posted_rows": 10,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 10,
+            "point_estimate": 3.409237379162191,
+            "ci_95": [
+              2.585468941675031,
+              5.2647504177109425
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117003,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "explorer_seas_06": {
+            "posted_rows": 10,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 10,
+            "point_estimate": 4.135317250419704,
+            "ci_95": [
+              3.0712087353986797,
+              6.000632277679945
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117004,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": true
+          },
+          "mega_cruise_5000": {
+            "posted_rows": 5,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 5,
+            "point_estimate": 6.013559322033898,
+            "ci_95": [
+              4.3537117396358,
+              9.255555555555556
+            ],
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117005,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": false
+          }
+        },
+        "secondary_fomite_cascade": {
+          "cells": 100,
+          "total_secondary_events": 38332,
+          "day3_6_secondary_events": 24450,
+          "total_fomite_flush_events": 0,
+          "day3_6_fomite_flush_events": 0,
+          "ranked_spatial_hubs": [],
+          "by_cleaning_cadence": {},
+          "by_pathway": {
+            "caregiver:norwalk_gi": {
+              "total": 873,
+              "day3_6": 719
+            },
+            "fomite:norwalk_gi": {
+              "total": 26958,
+              "day3_6": 17178
+            },
+            "direct_contact:norwalk_gi": {
+              "total": 9910,
+              "day3_6": 6134
+            },
+            "flush_aerosol:norwalk_gi": {
+              "total": 386,
+              "day3_6": 275
+            },
+            "food:norwalk_gi": {
+              "total": 111,
+              "day3_6": 94
+            },
+            "common_source_food:norwalk_gi": {
+              "total": 86,
+              "day3_6": 45
+            },
+            "emesis_aerosol:norwalk_gi": {
+              "total": 8,
+              "day3_6": 5
+            }
+          }
+        }
+      }
+    },
+    "food_posting_by_conditioning": {
+      "unconditional": {
+        "conditioning_label": "unconditional",
+        "rows": 100,
+        "evaluated": true,
+        "posted_rows": 0,
+        "posting_rate": 0.0,
+        "posting_rate_wilson_ci_95": [
+          3.469446951953614e-18,
+          0.03699349820698568
+        ],
+        "per_hull_posting_rate": {
+          "classic_cruise_1900": 0.0,
+          "expedition_cruise_450": 0.0,
+          "explorer_seas_06": 0.0,
+          "mega_cruise_5000": 0.0,
+          "spirit_cruise_3000": 0.0
+        },
+        "max_hull_posting_rate": 0.0,
+        "crew_only_leaks": 0,
+        "age_ineligible_reported_total": 0,
+        "food_route_share": 0.0,
+        "secondary_fomite_flush_share": 1.0,
+        "hvac_airborne_zero": true,
+        "food3_summary": {
+          "lots_minted_total": 0,
+          "servings_served_total": 0,
+          "primary_food_onsets_total": 0,
+          "day0_2_food_onsets_total": 0,
+          "day0_2_food_share": null,
+          "secondary_nonfood_onsets_total": 0,
+          "secondary_per_primary_ratio": null
+        },
+        "hard_gate_thresholds": {
+          "max_posting_rate": 0.5,
+          "max_hull_posting_rate": 0.625,
+          "min_food_share": 0.35,
+          "max_secondary_fomite_flush_share": 0.55
+        },
+        "pass": false
+      },
+      "receipt_conditioned_0xF00D": {
+        "conditioning_label": "receipt_conditioned_0xF00D",
+        "rows": 80,
+        "evaluated": true,
+        "posted_rows": 60,
+        "posting_rate": 0.75,
+        "posting_rate_wilson_ci_95": [
+          0.6451532538076602,
+          0.8319376814245761
+        ],
+        "per_hull_posting_rate": {
+          "classic_cruise_1900": 0.75,
+          "expedition_cruise_450": 0.5625,
+          "explorer_seas_06": 0.875,
+          "mega_cruise_5000": 0.75,
+          "spirit_cruise_3000": 0.8125
+        },
+        "max_hull_posting_rate": 0.875,
+        "crew_only_leaks": 2,
+        "age_ineligible_reported_total": 0,
+        "food_route_share": 0.1264541798209575,
+        "secondary_fomite_flush_share": 0.7209704623102539,
+        "hvac_airborne_zero": true,
+        "food3_summary": {
+          "lots_minted_total": 80,
+          "servings_served_total": 208309,
+          "primary_food_onsets_total": 4440,
+          "day0_2_food_onsets_total": 3905,
+          "day0_2_food_share": 0.8795045045045045,
+          "secondary_nonfood_onsets_total": 25240,
+          "secondary_per_primary_ratio": 5.684684684684685
+        },
+        "hard_gate_thresholds": {
+          "max_posting_rate": 0.5,
+          "max_hull_posting_rate": 0.625,
+          "min_food_share": 0.35,
+          "max_secondary_fomite_flush_share": 0.55
+        },
+        "pass": false
+      }
+    },
+    "food_secondary_fomite_cascade": {
+      "cells": 180,
+      "total_secondary_events": 46246,
+      "day3_6_secondary_events": 24566,
+      "total_fomite_flush_events": 0,
+      "day3_6_fomite_flush_events": 0,
+      "ranked_spatial_hubs": [],
+      "by_cleaning_cadence": {},
+      "by_pathway": {
+        "common_source_food:norwalk_gi": {
+          "total": 5610,
+          "day3_6": 62
+        },
+        "fomite:norwalk_gi": {
+          "total": 29141,
+          "day3_6": 17846
+        },
+        "caregiver:norwalk_gi": {
+          "total": 978,
+          "day3_6": 779
+        },
+        "direct_contact:norwalk_gi": {
+          "total": 10403,
+          "day3_6": 5783
+        },
+        "food:norwalk_gi": {
+          "total": 96,
+          "day3_6": 85
+        },
+        "emesis_aerosol:norwalk_gi": {
+          "total": 16,
+          "day3_6": 10
+        },
+        "hvac_airborne:norwalk_gi": {
+          "total": 2,
+          "day3_6": 1
+        }
+      }
+    }
+  }
+}
