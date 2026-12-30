@@ -40,6 +40,11 @@
       "legacy_keys_reused": false,
       "rationale": "The legacy success completion markers already occupy the frozen cell keys; reusing the legacy prefix would make the idempotent uploader skip rather than rerun those cells. The fresh namespace prevents overwrite/mixing and is execution provenance, not a simulation input."
     },
+    "legacy_execution_pin_disposition": {
+      "cleared_in_campaign_json": true,
+      "repin_required_from_post_merge_rebuild": true,
+      "rationale": "The legacy image/source/tree pins predate this erratum and PR #1641. Leaving them in the executable campaign spec would allow a pre-repin submission to write completion markers under the fresh namespace that a corrected-image retry could not replace. Null pins fail closed until the separately authorized rebuild/re-pin leg."
+    },
     "production_fanout_unlocked_by_erratum": false,
     "governance_note": "This object is design provenance/governance metadata, not an executable coordinate. The campaign execution_lock.production_fanout_authorized remains false in this erratum; no rebuild, re-pin, simulation epoch, AWS Batch submission, or production fan-out is authorized by it."
   },

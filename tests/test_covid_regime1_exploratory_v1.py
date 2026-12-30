@@ -89,9 +89,9 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert spec["campaign_class"] == "exploratory_diagnostic"
     assert spec["lifecycle_status"] == "declared_pre_execution"
     assert spec["require_image_digest"] is True
-    assert spec["image_digest"] == "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090"
-    assert spec["engine_git_sha"] == "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26"
-    assert spec["engine_tree_sha256"] == "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9"
+    assert spec["image_digest"] is None
+    assert spec["engine_git_sha"] is None
+    assert spec["engine_tree_sha256"] is None
     assert spec["scheduled_protocol_id"] == "SOP-017-DEDDEPT"
     assert spec["saturation_canary_aggregation"] == {
         "statistic": "cohort_median",
@@ -122,6 +122,9 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert artifact_namespace["legacy_s3_prefix"] == "campaign/covid_regime1_exploratory_v1/"
     assert artifact_namespace["legacy_completion_markers_preserved"] is True
     assert artifact_namespace["legacy_keys_reused"] is False
+    pin_disposition = erratum["legacy_execution_pin_disposition"]
+    assert pin_disposition["cleared_in_campaign_json"] is True
+    assert pin_disposition["repin_required_from_post_merge_rebuild"] is True
     assert erratum["production_fanout_unlocked_by_erratum"] is False
     assert erratum["accepted_realized_platform_evidence"] == [
         "platform_fidelity.resolved_platform_id",
@@ -192,17 +195,18 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
         n_ashore = sum((seed - SEED_BASE) % 2 == 0 for seed in block["seeds"])
         assert n_ashore == len(block["seeds"]) // 2
 
-    # The committed pinned manifest passes Tier 1; stripping the pins fails closed on digest/SHA only.
-    t1 = run_tier1_manifest_gate(spec, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
-    assert t1.passed
-    unpinned = copy.deepcopy(spec)
-    unpinned["image_digest"] = None
-    unpinned["engine_git_sha"] = None
-    unpinned["engine_tree_sha256"] = None
-    t1_unpinned = run_tier1_manifest_gate(unpinned, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
+    # The committed pre-execution manifest is intentionally unpinned and fails closed;
+    # a synthetically pinned copy proves the pin contract itself is otherwise intact.
+    t1_unpinned = run_tier1_manifest_gate(spec, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
     assert not t1_unpinned.passed
     failed_names = [c.name for c in t1_unpinned.checks if not c.passed]
     assert failed_names == ["manifest_pins"]
+    pinned = copy.deepcopy(spec)
+    pinned["image_digest"] = TEST_IMAGE_DIGEST
+    pinned["engine_git_sha"] = TEST_ENGINE_GIT_SHA
+    pinned["engine_tree_sha256"] = TEST_ENGINE_TREE_SHA256
+    t1 = run_tier1_manifest_gate(pinned, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
+    assert t1.passed
 
 
 def test_execution_lock_blocks_production_fanout_until_human_authorization() -> None:
@@ -228,6 +232,19 @@ def test_execution_lock_blocks_production_fanout_until_human_authorization() -> 
     production = SimpleNamespace(register_only=False, canary=False, block=block, index=0)
     with pytest.raises(SystemExit, match="production fan-out is not authorized"):
         launcher._enforce_execution_lock(production, campaign, 160)
+
+
+def test_committed_manifest_cannot_render_jobdef_until_post_erratum_repinned() -> None:
+    """Null execution pins block accidental pre-repin Batch submission under the fresh prefix."""
+    loader = importlib.machinery.SourceFileLoader("regime1_campaign_launcher_pins", str(REPO_ROOT / "scripts/campaign"))
+    module_spec = importlib.util.spec_from_loader(loader.name, loader)
+    assert module_spec is not None
+    launcher = importlib.util.module_from_spec(module_spec)
+    loader.exec_module(launcher)
+    campaign = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+
+    with pytest.raises(SystemExit, match="image_digest is required"):
+        launcher._render_jobdef(campaign, "123456789012", "us-east-1")
 
 
 def test_scripts_campaign_describe_and_entry_argv(tmp_path: Path) -> None:

@@ -141,6 +141,8 @@ The fresh-canary path is explicit and bounded: after this erratum lands, a separ
 
 The successor artifact namespace is part of this re-freeze: `campaign.json` now uses `campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/` rather than the legacy `campaign/covid_regime1_exploratory_v1/` prefix. The legacy success completion markers already occupy the frozen cell keys, and the AWS entrypoint treats an existing primary marker as complete; re-pinning without rekeying would therefore skip rather than rerun those cells and could never yield a fresh receipt. The new prefix preserves the legacy objects without overwrite or mixing. It is execution/output provenance only, not a simulation input.
 
+For the same reason, the stale legacy `image_digest`, `engine_git_sha`, and `engine_tree_sha256` values are cleared to `null` in `campaign.json`. This is not a re-pin and selects no image or source coordinate: it makes pre-repin submission fail closed so a legacy-image attempt cannot write completion markers under the fresh namespace that a corrected-image retry would then skip. The separately authorized execution leg must rebuild the post-merge image and write fresh digest/source/tree pins immediately before submission.
+
 ## 8. Explicit non-goals
 
 - no AWS Batch submission, Docker build/push, production simulation, or theta lock in this definition leg;
