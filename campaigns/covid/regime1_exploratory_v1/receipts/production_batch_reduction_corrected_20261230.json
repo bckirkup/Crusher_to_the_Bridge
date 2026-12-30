@@ -1,0 +1,25 @@
+{
+  "schema": "crusher/covid-regime1-exploratory-v1/batch-reduction/v2",
+  "metadata_inputs": {
+    "campaign_json_sha256": "d5d73540f05787febc4839b20e93a99b34380d9d1dfde25017cb4b777f3996f0",
+    "design_json_sha256": "61a3918b3b7890c1502c3c746df90cec882fbbe684de2f6b5ba12f3775dc2c90",
+    "basis": "current pinned origin/main metadata supplied explicitly because the pinned execution image contains its build-time pre-pin campaign.json"
+  },
+  "cell_key_count": 1200,
+  "cell_bytes": 10118894635,
+  "validate_returncode": 0,
+  "readout_returncode": 0,
+  "elapsed_seconds": 210.09583687782288,
+  "outputs": {
+    "full_production_validation_20261230.json": {
+      "key": "campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/postprocessing/final/full_production_validation_20261230.json",
+      "sha256": "9f43240e230f4fb0451fab7c579c28dbf39ffdac65a670462474429320ff89aa",
+      "bytes": 1454
+    },
+    "full_production_readout_20261230.json": {
+      "key": "campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/postprocessing/final/full_production_readout_20261230.json",
+      "sha256": "0bf059a33c4a9d6ae6dbdaf06662926a34c5ddaf9fc00c7ecb5ee0f855aa4deb",
+      "bytes": 111039
+    }
+  }
+}

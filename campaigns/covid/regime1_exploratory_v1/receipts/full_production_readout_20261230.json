@@ -1,0 +1,3218 @@
+{
+  "schema": "crusher/covid-regime1-exploratory-v1/readout/v1",
+  "campaign_id": "COVID-REGIME1-EXPLORATORY-V1",
+  "campaign_name": "covid_regime1_exploratory_v1",
+  "smoke_sample": false,
+  "valid": true,
+  "status": "complete_structural_evidence",
+  "errors": [],
+  "completeness": {
+    "c1_disembark_off_t2320": {
+      "cells_expected": 160,
+      "cells_present": 160,
+      "unique_seeds_present": 160,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 84,
+      "complete": true,
+      "errors": []
+    },
+    "c1_disembark_on_t2320": {
+      "cells_expected": 160,
+      "cells_present": 160,
+      "unique_seeds_present": 160,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 84,
+      "complete": true,
+      "errors": []
+    },
+    "c2_vent_oa02_balc0_t2320": {
+      "cells_expected": 100,
+      "cells_present": 100,
+      "unique_seeds_present": 100,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 61,
+      "complete": true,
+      "errors": []
+    },
+    "c2_vent_oa02_balc4_t2320": {
+      "cells_expected": 100,
+      "cells_present": 100,
+      "unique_seeds_present": 100,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 60,
+      "complete": true,
+      "errors": []
+    },
+    "c2_vent_oa10_balc0_t2320": {
+      "cells_expected": 100,
+      "cells_present": 100,
+      "unique_seeds_present": 100,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 52,
+      "complete": true,
+      "errors": []
+    },
+    "c2_vent_oa10_balc4_t2320": {
+      "cells_expected": 100,
+      "cells_present": 100,
+      "unique_seeds_present": 100,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 52,
+      "complete": true,
+      "errors": []
+    },
+    "c3_bridge_legacy_t1944": {
+      "cells_expected": 80,
+      "cells_present": 80,
+      "unique_seeds_present": 80,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 41,
+      "complete": true,
+      "errors": []
+    },
+    "c3_bridge_legacy_t2320": {
+      "cells_expected": 80,
+      "cells_present": 80,
+      "unique_seeds_present": 80,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 48,
+      "complete": true,
+      "errors": []
+    },
+    "c3_bridge_legacy_t2768": {
+      "cells_expected": 80,
+      "cells_present": 80,
+      "unique_seeds_present": 80,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 49,
+      "complete": true,
+      "errors": []
+    },
+    "c3_bridge_empirical_t1944": {
+      "cells_expected": 80,
+      "cells_present": 80,
+      "unique_seeds_present": 80,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 39,
+      "complete": true,
+      "errors": []
+    },
+    "c3_bridge_empirical_t2320": {
+      "cells_expected": 80,
+      "cells_present": 80,
+      "unique_seeds_present": 80,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 46,
+      "complete": true,
+      "errors": []
+    },
+    "c3_bridge_empirical_t2768": {
+      "cells_expected": 80,
+      "cells_present": 80,
+      "unique_seeds_present": 80,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 49,
+      "complete": true,
+      "errors": []
+    }
+  },
+  "theta_selection_performed": false,
+  "pooled_in_band_removed": true,
+  "pooled_diagnostic_only": true,
+  "blocks": {
+    "c1_disembark_off_t2320": {
+      "block_id": "c1_disembark_off_t2320",
+      "contrast_id": "disembarkation",
+      "arm_label": "disembark_off",
+      "theta": 2320.0,
+      "occupancy_mode": "legacy_fixed_berth",
+      "oa_fraction": null,
+      "balcony_ach": null,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 160,
+      "cells_expected": 160,
+      "n_founders": 84,
+      "founder_rate": 0.525,
+      "founder_metrics": {
+        "before_share": {
+          "n": 84,
+          "median": 0.27391543806134555,
+          "mean": 0.2730284049310995,
+          "ci95_low": 0.25825433148087606,
+          "ci95_high": 0.2850877192982456
+        },
+        "during_passenger": {
+          "n": 84,
+          "median": 155.5,
+          "mean": 152.13095238095238,
+          "ci95_low": 149.0,
+          "ci95_high": 159.0
+        },
+        "capture_serial_icc": {
+          "n": 84,
+          "median": 0.7597033772595994,
+          "mean": 0.7561127166419761,
+          "ci95_low": 0.7526182432432432,
+          "ci95_high": 0.7696793002915452
+        },
+        "t4_founder_share": {
+          "n": 84,
+          "median": 0.42691105191105194,
+          "mean": 0.42617836385408914,
+          "ci95_low": 0.4213072747014115,
+          "ci95_high": 0.43169330728589955
+        },
+        "passenger_day31_t4": {
+          "n": 84,
+          "median": 0.3650027770063871,
+          "mean": 0.3652141154897369,
+          "ci95_low": 0.36018957345971564,
+          "ci95_high": 0.3687293936750595
+        },
+        "crew_day31_t4": {
+          "n": 84,
+          "median": 0.5801667468334135,
+          "mean": 0.5850898822302852,
+          "ci95_low": 0.5695889763911183,
+          "ci95_high": 0.5906040268456376
+        },
+        "realized_gt_overall_days": {
+          "n": 84,
+          "median": 3.9508429309514517,
+          "mean": 3.968069540549273,
+          "ci95_low": 3.9249597909127463,
+          "ci95_high": 3.9877395810926624
+        },
+        "realized_gt_gen1_days": {
+          "n": 84,
+          "median": 4.97420634920635,
+          "mean": 4.970137492082347,
+          "ci95_low": 4.837606837606838,
+          "ci95_high": 5.04613697705803
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 84,
+          "median": 3.9387168770991225,
+          "mean": 3.953448067396817,
+          "ci95_low": 3.9171509833598495,
+          "ci95_high": 3.9791879671546475
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 84,
+        "passenger": {
+          "n_cells": 84,
+          "swabs_total": 209120,
+          "swabs_median": 2472.0,
+          "positives_total": 46127,
+          "positives_median": 560.5,
+          "positivity_pooled": 0.22057670237184393,
+          "positive_share_pooled": 0.722223961921463,
+          "positive_share_median": 0.7195462950435214,
+          "currently_symptomatic_total": 29330,
+          "currently_asymptomatic_total": 16797,
+          "subclinical_positives_total": 10499,
+          "t4_asymptomatic_share_pooled": 0.3641468120623496,
+          "t4_asymptomatic_share_median": 0.3650027770063871
+        },
+        "crew": {
+          "n_cells": 84,
+          "swabs_total": 48172,
+          "swabs_median": 591.0,
+          "positives_total": 17741,
+          "positives_median": 218.5,
+          "positivity_pooled": 0.3682844806111434,
+          "positive_share_pooled": 0.27777603807853696,
+          "positive_share_median": 0.2804537049564786,
+          "currently_symptomatic_total": 7365,
+          "currently_asymptomatic_total": 10376,
+          "subclinical_positives_total": 7598,
+          "t4_asymptomatic_share_pooled": 0.5848599289780734,
+          "t4_asymptomatic_share_median": 0.5801667468334135
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 84,
+        "n_cells_with_tree": 84,
+        "n_window_edges_total": 58581,
+        "n_resolved_edges_total": 58581,
+        "overall": {
+          "n_cells_with_edges": 84,
+          "n_edges_total": 58581,
+          "edge_weighted_mean_days": 3.9622104436592074,
+          "cell_mean_median_days": 3.9508429309514517,
+          "cell_median_median_days": 3.7083333333333335
+        },
+        "gen_1": {
+          "n_cells_with_edges": 84,
+          "n_edges_total": 796,
+          "edge_weighted_mean_days": 5.014447236180904,
+          "cell_mean_median_days": 4.97420634920635,
+          "cell_median_median_days": 4.802083333333334
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 84,
+          "n_edges_total": 57785,
+          "edge_weighted_mean_days": 3.947715670156614,
+          "cell_mean_median_days": 3.9387168770991225,
+          "cell_median_median_days": 3.6666666666666665
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 160,
+        "oa_fraction_median": null,
+        "balcony_ach_median": 4.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9836309523809523,
+        "crew_mean_cabin_size_median": 2.7718832891246685,
+        "rhythm_active_cells": 160
+      }
+    },
+    "c1_disembark_on_t2320": {
+      "block_id": "c1_disembark_on_t2320",
+      "contrast_id": "disembarkation",
+      "arm_label": "disembark_on",
+      "theta": 2320.0,
+      "occupancy_mode": "legacy_fixed_berth",
+      "oa_fraction": null,
+      "balcony_ach": null,
+      "dp_feb19_21_disembarkation": true,
+      "cells_present": 160,
+      "cells_expected": 160,
+      "n_founders": 84,
+      "founder_rate": 0.525,
+      "founder_metrics": {
+        "before_share": {
+          "n": 84,
+          "median": 0.2732113930024618,
+          "mean": 0.27255307108758536,
+          "ci95_low": 0.2563506672802577,
+          "ci95_high": 0.285259004066497
+        },
+        "during_passenger": {
+          "n": 84,
+          "median": 156.0,
+          "mean": 152.27380952380952,
+          "ci95_low": 149.0,
+          "ci95_high": 159.0
+        },
+        "capture_serial_icc": {
+          "n": 84,
+          "median": 0.76146365010189,
+          "mean": 0.7564508796972471,
+          "ci95_low": 0.7520833333333333,
+          "ci95_high": 0.7669207567676177
+        },
+        "t4_founder_share": {
+          "n": 84,
+          "median": 0.42679799363898074,
+          "mean": 0.4260422768899218,
+          "ci95_low": 0.42194570135746606,
+          "ci95_high": 0.4334133495754362
+        },
+        "passenger_day31_t4": {
+          "n": 84,
+          "median": 0.36407624633431085,
+          "mean": 0.3650783146847414,
+          "ci95_low": 0.35995090183777145,
+          "ci95_high": 0.3693888917577108
+        },
+        "crew_day31_t4": {
+          "n": 84,
+          "median": 0.5792190236259178,
+          "mean": 0.5851661101702706,
+          "ci95_low": 0.5689655172413793,
+          "ci95_high": 0.5894881268383672
+        },
+        "realized_gt_overall_days": {
+          "n": 84,
+          "median": 3.9508429309514517,
+          "mean": 3.968069540549273,
+          "ci95_low": 3.9249597909127463,
+          "ci95_high": 3.9877395810926624
+        },
+        "realized_gt_gen1_days": {
+          "n": 84,
+          "median": 4.97420634920635,
+          "mean": 4.970137492082347,
+          "ci95_low": 4.837606837606838,
+          "ci95_high": 5.04613697705803
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 84,
+          "median": 3.9387168770991225,
+          "mean": 3.953448067396817,
+          "ci95_low": 3.9171509833598495,
+          "ci95_high": 3.9791879671546475
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 84,
+        "passenger": {
+          "n_cells": 84,
+          "swabs_total": 209108,
+          "swabs_median": 2472.0,
+          "positives_total": 46122,
+          "positives_median": 561.0,
+          "positivity_pooled": 0.22056544943282896,
+          "positive_share_pooled": 0.7223718832226538,
+          "positive_share_median": 0.7180024681757476,
+          "currently_symptomatic_total": 29334,
+          "currently_asymptomatic_total": 16788,
+          "subclinical_positives_total": 10493,
+          "t4_asymptomatic_share_pooled": 0.36399115389618836,
+          "t4_asymptomatic_share_median": 0.36407624633431085
+        },
+        "crew": {
+          "n_cells": 84,
+          "swabs_total": 48184,
+          "swabs_median": 591.0,
+          "positives_total": 17726,
+          "positives_median": 216.5,
+          "positivity_pooled": 0.3678814544247053,
+          "positive_share_pooled": 0.2776281167773462,
+          "positive_share_median": 0.28199753182425236,
+          "currently_symptomatic_total": 7359,
+          "currently_asymptomatic_total": 10367,
+          "subclinical_positives_total": 7592,
+          "t4_asymptomatic_share_pooled": 0.5848471172289292,
+          "t4_asymptomatic_share_median": 0.5792190236259178
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 84,
+        "n_cells_with_tree": 84,
+        "n_window_edges_total": 58581,
+        "n_resolved_edges_total": 58581,
+        "overall": {
+          "n_cells_with_edges": 84,
+          "n_edges_total": 58581,
+          "edge_weighted_mean_days": 3.9622104436592074,
+          "cell_mean_median_days": 3.9508429309514517,
+          "cell_median_median_days": 3.7083333333333335
+        },
+        "gen_1": {
+          "n_cells_with_edges": 84,
+          "n_edges_total": 796,
+          "edge_weighted_mean_days": 5.014447236180904,
+          "cell_mean_median_days": 4.97420634920635,
+          "cell_median_median_days": 4.802083333333334
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 84,
+          "n_edges_total": 57785,
+          "edge_weighted_mean_days": 3.947715670156614,
+          "cell_mean_median_days": 3.9387168770991225,
+          "cell_median_median_days": 3.6666666666666665
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 160,
+        "oa_fraction_median": null,
+        "balcony_ach_median": 4.0,
+        "disembarkation_armed_cells": 160,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9836309523809523,
+        "crew_mean_cabin_size_median": 2.6125,
+        "rhythm_active_cells": 160
+      }
+    },
+    "c2_vent_oa02_balc0_t2320": {
+      "block_id": "c2_vent_oa02_balc0_t2320",
+      "contrast_id": "ventilation",
+      "arm_label": "oa02_balc0",
+      "theta": 2320.0,
+      "occupancy_mode": "legacy_fixed_berth",
+      "oa_fraction": 0.2,
+      "balcony_ach": 0.0,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 100,
+      "cells_expected": 100,
+      "n_founders": 61,
+      "founder_rate": 0.61,
+      "founder_metrics": {
+        "before_share": {
+          "n": 61,
+          "median": 0.2625,
+          "mean": 0.26960233072279355,
+          "ci95_low": 0.25296442687747034,
+          "ci95_high": 0.2842112024665979
+        },
+        "during_passenger": {
+          "n": 61,
+          "median": 158.0,
+          "mean": 155.327868852459,
+          "ci95_low": 153.0,
+          "ci95_high": 163.0
+        },
+        "capture_serial_icc": {
+          "n": 61,
+          "median": 0.7550295857988165,
+          "mean": 0.7535388905595509,
+          "ci95_low": 0.7466555183946488,
+          "ci95_high": 0.7677902621722846
+        },
+        "t4_founder_share": {
+          "n": 61,
+          "median": 0.42765273311897106,
+          "mean": 0.42504392009974795,
+          "ci95_low": 0.4197183098591549,
+          "ci95_high": 0.42990654205607476
+        },
+        "passenger_day31_t4": {
+          "n": 61,
+          "median": 0.3657587548638132,
+          "mean": 0.3653709598993478,
+          "ci95_low": 0.36065573770491804,
+          "ci95_high": 0.37005163511187605
+        },
+        "crew_day31_t4": {
+          "n": 61,
+          "median": 0.5914893617021276,
+          "mean": 0.5897836035144376,
+          "ci95_low": 0.5828571428571429,
+          "ci95_high": 0.6008230452674898
+        },
+        "realized_gt_overall_days": {
+          "n": 61,
+          "median": 3.9342105263157894,
+          "mean": 3.961614173618584,
+          "ci95_low": 3.8697166186359273,
+          "ci95_high": 3.984209565534867
+        },
+        "realized_gt_gen1_days": {
+          "n": 61,
+          "median": 4.942708333333333,
+          "mean": 4.9359915111451995,
+          "ci95_low": 4.7875,
+          "ci95_high": 5.03525641025641
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 61,
+          "median": 3.913235945108455,
+          "mean": 3.9475070502284004,
+          "ci95_low": 3.8470394736842106,
+          "ci95_high": 3.973170556035724
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 61,
+        "passenger": {
+          "n_cells": 61,
+          "swabs_total": 153230,
+          "swabs_median": 2509.0,
+          "positives_total": 34391,
+          "positives_median": 581.0,
+          "positivity_pooled": 0.22444038373686614,
+          "positive_share_pooled": 0.7333774043587665,
+          "positive_share_median": 0.7283464566929134,
+          "currently_symptomatic_total": 21848,
+          "currently_asymptomatic_total": 12543,
+          "subclinical_positives_total": 7774,
+          "t4_asymptomatic_share_pooled": 0.36471751330289903,
+          "t4_asymptomatic_share_median": 0.3657587548638132
+        },
+        "crew": {
+          "n_cells": 61,
+          "swabs_total": 33613,
+          "swabs_median": 554.0,
+          "positives_total": 12503,
+          "positives_median": 213.0,
+          "positivity_pooled": 0.3719691785916163,
+          "positive_share_pooled": 0.2666225956412334,
+          "positive_share_median": 0.27165354330708663,
+          "currently_symptomatic_total": 5124,
+          "currently_asymptomatic_total": 7379,
+          "subclinical_positives_total": 5323,
+          "t4_asymptomatic_share_pooled": 0.5901783571942734,
+          "t4_asymptomatic_share_median": 0.5914893617021276
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 61,
+        "n_cells_with_tree": 61,
+        "n_window_edges_total": 42725,
+        "n_resolved_edges_total": 42725,
+        "overall": {
+          "n_cells_with_edges": 61,
+          "n_edges_total": 42725,
+          "edge_weighted_mean_days": 3.9444811780768485,
+          "cell_mean_median_days": 3.9342105263157894,
+          "cell_median_median_days": 3.6666666666666665
+        },
+        "gen_1": {
+          "n_cells_with_edges": 61,
+          "n_edges_total": 571,
+          "edge_weighted_mean_days": 4.983289550496205,
+          "cell_mean_median_days": 4.942708333333333,
+          "cell_median_median_days": 4.666666666666667
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 61,
+          "n_edges_total": 42154,
+          "edge_weighted_mean_days": 3.9304099255112215,
+          "cell_mean_median_days": 3.913235945108455,
+          "cell_median_median_days": 3.6666666666666665
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 100,
+        "oa_fraction_median": 0.2,
+        "balcony_ach_median": 0.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9836309523809523,
+        "crew_mean_cabin_size_median": 2.7718832891246685,
+        "rhythm_active_cells": 100
+      }
+    },
+    "c2_vent_oa02_balc4_t2320": {
+      "block_id": "c2_vent_oa02_balc4_t2320",
+      "contrast_id": "ventilation",
+      "arm_label": "oa02_balc4",
+      "theta": 2320.0,
+      "occupancy_mode": "legacy_fixed_berth",
+      "oa_fraction": 0.2,
+      "balcony_ach": 4.0,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 100,
+      "cells_expected": 100,
+      "n_founders": 60,
+      "founder_rate": 0.6,
+      "founder_metrics": {
+        "before_share": {
+          "n": 60,
+          "median": 0.2662024382243604,
+          "mean": 0.26777744456182845,
+          "ci95_low": 0.2473584462632497,
+          "ci95_high": 0.2834008097165992
+        },
+        "during_passenger": {
+          "n": 60,
+          "median": 154.5,
+          "mean": 151.46666666666667,
+          "ci95_low": 148.0,
+          "ci95_high": 158.5
+        },
+        "capture_serial_icc": {
+          "n": 60,
+          "median": 0.7641747478921409,
+          "mean": 0.7568110497362471,
+          "ci95_low": 0.7528670495646159,
+          "ci95_high": 0.7710504255383135
+        },
+        "t4_founder_share": {
+          "n": 60,
+          "median": 0.42830731971443875,
+          "mean": 0.42593091516061143,
+          "ci95_low": 0.42121684867394693,
+          "ci95_high": 0.4338535983438542
+        },
+        "passenger_day31_t4": {
+          "n": 60,
+          "median": 0.3650690900037346,
+          "mean": 0.36487302600741917,
+          "ci95_low": 0.3600713012477718,
+          "ci95_high": 0.36981132075471695
+        },
+        "crew_day31_t4": {
+          "n": 60,
+          "median": 0.5832040942928041,
+          "mean": 0.5895577791703374,
+          "ci95_low": 0.5707317073170731,
+          "ci95_high": 0.5992970700302194
+        },
+        "realized_gt_overall_days": {
+          "n": 60,
+          "median": 3.9508429309514517,
+          "mean": 3.980494902093052,
+          "ci95_low": 3.920970230513084,
+          "ci95_high": 3.9972169145594667
+        },
+        "realized_gt_gen1_days": {
+          "n": 60,
+          "median": 4.980519480519481,
+          "mean": 4.98994676762269,
+          "ci95_low": 4.828993055555555,
+          "ci95_high": 5.069444444444445
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 60,
+          "median": 3.9371442561808365,
+          "mean": 3.9653688130288,
+          "ci95_low": 3.9100351150189345,
+          "ci95_high": 3.9881969881969885
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 60,
+        "passenger": {
+          "n_cells": 60,
+          "swabs_total": 150111,
+          "swabs_median": 2487.0,
+          "positives_total": 32832,
+          "positives_median": 552.5,
+          "positivity_pooled": 0.21871814857005817,
+          "positive_share_pooled": 0.7276111960640915,
+          "positive_share_median": 0.7204546055939245,
+          "currently_symptomatic_total": 20886,
+          "currently_asymptomatic_total": 11946,
+          "subclinical_positives_total": 7460,
+          "t4_asymptomatic_share_pooled": 0.36385233918128657,
+          "t4_asymptomatic_share_median": 0.3650690900037346
+        },
+        "crew": {
+          "n_cells": 60,
+          "swabs_total": 33669,
+          "swabs_median": 576.0,
+          "positives_total": 12291,
+          "positives_median": 211.5,
+          "positivity_pooled": 0.3650539071549497,
+          "positive_share_pooled": 0.27238880393590853,
+          "positive_share_median": 0.2795453944060755,
+          "currently_symptomatic_total": 5042,
+          "currently_asymptomatic_total": 7249,
+          "subclinical_positives_total": 5307,
+          "t4_asymptomatic_share_pooled": 0.5897811406720365,
+          "t4_asymptomatic_share_median": 0.5832040942928041
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 60,
+        "n_cells_with_tree": 60,
+        "n_window_edges_total": 41160,
+        "n_resolved_edges_total": 41160,
+        "overall": {
+          "n_cells_with_edges": 60,
+          "n_edges_total": 41160,
+          "edge_weighted_mean_days": 3.972519841269842,
+          "cell_mean_median_days": 3.9508429309514517,
+          "cell_median_median_days": 3.7083333333333335
+        },
+        "gen_1": {
+          "n_cells_with_edges": 60,
+          "n_edges_total": 574,
+          "edge_weighted_mean_days": 5.036730545876887,
+          "cell_mean_median_days": 4.980519480519481,
+          "cell_median_median_days": 4.802083333333334
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 60,
+          "n_edges_total": 40586,
+          "edge_weighted_mean_days": 3.9574689137469403,
+          "cell_mean_median_days": 3.9371442561808365,
+          "cell_median_median_days": 3.6875
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 100,
+        "oa_fraction_median": 0.2,
+        "balcony_ach_median": 4.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9836309523809523,
+        "crew_mean_cabin_size_median": 2.7718832891246685,
+        "rhythm_active_cells": 100
+      }
+    },
+    "c2_vent_oa10_balc0_t2320": {
+      "block_id": "c2_vent_oa10_balc0_t2320",
+      "contrast_id": "ventilation",
+      "arm_label": "oa10_balc0",
+      "theta": 2320.0,
+      "occupancy_mode": "legacy_fixed_berth",
+      "oa_fraction": 1.0,
+      "balcony_ach": 0.0,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 100,
+      "cells_expected": 100,
+      "n_founders": 52,
+      "founder_rate": 0.52,
+      "founder_metrics": {
+        "before_share": {
+          "n": 52,
+          "median": 0.2609496995907468,
+          "mean": 0.260236419220298,
+          "ci95_low": 0.24718748880369745,
+          "ci95_high": 0.28130630630630626
+        },
+        "during_passenger": {
+          "n": 52,
+          "median": 150.0,
+          "mean": 147.94230769230768,
+          "ci95_low": 145.0,
+          "ci95_high": 156.0
+        },
+        "capture_serial_icc": {
+          "n": 52,
+          "median": 0.7549002085195115,
+          "mean": 0.7626628643108634,
+          "ci95_low": 0.7482394366197183,
+          "ci95_high": 0.773754175318227
+        },
+        "t4_founder_share": {
+          "n": 52,
+          "median": 0.42634471056376155,
+          "mean": 0.4302916601583004,
+          "ci95_low": 0.4198136773471549,
+          "ci95_high": 0.4391743791877194
+        },
+        "passenger_day31_t4": {
+          "n": 52,
+          "median": 0.36568821884961655,
+          "mean": 0.36954862752280027,
+          "ci95_low": 0.3588295803942847,
+          "ci95_high": 0.3749870062370062
+        },
+        "crew_day31_t4": {
+          "n": 52,
+          "median": 0.5946566304246816,
+          "mean": 0.5930937524155271,
+          "ci95_low": 0.5754397420723993,
+          "ci95_high": 0.6068702290076335
+        },
+        "realized_gt_overall_days": {
+          "n": 52,
+          "median": 3.974190203311668,
+          "mean": 3.981863595278839,
+          "ci95_low": 3.936638591117917,
+          "ci95_high": 4.01734572168767
+        },
+        "realized_gt_gen1_days": {
+          "n": 52,
+          "median": 4.817460317460317,
+          "mean": 4.873271489548402,
+          "ci95_low": 4.720352564102564,
+          "ci95_high": 4.957407407407407
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 52,
+          "median": 3.9560221857132616,
+          "mean": 3.9683030034666733,
+          "ci95_low": 3.9247737556561084,
+          "ci95_high": 4.003439942042883
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 52,
+        "passenger": {
+          "n_cells": 52,
+          "swabs_total": 130644,
+          "swabs_median": 2509.5,
+          "positives_total": 27666,
+          "positives_median": 551.0,
+          "positivity_pooled": 0.2117663268117939,
+          "positive_share_pooled": 0.728397662050445,
+          "positive_share_median": 0.7318302611043151,
+          "currently_symptomatic_total": 17478,
+          "currently_asymptomatic_total": 10188,
+          "subclinical_positives_total": 6156,
+          "t4_asymptomatic_share_pooled": 0.3682498373454782,
+          "t4_asymptomatic_share_median": 0.36568821884961655
+        },
+        "crew": {
+          "n_cells": 52,
+          "swabs_total": 28632,
+          "swabs_median": 553.5,
+          "positives_total": 10316,
+          "positives_median": 198.0,
+          "positivity_pooled": 0.36029617211511594,
+          "positive_share_pooled": 0.2716023379495551,
+          "positive_share_median": 0.26816973889568485,
+          "currently_symptomatic_total": 4200,
+          "currently_asymptomatic_total": 6116,
+          "subclinical_positives_total": 4479,
+          "t4_asymptomatic_share_pooled": 0.592865451725475,
+          "t4_asymptomatic_share_median": 0.5946566304246816
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 52,
+        "n_cells_with_tree": 52,
+        "n_window_edges_total": 33139,
+        "n_resolved_edges_total": 33139,
+        "overall": {
+          "n_cells_with_edges": 52,
+          "n_edges_total": 33139,
+          "edge_weighted_mean_days": 3.981043232042809,
+          "cell_mean_median_days": 3.974190203311668,
+          "cell_median_median_days": 3.729166666666667
+        },
+        "gen_1": {
+          "n_cells_with_edges": 52,
+          "n_edges_total": 485,
+          "edge_weighted_mean_days": 4.927405498281788,
+          "cell_mean_median_days": 4.817460317460317,
+          "cell_median_median_days": 4.666666666666666
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 52,
+          "n_edges_total": 32654,
+          "edge_weighted_mean_days": 3.966987199118025,
+          "cell_mean_median_days": 3.9560221857132616,
+          "cell_median_median_days": 3.7083333333333335
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 100,
+        "oa_fraction_median": 1.0,
+        "balcony_ach_median": 0.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9836309523809523,
+        "crew_mean_cabin_size_median": 2.7718832891246685,
+        "rhythm_active_cells": 100
+      }
+    },
+    "c2_vent_oa10_balc4_t2320": {
+      "block_id": "c2_vent_oa10_balc4_t2320",
+      "contrast_id": "ventilation",
+      "arm_label": "oa10_balc4",
+      "theta": 2320.0,
+      "occupancy_mode": "legacy_fixed_berth",
+      "oa_fraction": 1.0,
+      "balcony_ach": 4.0,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 100,
+      "cells_expected": 100,
+      "n_founders": 52,
+      "founder_rate": 0.52,
+      "founder_metrics": {
+        "before_share": {
+          "n": 52,
+          "median": 0.2732810364295477,
+          "mean": 0.27049992579923315,
+          "ci95_low": 0.25806451612903225,
+          "ci95_high": 0.2866502104925017
+        },
+        "during_passenger": {
+          "n": 52,
+          "median": 152.5,
+          "mean": 147.84615384615384,
+          "ci95_low": 144.0,
+          "ci95_high": 159.0
+        },
+        "capture_serial_icc": {
+          "n": 52,
+          "median": 0.7658465746928989,
+          "mean": 0.7641876803838369,
+          "ci95_low": 0.7583246374308847,
+          "ci95_high": 0.7759680349741668
+        },
+        "t4_founder_share": {
+          "n": 52,
+          "median": 0.42055937604830596,
+          "mean": 0.423724546304118,
+          "ci95_low": 0.4185185185185185,
+          "ci95_high": 0.42634637243758083
+        },
+        "passenger_day31_t4": {
+          "n": 52,
+          "median": 0.3593160268802357,
+          "mean": 0.3610542116822957,
+          "ci95_low": 0.35410170244114114,
+          "ci95_high": 0.3663089977615071
+        },
+        "crew_day31_t4": {
+          "n": 52,
+          "median": 0.5907593268450932,
+          "mean": 0.5912929505832931,
+          "ci95_low": 0.5828787443774524,
+          "ci95_high": 0.6039463601532566
+        },
+        "realized_gt_overall_days": {
+          "n": 52,
+          "median": 3.985028195314805,
+          "mean": 3.9909317384542145,
+          "ci95_low": 3.9528625447474086,
+          "ci95_high": 4.020886615515772
+        },
+        "realized_gt_gen1_days": {
+          "n": 52,
+          "median": 4.819444444444445,
+          "mean": 4.873867644862106,
+          "ci95_low": 4.729166666666667,
+          "ci95_high": 4.957407407407407
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 52,
+          "median": 3.960762086659435,
+          "mean": 3.9777899110401362,
+          "ci95_low": 3.943552927927928,
+          "ci95_high": 4.002284595300261
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 52,
+        "passenger": {
+          "n_cells": 52,
+          "swabs_total": 130603,
+          "swabs_median": 2503.5,
+          "positives_total": 27701,
+          "positives_median": 548.0,
+          "positivity_pooled": 0.21210079400932597,
+          "positive_share_pooled": 0.7274231243927418,
+          "positive_share_median": 0.7212071264414025,
+          "currently_symptomatic_total": 17732,
+          "currently_asymptomatic_total": 9969,
+          "subclinical_positives_total": 6049,
+          "t4_asymptomatic_share_pooled": 0.3598787047399011,
+          "t4_asymptomatic_share_median": 0.3593160268802357
+        },
+        "crew": {
+          "n_cells": 52,
+          "swabs_total": 28673,
+          "swabs_median": 559.5,
+          "positives_total": 10380,
+          "positives_median": 207.0,
+          "positivity_pooled": 0.3620130436298957,
+          "positive_share_pooled": 0.27257687560725824,
+          "positive_share_median": 0.2787928735585975,
+          "currently_symptomatic_total": 4259,
+          "currently_asymptomatic_total": 6121,
+          "subclinical_positives_total": 4474,
+          "t4_asymptomatic_share_pooled": 0.5896917148362235,
+          "t4_asymptomatic_share_median": 0.5907593268450932
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 52,
+        "n_cells_with_tree": 52,
+        "n_window_edges_total": 33428,
+        "n_resolved_edges_total": 33428,
+        "overall": {
+          "n_cells_with_edges": 52,
+          "n_edges_total": 33428,
+          "edge_weighted_mean_days": 3.9849402696342398,
+          "cell_mean_median_days": 3.985028195314805,
+          "cell_median_median_days": 3.75
+        },
+        "gen_1": {
+          "n_cells_with_edges": 52,
+          "n_edges_total": 481,
+          "edge_weighted_mean_days": 4.920218295218296,
+          "cell_mean_median_days": 4.819444444444445,
+          "cell_median_median_days": 4.666666666666666
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 52,
+          "n_edges_total": 32947,
+          "edge_weighted_mean_days": 3.9712859542092858,
+          "cell_mean_median_days": 3.960762086659435,
+          "cell_median_median_days": 3.7083333333333335
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 100,
+        "oa_fraction_median": 1.0,
+        "balcony_ach_median": 4.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9836309523809523,
+        "crew_mean_cabin_size_median": 2.7718832891246685,
+        "rhythm_active_cells": 100
+      }
+    },
+    "c3_bridge_legacy_t1944": {
+      "block_id": "c3_bridge_legacy_t1944",
+      "contrast_id": "occupancy_rhythm_bridge",
+      "arm_label": "legacy_fixed_berth",
+      "theta": 1944.0,
+      "occupancy_mode": "legacy_fixed_berth",
+      "oa_fraction": null,
+      "balcony_ach": null,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 80,
+      "cells_expected": 80,
+      "n_founders": 41,
+      "founder_rate": 0.5125,
+      "founder_metrics": {
+        "before_share": {
+          "n": 41,
+          "median": 0.2594594594594595,
+          "mean": 0.2617472834778499,
+          "ci95_low": 0.23148148148148148,
+          "ci95_high": 0.27358490566037735
+        },
+        "during_passenger": {
+          "n": 41,
+          "median": 135.0,
+          "mean": 131.1219512195122,
+          "ci95_low": 129.0,
+          "ci95_high": 139.0
+        },
+        "capture_serial_icc": {
+          "n": 41,
+          "median": 0.763023493360572,
+          "mean": 0.7652462230032425,
+          "ci95_low": 0.7515762925598991,
+          "ci95_high": 0.7739234449760766
+        },
+        "t4_founder_share": {
+          "n": 41,
+          "median": 0.43021766965428937,
+          "mean": 0.43450529069623783,
+          "ci95_low": 0.424,
+          "ci95_high": 0.44297520661157025
+        },
+        "passenger_day31_t4": {
+          "n": 41,
+          "median": 0.37333333333333335,
+          "mean": 0.3725770171997749,
+          "ci95_low": 0.35918367346938773,
+          "ci95_high": 0.38784067085953877
+        },
+        "crew_day31_t4": {
+          "n": 41,
+          "median": 0.583732057416268,
+          "mean": 0.5870939367278971,
+          "ci95_low": 0.5748792270531401,
+          "ci95_high": 0.5952380952380952
+        },
+        "realized_gt_overall_days": {
+          "n": 41,
+          "median": 4.040594625500286,
+          "mean": 4.0172919949424175,
+          "ci95_low": 3.936147186147186,
+          "ci95_high": 4.07281454248366
+        },
+        "realized_gt_gen1_days": {
+          "n": 41,
+          "median": 5.035714285714286,
+          "mean": 4.974331619148692,
+          "ci95_low": 4.825,
+          "ci95_high": 5.192708333333333
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 41,
+          "median": 4.016315261044177,
+          "mean": 3.9987935143915005,
+          "ci95_low": 3.9369125090383226,
+          "ci95_high": 4.0608372456964
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 41,
+        "passenger": {
+          "n_cells": 41,
+          "swabs_total": 103173,
+          "swabs_median": 2510.0,
+          "positives_total": 19606,
+          "positives_median": 484.0,
+          "positivity_pooled": 0.19003033739447336,
+          "positive_share_pooled": 0.7148430378823787,
+          "positive_share_median": 0.7167381974248928,
+          "currently_symptomatic_total": 12328,
+          "currently_asymptomatic_total": 7278,
+          "subclinical_positives_total": 4480,
+          "t4_asymptomatic_share_pooled": 0.3712128940120371,
+          "t4_asymptomatic_share_median": 0.37333333333333335
+        },
+        "crew": {
+          "n_cells": 41,
+          "swabs_total": 22410,
+          "swabs_median": 553.0,
+          "positives_total": 7821,
+          "positives_median": 198.0,
+          "positivity_pooled": 0.348995983935743,
+          "positive_share_pooled": 0.2851569621176213,
+          "positive_share_median": 0.2832618025751073,
+          "currently_symptomatic_total": 3226,
+          "currently_asymptomatic_total": 4595,
+          "subclinical_positives_total": 3350,
+          "t4_asymptomatic_share_pooled": 0.5875207773941952,
+          "t4_asymptomatic_share_median": 0.583732057416268
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 41,
+        "n_cells_with_tree": 41,
+        "n_window_edges_total": 23601,
+        "n_resolved_edges_total": 23601,
+        "overall": {
+          "n_cells_with_edges": 41,
+          "n_edges_total": 23601,
+          "edge_weighted_mean_days": 4.008435377032047,
+          "cell_mean_median_days": 4.040594625500286,
+          "cell_median_median_days": 3.75
+        },
+        "gen_1": {
+          "n_cells_with_edges": 41,
+          "n_edges_total": 386,
+          "edge_weighted_mean_days": 5.083549222797927,
+          "cell_mean_median_days": 5.035714285714286,
+          "cell_median_median_days": 5.0625
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 41,
+          "n_edges_total": 23215,
+          "edge_weighted_mean_days": 3.9905592648431334,
+          "cell_mean_median_days": 4.016315261044177,
+          "cell_median_median_days": 3.75
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 80,
+        "oa_fraction_median": null,
+        "balcony_ach_median": 4.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9836309523809523,
+        "crew_mean_cabin_size_median": 2.7718832891246685,
+        "rhythm_active_cells": 80
+      }
+    },
+    "c3_bridge_legacy_t2320": {
+      "block_id": "c3_bridge_legacy_t2320",
+      "contrast_id": "occupancy_rhythm_bridge",
+      "arm_label": "legacy_fixed_berth",
+      "theta": 2320.0,
+      "occupancy_mode": "legacy_fixed_berth",
+      "oa_fraction": null,
+      "balcony_ach": null,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 80,
+      "cells_expected": 80,
+      "n_founders": 48,
+      "founder_rate": 0.6,
+      "founder_metrics": {
+        "before_share": {
+          "n": 48,
+          "median": 0.2735954093867763,
+          "mean": 0.2751700275635882,
+          "ci95_low": 0.2556390977443609,
+          "ci95_high": 0.2874493927125506
+        },
+        "during_passenger": {
+          "n": 48,
+          "median": 154.5,
+          "mean": 154.10416666666666,
+          "ci95_low": 148.0,
+          "ci95_high": 160.0
+        },
+        "capture_serial_icc": {
+          "n": 48,
+          "median": 0.7641747478921409,
+          "mean": 0.7566561710495145,
+          "ci95_low": 0.7521289435816533,
+          "ci95_high": 0.7709611451942741
+        },
+        "t4_founder_share": {
+          "n": 48,
+          "median": 0.42689448080443343,
+          "mean": 0.42489939901862667,
+          "ci95_low": 0.42002301495972383,
+          "ci95_high": 0.43226184088581043
+        },
+        "passenger_day31_t4": {
+          "n": 48,
+          "median": 0.36232596026267616,
+          "mean": 0.36294950424868605,
+          "ci95_low": 0.3565365025466893,
+          "ci95_high": 0.36925795053003535
+        },
+        "crew_day31_t4": {
+          "n": 48,
+          "median": 0.5832040942928041,
+          "mean": 0.5915232362900379,
+          "ci95_low": 0.5712075734549138,
+          "ci95_high": 0.6019532096812733
+        },
+        "realized_gt_overall_days": {
+          "n": 48,
+          "median": 3.9668424241526647,
+          "mean": 3.9862982338469304,
+          "ci95_low": 3.9213061152350654,
+          "ci95_high": 4.017475289850773
+        },
+        "realized_gt_gen1_days": {
+          "n": 48,
+          "median": 4.99702380952381,
+          "mean": 5.034612278972807,
+          "ci95_low": 4.858333333333333,
+          "ci95_high": 5.186111111111112
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 48,
+          "median": 3.9530835586817723,
+          "mean": 3.9698862336781366,
+          "ci95_low": 3.911262951053948,
+          "ci95_high": 3.9993601817125057
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 48,
+        "passenger": {
+          "n_cells": 48,
+          "swabs_total": 119787,
+          "swabs_median": 2478.0,
+          "positives_total": 26791,
+          "positives_median": 557.5,
+          "positivity_pooled": 0.22365532152904738,
+          "positive_share_pooled": 0.7282735749041781,
+          "positive_share_median": 0.7233848762829442,
+          "currently_symptomatic_total": 17075,
+          "currently_asymptomatic_total": 9716,
+          "subclinical_positives_total": 6139,
+          "t4_asymptomatic_share_pooled": 0.36265910193721773,
+          "t4_asymptomatic_share_median": 0.36232596026267616
+        },
+        "crew": {
+          "n_cells": 48,
+          "swabs_total": 27237,
+          "swabs_median": 585.0,
+          "positives_total": 9996,
+          "positives_median": 213.0,
+          "positivity_pooled": 0.36700077101002315,
+          "positive_share_pooled": 0.2717264250958219,
+          "positive_share_median": 0.27661512371705577,
+          "currently_symptomatic_total": 4093,
+          "currently_asymptomatic_total": 5903,
+          "subclinical_positives_total": 4307,
+          "t4_asymptomatic_share_pooled": 0.5905362144857943,
+          "t4_asymptomatic_share_median": 0.5832040942928041
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 48,
+        "n_cells_with_tree": 48,
+        "n_window_edges_total": 33902,
+        "n_resolved_edges_total": 33902,
+        "overall": {
+          "n_cells_with_edges": 48,
+          "n_edges_total": 33902,
+          "edge_weighted_mean_days": 3.9832052681257752,
+          "cell_mean_median_days": 3.9668424241526647,
+          "cell_median_median_days": 3.71875
+        },
+        "gen_1": {
+          "n_cells_with_edges": 48,
+          "n_edges_total": 479,
+          "edge_weighted_mean_days": 5.104471120389699,
+          "cell_mean_median_days": 4.99702380952381,
+          "cell_median_median_days": 5.03125
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 48,
+          "n_edges_total": 33423,
+          "edge_weighted_mean_days": 3.9671359044171184,
+          "cell_mean_median_days": 3.9530835586817723,
+          "cell_median_median_days": 3.7083333333333335
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 80,
+        "oa_fraction_median": null,
+        "balcony_ach_median": 4.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9836309523809523,
+        "crew_mean_cabin_size_median": 2.7718832891246685,
+        "rhythm_active_cells": 80
+      }
+    },
+    "c3_bridge_legacy_t2768": {
+      "block_id": "c3_bridge_legacy_t2768",
+      "contrast_id": "occupancy_rhythm_bridge",
+      "arm_label": "legacy_fixed_berth",
+      "theta": 2768.0,
+      "occupancy_mode": "legacy_fixed_berth",
+      "oa_fraction": null,
+      "balcony_ach": null,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 80,
+      "cells_expected": 80,
+      "n_founders": 49,
+      "founder_rate": 0.6125,
+      "founder_metrics": {
+        "before_share": {
+          "n": 49,
+          "median": 0.2828282828282828,
+          "mean": 0.28938134709041796,
+          "ci95_low": 0.2608695652173913,
+          "ci95_high": 0.3102310231023102
+        },
+        "during_passenger": {
+          "n": 49,
+          "median": 171.0,
+          "mean": 170.9591836734694,
+          "ci95_low": 166.0,
+          "ci95_high": 177.0
+        },
+        "capture_serial_icc": {
+          "n": 49,
+          "median": 0.7334963325183375,
+          "mean": 0.7380191835706755,
+          "ci95_low": 0.7248062015503876,
+          "ci95_high": 0.7471451876019576
+        },
+        "t4_founder_share": {
+          "n": 49,
+          "median": 0.4269938650306748,
+          "mean": 0.4278758901798029,
+          "ci95_low": 0.42160278745644597,
+          "ci95_high": 0.43676814988290397
+        },
+        "passenger_day31_t4": {
+          "n": 49,
+          "median": 0.36694677871148457,
+          "mean": 0.3652837336239811,
+          "ci95_low": 0.3592814371257485,
+          "ci95_high": 0.37572254335260113
+        },
+        "crew_day31_t4": {
+          "n": 49,
+          "median": 0.592274678111588,
+          "mean": 0.593398653130702,
+          "ci95_low": 0.5822222222222222,
+          "ci95_high": 0.6075949367088608
+        },
+        "realized_gt_overall_days": {
+          "n": 49,
+          "median": 3.9161954765751212,
+          "mean": 3.9360702522620934,
+          "ci95_low": 3.872863247863248,
+          "ci95_high": 3.9778985507246376
+        },
+        "realized_gt_gen1_days": {
+          "n": 49,
+          "median": 4.972222222222222,
+          "mean": 4.980983724900096,
+          "ci95_low": 4.8009259259259265,
+          "ci95_high": 5.052083333333333
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 49,
+          "median": 3.891721945826424,
+          "mean": 3.922510864924139,
+          "ci95_low": 3.858569460842188,
+          "ci95_high": 3.9651704320253667
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 49,
+        "passenger": {
+          "n_cells": 49,
+          "swabs_total": 120171,
+          "swabs_median": 2448.0,
+          "positives_total": 30728,
+          "positives_median": 630.0,
+          "positivity_pooled": 0.25570229090213115,
+          "positive_share_pooled": 0.7258982778578347,
+          "positive_share_median": 0.7301231802911534,
+          "currently_symptomatic_total": 19506,
+          "currently_asymptomatic_total": 11222,
+          "subclinical_positives_total": 7050,
+          "t4_asymptomatic_share_pooled": 0.3652043738609737,
+          "t4_asymptomatic_share_median": 0.36694677871148457
+        },
+        "crew": {
+          "n_cells": 49,
+          "swabs_total": 29916,
+          "swabs_median": 615.0,
+          "positives_total": 11603,
+          "positives_median": 240.0,
+          "positivity_pooled": 0.38785265409814146,
+          "positive_share_pooled": 0.2741017221421653,
+          "positive_share_median": 0.2698768197088466,
+          "currently_symptomatic_total": 4715,
+          "currently_asymptomatic_total": 6888,
+          "subclinical_positives_total": 5075,
+          "t4_asymptomatic_share_pooled": 0.5936395759717314,
+          "t4_asymptomatic_share_median": 0.592274678111588
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 49,
+        "n_cells_with_tree": 49,
+        "n_window_edges_total": 41293,
+        "n_resolved_edges_total": 41293,
+        "overall": {
+          "n_cells_with_edges": 49,
+          "n_edges_total": 41293,
+          "edge_weighted_mean_days": 3.9269034703218457,
+          "cell_mean_median_days": 3.9161954765751212,
+          "cell_median_median_days": 3.7083333333333335
+        },
+        "gen_1": {
+          "n_cells_with_edges": 49,
+          "n_edges_total": 510,
+          "edge_weighted_mean_days": 5.011274509803922,
+          "cell_mean_median_days": 4.972222222222222,
+          "cell_median_median_days": 4.875
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 49,
+          "n_edges_total": 40783,
+          "edge_weighted_mean_days": 3.9133431822082736,
+          "cell_mean_median_days": 3.891721945826424,
+          "cell_median_median_days": 3.6666666666666665
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 80,
+        "oa_fraction_median": null,
+        "balcony_ach_median": 4.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9836309523809523,
+        "crew_mean_cabin_size_median": 2.7718832891246685,
+        "rhythm_active_cells": 80
+      }
+    },
+    "c3_bridge_empirical_t1944": {
+      "block_id": "c3_bridge_empirical_t1944",
+      "contrast_id": "occupancy_rhythm_bridge",
+      "arm_label": "empirical_dp_variable",
+      "theta": 1944.0,
+      "occupancy_mode": "empirical_dp_variable",
+      "oa_fraction": null,
+      "balcony_ach": null,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 80,
+      "cells_expected": 80,
+      "n_founders": 39,
+      "founder_rate": 0.4875,
+      "founder_metrics": {
+        "before_share": {
+          "n": 39,
+          "median": 0.2510822510822511,
+          "mean": 0.24944992592055124,
+          "ci95_low": 0.23478260869565218,
+          "ci95_high": 0.275
+        },
+        "during_passenger": {
+          "n": 39,
+          "median": 131.0,
+          "mean": 131.56410256410257,
+          "ci95_low": 120.0,
+          "ci95_high": 143.0
+        },
+        "capture_serial_icc": {
+          "n": 39,
+          "median": 0.7725258493353028,
+          "mean": 0.7717923769470684,
+          "ci95_low": 0.7676950998185118,
+          "ci95_high": 0.7786885245901639
+        },
+        "t4_founder_share": {
+          "n": 39,
+          "median": 0.42016806722689076,
+          "mean": 0.42190760912271313,
+          "ci95_low": 0.4151260504201681,
+          "ci95_high": 0.42875647668393785
+        },
+        "passenger_day31_t4": {
+          "n": 39,
+          "median": 0.370304114490161,
+          "mean": 0.3737712274675872,
+          "ci95_low": 0.36072144288577157,
+          "ci95_high": 0.3862212943632568
+        },
+        "crew_day31_t4": {
+          "n": 39,
+          "median": 0.5661764705882353,
+          "mean": 0.5697127823277003,
+          "ci95_low": 0.5493827160493827,
+          "ci95_high": 0.58
+        },
+        "realized_gt_overall_days": {
+          "n": 39,
+          "median": 3.9790752923976607,
+          "mean": 4.0122532721866895,
+          "ci95_low": 3.9221193415637856,
+          "ci95_high": 4.034342177998894
+        },
+        "realized_gt_gen1_days": {
+          "n": 39,
+          "median": 4.973958333333333,
+          "mean": 5.014787013450138,
+          "ci95_low": 4.859375,
+          "ci95_high": 5.208333333333333
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 39,
+          "median": 3.957996406109614,
+          "mean": 3.9930531045138435,
+          "ci95_low": 3.9068381430363863,
+          "ci95_high": 4.015748587570621
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 39,
+        "passenger": {
+          "n_cells": 39,
+          "swabs_total": 103865,
+          "swabs_median": 2672.0,
+          "positives_total": 18476,
+          "positives_median": 499.0,
+          "positivity_pooled": 0.17788475424830308,
+          "positive_share_pooled": 0.75304666802527,
+          "positive_share_median": 0.7525906735751295,
+          "currently_symptomatic_total": 11606,
+          "currently_asymptomatic_total": 6870,
+          "subclinical_positives_total": 4083,
+          "t4_asymptomatic_share_pooled": 0.3718337302446417,
+          "t4_asymptomatic_share_median": 0.370304114490161
+        },
+        "crew": {
+          "n_cells": 39,
+          "swabs_total": 15592,
+          "swabs_median": 391.0,
+          "positives_total": 6059,
+          "positives_median": 153.0,
+          "positivity_pooled": 0.3885967162647512,
+          "positive_share_pooled": 0.24695333197473,
+          "positive_share_median": 0.24740932642487046,
+          "currently_symptomatic_total": 2617,
+          "currently_asymptomatic_total": 3442,
+          "subclinical_positives_total": 2720,
+          "t4_asymptomatic_share_pooled": 0.568080541343456,
+          "t4_asymptomatic_share_median": 0.5661764705882353
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 39,
+        "n_cells_with_tree": 39,
+        "n_window_edges_total": 20390,
+        "n_resolved_edges_total": 20390,
+        "overall": {
+          "n_cells_with_edges": 39,
+          "n_edges_total": 20390,
+          "edge_weighted_mean_days": 4.005490845185546,
+          "cell_mean_median_days": 3.9790752923976607,
+          "cell_median_median_days": 3.729166666666667
+        },
+        "gen_1": {
+          "n_cells_with_edges": 39,
+          "n_edges_total": 347,
+          "edge_weighted_mean_days": 5.04346781940442,
+          "cell_mean_median_days": 4.973958333333333,
+          "cell_median_median_days": 4.9375
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 39,
+          "n_edges_total": 20043,
+          "edge_weighted_mean_days": 3.987520580751385,
+          "cell_mean_median_days": 3.957996406109614,
+          "cell_median_median_days": 3.7083333333333335
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 80,
+        "oa_fraction_median": null,
+        "balcony_ach_median": 4.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9985007496251874,
+        "crew_mean_cabin_size_median": 1.71875,
+        "rhythm_active_cells": 80
+      }
+    },
+    "c3_bridge_empirical_t2320": {
+      "block_id": "c3_bridge_empirical_t2320",
+      "contrast_id": "occupancy_rhythm_bridge",
+      "arm_label": "empirical_dp_variable",
+      "theta": 2320.0,
+      "occupancy_mode": "empirical_dp_variable",
+      "oa_fraction": null,
+      "balcony_ach": null,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 80,
+      "cells_expected": 80,
+      "n_founders": 46,
+      "founder_rate": 0.575,
+      "founder_metrics": {
+        "before_share": {
+          "n": 46,
+          "median": 0.2635691530925046,
+          "mean": 0.26204860746252795,
+          "ci95_low": 0.23316062176165803,
+          "ci95_high": 0.2845849802371542
+        },
+        "during_passenger": {
+          "n": 46,
+          "median": 152.0,
+          "mean": 152.7826086956522,
+          "ci95_low": 149.0,
+          "ci95_high": 158.5
+        },
+        "capture_serial_icc": {
+          "n": 46,
+          "median": 0.760748325920133,
+          "mean": 0.7612778758389382,
+          "ci95_low": 0.7518436375866179,
+          "ci95_high": 0.7740336967294351
+        },
+        "t4_founder_share": {
+          "n": 46,
+          "median": 0.4167835765057987,
+          "mean": 0.417542337313133,
+          "ci95_low": 0.41102181400688864,
+          "ci95_high": 0.42442186032070056
+        },
+        "passenger_day31_t4": {
+          "n": 46,
+          "median": 0.36508308202510653,
+          "mean": 0.3646961588588763,
+          "ci95_low": 0.35494880546075086,
+          "ci95_high": 0.37262534273403836
+        },
+        "crew_day31_t4": {
+          "n": 46,
+          "median": 0.5762837393021725,
+          "mean": 0.5763468032864647,
+          "ci95_low": 0.5724149027459954,
+          "ci95_high": 0.5905239307219567
+        },
+        "realized_gt_overall_days": {
+          "n": 46,
+          "median": 3.948362908759995,
+          "mean": 3.960258701637443,
+          "ci95_low": 3.902655701429066,
+          "ci95_high": 4.011221945137157
+        },
+        "realized_gt_gen1_days": {
+          "n": 46,
+          "median": 5.016203703703704,
+          "mean": 5.000101900917118,
+          "ci95_low": 4.856705729166666,
+          "ci95_high": 5.208333333333333
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 46,
+          "median": 3.9407547684706423,
+          "mean": 3.945283264613044,
+          "ci95_low": 3.882325268817204,
+          "ci95_high": 3.9979983986436984
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 46,
+        "passenger": {
+          "n_cells": 46,
+          "swabs_total": 120049,
+          "swabs_median": 2602.5,
+          "positives_total": 25355,
+          "positives_median": 561.0,
+          "positivity_pooled": 0.21120542445168222,
+          "positive_share_pooled": 0.7500147902739158,
+          "positive_share_median": 0.7483552631578947,
+          "currently_symptomatic_total": 16122,
+          "currently_asymptomatic_total": 9233,
+          "subclinical_positives_total": 5509,
+          "t4_asymptomatic_share_pooled": 0.3641490830211004,
+          "t4_asymptomatic_share_median": 0.36508308202510653
+        },
+        "crew": {
+          "n_cells": 46,
+          "swabs_total": 20849,
+          "swabs_median": 460.5,
+          "positives_total": 8451,
+          "positives_median": 181.5,
+          "positivity_pooled": 0.40534318192719077,
+          "positive_share_pooled": 0.24998520972608412,
+          "positive_share_median": 0.25164473684210525,
+          "currently_symptomatic_total": 3582,
+          "currently_asymptomatic_total": 4869,
+          "subclinical_positives_total": 3871,
+          "t4_asymptomatic_share_pooled": 0.5761448349307774,
+          "t4_asymptomatic_share_median": 0.5762837393021725
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 46,
+        "n_cells_with_tree": 46,
+        "n_window_edges_total": 29660,
+        "n_resolved_edges_total": 29660,
+        "overall": {
+          "n_cells_with_edges": 46,
+          "n_edges_total": 29660,
+          "edge_weighted_mean_days": 3.9657816363227685,
+          "cell_mean_median_days": 3.948362908759995,
+          "cell_median_median_days": 3.7083333333333335
+        },
+        "gen_1": {
+          "n_cells_with_edges": 46,
+          "n_edges_total": 428,
+          "edge_weighted_mean_days": 5.004964953271028,
+          "cell_mean_median_days": 5.016203703703704,
+          "cell_median_median_days": 5.125
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 46,
+          "n_edges_total": 29232,
+          "edge_weighted_mean_days": 3.950566445447911,
+          "cell_mean_median_days": 3.9407547684706423,
+          "cell_median_median_days": 3.7083333333333335
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 80,
+        "oa_fraction_median": null,
+        "balcony_ach_median": 4.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9985007496251874,
+        "crew_mean_cabin_size_median": 1.71875,
+        "rhythm_active_cells": 80
+      }
+    },
+    "c3_bridge_empirical_t2768": {
+      "block_id": "c3_bridge_empirical_t2768",
+      "contrast_id": "occupancy_rhythm_bridge",
+      "arm_label": "empirical_dp_variable",
+      "theta": 2768.0,
+      "occupancy_mode": "empirical_dp_variable",
+      "oa_fraction": null,
+      "balcony_ach": null,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 80,
+      "cells_expected": 80,
+      "n_founders": 49,
+      "founder_rate": 0.6125,
+      "founder_metrics": {
+        "before_share": {
+          "n": 49,
+          "median": 0.2837370242214533,
+          "mean": 0.28421406168028646,
+          "ci95_low": 0.2687074829931973,
+          "ci95_high": 0.3054662379421222
+        },
+        "during_passenger": {
+          "n": 49,
+          "median": 177.0,
+          "mean": 174.6734693877551,
+          "ci95_low": 168.0,
+          "ci95_high": 185.0
+        },
+        "capture_serial_icc": {
+          "n": 49,
+          "median": 0.7374798061389337,
+          "mean": 0.7381076103630718,
+          "ci95_low": 0.7298850574712644,
+          "ci95_high": 0.7518610421836228
+        },
+        "t4_founder_share": {
+          "n": 49,
+          "median": 0.41911764705882354,
+          "mean": 0.4172911157237172,
+          "ci95_low": 0.4144144144144144,
+          "ci95_high": 0.42246642246642246
+        },
+        "passenger_day31_t4": {
+          "n": 49,
+          "median": 0.3686635944700461,
+          "mean": 0.36766721394041973,
+          "ci95_low": 0.3611111111111111,
+          "ci95_high": 0.37701612903225806
+        },
+        "crew_day31_t4": {
+          "n": 49,
+          "median": 0.5690376569037657,
+          "mean": 0.5680375861702159,
+          "ci95_low": 0.5572916666666666,
+          "ci95_high": 0.5862068965517241
+        },
+        "realized_gt_overall_days": {
+          "n": 49,
+          "median": 3.9168234556287236,
+          "mean": 3.9072332114972412,
+          "ci95_low": 3.8449504337050806,
+          "ci95_high": 3.9924208813960362
+        },
+        "realized_gt_gen1_days": {
+          "n": 49,
+          "median": 4.901785714285714,
+          "mean": 4.9741511624133095,
+          "ci95_low": 4.828703703703704,
+          "ci95_high": 5.205128205128205
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 49,
+          "median": 3.913467614533965,
+          "mean": 3.8941201589504,
+          "ci95_low": 3.826291899441341,
+          "ci95_high": 3.9809245960502695
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 49,
+        "passenger": {
+          "n_cells": 49,
+          "swabs_total": 125731,
+          "swabs_median": 2550.0,
+          "positives_total": 31063,
+          "positives_median": 651.0,
+          "positivity_pooled": 0.24705919781120012,
+          "positive_share_pooled": 0.7500422552215381,
+          "positive_share_median": 0.7513397642015005,
+          "currently_symptomatic_total": 19654,
+          "currently_asymptomatic_total": 11409,
+          "subclinical_positives_total": 7107,
+          "t4_asymptomatic_share_pooled": 0.36728583845732865,
+          "t4_asymptomatic_share_median": 0.3686635944700461
+        },
+        "crew": {
+          "n_cells": 49,
+          "swabs_total": 24356,
+          "swabs_median": 513.0,
+          "positives_total": 10352,
+          "positives_median": 213.0,
+          "positivity_pooled": 0.42502874035145344,
+          "positive_share_pooled": 0.24995774477846192,
+          "positive_share_median": 0.24866023579849947,
+          "currently_symptomatic_total": 4490,
+          "currently_asymptomatic_total": 5862,
+          "subclinical_positives_total": 4664,
+          "t4_asymptomatic_share_pooled": 0.5662673879443586,
+          "t4_asymptomatic_share_median": 0.5690376569037657
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 49,
+        "n_cells_with_tree": 49,
+        "n_window_edges_total": 40087,
+        "n_resolved_edges_total": 40087,
+        "overall": {
+          "n_cells_with_edges": 49,
+          "n_edges_total": 40087,
+          "edge_weighted_mean_days": 3.917014867662832,
+          "cell_mean_median_days": 3.9168234556287236,
+          "cell_median_median_days": 3.625
+        },
+        "gen_1": {
+          "n_cells_with_edges": 49,
+          "n_edges_total": 481,
+          "edge_weighted_mean_days": 4.978603603603604,
+          "cell_mean_median_days": 4.901785714285714,
+          "cell_median_median_days": 4.9375
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 49,
+          "n_edges_total": 39606,
+          "edge_weighted_mean_days": 3.904122271036374,
+          "cell_mean_median_days": 3.913467614533965,
+          "cell_median_median_days": 3.5833333333333335
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 80,
+        "oa_fraction_median": null,
+        "balcony_ach_median": 4.0,
+        "disembarkation_armed_cells": 0,
+        "crew_disembarkation_allowed_any": false,
+        "crew_disembarked_max": 0,
+        "passenger_mean_cabin_size_median": 1.9985007496251874,
+        "crew_mean_cabin_size_median": 1.71875,
+        "rhythm_active_cells": 80
+      }
+    }
+  },
+  "contrasts": {
+    "disembarkation": {
+      "contrast": "disembark_on_minus_disembark_off",
+      "metrics": {
+        "before_share": {
+          "n_paired_founders": 84,
+          "median_delta": 0.0,
+          "mean_delta": -0.0004753338435141496,
+          "ci95_low": -0.0009798612722725086,
+          "ci95_high": 0.0,
+          "n_positive": 28,
+          "n_negative": 38,
+          "n_zero": 18
+        },
+        "during_passenger": {
+          "n_paired_founders": 84,
+          "median_delta": 0.0,
+          "mean_delta": 0.14285714285714285,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 17,
+          "n_negative": 8,
+          "n_zero": 59
+        },
+        "capture_serial_icc": {
+          "n_paired_founders": 84,
+          "median_delta": 0.0,
+          "mean_delta": 0.0003381630552709913,
+          "ci95_low": -0.001656697262032103,
+          "ci95_high": 0.001528486897224124,
+          "n_positive": 41,
+          "n_negative": 38,
+          "n_zero": 5
+        },
+        "t4_founder_share": {
+          "n_paired_founders": 84,
+          "median_delta": 0.0,
+          "mean_delta": -0.00013608696416728987,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 28,
+          "n_negative": 32,
+          "n_zero": 24
+        },
+        "passenger_day31_t4": {
+          "n_paired_founders": 84,
+          "median_delta": 0.0,
+          "mean_delta": -0.00013580080499555705,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 23,
+          "n_negative": 18,
+          "n_zero": 43
+        },
+        "crew_day31_t4": {
+          "n_paired_founders": 84,
+          "median_delta": 0.0,
+          "mean_delta": 7.622793998541504e-05,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 27,
+          "n_negative": 30,
+          "n_zero": 27
+        },
+        "realized_gt_overall_days": {
+          "n_paired_founders": 84,
+          "median_delta": 0.0,
+          "mean_delta": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 0,
+          "n_negative": 0,
+          "n_zero": 84
+        },
+        "realized_gt_gen1_days": {
+          "n_paired_founders": 84,
+          "median_delta": 0.0,
+          "mean_delta": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 0,
+          "n_negative": 0,
+          "n_zero": 84
+        },
+        "realized_gt_gen2_plus_days": {
+          "n_paired_founders": 84,
+          "median_delta": 0.0,
+          "mean_delta": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 0,
+          "n_negative": 0,
+          "n_zero": 84
+        }
+      }
+    },
+    "ventilation": {
+      "paired_oa_at_balc0": {
+        "contrast": "oa10_balc0_minus_oa02_balc0",
+        "metrics": {
+          "before_share": {
+            "n_paired_founders": 47,
+            "median_delta": -0.027042487908887636,
+            "mean_delta": -0.016294903899407038,
+            "ci95_low": -0.04359390376891775,
+            "ci95_high": 0.0013464280057025046,
+            "n_positive": 18,
+            "n_negative": 29,
+            "n_zero": 0
+          },
+          "during_passenger": {
+            "n_paired_founders": 47,
+            "median_delta": -9.0,
+            "mean_delta": -8.319148936170214,
+            "ci95_low": -12.049999999999997,
+            "ci95_high": -4.0,
+            "n_positive": 15,
+            "n_negative": 32,
+            "n_zero": 0
+          },
+          "capture_serial_icc": {
+            "n_paired_founders": 47,
+            "median_delta": 0.01882136286423397,
+            "mean_delta": 0.015594764073572114,
+            "ci95_low": -0.00029483972346522336,
+            "ci95_high": 0.030503587563114443,
+            "n_positive": 30,
+            "n_negative": 17,
+            "n_zero": 0
+          },
+          "t4_founder_share": {
+            "n_paired_founders": 47,
+            "median_delta": 0.0008478607026903839,
+            "mean_delta": 0.002530974048488556,
+            "ci95_low": -0.012724110751060336,
+            "ci95_high": 0.013518966908797447,
+            "n_positive": 24,
+            "n_negative": 23,
+            "n_zero": 0
+          },
+          "passenger_day31_t4": {
+            "n_paired_founders": 47,
+            "median_delta": -3.377412901717225e-05,
+            "mean_delta": 0.00025680147862469226,
+            "ci95_low": -0.013687723584329459,
+            "ci95_high": 0.00862224629830266,
+            "n_positive": 23,
+            "n_negative": 24,
+            "n_zero": 0
+          },
+          "crew_day31_t4": {
+            "n_paired_founders": 47,
+            "median_delta": -0.0016666666666665941,
+            "mean_delta": 0.0032849650783697564,
+            "ci95_low": -0.01947686116700198,
+            "ci95_high": 0.017479715516377947,
+            "n_positive": 22,
+            "n_negative": 25,
+            "n_zero": 0
+          },
+          "realized_gt_overall_days": {
+            "n_paired_founders": 47,
+            "median_delta": 0.06306657087090661,
+            "mean_delta": 0.01793590869718127,
+            "ci95_low": -0.024840834511529408,
+            "ci95_high": 0.11493604826055037,
+            "n_positive": 26,
+            "n_negative": 21,
+            "n_zero": 0
+          },
+          "realized_gt_gen1_days": {
+            "n_paired_founders": 47,
+            "median_delta": -0.046875,
+            "mean_delta": -0.05054160221395431,
+            "ci95_low": -0.12976190476190563,
+            "ci95_high": 0.11805555555555536,
+            "n_positive": 22,
+            "n_negative": 25,
+            "n_zero": 0
+          },
+          "realized_gt_gen2_plus_days": {
+            "n_paired_founders": 47,
+            "median_delta": 0.04924323115267404,
+            "mean_delta": 0.01739358262553505,
+            "ci95_low": -0.02867683531746046,
+            "ci95_high": 0.1234978795968722,
+            "n_positive": 25,
+            "n_negative": 22,
+            "n_zero": 0
+          }
+        }
+      },
+      "paired_oa_at_balc4": {
+        "contrast": "oa10_balc4_minus_oa02_balc4",
+        "metrics": {
+          "before_share": {
+            "n_paired_founders": 46,
+            "median_delta": -0.008957506245479793,
+            "mean_delta": -0.007530462059443173,
+            "ci95_low": -0.02755043776170535,
+            "ci95_high": 0.007936507936507936,
+            "n_positive": 19,
+            "n_negative": 27,
+            "n_zero": 0
+          },
+          "during_passenger": {
+            "n_paired_founders": 46,
+            "median_delta": -6.0,
+            "mean_delta": -6.260869565217392,
+            "ci95_low": -15.5,
+            "ci95_high": 3.0,
+            "n_positive": 18,
+            "n_negative": 28,
+            "n_zero": 0
+          },
+          "capture_serial_icc": {
+            "n_paired_founders": 46,
+            "median_delta": 0.013183857792229359,
+            "mean_delta": 0.013499262688955816,
+            "ci95_low": 0.0011887194622069996,
+            "ci95_high": 0.02631224000003375,
+            "n_positive": 30,
+            "n_negative": 16,
+            "n_zero": 0
+          },
+          "t4_founder_share": {
+            "n_paired_founders": 46,
+            "median_delta": -0.0015399697529498158,
+            "mean_delta": -0.0002787224831325249,
+            "ci95_low": -0.009992198972099853,
+            "ci95_high": 0.0062025061647627555,
+            "n_positive": 23,
+            "n_negative": 23,
+            "n_zero": 0
+          },
+          "passenger_day31_t4": {
+            "n_paired_founders": 46,
+            "median_delta": -0.005153727354750365,
+            "mean_delta": -0.0022906083731299358,
+            "ci95_low": -0.00863184237874065,
+            "ci95_high": 0.0042984453899259645,
+            "n_positive": 21,
+            "n_negative": 25,
+            "n_zero": 0
+          },
+          "crew_day31_t4": {
+            "n_paired_founders": 46,
+            "median_delta": 0.012418945040037488,
+            "mean_delta": 0.003894944650023451,
+            "ci95_low": -0.017600566618631935,
+            "ci95_high": 0.026933815787117007,
+            "n_positive": 27,
+            "n_negative": 19,
+            "n_zero": 0
+          },
+          "realized_gt_overall_days": {
+            "n_paired_founders": 46,
+            "median_delta": -0.000808762356415027,
+            "mean_delta": -0.0018285541381697743,
+            "ci95_low": -0.03738783342728125,
+            "ci95_high": 0.030338708382457114,
+            "n_positive": 23,
+            "n_negative": 23,
+            "n_zero": 0
+          },
+          "realized_gt_gen1_days": {
+            "n_paired_founders": 46,
+            "median_delta": -0.09821428571428559,
+            "mean_delta": -0.11058155059716777,
+            "ci95_low": -0.23148148148148184,
+            "ci95_high": 0.0734325396825375,
+            "n_positive": 18,
+            "n_negative": 28,
+            "n_zero": 0
+          },
+          "realized_gt_gen2_plus_days": {
+            "n_paired_founders": 46,
+            "median_delta": 0.0020820592622814438,
+            "mean_delta": -0.001015651983985899,
+            "ci95_low": -0.03665029351528237,
+            "ci95_high": 0.032810280070951325,
+            "n_positive": 23,
+            "n_negative": 23,
+            "n_zero": 0
+          }
+        }
+      },
+      "paired_balc_at_oa02": {
+        "contrast": "oa02_balc4_minus_oa02_balc0",
+        "metrics": {
+          "before_share": {
+            "n_paired_founders": 58,
+            "median_delta": 0.0026058600650186448,
+            "mean_delta": -0.0006405306045000953,
+            "ci95_low": -0.012162605628025236,
+            "ci95_high": 0.013319412949131698,
+            "n_positive": 30,
+            "n_negative": 28,
+            "n_zero": 0
+          },
+          "during_passenger": {
+            "n_paired_founders": 58,
+            "median_delta": -4.5,
+            "mean_delta": -4.051724137931035,
+            "ci95_low": -8.0,
+            "ci95_high": 1.5,
+            "n_positive": 24,
+            "n_negative": 33,
+            "n_zero": 1
+          },
+          "capture_serial_icc": {
+            "n_paired_founders": 58,
+            "median_delta": 0.003920459320877978,
+            "mean_delta": 0.002988392907210407,
+            "ci95_low": -0.0020056120181761172,
+            "ci95_high": 0.006575519268358071,
+            "n_positive": 33,
+            "n_negative": 25,
+            "n_zero": 0
+          },
+          "t4_founder_share": {
+            "n_paired_founders": 58,
+            "median_delta": 0.0013457958736285136,
+            "mean_delta": -2.6013686054446986e-05,
+            "ci95_low": -0.005843291003113084,
+            "ci95_high": 0.0077231580733199134,
+            "n_positive": 32,
+            "n_negative": 26,
+            "n_zero": 0
+          },
+          "passenger_day31_t4": {
+            "n_paired_founders": 58,
+            "median_delta": -0.00307357745181544,
+            "mean_delta": -0.0018352712068264126,
+            "ci95_low": -0.012160397778958665,
+            "ci95_high": 0.01039446083530876,
+            "n_positive": 27,
+            "n_negative": 31,
+            "n_zero": 0
+          },
+          "crew_day31_t4": {
+            "n_paired_founders": 58,
+            "median_delta": 0.0020194618630467454,
+            "mean_delta": 0.0003775932662664216,
+            "ci95_low": -0.016122184775049453,
+            "ci95_high": 0.011431737049420077,
+            "n_positive": 33,
+            "n_negative": 25,
+            "n_zero": 0
+          },
+          "realized_gt_overall_days": {
+            "n_paired_founders": 58,
+            "median_delta": 0.04805059107346166,
+            "mean_delta": 0.025402645429850556,
+            "ci95_low": -0.005538666455336738,
+            "ci95_high": 0.09256443762975008,
+            "n_positive": 35,
+            "n_negative": 23,
+            "n_zero": 0
+          },
+          "realized_gt_gen1_days": {
+            "n_paired_founders": 58,
+            "median_delta": 0.0,
+            "mean_delta": 0.034503873640603686,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n_positive": 5,
+            "n_negative": 2,
+            "n_zero": 51
+          },
+          "realized_gt_gen2_plus_days": {
+            "n_paired_founders": 58,
+            "median_delta": 0.04455204081334263,
+            "mean_delta": 0.024773638940631372,
+            "ci95_low": -0.005802306007141267,
+            "ci95_high": 0.09347581642257308,
+            "n_positive": 35,
+            "n_negative": 23,
+            "n_zero": 0
+          }
+        }
+      },
+      "paired_balc_at_oa10": {
+        "contrast": "oa10_balc4_minus_oa10_balc0",
+        "metrics": {
+          "before_share": {
+            "n_paired_founders": 52,
+            "median_delta": 0.00797867672867672,
+            "mean_delta": 0.010263506578935152,
+            "ci95_low": -0.004603773584905657,
+            "ci95_high": 0.020037176753594677,
+            "n_positive": 31,
+            "n_negative": 21,
+            "n_zero": 0
+          },
+          "during_passenger": {
+            "n_paired_founders": 52,
+            "median_delta": 0.0,
+            "mean_delta": -0.09615384615384616,
+            "ci95_low": -4.5,
+            "ci95_high": 4.5,
+            "n_positive": 25,
+            "n_negative": 24,
+            "n_zero": 3
+          },
+          "capture_serial_icc": {
+            "n_paired_founders": 52,
+            "median_delta": 0.002103908560319334,
+            "mean_delta": 0.0015248160729736755,
+            "ci95_low": -0.003857263847372283,
+            "ci95_high": 0.011360523061658134,
+            "n_positive": 27,
+            "n_negative": 25,
+            "n_zero": 0
+          },
+          "t4_founder_share": {
+            "n_paired_founders": 52,
+            "median_delta": -0.006482043456621317,
+            "mean_delta": -0.006567113854182522,
+            "ci95_low": -0.012456343557414262,
+            "ci95_high": 0.0015287326545465236,
+            "n_positive": 22,
+            "n_negative": 30,
+            "n_zero": 0
+          },
+          "passenger_day31_t4": {
+            "n_paired_founders": 52,
+            "median_delta": -0.010329470563967935,
+            "mean_delta": -0.008494415840504536,
+            "ci95_low": -0.01903086061621905,
+            "ci95_high": 0.0011681347544401088,
+            "n_positive": 19,
+            "n_negative": 33,
+            "n_zero": 0
+          },
+          "crew_day31_t4": {
+            "n_paired_founders": 52,
+            "median_delta": 0.005419285699255372,
+            "mean_delta": -0.0018008018322339264,
+            "ci95_low": -0.0147881799716163,
+            "ci95_high": 0.014098467822189431,
+            "n_positive": 27,
+            "n_negative": 25,
+            "n_zero": 0
+          },
+          "realized_gt_overall_days": {
+            "n_paired_founders": 52,
+            "median_delta": 0.006036533436610814,
+            "mean_delta": 0.009068143175375179,
+            "ci95_low": -0.03358595552369663,
+            "ci95_high": 0.028054042692363446,
+            "n_positive": 26,
+            "n_negative": 24,
+            "n_zero": 2
+          },
+          "realized_gt_gen1_days": {
+            "n_paired_founders": 52,
+            "median_delta": 0.0,
+            "mean_delta": 0.0005961553137034093,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n_positive": 4,
+            "n_negative": 1,
+            "n_zero": 47
+          },
+          "realized_gt_gen2_plus_days": {
+            "n_paired_founders": 52,
+            "median_delta": 0.004260959493860295,
+            "mean_delta": 0.00948690757346288,
+            "ci95_low": -0.03475827060234016,
+            "ci95_high": 0.028084444134736763,
+            "n_positive": 26,
+            "n_negative": 24,
+            "n_zero": 2
+          }
+        }
+      },
+      "factorial_decomposition": {
+        "before_share": {
+          "n_quad_paired_founders": 46,
+          "main_effect_oa_1p0_minus_0p2": {
+            "n": 46,
+            "median": -0.01223539332965979,
+            "mean": -0.012032417280640811,
+            "ci95_low": -0.0321329980931559,
+            "ci95_high": 0.002148488270596327
+          },
+          "main_effect_balcony_4p0_minus_0p0": {
+            "n": 46,
+            "median": 0.0036668413809797518,
+            "mean": 0.004790063584106608,
+            "ci95_low": -0.0040664811895044645,
+            "ci95_high": 0.009408852192271416
+          },
+          "interaction_oa_x_balcony": {
+            "n": 46,
+            "median": 0.002399124751376186,
+            "mean": 0.009003910442395268,
+            "ci95_low": -0.0021732220882017816,
+            "ci95_high": 0.024580013353128333
+          }
+        },
+        "during_passenger": {
+          "n_quad_paired_founders": 46,
+          "main_effect_oa_1p0_minus_0p2": {
+            "n": 46,
+            "median": -5.75,
+            "mean": -7.782608695652174,
+            "ci95_low": -14.25,
+            "ci95_high": -2.0
+          },
+          "main_effect_balcony_4p0_minus_0p0": {
+            "n": 46,
+            "median": -1.0,
+            "mean": -2.0,
+            "ci95_low": -3.5,
+            "ci95_high": 1.5
+          },
+          "interaction_oa_x_balcony": {
+            "n": 46,
+            "median": 5.0,
+            "mean": 3.0434782608695654,
+            "ci95_low": -3.0,
+            "ci95_high": 12.5
+          }
+        },
+        "capture_serial_icc": {
+          "n_quad_paired_founders": 46,
+          "main_effect_oa_1p0_minus_0p2": {
+            "n": 46,
+            "median": 0.018021247514346805,
+            "mean": 0.01476085881093987,
+            "ci95_low": -0.0015158865157853252,
+            "ci95_high": 0.027356235129821882
+          },
+          "main_effect_balcony_4p0_minus_0p0": {
+            "n": 46,
+            "median": 0.004803833262682272,
+            "mean": 0.0026868470276360922,
+            "ci95_low": 9.921147525926433e-05,
+            "ci95_high": 0.009788642517137514
+          },
+          "interaction_oa_x_balcony": {
+            "n": 46,
+            "median": -0.0026895563764837704,
+            "mean": -0.0025231922439681092,
+            "ci95_low": -0.009325875299666497,
+            "ci95_high": 0.0071164876543534095
+          }
+        },
+        "t4_founder_share": {
+          "n_quad_paired_founders": 46,
+          "main_effect_oa_1p0_minus_0p2": {
+            "n": 46,
+            "median": -0.0009778199639458862,
+            "mean": 0.0012988757224592145,
+            "ci95_low": -0.005740012913582393,
+            "ci95_high": 0.006129989334824643
+          },
+          "main_effect_balcony_4p0_minus_0p0": {
+            "n": 46,
+            "median": -0.0030848494611343813,
+            "mean": -0.003694274669542314,
+            "ci95_low": -0.004721292705014646,
+            "ci95_high": 0.00048147360632469494
+          },
+          "interaction_oa_x_balcony": {
+            "n": 46,
+            "median": -0.005256100771558886,
+            "mean": -0.0031551964111834786,
+            "ci95_low": -0.012752985041579151,
+            "ci95_high": 0.003840146623163121
+          }
+        },
+        "passenger_day31_t4": {
+          "n_quad_paired_founders": 46,
+          "main_effect_oa_1p0_minus_0p2": {
+            "n": 46,
+            "median": -0.003827896199704181,
+            "mean": -0.0011312207551811523,
+            "ci95_low": -0.008747288119954177,
+            "ci95_high": 0.0050596236698182695
+          },
+          "main_effect_balcony_4p0_minus_0p0": {
+            "n": 46,
+            "median": -0.005116412858942529,
+            "mean": -0.005322708802638767,
+            "ci95_low": -0.012624299872197209,
+            "ci95_high": 0.0010635427492694783
+          },
+          "interaction_oa_x_balcony": {
+            "n": 46,
+            "median": -0.00300011479117529,
+            "mean": -0.002318775235897567,
+            "ci95_low": -0.022358603466038268,
+            "ci95_high": 0.009033270887927713
+          }
+        },
+        "crew_day31_t4": {
+          "n_quad_paired_founders": 46,
+          "main_effect_oa_1p0_minus_0p2": {
+            "n": 46,
+            "median": 0.003115326743391572,
+            "mean": 0.004255210485007135,
+            "ci95_low": -0.01308371072527828,
+            "ci95_high": 0.008813390286205813
+          },
+          "main_effect_balcony_4p0_minus_0p0": {
+            "n": 46,
+            "median": -0.0024067411592580967,
+            "mean": -0.0019939274635932783,
+            "ci95_low": -0.01585337307115592,
+            "ci95_high": 0.007167662107844502
+          },
+          "interaction_oa_x_balcony": {
+            "n": 46,
+            "median": 0.007425226372106575,
+            "mean": -0.0007205316699673679,
+            "ci95_low": -0.024183072511096193,
+            "ci95_high": 0.014758702033773663
+          }
+        },
+        "realized_gt_overall_days": {
+          "n_quad_paired_founders": 46,
+          "main_effect_oa_1p0_minus_0p2": {
+            "n": 46,
+            "median": 0.036932150226627436,
+            "mean": 0.010924051708867845,
+            "ci95_low": -0.041241766390545775,
+            "ci95_high": 0.09574798639179588
+          },
+          "main_effect_balcony_4p0_minus_0p0": {
+            "n": 46,
+            "median": 0.019524411511740336,
+            "mean": 0.019019220377442365,
+            "ci95_low": -0.008324212943549236,
+            "ci95_high": 0.045371754163689326
+          },
+          "interaction_oa_x_balcony": {
+            "n": 46,
+            "median": -0.06481721104807936,
+            "mean": -0.02550521169407524,
+            "ci95_low": -0.12411617319554104,
+            "ci95_high": 0.043844372900617046
+          }
+        },
+        "realized_gt_gen1_days": {
+          "n_quad_paired_founders": 46,
+          "main_effect_oa_1p0_minus_0p2": {
+            "n": 46,
+            "median": -0.059740028490028685,
+            "mean": -0.08916606587061955,
+            "ci95_low": -0.204504118566619,
+            "ci95_high": 0.10416666666666607
+          },
+          "main_effect_balcony_4p0_minus_0p0": {
+            "n": 46,
+            "median": 0.0,
+            "mean": 0.022089399428995557,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0
+          },
+          "interaction_oa_x_balcony": {
+            "n": 46,
+            "median": 0.0,
+            "mean": -0.042830969453096446,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0
+          }
+        },
+        "realized_gt_gen2_plus_days": {
+          "n_quad_paired_founders": 46,
+          "main_effect_oa_1p0_minus_0p2": {
+            "n": 46,
+            "median": 0.03183528661546586,
+            "mean": 0.011185533385653337,
+            "ci95_low": -0.0488929110627061,
+            "ci95_high": 0.09627216077278568
+          },
+          "main_effect_balcony_4p0_minus_0p0": {
+            "n": 46,
+            "median": 0.01625720966241051,
+            "mean": 0.018938909420338858,
+            "ci95_low": -0.008769546476487533,
+            "ci95_high": 0.05022433811251348
+          },
+          "interaction_oa_x_balcony": {
+            "n": 46,
+            "median": -0.06276750330265424,
+            "mean": -0.02440237073927847,
+            "ci95_low": -0.1270429163280866,
+            "ci95_high": 0.04530248891104627
+          }
+        }
+      }
+    },
+    "occupancy_rhythm_bridge": {
+      "thetas": [
+        1944.0,
+        2320.0,
+        2768.0
+      ],
+      "paired_by_theta": {
+        "1944": {
+          "contrast": "empirical_minus_legacy_t1944",
+          "metrics": {
+            "before_share": {
+              "n_paired_founders": 24,
+              "median_delta": 0.005358489478447415,
+              "mean_delta": -0.009298392619216224,
+              "ci95_low": -0.04085470085470083,
+              "ci95_high": 0.027116402116402122,
+              "n_positive": 12,
+              "n_negative": 12,
+              "n_zero": 0
+            },
+            "during_passenger": {
+              "n_paired_founders": 24,
+              "median_delta": 1.0,
+              "mean_delta": -1.2083333333333333,
+              "ci95_low": -8.0,
+              "ci95_high": 10.0,
+              "n_positive": 12,
+              "n_negative": 10,
+              "n_zero": 2
+            },
+            "capture_serial_icc": {
+              "n_paired_founders": 24,
+              "median_delta": 0.01078612701265691,
+              "mean_delta": 0.004366459128257019,
+              "ci95_low": -0.015347002604273907,
+              "ci95_high": 0.019318675996758183,
+              "n_positive": 14,
+              "n_negative": 10,
+              "n_zero": 0
+            },
+            "t4_founder_share": {
+              "n_paired_founders": 24,
+              "median_delta": -0.009224320801561964,
+              "mean_delta": -0.014098702882125976,
+              "ci95_low": -0.02564979608507134,
+              "ci95_high": 0.008687777876124236,
+              "n_positive": 8,
+              "n_negative": 16,
+              "n_zero": 0
+            },
+            "passenger_day31_t4": {
+              "n_paired_founders": 24,
+              "median_delta": -0.0024383318143483546,
+              "mean_delta": 0.002300681627084196,
+              "ci95_low": -0.017477422054046926,
+              "ci95_high": 0.029291360813099965,
+              "n_positive": 12,
+              "n_negative": 12,
+              "n_zero": 0
+            },
+            "crew_day31_t4": {
+              "n_paired_founders": 24,
+              "median_delta": -0.017329787523641837,
+              "mean_delta": -0.01807835773789016,
+              "ci95_low": -0.02785265049415986,
+              "ci95_high": -0.0007316484395045607,
+              "n_positive": 8,
+              "n_negative": 16,
+              "n_zero": 0
+            },
+            "realized_gt_overall_days": {
+              "n_paired_founders": 24,
+              "median_delta": -0.020555916760378823,
+              "mean_delta": 0.0031046521051916556,
+              "ci95_low": -0.08214765400817914,
+              "ci95_high": 0.06400786739277176,
+              "n_positive": 11,
+              "n_negative": 13,
+              "n_zero": 0
+            },
+            "realized_gt_gen1_days": {
+              "n_paired_founders": 24,
+              "median_delta": 0.0703125,
+              "mean_delta": -0.0018966099284081033,
+              "ci95_low": -0.12073863636363669,
+              "ci95_high": 0.2761904761904761,
+              "n_positive": 14,
+              "n_negative": 10,
+              "n_zero": 0
+            },
+            "realized_gt_gen2_plus_days": {
+              "n_paired_founders": 24,
+              "median_delta": -0.017110500456648525,
+              "mean_delta": 0.004472462447214036,
+              "ci95_low": -0.09164261924858064,
+              "ci95_high": 0.06394940280450268,
+              "n_positive": 11,
+              "n_negative": 13,
+              "n_zero": 0
+            }
+          }
+        },
+        "2320": {
+          "contrast": "empirical_minus_legacy_t2320",
+          "metrics": {
+            "before_share": {
+              "n_paired_founders": 30,
+              "median_delta": -0.02136981245843407,
+              "mean_delta": -0.01621089455944049,
+              "ci95_low": -0.057291227579175236,
+              "ci95_high": -9.173970162590361e-06,
+              "n_positive": 10,
+              "n_negative": 20,
+              "n_zero": 0
+            },
+            "during_passenger": {
+              "n_paired_founders": 30,
+              "median_delta": -3.5,
+              "mean_delta": -8.066666666666666,
+              "ci95_low": -19.0,
+              "ci95_high": -1.0,
+              "n_positive": 9,
+              "n_negative": 21,
+              "n_zero": 0
+            },
+            "capture_serial_icc": {
+              "n_paired_founders": 30,
+              "median_delta": 0.006230810768514505,
+              "mean_delta": 0.0051846751473005655,
+              "ci95_low": -0.011741223435482007,
+              "ci95_high": 0.021757847935092944,
+              "n_positive": 18,
+              "n_negative": 12,
+              "n_zero": 0
+            },
+            "t4_founder_share": {
+              "n_paired_founders": 30,
+              "median_delta": -0.009600119335276991,
+              "mean_delta": -0.006359845013264807,
+              "ci95_low": -0.022247120512705554,
+              "ci95_high": 0.007278998320663227,
+              "n_positive": 12,
+              "n_negative": 18,
+              "n_zero": 0
+            },
+            "passenger_day31_t4": {
+              "n_paired_founders": 30,
+              "median_delta": 0.0031415551306735456,
+              "mean_delta": 0.006077262213525932,
+              "ci95_low": -0.008426832770523113,
+              "ci95_high": 0.01833294194997606,
+              "n_positive": 17,
+              "n_negative": 13,
+              "n_zero": 0
+            },
+            "crew_day31_t4": {
+              "n_paired_founders": 30,
+              "median_delta": -0.008918380007089721,
+              "mean_delta": -0.016370235288812728,
+              "ci95_low": -0.03637254059054357,
+              "ci95_high": 0.011961041100072678,
+              "n_positive": 14,
+              "n_negative": 16,
+              "n_zero": 0
+            },
+            "realized_gt_overall_days": {
+              "n_paired_founders": 30,
+              "median_delta": 0.012340330938255262,
+              "mean_delta": 0.006759329830759701,
+              "ci95_low": -0.09772334083532397,
+              "ci95_high": 0.10316691690271096,
+              "n_positive": 17,
+              "n_negative": 13,
+              "n_zero": 0
+            },
+            "realized_gt_gen1_days": {
+              "n_paired_founders": 30,
+              "median_delta": -0.04185606060606073,
+              "mean_delta": -0.07637066536834344,
+              "ci95_low": -0.18948061258916526,
+              "ci95_high": 0.1301282051282051,
+              "n_positive": 13,
+              "n_negative": 17,
+              "n_zero": 0
+            },
+            "realized_gt_gen2_plus_days": {
+              "n_paired_founders": 30,
+              "median_delta": 0.016253140642926045,
+              "mean_delta": 0.008902154639404343,
+              "ci95_low": -0.09950894890116202,
+              "ci95_high": 0.10455465569001121,
+              "n_positive": 17,
+              "n_negative": 13,
+              "n_zero": 0
+            }
+          }
+        },
+        "2768": {
+          "contrast": "empirical_minus_legacy_t2768",
+          "metrics": {
+            "before_share": {
+              "n_paired_founders": 32,
+              "median_delta": -0.05390135500245968,
+              "mean_delta": -0.020693899107535225,
+              "ci95_low": -0.06977876144359377,
+              "ci95_high": 0.029214099574818242,
+              "n_positive": 15,
+              "n_negative": 17,
+              "n_zero": 0
+            },
+            "during_passenger": {
+              "n_paired_founders": 32,
+              "median_delta": 0.0,
+              "mean_delta": -0.96875,
+              "ci95_low": -7.5,
+              "ci95_high": 8.0,
+              "n_positive": 15,
+              "n_negative": 15,
+              "n_zero": 2
+            },
+            "capture_serial_icc": {
+              "n_paired_founders": 32,
+              "median_delta": 0.006018312248115887,
+              "mean_delta": 0.008721028343358087,
+              "ci95_low": -0.012442678276999186,
+              "ci95_high": 0.04097989981910305,
+              "n_positive": 17,
+              "n_negative": 15,
+              "n_zero": 0
+            },
+            "t4_founder_share": {
+              "n_paired_founders": 32,
+              "median_delta": -0.002819876925981679,
+              "mean_delta": -0.0052227847236591025,
+              "ci95_low": -0.011123658949745874,
+              "ci95_high": 0.0044932861944652625,
+              "n_positive": 15,
+              "n_negative": 17,
+              "n_zero": 0
+            },
+            "passenger_day31_t4": {
+              "n_paired_founders": 32,
+              "median_delta": 0.006064096616070824,
+              "mean_delta": 0.009294081547980323,
+              "ci95_low": -0.0014117621386990353,
+              "ci95_high": 0.016823161189358393,
+              "n_positive": 21,
+              "n_negative": 11,
+              "n_zero": 0
+            },
+            "crew_day31_t4": {
+              "n_paired_founders": 32,
+              "median_delta": -0.015823895513963737,
+              "mean_delta": -0.01983809001685006,
+              "ci95_low": -0.04944187215103546,
+              "ci95_high": -0.00395127475088093,
+              "n_positive": 9,
+              "n_negative": 23,
+              "n_zero": 0
+            },
+            "realized_gt_overall_days": {
+              "n_paired_founders": 32,
+              "median_delta": -0.013076627968518828,
+              "mean_delta": -0.024041135739222133,
+              "ci95_low": -0.07902684563758333,
+              "ci95_high": 0.06485669291242102,
+              "n_positive": 14,
+              "n_negative": 18,
+              "n_zero": 0
+            },
+            "realized_gt_gen1_days": {
+              "n_paired_founders": 32,
+              "median_delta": 0.07126322751322656,
+              "mean_delta": 0.12139600042814278,
+              "ci95_low": -0.11904761904761774,
+              "ci95_high": 0.21666666666666679,
+              "n_positive": 19,
+              "n_negative": 13,
+              "n_zero": 0
+            },
+            "realized_gt_gen2_plus_days": {
+              "n_paired_founders": 32,
+              "median_delta": -0.021754829776619466,
+              "mean_delta": -0.02509405001747829,
+              "ci95_low": -0.09061812926804436,
+              "ci95_high": 0.06767397916820687,
+              "n_positive": 14,
+              "n_negative": 18,
+              "n_zero": 0
+            }
+          }
+        }
+      },
+      "implied_theta_shifts_at_t2320": {
+        "during_passenger": {
+          "estimable": true,
+          "delta_at_t2320": -2.5,
+          "legacy_slope_per_ln_theta": 101.87410670929074,
+          "equivalent_legacy_delta_ln_theta": -0.024540092480359432,
+          "equivalent_legacy_theta_ratio": 0.9757585675529711,
+          "equivalent_legacy_theta_pct_shift": -2.424143244702892,
+          "implied_delta_ln_theta": 0.024540092480359432,
+          "implied_theta_ratio": 1.0248436788086033,
+          "implied_theta_pct_shift": 2.4843678808603276,
+          "interpretation": "implied_theta_ratio is the compensating multiplier the empirical arm would need to match the legacy arm; equivalent_legacy_theta_ratio is the lower/higher legacy theta that would reproduce the empirical metric under the endpoint-only linearization"
+        },
+        "capture_serial_icc": {
+          "estimable": true,
+          "delta_at_t2320": -0.0034264219720079314,
+          "legacy_slope_per_ln_theta": -0.08355703151289413,
+          "equivalent_legacy_delta_ln_theta": 0.04100698540827389,
+          "equivalent_legacy_theta_ratio": 1.0418593833332168,
+          "equivalent_legacy_theta_pct_shift": 4.1859383333216815,
+          "implied_delta_ln_theta": -0.04100698540827389,
+          "implied_theta_ratio": 0.9598224251728709,
+          "implied_theta_pct_shift": -4.017757482712914,
+          "interpretation": "implied_theta_ratio is the compensating multiplier the empirical arm would need to match the legacy arm; equivalent_legacy_theta_ratio is the lower/higher legacy theta that would reproduce the empirical metric under the endpoint-only linearization"
+        },
+        "passenger_day31_t4": {
+          "estimable": true,
+          "delta_at_t2320": 0.00275712176243037,
+          "legacy_slope_per_ln_theta": -0.01807290408474825,
+          "equivalent_legacy_delta_ln_theta": -0.1525555466626478,
+          "equivalent_legacy_theta_ratio": 0.8585112051996366,
+          "equivalent_legacy_theta_pct_shift": -14.148879480036335,
+          "implied_delta_ln_theta": 0.1525555466626478,
+          "implied_theta_ratio": 1.164807161448128,
+          "implied_theta_pct_shift": 16.48071614481279,
+          "interpretation": "implied_theta_ratio is the compensating multiplier the empirical arm would need to match the legacy arm; equivalent_legacy_theta_ratio is the lower/higher legacy theta that would reproduce the empirical metric under the endpoint-only linearization"
+        },
+        "crew_day31_t4": {
+          "estimable": true,
+          "delta_at_t2320": -0.006920354990631594,
+          "legacy_slope_per_ln_theta": 0.024174218119222834,
+          "equivalent_legacy_delta_ln_theta": -0.28627006493040086,
+          "equivalent_legacy_theta_ratio": 0.7510597536550259,
+          "equivalent_legacy_theta_pct_shift": -24.894024634497413,
+          "implied_delta_ln_theta": 0.28627006493040086,
+          "implied_theta_ratio": 1.3314519851896052,
+          "implied_theta_pct_shift": 33.14519851896052,
+          "interpretation": "implied_theta_ratio is the compensating multiplier the empirical arm would need to match the legacy arm; equivalent_legacy_theta_ratio is the lower/higher legacy theta that would reproduce the empirical metric under the endpoint-only linearization"
+        }
+      }
+    }
+  },
+  "primary_attribution": {
+    "framework": "exact two-sided paired sign tests with Holm control",
+    "family_size": 7,
+    "alpha": 0.05,
+    "tests": [
+      {
+        "name": "c1_passenger_t4_sign",
+        "contrast": "disembarkation",
+        "endpoint": "passenger_day31_t4",
+        "estimand": "paired sign of passenger Day-31 T4, on minus off",
+        "planned_n": 160,
+        "n_pairs": 84,
+        "n_nonzero": 41,
+        "n_positive": 23,
+        "n_negative": 18,
+        "n_zero_ties": 43,
+        "direction": "positive",
+        "p_value": 0.5327092552361137,
+        "median_delta": 0.0,
+        "mean_delta": -0.00013580080499555705,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "min_founder_cells_across_required_blocks": 84,
+        "attribution_status": "inconclusive_not_proof_of_null",
+        "holm_adjusted_p_value": 1.0
+      },
+      {
+        "name": "c2_oa_main_during_passenger_sign",
+        "contrast": "ventilation",
+        "endpoint": "during_passenger",
+        "estimand": "paired sign of the outdoor-air factorial main effect",
+        "planned_n": 100,
+        "n_pairs": 46,
+        "n_nonzero": 46,
+        "n_positive": 15,
+        "n_negative": 31,
+        "n_zero_ties": 0,
+        "direction": "negative",
+        "p_value": 0.02589608179323477,
+        "median_delta": -5.75,
+        "mean_delta": -7.782608695652174,
+        "ci95_low": -14.25,
+        "ci95_high": -2.0,
+        "min_founder_cells_across_required_blocks": 52,
+        "attribution_status": "inconclusive_not_proof_of_null",
+        "holm_adjusted_p_value": 0.15537649075940863
+      },
+      {
+        "name": "c2_balcony_main_during_passenger_sign",
+        "contrast": "ventilation",
+        "endpoint": "during_passenger",
+        "estimand": "paired sign of the balcony-ACH factorial main effect",
+        "planned_n": 100,
+        "n_pairs": 46,
+        "n_nonzero": 43,
+        "n_positive": 18,
+        "n_negative": 25,
+        "n_zero_ties": 3,
+        "direction": "negative",
+        "p_value": 0.3603776529357674,
+        "median_delta": -1.0,
+        "mean_delta": -2.0,
+        "ci95_low": -3.5,
+        "ci95_high": 1.5,
+        "min_founder_cells_across_required_blocks": 52,
+        "attribution_status": "inconclusive_not_proof_of_null",
+        "holm_adjusted_p_value": 1.0
+      },
+      {
+        "name": "c2_interaction_during_passenger_sign",
+        "contrast": "ventilation",
+        "endpoint": "during_passenger",
+        "estimand": "paired sign of the outdoor-air x balcony factorial interaction",
+        "planned_n": 100,
+        "n_pairs": 46,
+        "n_nonzero": 46,
+        "n_positive": 28,
+        "n_negative": 18,
+        "n_zero_ties": 0,
+        "direction": "positive",
+        "p_value": 0.18392482137699062,
+        "median_delta": 5.0,
+        "mean_delta": 3.0434782608695654,
+        "ci95_low": -3.0,
+        "ci95_high": 12.5,
+        "min_founder_cells_across_required_blocks": 52,
+        "attribution_status": "inconclusive_not_proof_of_null",
+        "holm_adjusted_p_value": 0.7579481601715088
+      },
+      {
+        "name": "c3_crew_t4_sign_t1944",
+        "contrast": "occupancy_rhythm_bridge",
+        "endpoint": "crew_day31_t4",
+        "estimand": "paired sign of crew Day-31 T4, empirical minus legacy at theta 1944",
+        "planned_n": 80,
+        "n_pairs": 24,
+        "n_nonzero": 24,
+        "n_positive": 8,
+        "n_negative": 16,
+        "n_zero_ties": 0,
+        "direction": "negative",
+        "p_value": 0.15158963203430176,
+        "median_delta": -0.017329787523641837,
+        "mean_delta": -0.01807835773789016,
+        "ci95_low": -0.02785265049415986,
+        "ci95_high": -0.0007316484395045607,
+        "min_founder_cells_across_required_blocks": 39,
+        "attribution_status": "inconclusive_not_proof_of_null",
+        "holm_adjusted_p_value": 0.7579481601715088
+      },
+      {
+        "name": "c3_crew_t4_sign_t2320",
+        "contrast": "occupancy_rhythm_bridge",
+        "endpoint": "crew_day31_t4",
+        "estimand": "paired sign of crew Day-31 T4, empirical minus legacy at theta 2320",
+        "planned_n": 80,
+        "n_pairs": 30,
+        "n_nonzero": 30,
+        "n_positive": 14,
+        "n_negative": 16,
+        "n_zero_ties": 0,
+        "direction": "negative",
+        "p_value": 0.855535551905632,
+        "median_delta": -0.008918380007089721,
+        "mean_delta": -0.016370235288812728,
+        "ci95_low": -0.03637254059054357,
+        "ci95_high": 0.011961041100072678,
+        "min_founder_cells_across_required_blocks": 46,
+        "attribution_status": "inconclusive_not_proof_of_null",
+        "holm_adjusted_p_value": 1.0
+      },
+      {
+        "name": "c3_crew_t4_sign_t2768",
+        "contrast": "occupancy_rhythm_bridge",
+        "endpoint": "crew_day31_t4",
+        "estimand": "paired sign of crew Day-31 T4, empirical minus legacy at theta 2768",
+        "planned_n": 80,
+        "n_pairs": 32,
+        "n_nonzero": 32,
+        "n_positive": 9,
+        "n_negative": 23,
+        "n_zero_ties": 0,
+        "direction": "negative",
+        "p_value": 0.020061607006937265,
+        "median_delta": -0.015823895513963737,
+        "mean_delta": -0.01983809001685006,
+        "ci95_low": -0.04944187215103546,
+        "ci95_high": -0.00395127475088093,
+        "min_founder_cells_across_required_blocks": 49,
+        "attribution_status": "inconclusive_not_proof_of_null",
+        "holm_adjusted_p_value": 0.14043124904856086
+      }
+    ]
+  },
+  "h5_firewall": {
+    "gm_blind_val_02_sealed": true,
+    "held_out_targets_file_read": false,
+    "attack_infections_band_present_in_contract": false,
+    "attack_leg_scored": false,
+    "forbidden_references": [],
+    "clean": true
+  },
+  "constants_evidence": {
+    "intrinsic_gt_mean_days": 6.793923690155606,
+    "intrinsic_gt_sd_days": 3.2878018099019597,
+    "lotka_euler_r_per_day_r0_2_5": 0.14992980221393482,
+    "lotka_euler_r_per_day_r0_3_0": 0.18351871582058626,
+    "senior_non_moderate_severe_isr": 0.829
+  }
+}
