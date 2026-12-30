@@ -1212,11 +1212,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_000.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11001.zip",
       "wall_clock_s": 12.8,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 58,
       "reported_total": 16,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 1,
@@ -1235,11 +1235,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_001.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_classic_cruise_1900_s11001.zip",
       "wall_clock_s": 78.1,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 312,
       "reported_total": 57,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 2,
@@ -1258,11 +1258,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_002.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_spirit_cruise_3000_s11001.zip",
       "wall_clock_s": 148.5,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 444,
       "reported_total": 69,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 3,
@@ -1281,11 +1281,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_003.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_explorer_seas_06_s11001.zip",
       "wall_clock_s": 198.1,
-      "num_epochs": 176,
       "timeseries_len": 176,
       "ever_infected": 814,
       "reported_total": 151,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 176
     },
     {
       "matrix_index": 4,
@@ -1304,11 +1304,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_004.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_mega_cruise_5000_s11001.zip",
       "wall_clock_s": 359.7,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 1292,
       "reported_total": 212,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 5,
@@ -1327,11 +1327,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_005.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11002.zip",
       "wall_clock_s": 14.9,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 91,
       "reported_total": 20,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 10,
@@ -1350,11 +1350,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_010.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11003.zip",
       "wall_clock_s": 21.5,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 98,
       "reported_total": 22,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 15,
@@ -1373,11 +1373,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_015.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11004.zip",
       "wall_clock_s": 12.0,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 20,
       "reported_total": 4,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 20,
@@ -1396,11 +1396,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_020.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11005.zip",
       "wall_clock_s": 22.8,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 108,
       "reported_total": 29,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 25,
@@ -1419,11 +1419,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_025.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11006.zip",
       "wall_clock_s": 14.0,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 97,
       "reported_total": 20,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 30,
@@ -1442,11 +1442,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_030.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11007.zip",
       "wall_clock_s": 13.0,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 63,
       "reported_total": 19,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 35,
@@ -1465,11 +1465,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_035.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11008.zip",
       "wall_clock_s": 16.2,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 19,
       "reported_total": 4,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 40,
@@ -1488,11 +1488,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_040.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11009.zip",
       "wall_clock_s": 14.4,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 82,
       "reported_total": 23,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 45,
@@ -1511,11 +1511,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_045.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11010.zip",
       "wall_clock_s": 18.2,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 31,
       "reported_total": 3,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 50,
@@ -1534,11 +1534,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_050.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11011.zip",
       "wall_clock_s": 14.5,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 100,
       "reported_total": 15,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 55,
@@ -1557,11 +1557,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_055.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11012.zip",
       "wall_clock_s": 22.7,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 96,
       "reported_total": 19,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 60,
@@ -1580,11 +1580,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_060.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11013.zip",
       "wall_clock_s": 11.2,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 38,
       "reported_total": 5,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 65,
@@ -1603,11 +1603,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_065.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11014.zip",
       "wall_clock_s": 15.3,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 11,
       "reported_total": 5,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 70,
@@ -1626,11 +1626,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_070.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11015.zip",
       "wall_clock_s": 18.0,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 35,
       "reported_total": 3,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 75,
@@ -1649,11 +1649,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_075.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11016.zip",
       "wall_clock_s": 21.2,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 72,
       "reported_total": 18,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 80,
@@ -1672,11 +1672,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_080.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11017.zip",
       "wall_clock_s": 17.8,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 43,
       "reported_total": 11,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 85,
@@ -1695,11 +1695,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_085.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11018.zip",
       "wall_clock_s": 19.8,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 78,
       "reported_total": 10,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 90,
@@ -1718,11 +1718,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_090.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11019.zip",
       "wall_clock_s": 18.3,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 33,
       "reported_total": 11,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 95,
@@ -1741,11 +1741,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_095.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11020.zip",
       "wall_clock_s": 22.2,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 83,
       "reported_total": 25,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 150,
@@ -1764,11 +1764,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_150.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_nonfood_primary_N1_hw_gi_spec_098_expedition_cruise_450_s11001.zip",
       "wall_clock_s": 14.8,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 58,
       "reported_total": 16,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 151,
@@ -1787,11 +1787,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_151.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_nonfood_primary_N1_hw_gi_spec_098_classic_cruise_1900_s11001.zip",
       "wall_clock_s": 78.3,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 312,
       "reported_total": 57,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 152,
@@ -1810,11 +1810,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_152.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_nonfood_primary_N1_hw_gi_spec_098_spirit_cruise_3000_s11001.zip",
       "wall_clock_s": 150.1,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 444,
       "reported_total": 70,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 153,
@@ -1833,11 +1833,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_153.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_nonfood_primary_N1_hw_gi_spec_098_explorer_seas_06_s11001.zip",
       "wall_clock_s": 198.3,
-      "num_epochs": 176,
       "timeseries_len": 176,
       "ever_infected": 827,
       "reported_total": 161,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 176
     },
     {
       "matrix_index": 154,
@@ -1856,11 +1856,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_154.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_nonfood_primary_N1_hw_gi_spec_098_mega_cruise_5000_s11001.zip",
       "wall_clock_s": 357.3,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 1275,
       "reported_total": 229,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 300,
@@ -1879,11 +1879,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_300.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_nonfood_primary_N2_hw_flush_johnson_hi_expedition_cruise_450_s11001.zip",
       "wall_clock_s": 15.6,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 61,
       "reported_total": 18,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 301,
@@ -1902,11 +1902,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_301.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_nonfood_primary_N2_hw_flush_johnson_hi_classic_cruise_1900_s11001.zip",
       "wall_clock_s": 76.1,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 233,
       "reported_total": 57,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 302,
@@ -1925,11 +1925,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_302.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_nonfood_primary_N2_hw_flush_johnson_hi_spirit_cruise_3000_s11001.zip",
       "wall_clock_s": 97.6,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 174,
       "reported_total": 36,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 303,
@@ -1948,11 +1948,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_303.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_nonfood_primary_N2_hw_flush_johnson_hi_explorer_seas_06_s11001.zip",
       "wall_clock_s": 199.4,
-      "num_epochs": 176,
       "timeseries_len": 176,
       "ever_infected": 723,
       "reported_total": 163,
-      "instance_type": "c7i.4xlarge"
+      "instance_type": "c7i.4xlarge",
+      "epoch_count": 176
     },
     {
       "matrix_index": 304,
@@ -1971,11 +1971,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_304.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_nonfood_primary_N2_hw_flush_johnson_hi_mega_cruise_5000_s11001.zip",
       "wall_clock_s": 457.3,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 828,
       "reported_total": 129,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 400,
@@ -1994,11 +1994,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_400.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_food_only_unconditional_N1_hand_wash_expedition_cruise_450_s12001.zip",
       "wall_clock_s": 5.6,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 0,
       "reported_total": 0,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 401,
@@ -2017,11 +2017,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_401.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_food_only_unconditional_N1_hand_wash_classic_cruise_1900_s12001.zip",
       "wall_clock_s": 21.2,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 0,
       "reported_total": 0,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 402,
@@ -2040,11 +2040,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_402.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_food_only_unconditional_N1_hand_wash_spirit_cruise_3000_s12001.zip",
       "wall_clock_s": 35.6,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 0,
       "reported_total": 0,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 403,
@@ -2063,11 +2063,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_403.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_food_only_unconditional_N1_hand_wash_explorer_seas_06_s12001.zip",
       "wall_clock_s": 58.0,
-      "num_epochs": 176,
       "timeseries_len": 176,
       "ever_infected": 0,
       "reported_total": 0,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 176
     },
     {
       "matrix_index": 404,
@@ -2086,11 +2086,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_404.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_food_only_unconditional_N1_hand_wash_mega_cruise_5000_s12001.zip",
       "wall_clock_s": 117.9,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 0,
       "reported_total": 0,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 500,
@@ -2109,11 +2109,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_500.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_food_only_receipt_conditioned_N1_hand_wash_expedition_cruise_450_s21377.zip",
       "wall_clock_s": 13.7,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 67,
       "reported_total": 17,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 501,
@@ -2132,11 +2132,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_501.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_food_only_receipt_conditioned_N1_hand_wash_classic_cruise_1900_s21377.zip",
       "wall_clock_s": 77.4,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 456,
       "reported_total": 126,
-      "instance_type": "c7i.12xlarge"
+      "instance_type": "c7i.12xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 502,
@@ -2155,11 +2155,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_502.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_food_only_receipt_conditioned_N1_hand_wash_spirit_cruise_3000_s21377.zip",
       "wall_clock_s": 156.6,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 596,
       "reported_total": 147,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     },
     {
       "matrix_index": 503,
@@ -2178,11 +2178,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_503.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_food_only_receipt_conditioned_N1_hand_wash_explorer_seas_06_s21377.zip",
       "wall_clock_s": 265.9,
-      "num_epochs": 176,
       "timeseries_len": 176,
       "ever_infected": 827,
       "reported_total": 221,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 176
     },
     {
       "matrix_index": 504,
@@ -2201,11 +2201,11 @@
       "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_504.json",
       "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_food_only_receipt_conditioned_N1_hand_wash_mega_cruise_5000_s21377.zip",
       "wall_clock_s": 482.5,
-      "num_epochs": 168,
       "timeseries_len": 168,
       "ever_infected": 1185,
       "reported_total": 260,
-      "instance_type": "c6i.8xlarge"
+      "instance_type": "c6i.8xlarge",
+      "epoch_count": 168
     }
   ]
 }
