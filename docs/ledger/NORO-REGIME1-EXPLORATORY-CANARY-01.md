@@ -1,5 +1,4 @@
 # NORO-REGIME1-EXPLORATORY-CANARY-01
-
 **Date:** 2026-12-30
 **Commit:** 9c83e4150c66355285550f7d3262f71564420ed3
 **Pathogens:** norwalk_gi
