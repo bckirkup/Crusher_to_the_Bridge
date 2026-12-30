@@ -1,0 +1,891 @@
+{
+  "schema": "crusher/covid-regime1-exploratory-v1/canary-execution-manifest/v1",
+  "generated_at_utc": "2026-12-30T12:06:22.311067+00:00",
+  "campaign_id": "COVID-REGIME1-EXPLORATORY-V1",
+  "campaign_name": "covid_regime1_exploratory_v1",
+  "canonical_block": "c3_bridge_empirical_t2320",
+  "aws_account": "994254241749",
+  "region": "us-east-1",
+  "queue": "picard-campaign-queue",
+  "s3_prefix_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_regime1_exploratory_v1/",
+  "block_s3_prefix_uri": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/",
+  "image_digest": "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+  "engine_git_sha": "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26",
+  "engine_tree_sha256": "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9",
+  "job_definitions": {
+    "operational_canary": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime1-exploratory-v1:1",
+    "scientific_canary": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime1-exploratory-v1:2"
+  },
+  "operational_canary": {
+    "job_id": "e8a4322b-8ec0-46d8-be83-80eaba3206fe",
+    "job_name": "picard-covid-regime1-exploratory-v1-c3_bridge_empirical_t2320-20261230-112259-canary",
+    "status": "SUCCEEDED",
+    "status_reason": "Essential container in task exited",
+    "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime1-exploratory-v1:1",
+    "job_queue": "arn:aws:batch:us-east-1:994254241749:job-queue/picard-campaign-queue",
+    "array_index": null,
+    "array_size": null,
+    "created_at_ms": 1798629780452,
+    "started_at_ms": 1798630489529,
+    "stopped_at_ms": 1798630874381,
+    "created_at_utc": "2026-12-30T11:23:00.452000+00:00",
+    "started_at_utc": "2026-12-30T11:34:49.529000+00:00",
+    "stopped_at_utc": "2026-12-30T11:41:14.381000+00:00",
+    "submit_to_terminal_seconds": 1093.929,
+    "start_to_terminal_seconds": 384.852,
+    "attempt_count": 2,
+    "attempts": [
+      {
+        "attempt_index": 0,
+        "started_at_ms": 1798629967998,
+        "stopped_at_ms": 1798630350906,
+        "started_at_utc": "2026-12-30T11:26:07.998000+00:00",
+        "stopped_at_utc": "2026-12-30T11:32:30.906000+00:00",
+        "duration_seconds": 382.908,
+        "status_reason": "Host EC2 (instance i-0fc9d0eebdc623434) terminated.",
+        "exit_code": null,
+        "container_reason": null,
+        "log_stream": "covid-regime1-exploratory-v1/default/c71b5fdeab49491cb7ea299da7f29b7f"
+      },
+      {
+        "attempt_index": 1,
+        "started_at_ms": 1798630489529,
+        "stopped_at_ms": 1798630874381,
+        "started_at_utc": "2026-12-30T11:34:49.529000+00:00",
+        "stopped_at_utc": "2026-12-30T11:41:14.381000+00:00",
+        "duration_seconds": 384.852,
+        "status_reason": "Essential container in task exited",
+        "exit_code": 0,
+        "container_reason": null,
+        "log_stream": "covid-regime1-exploratory-v1/default/d3755999b114495db7f85f565d995fe7"
+      }
+    ],
+    "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+    "log_stream": "covid-regime1-exploratory-v1/default/d3755999b114495db7f85f565d995fe7"
+  },
+  "scientific_canary_parent": {
+    "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054",
+    "job_name": "picard-covid-regime1-exploratory-v1-c3_bridge_empirical_t2320-20261230-115105-first20-canary",
+    "status": "SUCCEEDED",
+    "status_reason": null,
+    "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime1-exploratory-v1:2",
+    "job_queue": "arn:aws:batch:us-east-1:994254241749:job-queue/picard-campaign-queue",
+    "array_index": null,
+    "array_size": 20,
+    "created_at_ms": 1798631466080,
+    "started_at_ms": null,
+    "stopped_at_ms": null,
+    "created_at_utc": "2026-12-30T11:51:06.080000+00:00",
+    "started_at_utc": null,
+    "stopped_at_utc": null,
+    "submit_to_terminal_seconds": null,
+    "start_to_terminal_seconds": null,
+    "attempt_count": 0,
+    "attempts": [],
+    "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+    "log_stream": null
+  },
+  "scientific_array_child_jobs": [
+    {
+      "array_index": 0,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:0",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.597000+00:00",
+      "started_at_utc": "2026-12-30T11:53:37.327000+00:00",
+      "stopped_at_utc": "2026-12-30T11:53:38.484000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631617327,
+          "stopped_at_ms": 1798631618484,
+          "started_at_utc": "2026-12-30T11:53:37.327000+00:00",
+          "stopped_at_utc": "2026-12-30T11:53:38.484000+00:00",
+          "duration_seconds": 1.157,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/f40e17fca9914bcfada9a8ea53b8a9f1"
+        }
+      ]
+    },
+    {
+      "array_index": 1,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:1",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.597000+00:00",
+      "started_at_utc": "2026-12-30T11:53:37.321000+00:00",
+      "stopped_at_utc": "2026-12-30T12:00:24.503000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631617321,
+          "stopped_at_ms": 1798632024503,
+          "started_at_utc": "2026-12-30T11:53:37.321000+00:00",
+          "stopped_at_utc": "2026-12-30T12:00:24.503000+00:00",
+          "duration_seconds": 407.182,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/c953a6e15645456b943965ffe5e44b2e"
+        }
+      ]
+    },
+    {
+      "array_index": 2,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:2",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.598000+00:00",
+      "started_at_utc": "2026-12-30T11:53:37.329000+00:00",
+      "stopped_at_utc": "2026-12-30T12:02:03+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631617329,
+          "stopped_at_ms": 1798632123000,
+          "started_at_utc": "2026-12-30T11:53:37.329000+00:00",
+          "stopped_at_utc": "2026-12-30T12:02:03+00:00",
+          "duration_seconds": 505.671,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/ddaed26c17624f5a81ec10d502132ea0"
+        }
+      ]
+    },
+    {
+      "array_index": 3,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:3",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.598000+00:00",
+      "started_at_utc": "2026-12-30T11:53:37.303000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:39.103000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631617303,
+          "stopped_at_ms": 1798632099103,
+          "started_at_utc": "2026-12-30T11:53:37.303000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:39.103000+00:00",
+          "duration_seconds": 481.8,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/a99359e2e85446fe973a3b85036cd743"
+        }
+      ]
+    },
+    {
+      "array_index": 4,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:4",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.598000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.349000+00:00",
+      "stopped_at_utc": "2026-12-30T12:00:17.641000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634349,
+          "stopped_at_ms": 1798632017641,
+          "started_at_utc": "2026-12-30T11:53:54.349000+00:00",
+          "stopped_at_utc": "2026-12-30T12:00:17.641000+00:00",
+          "duration_seconds": 383.292,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/0aa194272f2e4d2babc07ba5d83e1a14"
+        }
+      ]
+    },
+    {
+      "array_index": 5,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:5",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.599000+00:00",
+      "started_at_utc": "2026-12-30T11:53:37.414000+00:00",
+      "stopped_at_utc": "2026-12-30T11:59:05.248000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631617414,
+          "stopped_at_ms": 1798631945248,
+          "started_at_utc": "2026-12-30T11:53:37.414000+00:00",
+          "stopped_at_utc": "2026-12-30T11:59:05.248000+00:00",
+          "duration_seconds": 327.834,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/0ac1f97d029d4c039ad6a0ac8ab6e92a"
+        }
+      ]
+    },
+    {
+      "array_index": 6,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:6",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.599000+00:00",
+      "started_at_utc": "2026-12-30T11:53:37.302000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:29.192000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631617302,
+          "stopped_at_ms": 1798632089192,
+          "started_at_utc": "2026-12-30T11:53:37.302000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:29.192000+00:00",
+          "duration_seconds": 471.89,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/6e00be49b7fb49faae3baa187c64b0e3"
+        }
+      ]
+    },
+    {
+      "array_index": 7,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:7",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.599000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.412000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:15.965000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634412,
+          "stopped_at_ms": 1798632075965,
+          "started_at_utc": "2026-12-30T11:53:54.412000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:15.965000+00:00",
+          "duration_seconds": 441.553,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/eb7d29d49de64c09ac74ab667e42e318"
+        }
+      ]
+    },
+    {
+      "array_index": 8,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:8",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.600000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.402000+00:00",
+      "stopped_at_utc": "2026-12-30T12:00:22.772000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634402,
+          "stopped_at_ms": 1798632022772,
+          "started_at_utc": "2026-12-30T11:53:54.402000+00:00",
+          "stopped_at_utc": "2026-12-30T12:00:22.772000+00:00",
+          "duration_seconds": 388.37,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/84460276fee24bda967a11a61d43c218"
+        }
+      ]
+    },
+    {
+      "array_index": 9,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:9",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.600000+00:00",
+      "started_at_utc": "2026-12-30T11:53:37.413000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:58.440000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631617413,
+          "stopped_at_ms": 1798632118440,
+          "started_at_utc": "2026-12-30T11:53:37.413000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:58.440000+00:00",
+          "duration_seconds": 501.027,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/219c44c67e84466c9d11886cfeebdaad"
+        }
+      ]
+    },
+    {
+      "array_index": 10,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:10",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.602000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.348000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:27.778000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634348,
+          "stopped_at_ms": 1798632087778,
+          "started_at_utc": "2026-12-30T11:53:54.348000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:27.778000+00:00",
+          "duration_seconds": 453.43,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/0e895db073b6445d8fc6d8a1fe7b8ddb"
+        }
+      ]
+    },
+    {
+      "array_index": 11,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:11",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.604000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.440000+00:00",
+      "stopped_at_utc": "2026-12-30T12:02:06.615000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634440,
+          "stopped_at_ms": 1798632126615,
+          "started_at_utc": "2026-12-30T11:53:54.440000+00:00",
+          "stopped_at_utc": "2026-12-30T12:02:06.615000+00:00",
+          "duration_seconds": 492.175,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/81d9f87c59514f4cafbe2515b3d1f6d3"
+        }
+      ]
+    },
+    {
+      "array_index": 12,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:12",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.606000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.348000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:51.234000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634348,
+          "stopped_at_ms": 1798632111234,
+          "started_at_utc": "2026-12-30T11:53:54.348000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:51.234000+00:00",
+          "duration_seconds": 476.886,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/9eb51b0d2fc24f658cfd031988b0a938"
+        }
+      ]
+    },
+    {
+      "array_index": 13,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:13",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.606000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.344000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:54.695000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634344,
+          "stopped_at_ms": 1798632114695,
+          "started_at_utc": "2026-12-30T11:53:54.344000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:54.695000+00:00",
+          "duration_seconds": 480.351,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/7f16800c5c8a43979caa7684085bd91e"
+        }
+      ]
+    },
+    {
+      "array_index": 14,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:14",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.607000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.348000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:49.344000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634348,
+          "stopped_at_ms": 1798632109344,
+          "started_at_utc": "2026-12-30T11:53:54.348000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:49.344000+00:00",
+          "duration_seconds": 474.996,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/6da224de1173420f8314b6971eb799a5"
+        }
+      ]
+    },
+    {
+      "array_index": 15,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:15",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.609000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.346000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:44.061000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634346,
+          "stopped_at_ms": 1798632104061,
+          "started_at_utc": "2026-12-30T11:53:54.346000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:44.061000+00:00",
+          "duration_seconds": 469.715,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/d928f17b61ed49a0be305d801ad33be1"
+        }
+      ]
+    },
+    {
+      "array_index": 16,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:16",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.611000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.445000+00:00",
+      "stopped_at_utc": "2026-12-30T12:02:13.315000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634445,
+          "stopped_at_ms": 1798632133315,
+          "started_at_utc": "2026-12-30T11:53:54.445000+00:00",
+          "stopped_at_utc": "2026-12-30T12:02:13.315000+00:00",
+          "duration_seconds": 498.87,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/a86efdfc9c9d42dcacfe7399e388a561"
+        }
+      ]
+    },
+    {
+      "array_index": 17,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:17",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.611000+00:00",
+      "started_at_utc": "2026-12-30T11:53:55.183000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:38.160000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631635183,
+          "stopped_at_ms": 1798632098160,
+          "started_at_utc": "2026-12-30T11:53:55.183000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:38.160000+00:00",
+          "duration_seconds": 462.977,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/13128e738b48461b9abcd62bf727506d"
+        }
+      ]
+    },
+    {
+      "array_index": 18,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:18",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.612000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.390000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:42.314000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634390,
+          "stopped_at_ms": 1798632102314,
+          "started_at_utc": "2026-12-30T11:53:54.390000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:42.314000+00:00",
+          "duration_seconds": 467.924,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/0a290b5683ac45d3a3412768cb7bd8f8"
+        }
+      ]
+    },
+    {
+      "array_index": 19,
+      "job_id": "4d770e80-023a-4e84-b3fd-d8af603bc054:19",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-30T11:51:07.613000+00:00",
+      "started_at_utc": "2026-12-30T11:53:54.345000+00:00",
+      "stopped_at_utc": "2026-12-30T12:01:50.299000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_index": 0,
+          "started_at_ms": 1798631634345,
+          "stopped_at_ms": 1798632110299,
+          "started_at_utc": "2026-12-30T11:53:54.345000+00:00",
+          "stopped_at_utc": "2026-12-30T12:01:50.299000+00:00",
+          "duration_seconds": 475.954,
+          "status_reason": "Essential container in task exited",
+          "exit_code": 0,
+          "container_reason": null,
+          "log_stream": "covid-regime1-exploratory-v1/default/34ac719a7ff948e397e9b71f7729a063"
+        }
+      ]
+    }
+  ],
+  "failure_classification": {
+    "operational": {
+      "spot_reclaim": 1,
+      "ok": 1,
+      "oom": 0,
+      "timeout": 0,
+      "other": 0
+    },
+    "scientific": {
+      "ok": 20,
+      "spot_reclaim": 0,
+      "oom": 0,
+      "timeout": 0,
+      "other": 0
+    }
+  },
+  "timing": {
+    "operational": {
+      "submit_to_terminal_seconds": 1093.929,
+      "successful_attempt_seconds": 384.852,
+      "spot_reclaimed_attempt_seconds": 382.908
+    },
+    "scientific": {
+      "parent_submitted_at_utc": "2026-12-30T11:51:06.080000+00:00",
+      "first_child_started_at_ms": 1798631617302,
+      "last_child_stopped_at_ms": 1798632133315,
+      "submit_to_last_child_stop_seconds": 667.235,
+      "first_start_to_last_stop_seconds": 516.013,
+      "index0_completion_marker_skip_seconds": 1.157,
+      "newly_executed_cell_count": 19,
+      "newly_executed_cell_seconds": {
+        "min": 327.834,
+        "median": 471.89,
+        "mean": 455.889,
+        "max": 505.671,
+        "sum": 8661.897
+      },
+      "scientific_cell_hours_including_reused_operational_evidence": 2.512986,
+      "duplicate_spot_attempt_hours_excluded_from_per_cell_estimate": 0.106363
+    }
+  },
+  "s3_inventory": {
+    "object_count": 20,
+    "total_bytes": 165299136,
+    "mean_bytes_per_cell": 8264956.8,
+    "projected_full_sweep_bytes_at_mean": 9917948160,
+    "objects": [
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600101.json",
+        "size_bytes": 7366928,
+        "last_modified": "2026-12-30T11:41:14+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600102.json",
+        "size_bytes": 5400619,
+        "last_modified": "2026-12-30T12:00:24+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600103.json",
+        "size_bytes": 10168233,
+        "last_modified": "2026-12-30T12:02:03+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600104.json",
+        "size_bytes": 8744402,
+        "last_modified": "2026-12-30T12:01:39+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600105.json",
+        "size_bytes": 5249517,
+        "last_modified": "2026-12-30T12:00:18+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600106.json",
+        "size_bytes": 4523332,
+        "last_modified": "2026-12-30T11:59:05+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600107.json",
+        "size_bytes": 8017427,
+        "last_modified": "2026-12-30T12:01:29+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600108.json",
+        "size_bytes": 7403007,
+        "last_modified": "2026-12-30T12:01:16+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600109.json",
+        "size_bytes": 5224354,
+        "last_modified": "2026-12-30T12:00:23+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600110.json",
+        "size_bytes": 9867771,
+        "last_modified": "2026-12-30T12:01:58+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600111.json",
+        "size_bytes": 8192744,
+        "last_modified": "2026-12-30T12:01:28+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600112.json",
+        "size_bytes": 10831485,
+        "last_modified": "2026-12-30T12:02:07+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600113.json",
+        "size_bytes": 9478581,
+        "last_modified": "2026-12-30T12:01:51+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600114.json",
+        "size_bytes": 9463184,
+        "last_modified": "2026-12-30T12:01:55+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600115.json",
+        "size_bytes": 9356711,
+        "last_modified": "2026-12-30T12:01:49+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600116.json",
+        "size_bytes": 8900011,
+        "last_modified": "2026-12-30T12:01:44+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600117.json",
+        "size_bytes": 10780116,
+        "last_modified": "2026-12-30T12:02:13+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600118.json",
+        "size_bytes": 8420361,
+        "last_modified": "2026-12-30T12:01:38+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600119.json",
+        "size_bytes": 8553926,
+        "last_modified": "2026-12-30T12:01:42+00:00"
+      },
+      {
+        "key": "campaign/covid_regime1_exploratory_v1/c3_bridge_empirical_t2320/cell_c3_bridge_empirical_t2320_20600120.json",
+        "size_bytes": 9356427,
+        "last_modified": "2026-12-30T12:01:50+00:00"
+      }
+    ]
+  },
+  "full_sweep_eta_cost_estimate": {
+    "basis": "1200 cells; mean measured scientific newly executed cell duration; maximum effective concurrency 128 cells because 1 vCPU/4096 MiB jobs memory-binpack eight per 16 vCPU/32 GiB instance-equivalent within maxvCpus=256",
+    "production_cells": 1200,
+    "measured_mean_cell_seconds": 455.889,
+    "measured_median_cell_seconds": 471.89,
+    "estimated_compute_cell_hours": 151.963,
+    "estimated_wall_clock_hours_at_128_effective_concurrency": 1.187,
+    "estimated_wall_clock_minutes_at_128_effective_concurrency": 71.2,
+    "pricing_snapshot": {
+      "retrieved_at_utc": "2026-12-30T11:34:48.840170+00:00",
+      "source": "https://instances.vantage.sh/instances.json",
+      "region": "us-east-1",
+      "instances": {
+        "c7i.4xlarge": {
+          "vcpu": 16,
+          "memory_gib": 32,
+          "ondemand_usd_per_hour": 0.714,
+          "spot_min_usd_per_hour": 0.2928,
+          "spot_avg_usd_per_hour": 0.31596,
+          "spot_max_usd_per_hour": 0.3441,
+          "pct_interrupt": ">20%"
+        },
+        "c7i.8xlarge": {
+          "vcpu": 32,
+          "memory_gib": 64,
+          "ondemand_usd_per_hour": 1.428,
+          "spot_min_usd_per_hour": 0.6005,
+          "spot_avg_usd_per_hour": 0.64272,
+          "spot_max_usd_per_hour": 0.6919,
+          "pct_interrupt": ">20%"
+        },
+        "c7i.12xlarge": {
+          "vcpu": 48,
+          "memory_gib": 96,
+          "ondemand_usd_per_hour": 2.142,
+          "spot_min_usd_per_hour": 0.794,
+          "spot_avg_usd_per_hour": 0.84028,
+          "spot_max_usd_per_hour": 0.9021,
+          "pct_interrupt": ">20%"
+        },
+        "c7a.4xlarge": {
+          "vcpu": 16,
+          "memory_gib": 32,
+          "ondemand_usd_per_hour": 0.82112,
+          "spot_min_usd_per_hour": 0.3406,
+          "spot_avg_usd_per_hour": 0.36732,
+          "spot_max_usd_per_hour": 0.4462,
+          "pct_interrupt": "5-10%"
+        },
+        "c7a.8xlarge": {
+          "vcpu": 32,
+          "memory_gib": 64,
+          "ondemand_usd_per_hour": 1.64224,
+          "spot_min_usd_per_hour": 0.639,
+          "spot_avg_usd_per_hour": 0.67968,
+          "spot_max_usd_per_hour": 0.7037,
+          "pct_interrupt": "15-20%"
+        },
+        "c6i.8xlarge": {
+          "vcpu": 32,
+          "memory_gib": 64,
+          "ondemand_usd_per_hour": 1.36,
+          "spot_min_usd_per_hour": 0.8718,
+          "spot_avg_usd_per_hour": 0.95246,
+          "spot_max_usd_per_hour": 1.0512,
+          "pct_interrupt": ">20%"
+        }
+      }
+    },
+    "instance_cost_rows": [
+      {
+        "instance_type": "c7i.4xlarge",
+        "assumed_children_per_instance": 8,
+        "ondemand_usd_per_instance_hour": 0.714,
+        "spot_avg_usd_per_instance_hour": 0.31596,
+        "spot_avg_estimated_usd_full_sweep": 6.0,
+        "ondemand_estimated_usd_full_sweep": 13.56
+      },
+      {
+        "instance_type": "c7i.8xlarge",
+        "assumed_children_per_instance": 16,
+        "ondemand_usd_per_instance_hour": 1.428,
+        "spot_avg_usd_per_instance_hour": 0.64272,
+        "spot_avg_estimated_usd_full_sweep": 6.1,
+        "ondemand_estimated_usd_full_sweep": 13.56
+      },
+      {
+        "instance_type": "c7i.12xlarge",
+        "assumed_children_per_instance": 24,
+        "ondemand_usd_per_instance_hour": 2.142,
+        "spot_avg_usd_per_instance_hour": 0.84028,
+        "spot_avg_estimated_usd_full_sweep": 5.32,
+        "ondemand_estimated_usd_full_sweep": 13.56
+      },
+      {
+        "instance_type": "c7a.4xlarge",
+        "assumed_children_per_instance": 8,
+        "ondemand_usd_per_instance_hour": 0.82112,
+        "spot_avg_usd_per_instance_hour": 0.36732,
+        "spot_avg_estimated_usd_full_sweep": 6.98,
+        "ondemand_estimated_usd_full_sweep": 15.6
+      },
+      {
+        "instance_type": "c7a.8xlarge",
+        "assumed_children_per_instance": 16,
+        "ondemand_usd_per_instance_hour": 1.64224,
+        "spot_avg_usd_per_instance_hour": 0.67968,
+        "spot_avg_estimated_usd_full_sweep": 6.46,
+        "ondemand_estimated_usd_full_sweep": 15.6
+      },
+      {
+        "instance_type": "c6i.8xlarge",
+        "assumed_children_per_instance": 16,
+        "ondemand_usd_per_instance_hour": 1.36,
+        "spot_avg_usd_per_instance_hour": 0.95246,
+        "spot_avg_estimated_usd_full_sweep": 9.05,
+        "ondemand_estimated_usd_full_sweep": 12.92
+      }
+    ],
+    "estimated_spot_cost_usd_range": [
+      5.32,
+      9.05
+    ],
+    "estimated_ondemand_cost_usd_range": [
+      12.92,
+      15.6
+    ],
+    "estimated_s3_standard_storage_usd_per_month_at_0_023_per_gib": 0.212,
+    "caveats": [
+      "EC2 capacity is provisioned as whole instances, so short/small arrays cost more per completed cell than the ideal binpacked full-sweep estimate.",
+      "Spot price and interruption rate vary; the operational canary already consumed one duplicate Spot-reclaimed attempt.",
+      "The estimate excludes Batch control-plane operations (no separate AWS Batch charge) and downstream reducer/readout compute."
+    ]
+  },
+  "receipts": {
+    "operational_validation": {
+      "valid": true,
+      "errors": [],
+      "cells_present": 1,
+      "validation_mode": "operational",
+      "canary_block": "c3_bridge_empirical_t2320",
+      "block": "c3_bridge_empirical_t2320",
+      "canary_cells_validated": 1,
+      "canary_nondegenerate": false,
+      "canary_expected_size": 1,
+      "canary_missing_or_invalid": [],
+      "production_cells_expected": 1,
+      "production_cells_validated": 1,
+      "canary_epochs": 840,
+      "canary_duration_days": 35.0,
+      "canary_payload_count": 1,
+      "canary_duration_evidence_cells": 1,
+      "canary_saturation_evidence_cells": 1,
+      "max_pre_day16_attack_rate": 0.10051199137698734,
+      "saturation_passed": true,
+      "campaign_image_digest": "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+      "campaign_engine_git_sha": "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26",
+      "campaign_engine_tree_sha256": "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9",
+      "campaign_queue": "picard-campaign-queue",
+      "campaign_s3_prefix": "campaign/covid_regime1_exploratory_v1/",
+      "regime1_design_sha256": "7b85086c68a8bb41fc4cabf915c9c990d0e58c7a6900453dc3159bdde517545e"
+    },
+    "scientific_validation": {
+      "valid": false,
+      "errors": [
+        "canonical canary saturation burnout: pre-Day-16 AR 0.2783616275936405 > 0.25"
+      ],
+      "cells_present": 20,
+      "validation_mode": "scientific_canary",
+      "canary_block": "c3_bridge_empirical_t2320",
+      "canary_cells_validated": 20,
+      "canary_nondegenerate": true,
+      "canary_expected_size": 20,
+      "canary_missing_or_invalid": [],
+      "production_cells_expected": 20,
+      "production_cells_validated": 20,
+      "production_cells_missing_or_invalid": [],
+      "canary_epochs": 840,
+      "canary_duration_days": 35.0,
+      "canary_payload_count": 20,
+      "canary_duration_evidence_cells": 20,
+      "canary_saturation_evidence_cells": 20,
+      "max_pre_day16_attack_rate": 0.2783616275936405,
+      "saturation_passed": false,
+      "campaign_image_digest": "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+      "campaign_engine_git_sha": "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26",
+      "campaign_engine_tree_sha256": "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9",
+      "campaign_queue": "picard-campaign-queue",
+      "campaign_s3_prefix": "campaign/covid_regime1_exploratory_v1/",
+      "regime1_design_sha256": "7b85086c68a8bb41fc4cabf915c9c990d0e58c7a6900453dc3159bdde517545e"
+    }
+  }
+}
