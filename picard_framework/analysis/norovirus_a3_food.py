@@ -428,6 +428,7 @@ def compute_food3_telemetry(
             "ranked_spatial_hubs": _rank_hub_breakdown(by_hub, day3_6_fomite_flush),
             "by_cleaning_cadence": dict(sf.get("by_cleaning_cadence") or {}),
             "by_pathway": dict(sf.get("by_pathway") or {}),
+            "by_pathway_family": dict(sf.get("by_pathway_family") or {}),
         },
     }
 
@@ -870,6 +871,7 @@ def summarize_secondary_fomite_hubs_across_cells(
     hubs: dict[str, dict[str, Any]] = {}
     cadences: dict[str, dict[str, int]] = {}
     pathways: dict[str, dict[str, int]] = {}
+    pathway_families: dict[str, dict[str, int]] = {}
     for tel in fomite_telemetries:
         if not isinstance(tel, Mapping):
             continue
@@ -880,6 +882,7 @@ def summarize_secondary_fomite_hubs_across_cells(
         _merge_spatial_hubs(hubs, tel.get("by_spatial_hub"))
         _merge_count_buckets(cadences, tel.get("by_cleaning_cadence"))
         _merge_count_buckets(pathways, tel.get("by_pathway"))
+        _merge_count_buckets(pathway_families, tel.get("by_pathway_family"))
     return {
         "cells": len(fomite_telemetries),
         "total_secondary_events": total_sec,
@@ -889,6 +892,7 @@ def summarize_secondary_fomite_hubs_across_cells(
         "ranked_spatial_hubs": _rank_hub_breakdown(hubs, day3_6_ff),
         "by_cleaning_cadence": cadences,
         "by_pathway": pathways,
+        "by_pathway_family": pathway_families,
     }
 
 
