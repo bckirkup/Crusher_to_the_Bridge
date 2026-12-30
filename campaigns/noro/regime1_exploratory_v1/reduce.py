@@ -9,7 +9,7 @@ import json
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
@@ -71,6 +71,27 @@ def _validate_cell(idx: int, payload: dict[str, Any], *, allow_short_epochs: boo
     return row
 
 
+def _summarize_cascade_or_mark_legacy(
+    fomite_telemetries: list[dict[str, Any]],
+) -> dict[str, Any]:
+    legacy_cells = sum(
+        not isinstance(tel, Mapping) or not isinstance(tel.get("by_pathway_family"), Mapping)
+        for tel in fomite_telemetries
+    )
+    if legacy_cells:
+        return {
+            "cells": len(fomite_telemetries),
+            "status": "unavailable_legacy_pre_repair",
+            "legacy_pre_repair_cells": legacy_cells,
+            "spatial_cadence_recompute_possible": False,
+            "detail": (
+                "legacy pre-repair artifacts lack the family contract and do not retain "
+                "acquisition epoch/zone detail required for exact hub/cadence reconstruction"
+            ),
+        }
+    return summarize_secondary_fomite_hubs_across_cells(fomite_telemetries)
+
+
 def evaluate_regime1(
     cells: dict[int, dict[str, Any]],
     rows: list[dict[str, Any]],
@@ -119,7 +140,7 @@ def evaluate_regime1(
                 arm_rows, n_bootstrap=n_bootstrap, seed=117100,
             ),
             "complement_weighted_a5_per_hull": per_hull_a5,
-            "secondary_fomite_cascade": summarize_secondary_fomite_hubs_across_cells(fomite_list),
+            "secondary_fomite_cascade": _summarize_cascade_or_mark_legacy(fomite_list),
         }
 
     food_payloads = [
@@ -141,7 +162,7 @@ def evaluate_regime1(
         "holdout_protections": HOLDOUT_PROTECTIONS,
         "arms": per_arm,
         "food_posting_by_conditioning": evaluate_food_posting_by_conditioning(rows),
-        "food_secondary_fomite_cascade": summarize_secondary_fomite_hubs_across_cells(food_fomite),
+        "food_secondary_fomite_cascade": _summarize_cascade_or_mark_legacy(food_fomite),
     }
 
 

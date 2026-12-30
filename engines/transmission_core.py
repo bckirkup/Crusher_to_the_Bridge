@@ -1161,6 +1161,21 @@ PATHWAY_EFFICIENCY_KEYS: dict[str, str] = {
 # Deprecated alias, kept for external readers.
 PATHWAY_WEIGHT_KEYS = PATHWAY_EFFICIENCY_KEYS
 
+
+def pathway_family_from_key(pathway_key: str) -> str:
+    """Return the pathway family encoded in an internal pathway dose key.
+
+    Pathogen-resolved dose ledgers use ``<pathway>:<pathogen_id>`` while the
+    legacy default-pathogen ledger keeps the bare ``<pathway>`` spelling. The
+    family is therefore the first colon-delimited token in both forms; the raw
+    key remains the provenance record wherever it is serialized.
+    """
+    return str(pathway_key).partition(":")[0]
+
+
+SECONDARY_CASCADE_FOOD_PATHWAY_FAMILIES = frozenset(("food", "common_source_food"))
+SECONDARY_CASCADE_FOMITE_FLUSH_PATHWAY_FAMILIES = frozenset(("fomite", "flush_aerosol"))
+
 # Pathway dose keys the room-air encounter witness sums as airborne
 # (ROOM-AIR-PAIRED-VALIDATION-01, W2). ``droplet`` carries the room-pool and
 # near-field terms together. The caregiver and cabin-service channels mix
@@ -4750,6 +4765,7 @@ class TransmissionCore:
             "total_fomite_flush_events": 0,
             "day3_6_fomite_flush_events": 0,
             "by_pathway": {},
+            "by_pathway_family": {},
             "by_spatial_hub": {},
             "by_zone": {},
             "by_cleaning_cadence": {},
@@ -8679,7 +8695,7 @@ class TransmissionCore:
             # A named pathogen's keys are ``<pathway>:<pathogen_id>``.
             airborne = 0.0
             for key, dose in pathway_doses.items():
-                pathway = key.partition(":")[0]
+                pathway = pathway_family_from_key(key)
                 if pathway in ROOM_AIR_WITNESS_AIRBORNE_PATHWAYS:
                     airborne += dose
                 elif pathway in ROOM_AIR_WITNESS_CAREGIVER_PATHWAYS:
@@ -12514,6 +12530,11 @@ class TransmissionCore:
         zf = str(getattr(self, "zone_functions", {}).get(zone_name, "") or "").strip()
         if zf:
             return zf
+        parent = self.compartment_parent(zone_name)
+        zone_meta = self.zone_metadata.get(zone_name) or self.zone_metadata.get(parent) or {}
+        zf = str(zone_meta.get("zone_function") or "").strip()
+        if zf:
+            return zf
         return self._fomite_zone_class(zone_name)
 
     def _record_secondary_fomite_cascade_event(
@@ -12523,7 +12544,8 @@ class TransmissionCore:
         dominant_pathway: str,
     ) -> None:
         """Accumulate Days 3-6 secondary fomite cascade by spatial hub & cleaning cadence (ADV-134)."""
-        if dominant_pathway in ("food", "common_source_food"):
+        pathway_family = pathway_family_from_key(dominant_pathway)
+        if pathway_family in SECONDARY_CASCADE_FOOD_PATHWAY_FAMILIES:
             return
         tel = self.secondary_fomite_cascade_telemetry
         day = self.clock.days_elapsed(epoch)
@@ -12537,7 +12559,13 @@ class TransmissionCore:
         pw_bucket["total"] += 1
         if in_day3_6:
             pw_bucket["day3_6"] += 1
-        if dominant_pathway not in ("fomite", "flush_aerosol"):
+        family_bucket = tel["by_pathway_family"].setdefault(
+            pathway_family, {"total": 0, "day3_6": 0},
+        )
+        family_bucket["total"] += 1
+        if in_day3_6:
+            family_bucket["day3_6"] += 1
+        if pathway_family not in SECONDARY_CASCADE_FOMITE_FLUSH_PATHWAY_FAMILIES:
             return
         tel["total_fomite_flush_events"] += 1
         if in_day3_6:

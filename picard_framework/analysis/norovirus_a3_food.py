@@ -400,6 +400,18 @@ def compute_food3_telemetry(
         if isinstance(lots_minted_by_item_line, Mapping)
         else cs.get("lots_minted_by_item_line")
     )
+    cascade = {
+        "total_secondary_events": _int_field(sf, "total_secondary_events"),
+        "day3_6_secondary_events": _int_field(sf, "day3_6_secondary_events"),
+        "total_fomite_flush_events": _int_field(sf, "total_fomite_flush_events"),
+        "day3_6_fomite_flush_events": day3_6_fomite_flush,
+        "ranked_spatial_hubs": _rank_hub_breakdown(by_hub, day3_6_fomite_flush),
+        "by_cleaning_cadence": dict(sf.get("by_cleaning_cadence") or {}),
+        "by_pathway": dict(sf.get("by_pathway") or {}),
+    }
+    sf_pathway_family = sf.get("by_pathway_family")
+    if isinstance(sf_pathway_family, Mapping):
+        cascade["by_pathway_family"] = dict(sf_pathway_family)
     return {
         "lots_minted": _int_field(cs, "lots_minted"),
         "lots_minted_by_item_line": _coerce_int_mapping(lots_source),
@@ -420,15 +432,7 @@ def compute_food3_telemetry(
             secondary_nonfood_onsets,
             primary_food_onsets,
         ),
-        "secondary_fomite_cascade": {
-            "total_secondary_events": _int_field(sf, "total_secondary_events"),
-            "day3_6_secondary_events": _int_field(sf, "day3_6_secondary_events"),
-            "total_fomite_flush_events": _int_field(sf, "total_fomite_flush_events"),
-            "day3_6_fomite_flush_events": day3_6_fomite_flush,
-            "ranked_spatial_hubs": _rank_hub_breakdown(by_hub, day3_6_fomite_flush),
-            "by_cleaning_cadence": dict(sf.get("by_cleaning_cadence") or {}),
-            "by_pathway": dict(sf.get("by_pathway") or {}),
-        },
+        "secondary_fomite_cascade": cascade,
     }
 
 
@@ -862,7 +866,7 @@ def _merge_count_buckets(
 def summarize_secondary_fomite_hubs_across_cells(
     fomite_telemetries: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Aggregate ADV-134 Days 3-6 secondary fomite spatial hubs and cleaning cadences."""
+    """Aggregate repaired ADV-134 telemetry; legacy inputs without family buckets fail closed."""
     total_sec = 0
     day3_6_sec = 0
     total_ff = 0
@@ -870,6 +874,7 @@ def summarize_secondary_fomite_hubs_across_cells(
     hubs: dict[str, dict[str, Any]] = {}
     cadences: dict[str, dict[str, int]] = {}
     pathways: dict[str, dict[str, int]] = {}
+    pathway_families: dict[str, dict[str, int]] = {}
     for tel in fomite_telemetries:
         if not isinstance(tel, Mapping):
             continue
@@ -880,6 +885,13 @@ def summarize_secondary_fomite_hubs_across_cells(
         _merge_spatial_hubs(hubs, tel.get("by_spatial_hub"))
         _merge_count_buckets(cadences, tel.get("by_cleaning_cadence"))
         _merge_count_buckets(pathways, tel.get("by_pathway"))
+        family_buckets = tel.get("by_pathway_family")
+        if not isinstance(family_buckets, Mapping):
+            raise ValueError(
+                "secondary fomite cascade telemetry lacks valid by_pathway_family; "
+                "legacy pre-repair artifacts are outside the repaired reduction contract",
+            )
+        _merge_count_buckets(pathway_families, family_buckets)
     return {
         "cells": len(fomite_telemetries),
         "total_secondary_events": total_sec,
@@ -889,6 +901,7 @@ def summarize_secondary_fomite_hubs_across_cells(
         "ranked_spatial_hubs": _rank_hub_breakdown(hubs, day3_6_ff),
         "by_cleaning_cadence": cadences,
         "by_pathway": pathways,
+        "by_pathway_family": pathway_families,
     }
 
 
