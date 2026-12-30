@@ -81,8 +81,8 @@ def _pinned_campaign_spec() -> dict[str, Any]:
     return spec
 
 
-def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
-    """Verify all 12 blocks (1,200 cells), CRN pairing, Pass-1 exclusion, pins, and pre-execution lock."""
+def test_manifest_and_design_structure_and_execution_lock() -> None:
+    """Verify all 12 blocks (1,200 cells), CRN pairing, Pass-1 exclusion, pins, and execution lock."""
     spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
     design = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
 
@@ -102,7 +102,7 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
         "upper_tail_fields": "diagnostic_only",
         "catastrophic_single_cell_ceiling": None,
     }
-    assert spec["execution_lock"]["production_fanout_authorized"] is False
+    assert spec["execution_lock"]["production_fanout_authorized"] is True
     assert spec["s3_prefix"] == "campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/"
     assert spec["firewall"]["gm_blind_val_02_sealed"] is True
     assert spec["firewall"]["theta_selection_performed"] is False
@@ -210,8 +210,8 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert failed_names == ["manifest_pins"]
 
 
-def test_execution_lock_blocks_production_fanout_until_human_authorization() -> None:
-    """The repaired passing canary receipt cannot by itself unlock production arrays."""
+def test_execution_lock_requires_explicit_human_authorization_for_production_fanout() -> None:
+    """The canary/erratum cannot unlock production arrays; explicit lock authorization can."""
     loader = importlib.machinery.SourceFileLoader("regime1_campaign_launcher", str(REPO_ROOT / "scripts/campaign"))
     module_spec = importlib.util.spec_from_loader(loader.name, loader)
     assert module_spec is not None
@@ -231,8 +231,12 @@ def test_execution_lock_blocks_production_fanout_until_human_authorization() -> 
         20,
     )
     production = SimpleNamespace(register_only=False, canary=False, block=block, index=0)
+    launcher._enforce_execution_lock(production, campaign, 160)
+
+    unauthorized = copy.deepcopy(campaign)
+    unauthorized["execution_lock"]["production_fanout_authorized"] = False
     with pytest.raises(SystemExit, match="production fan-out is not authorized"):
-        launcher._enforce_execution_lock(production, campaign, 160)
+        launcher._enforce_execution_lock(production, unauthorized, 160)
 
 
 def test_committed_manifest_renders_jobdef_after_post_erratum_repinned() -> None:
