@@ -34,7 +34,7 @@ Quoted from the production ledger/readout at runtime source `88b72891d18595e7b36
 
 ## 5. PRs landed this session
 
-No PR landed inside this bounded execution leg. The production receipts, canonical readout, ledger updates, and this handoff travel together in the single docs-only measurement PR containing this file. Precondition PRs #1647, #1648, and #1649 were already merged before execution.
+No PR landed inside this bounded execution leg. The production receipts, canonical readout, ledger updates, and this handoff travel together in the single docs-only measurement PR containing this file. Precondition PRs #1647 and #1648 were already merged before execution; live `origin/main` additionally included merged PR #1649.
 
 ## 6. Running jobs
 
