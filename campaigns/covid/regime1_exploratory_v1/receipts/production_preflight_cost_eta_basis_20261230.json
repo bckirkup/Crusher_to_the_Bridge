@@ -1,0 +1,63 @@
+{
+  "schema": "crusher/covid-regime1-exploratory-v1/production-preflight-cost-eta/v1",
+  "recorded_at_utc": "2026-12-30T19:22:55.274790+00:00",
+  "campaign_id": "COVID-REGIME1-EXPLORATORY-V1",
+  "campaign_name": "covid_regime1_exploratory_v1",
+  "live_origin_main_verified_before_submission": "5f7e1a82998058981a2b4bc6f1d4d58742cc89fe",
+  "worktree_verified_clean_before_recording": true,
+  "production_fanout_authorized_verified": true,
+  "design": {
+    "blocks": 12,
+    "production_cells": 1200,
+    "epochs": 840,
+    "platform_id": "diamond_princess",
+    "s3_prefix": "campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/"
+  },
+  "pins": {
+    "image_tag": "regime1-wave1b-covid-platform-erratum-20261230",
+    "image_digest": "sha256:130ebdbb7157ab452c010f81a0154a3b8022cff81bdffa284f85b3a2224ee657",
+    "engine_git_sha": "88b72891d18595e7b36b47d77216253af6f25504",
+    "engine_tree_sha256": "b673b665306051d50947fbd2c998d4456729d1807dbc2c161f29d483956f5415",
+    "jobdef_rendering": "digest-only image reference; no bare tag"
+  },
+  "canary_receipt": {
+    "path": "campaigns/covid/regime1_exploratory_v1/receipts/scientific_canary_validation_platform_erratum_20261230.json",
+    "valid": true,
+    "cells_present": 20,
+    "canary_cells_validated": 20,
+    "canary_nondegenerate": true,
+    "realized_platform": "diamond_princess on 20/20 cells",
+    "cohort_median_pre_day16_attack_rate": 0.1542710859606575,
+    "saturation_ceiling": 0.25,
+    "saturation_passed": true,
+    "classified_batch_failures": 0
+  },
+  "cost_eta_basis": {
+    "basis_type": "estimate_from_canary_timing_not_metered_cost",
+    "newly_executed_scientific_cells_measured": 19,
+    "mean_newly_executed_cell_duration_seconds": 434.874,
+    "full_sweep_inference_cell_hours": 144.958,
+    "estimated_effective_concurrency_cells": 128,
+    "ideal_compute_floor_minutes": 67.9,
+    "practical_planning_eta_minutes": [
+      80,
+      120
+    ],
+    "ideal_compute_cost_usd": {
+      "spot_average_estimate": [
+        5.07,
+        8.57
+      ],
+      "on_demand_equivalent_estimate": [
+        12.32,
+        14.88
+      ],
+      "excludes": "retry, cold-start, whole-instance underutilization, orchestration, storage, egress, and all other non-compute overhead"
+    },
+    "measured_metered_cost_available": false
+  },
+  "notes": [
+    "These figures are pre-submission planning estimates derived from the fresh post-erratum canary, not AWS-metered costs or guarantees.",
+    "The first 20 c3_bridge_empirical_t2320 production children are expected potentially to complete by verified same-key completion-marker reuse; verified reuse is not newly executed compute."
+  ]
+}
