@@ -15,6 +15,7 @@ from tools.noro_diag.regime1_a5_n2_zip_audit import (
     REFERENCE_INCUBATION_MEDIAN_DAYS,
     REFERENCE_INCUBATION_MIN_DAYS,
     boarding_prevalence_block,
+    candidate_zip_paths,
     clamped_lognormal_cdf,
     explicit_introduction_contract,
     incidence_by_epoch,
@@ -32,6 +33,22 @@ def test_parse_zip_identity_uses_canonical_arm_and_hull_boundaries() -> None:
     )
 
     assert parse_zip_identity(path) == ("N2_hw_flush_johnson_hi", "explorer_seas_06", 11018)
+
+
+def test_candidate_zip_paths_ignore_food_and_probe_archives_in_full_mirror(tmp_path: Path) -> None:
+    arm_dir = tmp_path / "N1_hand_wash"
+    arm_dir.mkdir()
+    nonfood = arm_dir / "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11001.zip"
+    food_dir = tmp_path / "food_only_unconditional"
+    food_dir.mkdir()
+    food = food_dir / "r1noro_food_only_unconditional_N1_hand_wash_expedition_cruise_450_s12001.zip"
+    probe_dir = tmp_path / "_probe"
+    probe_dir.mkdir()
+    probe = probe_dir / "probe.zip"
+    for path in (nonfood, food, probe):
+        path.touch()
+
+    assert candidate_zip_paths(tmp_path) == [nonfood]
 
 
 def test_clamped_lognormal_cdf_bounds_and_median_identity() -> None:

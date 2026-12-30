@@ -438,12 +438,19 @@ def read_cell_evidence(path: Path) -> dict[str, Any]:
     }
 
 
+def candidate_zip_paths(evidence_root: Path) -> list[Path]:
+    """Select only nonfood-primary production zips from a broader mirror."""
+    return sorted(
+        path for path in evidence_root.glob(ZIP_GLOB)
+        if path.stem.startswith(f"{RUN_PREFIX}_")
+        and "_probe" not in path.parts
+        and path.name != "probe.zip"
+    )
+
+
 def scan_evidence_root(evidence_root: Path) -> list[dict[str, Any]]:
     """Read and validate the complete 400-cell nonfood production zip set."""
-    paths = sorted(
-        path for path in evidence_root.glob(ZIP_GLOB)
-        if "_probe" not in path.parts and path.name != "probe.zip"
-    )
+    paths = candidate_zip_paths(evidence_root)
     if len(paths) != EXPECTED_ZIP_COUNT:
         raise ValueError(f"expected {EXPECTED_ZIP_COUNT} evidence zips, found {len(paths)}")
     cells = [read_cell_evidence(path) for path in paths]
