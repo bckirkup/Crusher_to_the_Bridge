@@ -42,9 +42,18 @@ from campaigns.covid.regime1_exploratory_v1 import (  # noqa: E402
     SEED_BASE,
     STRATUM,
 )
+from campaigns.covid.regime1_exploratory_v1.entry import (  # noqa: E402
+    _expected_canonical_args_from_design,
+)
+from campaigns.covid.regime1_exploratory_v1.execution_audit import (  # noqa: E402
+    campaign_execution_pin_errors,
+    canonical_args_sha256,
+    validate_execution_provenance,
+)
 from campaigns.covid.regime1_exploratory_v1.runner import (  # noqa: E402
     DEFAULT_REGIME1_DESIGN_REL,
     load_regime1_design,
+    regime1_design_sha256,
 )
 from crusher_labs.canonical_json import strict_json_loads  # noqa: E402
 from picard_framework.analysis.generation_time import (  # noqa: E402
@@ -56,6 +65,22 @@ from picard_framework.analysis.generation_time import (  # noqa: E402
 from simulation_utils.launch_gate.tier2_preflight import compute_live_covid_constants  # noqa: E402
 
 _ZERO_TOL = 1e-12
+DEFAULT_REGIME1_CAMPAIGN_REL = "campaigns/covid/regime1_exploratory_v1/campaign.json"
+
+
+def _resolve_repo_path(path: Path | str) -> Path:
+    resolved = Path(path)
+    return resolved if resolved.is_absolute() else _REPO_ROOT / resolved
+
+
+def load_regime1_campaign(path: Path | str = DEFAULT_REGIME1_CAMPAIGN_REL) -> dict[str, Any]:
+    """Load the campaign spec whose pins authorize production evidence."""
+    campaign_path = _resolve_repo_path(path)
+    payload = strict_json_loads(campaign_path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"regime1 campaign is not a JSON object: {campaign_path}")
+    return payload
+
 
 EMPIRICAL_BERTHING_ENVELOPE: dict[str, tuple[float, float]] = {
     "passenger_mean_cabin_size": (1.95, 2.03),
@@ -1040,6 +1065,98 @@ def _cell_contract_issues(
     ]
 
 
+def _campaign_static_contract_errors(campaign: Mapping[str, Any]) -> list[str]:
+    errors = []
+    if campaign.get("queue") != "picard-campaign-queue":
+        errors.append("campaign queue is not picard-campaign-queue")
+    if campaign.get("s3_prefix") != "campaign/covid_regime1_exploratory_v1/":
+        errors.append("campaign s3_prefix is not campaign/covid_regime1_exploratory_v1/")
+    if campaign.get("runtime_block_args") is not True:
+        errors.append("campaign runtime_block_args must be true")
+    return errors
+
+
+def _campaign_block_design_errors(
+    campaign: Mapping[str, Any],
+    design: Mapping[str, Any],
+) -> list[str]:
+    errors = []
+    if set(campaign.get("blocks") or {}) != set(design.get("blocks") or {}):
+        errors.append("campaign/design block ID sets differ")
+    for block_id, design_block in (design.get("blocks") or {}).items():
+        campaign_block = (campaign.get("blocks") or {}).get(block_id) or {}
+        if list(campaign_block.get("seeds") or []) != list(design_block.get("seeds") or []):
+            errors.append(f"{block_id}: campaign seeds differ from frozen design")
+        if (campaign_block.get("args") or {}) != _expected_canonical_args_from_design(design, block_id):
+            errors.append(f"{block_id}: campaign canonical args differ from frozen design")
+    return errors
+
+
+def _campaign_evidence_errors(
+    campaign: Mapping[str, Any],
+    design: Mapping[str, Any],
+) -> list[str]:
+    return [
+        *campaign_execution_pin_errors(campaign),
+        *_campaign_static_contract_errors(campaign),
+        *_campaign_block_design_errors(campaign, design),
+    ]
+
+
+def _execution_context(
+    *,
+    campaign: Mapping[str, Any],
+    design: Mapping[str, Any],
+    design_path: Path | str,
+    smoke_sample: bool,
+) -> tuple[dict[str, Any], list[str]]:
+    errors = _campaign_evidence_errors(campaign, design)
+    block_arg_hashes = {
+        block_id: canonical_args_sha256(args)
+        for block_id, block in (campaign.get("blocks") or {}).items()
+        if isinstance(block, Mapping) and isinstance((args := block.get("args")), dict)
+    }
+    context = {
+        "enforce": not smoke_sample and not errors,
+        "design_sha": regime1_design_sha256(design_path),
+        "campaign": campaign,
+        "block_arg_hashes": block_arg_hashes,
+    }
+    return context, errors
+
+
+def _execution_evidence_issues(
+    cell: Mapping[str, Any],
+    block_id: str,
+    context: Mapping[str, Any] | None,
+) -> list[str]:
+    if not context or context.get("enforce") is not True:
+        return []
+    campaign = context["campaign"]
+    expected_args_sha = (context.get("block_arg_hashes") or {}).get(block_id)
+    if not isinstance(expected_args_sha, str):
+        return [f"cell {block_id}: campaign block args missing for provenance validation"]
+    label = f"cell {block_id}"
+    issues = []
+    if cell.get("campaign_id") != CAMPAIGN_ID:
+        issues.append(f"{label}: campaign_id mismatch")
+    if cell.get("regime1_design_sha256") != context.get("design_sha"):
+        issues.append(f"{label}: regime1 design sha256 does not match frozen file")
+    tree_sha = campaign.get("engine_tree_sha256")
+    issues.extend(
+        validate_execution_provenance(
+            cell,
+            label,
+            expected_digest=str(campaign.get("image_digest")),
+            expected_queue=str(campaign.get("queue")),
+            expected_engine_sha=str(campaign.get("engine_git_sha")),
+            expected_tree_sha=str(tree_sha) if isinstance(tree_sha, str) else None,
+            expected_args_sha=expected_args_sha,
+        ),
+    )
+    return issues
+
+
 def _audit_block_completeness(
     block_id: str,
     block_spec: Mapping[str, Any],
@@ -1049,6 +1166,7 @@ def _audit_block_completeness(
     founder_min_cells: int,
     production_num_epochs: int | None = 840,
     epoch_duration_hours: float | None = 1.0,
+    execution_context: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     expected_all = [int(seed) for seed in (block_spec.get("seeds") or [])]
     expected = expected_all[:1] if smoke_sample else expected_all
@@ -1064,14 +1182,16 @@ def _audit_block_completeness(
     malformed = len(seed_list) - len(valid_seeds)
     issue_counts: dict[str, int] = defaultdict(int)
     for cell in cells:
-        for issue in _cell_contract_issues(
+        cell_issues = _cell_contract_issues(
             cell,
             block_id,
             block_spec,
             production_num_epochs=production_num_epochs,
             epoch_duration_hours=epoch_duration_hours,
             enforce_production_duration=not smoke_sample,
-        ):
+        )
+        cell_issues.extend(_execution_evidence_issues(cell, block_id, execution_context))
+        for issue in cell_issues:
             issue_counts[issue] += 1
     errors = []
     if malformed:
@@ -1586,10 +1706,18 @@ def evaluate_regime1_covid(
     cells_by_block: Mapping[str, Sequence[Mapping[str, Any]]],
     *,
     design_path: Path | str = DEFAULT_REGIME1_DESIGN_REL,
+    campaign_path: Path | str = DEFAULT_REGIME1_CAMPAIGN_REL,
     smoke_sample: bool = False,
 ) -> dict[str, Any]:
     """Evaluate all three Regime 1 Wave 1B COVID exploratory contrasts."""
     design = load_regime1_design(design_path)
+    campaign = load_regime1_campaign(campaign_path)
+    execution_context, execution_errors = _execution_context(
+        campaign=campaign,
+        design=design,
+        design_path=design_path,
+        smoke_sample=smoke_sample,
+    )
     blocks_cfg = design.get("blocks") or BLOCK_SPECS
     reporting = design.get("frozen_reporting_contract") or {}
     founder_min = int(reporting.get("founder_min_cells") or 20)
@@ -1610,6 +1738,7 @@ def evaluate_regime1_covid(
             founder_min_cells=founder_min,
             production_num_epochs=int(design.get("production_num_epochs") or 840),
             epoch_duration_hours=float(design.get("epoch_duration_hours") or 1.0),
+            execution_context=execution_context,
         )
         for bid, bspec in blocks_cfg.items()
     }
@@ -1618,6 +1747,7 @@ def evaluate_regime1_covid(
         for bid, audit in completeness.items()
         for error in audit["errors"]
     ]
+    errors.extend(f"execution evidence: {error}" for error in execution_errors)
     if forbidden_references:
         errors.append(f"holdout firewall references forbidden tokens {forbidden_references}")
     expected_test_names = {
@@ -1695,6 +1825,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cells-dir", required=True)
     parser.add_argument("--design", default=DEFAULT_REGIME1_DESIGN_REL)
+    parser.add_argument("--campaign", default=DEFAULT_REGIME1_CAMPAIGN_REL)
     parser.add_argument("--out", required=True)
     parser.add_argument("--smoke-sample", action="store_true")
     return parser
@@ -1708,6 +1839,7 @@ def main(argv: list[str] | None = None) -> int:
     report = evaluate_regime1_covid(
         cells_by_block,
         design_path=args.design,
+        campaign_path=args.campaign,
         smoke_sample=bool(args.smoke_sample),
     )
     out_path = Path(args.out)
