@@ -57,6 +57,7 @@ from campaigns.covid.regime1_exploratory_v1.validate import (  # noqa: E402
 )
 from simulation_utils.launch_gate import run_launch_gate  # noqa: E402
 from simulation_utils.launch_gate.tier1_manifest import run_tier1_manifest_gate  # noqa: E402
+from simulation_utils.launch_gate.tier2_preflight import _resolve_platform_for_protocols  # noqa: E402
 from simulation_utils.launch_gate.tier3_dryrun import (  # noqa: E402
     validate_multiday_canary_receipt,
 )
@@ -88,9 +89,9 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert spec["campaign_class"] == "exploratory_diagnostic"
     assert spec["lifecycle_status"] == "declared_pre_execution"
     assert spec["require_image_digest"] is True
-    assert spec["image_digest"] == "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090"
-    assert spec["engine_git_sha"] == "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26"
-    assert spec["engine_tree_sha256"] == "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9"
+    assert spec["image_digest"] is None
+    assert spec["engine_git_sha"] is None
+    assert spec["engine_tree_sha256"] is None
     assert spec["scheduled_protocol_id"] == "SOP-017-DEDDEPT"
     assert spec["saturation_canary_aggregation"] == {
         "statistic": "cohort_median",
@@ -101,9 +102,34 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
         "catastrophic_single_cell_ceiling": None,
     }
     assert spec["execution_lock"]["production_fanout_authorized"] is False
+    assert spec["s3_prefix"] == "campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/"
     assert spec["firewall"]["gm_blind_val_02_sealed"] is True
     assert spec["firewall"]["theta_selection_performed"] is False
     assert design["campaign_id"] == CAMPAIGN_ID
+    assert design["platform_id"] == "diamond_princess"
+    erratum = design["platform_erratum"]
+    assert erratum["date"] == "2026-12-30"
+    assert erratum["prior_incorrect_platform_id"] == "mega_cruise_5000"
+    assert erratum["corrected_platform_id"] == "diamond_princess"
+    assert erratum["runner_consumes_top_level_platform_id"] is False
+    assert erratum["simulation_input_change"] is False
+    assert erratum["physical_mechanism_change"] is False
+    assert erratum["epidemiological_constant_change"] is False
+    assert erratum["legacy_sha_migration_or_grandfathering_implemented"] is False
+    assert erratum["fresh_canary_required_before_production_decision"] is True
+    artifact_namespace = erratum["fresh_canary_artifact_namespace"]
+    assert artifact_namespace["s3_prefix"] == spec["s3_prefix"]
+    assert artifact_namespace["legacy_s3_prefix"] == "campaign/covid_regime1_exploratory_v1/"
+    assert artifact_namespace["legacy_completion_markers_preserved"] is True
+    assert artifact_namespace["legacy_keys_reused"] is False
+    pin_disposition = erratum["legacy_execution_pin_disposition"]
+    assert pin_disposition["cleared_in_campaign_json"] is True
+    assert pin_disposition["repin_required_from_post_merge_rebuild"] is True
+    assert erratum["production_fanout_unlocked_by_erratum"] is False
+    assert erratum["accepted_realized_platform_evidence"] == [
+        "platform_fidelity.resolved_platform_id",
+        "exposure_cap_status.platform_id",
+    ]
     assert design["retired_pass1_levers_excluded"] == list(RETIRED_PASS1_LEVERS)
     power = design["power_analysis"]
     expected_power_tests = {
@@ -169,17 +195,18 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
         n_ashore = sum((seed - SEED_BASE) % 2 == 0 for seed in block["seeds"])
         assert n_ashore == len(block["seeds"]) // 2
 
-    # The committed pinned manifest passes Tier 1; stripping the pins fails closed on digest/SHA only.
-    t1 = run_tier1_manifest_gate(spec, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
-    assert t1.passed
-    unpinned = copy.deepcopy(spec)
-    unpinned["image_digest"] = None
-    unpinned["engine_git_sha"] = None
-    unpinned["engine_tree_sha256"] = None
-    t1_unpinned = run_tier1_manifest_gate(unpinned, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
+    # The committed pre-execution manifest is intentionally unpinned and fails closed;
+    # a synthetically pinned copy proves the pin contract itself is otherwise intact.
+    t1_unpinned = run_tier1_manifest_gate(spec, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
     assert not t1_unpinned.passed
     failed_names = [c.name for c in t1_unpinned.checks if not c.passed]
     assert failed_names == ["manifest_pins"]
+    pinned = copy.deepcopy(spec)
+    pinned["image_digest"] = TEST_IMAGE_DIGEST
+    pinned["engine_git_sha"] = TEST_ENGINE_GIT_SHA
+    pinned["engine_tree_sha256"] = TEST_ENGINE_TREE_SHA256
+    t1 = run_tier1_manifest_gate(pinned, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
+    assert t1.passed
 
 
 def test_execution_lock_blocks_production_fanout_until_human_authorization() -> None:
@@ -205,6 +232,19 @@ def test_execution_lock_blocks_production_fanout_until_human_authorization() -> 
     production = SimpleNamespace(register_only=False, canary=False, block=block, index=0)
     with pytest.raises(SystemExit, match="production fan-out is not authorized"):
         launcher._enforce_execution_lock(production, campaign, 160)
+
+
+def test_committed_manifest_cannot_render_jobdef_until_post_erratum_repinned() -> None:
+    """Null execution pins block accidental pre-repin Batch submission under the fresh prefix."""
+    loader = importlib.machinery.SourceFileLoader("regime1_campaign_launcher_pins", str(REPO_ROOT / "scripts/campaign"))
+    module_spec = importlib.util.spec_from_loader(loader.name, loader)
+    assert module_spec is not None
+    launcher = importlib.util.module_from_spec(module_spec)
+    loader.exec_module(launcher)
+    campaign = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+
+    with pytest.raises(SystemExit, match="image_digest is required"):
+        launcher._render_jobdef(campaign, "123456789012", "us-east-1")
 
 
 def test_scripts_campaign_describe_and_entry_argv(tmp_path: Path) -> None:
@@ -280,6 +320,8 @@ def test_run_spec_wiring_across_all_three_contrasts() -> None:
     # Contrast 1: disembarkation off vs on
     raw_off = build_regime1_covid_run_spec("c1_disembark_off_t2320", SEED_BASE, num_epochs=0)
     raw_on = build_regime1_covid_run_spec("c1_disembark_on_t2320", SEED_BASE, num_epochs=0)
+    assert raw_off["catalog"]["platform_id"] == "diamond_princess"
+    assert raw_on["catalog"]["platform_id"] == "diamond_princess"
     off_sched = (raw_off["config_overrides"].get("voyage") or {}).get("disembarkation_schedule") or {}
     off_days = {int(m["voyage_day"]) for m in (off_sched.get("milestones") or [])}
     assert off_days.isdisjoint({30, 31, 32})
@@ -458,6 +500,7 @@ def _synthetic_founder_cell(
         "kagoshima_stratum_verified": True,
         "num_epochs": 840,
         "epoch_duration_hours": 1.0,
+        "exposure_cap_status": {"platform_id": "diamond_princess"},
         "quarantine_witness": {
             "protocol_id": "SOP-017-DEDDEPT",
             "window_days": [16, 34 if spec["dp_feb19_21_disembarkation"] else 30],
@@ -752,6 +795,15 @@ def test_readout_fails_closed_on_empty_or_incomplete_evidence() -> None:
     )
 
 
+def test_launch_gate_platform_resolution_matches_frozen_erratum() -> None:
+    """Tier 2 resolves the corrected frozen design platform before any scenario-name fallback."""
+    spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+    design = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
+    block = spec["blocks"]["c3_bridge_empirical_t2320"]
+    resolved = _resolve_platform_for_protocols(spec, design, None, REPO_ROOT, block=block)
+    assert resolved == REPO_ROOT / "data" / "platforms" / "diamond_princess"
+
+
 def test_full_four_tier_launch_gate_on_pinned_manifest() -> None:
     """Pinned copy of campaign.json passes all 4 Launch Gate tiers across all 3 contrasts."""
     spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
@@ -818,6 +870,63 @@ def _write_validated_canary_cell(
     )
 
 
+def _write_platform_witness_canary_cohort(
+    cells_dir: Path,
+    campaign_spec: dict[str, Any],
+    witness_mode: str,
+) -> None:
+    block_id = "c3_bridge_empirical_t2320"
+    seeds = campaign_spec["blocks"][block_id]["seeds"][:20]
+    for index, seed in enumerate(seeds):
+        _write_validated_canary_cell(cells_dir, campaign_spec, seed, salt=index)
+        if witness_mode == "measured":
+            continue
+        path = cells_dir / block_id / f"cell_{block_id}_{seed}.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if witness_mode == "explicit":
+            payload.pop("exposure_cap_status", None)
+            payload["platform_fidelity"] = {"resolved_platform_id": "diamond_princess"}
+        elif witness_mode == "mismatched":
+            payload["exposure_cap_status"]["platform_id"] = "mega_cruise_5000"
+        elif witness_mode == "missing":
+            payload.pop("exposure_cap_status", None)
+        elif witness_mode == "conflicting":
+            payload["platform_fidelity"] = {"resolved_platform_id": "mega_cruise_5000"}
+        elif witness_mode == "malformed":
+            payload["exposure_cap_status"]["platform_id"] = None
+        else:
+            raise ValueError(f"unknown witness_mode {witness_mode!r}")
+        path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def test_canary_validator_platform_witness_contract(tmp_path: Path) -> None:
+    """Realized platform evidence must exist and agree with the frozen diamond_princess declaration."""
+    pinned = _pinned_campaign_spec()
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+
+    reports: dict[str, dict[str, Any]] = {}
+    for witness_mode in ("measured", "explicit", "mismatched", "missing", "conflicting", "malformed"):
+        cells_dir = tmp_path / f"cells_{witness_mode}"
+        _write_platform_witness_canary_cohort(cells_dir, pinned, witness_mode)
+        reports[witness_mode] = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH)
+
+    assert reports["measured"]["valid"] is True, reports["measured"]["errors"]
+    assert reports["explicit"]["valid"] is True, reports["explicit"]["errors"]
+
+    assert reports["mismatched"]["valid"] is False
+    assert any(
+        "realized platform 'mega_cruise_5000' does not match frozen platform 'diamond_princess'" in error
+        for error in reports["mismatched"]["errors"]
+    )
+    assert reports["missing"]["valid"] is False
+    assert any("missing realized platform evidence" in error for error in reports["missing"]["errors"])
+    assert reports["conflicting"]["valid"] is False
+    assert any("conflicting realized platform evidence" in error for error in reports["conflicting"]["errors"])
+    assert reports["malformed"]["valid"] is False
+    assert any("malformed realized platform evidence" in error for error in reports["malformed"]["errors"])
+
+
 def test_canonical_canary_validator_receipt_and_fail_closed_missing_cell(tmp_path: Path) -> None:
     """Validator emits the canonical 20-cell nondegenerate receipt and rejects incomplete cohorts."""
     spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
@@ -866,6 +975,14 @@ def test_canonical_canary_validator_receipt_and_fail_closed_missing_cell(tmp_pat
     drifted_report = validate_regime1_artifacts(cells_dir, drifted_path, DESIGN_PATH)
     assert drifted_report["valid"] is False
     assert any("saturation_canary_aggregation" in error for error in drifted_report["errors"])
+
+    legacy_prefix = copy.deepcopy(pinned)
+    legacy_prefix["s3_prefix"] = "campaign/covid_regime1_exploratory_v1/"
+    legacy_prefix_path = tmp_path / "campaign.legacy_prefix.json"
+    legacy_prefix_path.write_text(json.dumps(legacy_prefix, indent=2) + "\n", encoding="utf-8")
+    legacy_prefix_report = validate_regime1_artifacts(cells_dir, legacy_prefix_path, DESIGN_PATH)
+    assert legacy_prefix_report["valid"] is False
+    assert any("campaign s3_prefix" in error for error in legacy_prefix_report["errors"])
 
     incomplete_dir = tmp_path / "cells_incomplete"
     for index, seed in enumerate(seeds[:-1]):

@@ -8,8 +8,46 @@
   "structural_epoch_reset_pr": 1629,
   "wave1b_repair_pr": 1631,
   "objective": "Powered exploratory AWS CPU diagnostic on the post-PR-#1629/#1631 Diamond Princess SARS-CoV-2 engine measuring: (1) standalone repaired Feb 19-21 disembarkation (ADV-137, N=160 paired), (2) 2x2 winter ventilation sensitivity oa_fraction in {0.2, 1.0} x balcony_ach in {0.0, 4.0} (ADV-139, N=100 paired), and (3) paired legacy fixed-berth vs. empirical Diamond Princess variable cabin occupancy (1-4 pax, 1-3 crew) under the always-on age-segregated rhythm and repaired numeric-band CAREGIVER-01 background across theta in {1944, 2320, 2768} (N=80 paired/rung).",
-  "platform_id": "mega_cruise_5000",
-  "platform_note": "The historical Diamond Princess scenario is implemented on the repository mega_cruise_5000 platform; prior metadata saying diamond_princess was descriptive, not the executable platform id.",
+  "platform_id": "diamond_princess",
+  "platform_note": "The historical Diamond Princess scenario is implemented on the repository diamond_princess platform through the inherited union_niid arm's explicit catalog.platform_id override. The 2026-12-30 erratum corrects stale mega_cruise_5000 metadata only; it is not a physical-mechanism, epidemiological-constant, or executable simulation-input change.",
+  "platform_erratum": {
+    "date": "2026-12-30",
+    "status": "corrected_declaration_refrozen_pre_execution",
+    "prior_incorrect_platform_id": "mega_cruise_5000",
+    "corrected_platform_id": "diamond_princess",
+    "executable_platform_source": "inherited union_niid arm override catalog.platform_id in picard_framework/runs/covid_dp_union_04_design.json",
+    "runner_consumes_top_level_platform_id": false,
+    "accepted_realized_platform_evidence": [
+      "platform_fidelity.resolved_platform_id",
+      "exposure_cap_status.platform_id"
+    ],
+    "simulation_input_change": false,
+    "physical_mechanism_change": false,
+    "epidemiological_constant_change": false,
+    "design_sha256_changes": true,
+    "existing_canary_artifact_disposition": "forensic evidence only; not reusable for production unlock",
+    "existing_canary_reuse_blocked_by": [
+      "the artifacts' realized diamond_princess platform evidence conflicted with the pre-erratum mega_cruise_5000 written declaration",
+      "the erratum changes the frozen design SHA-256",
+      "a production decision requires a fresh image rebuilt after PR #1641 and this erratum rather than the artifact-producing legacy image"
+    ],
+    "legacy_sha_migration_or_grandfathering_implemented": false,
+    "fresh_canary_required_before_production_decision": true,
+    "fresh_canary_artifact_namespace": {
+      "s3_prefix": "campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/",
+      "legacy_s3_prefix": "campaign/covid_regime1_exploratory_v1/",
+      "legacy_completion_markers_preserved": true,
+      "legacy_keys_reused": false,
+      "rationale": "The legacy success completion markers already occupy the frozen cell keys; reusing the legacy prefix would make the idempotent uploader skip rather than rerun those cells. The fresh namespace prevents overwrite/mixing and is execution provenance, not a simulation input."
+    },
+    "legacy_execution_pin_disposition": {
+      "cleared_in_campaign_json": true,
+      "repin_required_from_post_merge_rebuild": true,
+      "rationale": "The legacy image/source/tree pins predate this erratum and PR #1641. Leaving them in the executable campaign spec would allow a pre-repin submission to write completion markers under the fresh namespace that a corrected-image retry could not replace. Null pins fail closed until the separately authorized rebuild/re-pin leg."
+    },
+    "production_fanout_unlocked_by_erratum": false,
+    "governance_note": "This object is design provenance/governance metadata, not an executable coordinate. The campaign execution_lock.production_fanout_authorized remains false in this erratum; no rebuild, re-pin, simulation epoch, AWS Batch submission, or production fan-out is authorized by it."
+  },
   "scenario_id": "diamond_princess_2020",
   "production_num_epochs": 840,
   "pathogen_id": "sars_cov2_resp",
