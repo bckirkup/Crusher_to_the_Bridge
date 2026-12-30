@@ -401,8 +401,8 @@ def test_adv134_bare_fomite_flush_keys_remain_supported() -> None:
     assert tel["by_pathway_family"]["flush_aerosol"] == {"total": 1, "day3_6": 1}
 
 
-def test_adv134_cross_cell_summary_rejects_legacy_telemetry_without_family_contract() -> None:
-    """Legacy pre-repair telemetry fails closed instead of publishing a partial reclassification."""
+def test_adv134_legacy_telemetry_fails_closed_and_reduce_marks_unavailable() -> None:
+    """Legacy pre-repair telemetry neither publishes a partial reclassification nor crashes unrelated reduction."""
     archived = {
         "total_secondary_events": 6,
         "day3_6_secondary_events": 4,
@@ -418,6 +418,12 @@ def test_adv134_cross_cell_summary_rejects_legacy_telemetry_without_family_contr
     assert "by_pathway_family" not in propagated
     with pytest.raises(ValueError, match="by_pathway_family"):
         summarize_secondary_fomite_hubs_across_cells([archived])
+
+    r1_reduce = _load_r1_module("reduce.py", "_test_r1_reduce_adv134_legacy")
+    marked = r1_reduce._summarize_cascade_or_mark_legacy([archived])
+    assert marked["status"] == "unavailable_legacy_pre_repair"
+    assert marked["legacy_pre_repair_cells"] == 1
+    assert marked["spatial_cadence_recompute_possible"] is False
 
 
 def test_adv117_complement_weighted_pooled_a5_bootstrap_retains_inf() -> None:
