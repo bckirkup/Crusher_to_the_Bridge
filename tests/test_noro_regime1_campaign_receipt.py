@@ -434,6 +434,15 @@ def test_duplicated_scientific_payload_is_nondegeneracy_failure() -> None:
     assert any("scientific payload hashes are duplicated" in error for error in result["errors"])
 
 
+def test_a3_runtime_is_an_unbounded_nonnegative_reporting_ratio() -> None:
+    payload = _fixture_payload(0)
+    payload["row"]["a3_runtime"] = 1.25
+    assert VAL.validate_cell_payload(0, payload) == []
+    payload["row"]["a3_runtime"] = -0.1
+    errors = VAL.validate_cell_payload(0, payload)
+    assert any("a3_runtime is not finite and non-negative" in error for error in errors)
+
+
 def test_infinite_a5_is_hashable_and_not_a_validator_crash() -> None:
     cells = _fixture_cells((0, 5))
     cells[0]["row"]["a5_posted"] = float("inf")

@@ -61,13 +61,16 @@ _RATE_COLUMNS = (
     "prevalence_scale",
     "pax_reported_ar",
     "crew_reported_ar",
-    "a3_runtime",
     "a3_1_pre_censoring_age_reportable",
     "a3_1_uncensored_all_symptomatic",
     "a3_2_onboard_right_censored",
     "a3_2_onboard_age_reportable",
     "food3_day0_2_food_share",
 )
+# ``a3_runtime`` is an apparent-reporting ratio, not a probability: reduced
+# syndromic specificity can make apparent reports outnumber true symptomatic
+# infections.  It must remain finite and non-negative, but it is not bounded by one.
+_UNBOUNDED_NONNEGATIVE_RATE_COLUMNS = ("a3_runtime",)
 _REQUIRED_WITNESS_KEYS = (
     "sanitary_visit_mode",
     "emesis_detectable_min_episodes",
@@ -329,6 +332,16 @@ def _validate_numeric_bounds(index: int, row: dict[str, Any]) -> list[str]:
             continue
         if not math.isfinite(parsed) or not 0.0 <= parsed <= 1.0:
             errors.append(f"index {index}: {column} outside [0, 1]")
+    for column in _UNBOUNDED_NONNEGATIVE_RATE_COLUMNS:
+        if column not in row or row.get(column) is None:
+            continue
+        try:
+            parsed = float(row[column])
+        except (TypeError, ValueError):
+            errors.append(f"index {index}: {column} is not numeric")
+            continue
+        if not math.isfinite(parsed) or parsed < 0.0:
+            errors.append(f"index {index}: {column} is not finite and non-negative")
     return errors
 
 
