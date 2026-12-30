@@ -82,6 +82,11 @@ _REQUIRED_WITNESS_KEYS = (
     "sanitary_exit_hand_wash",
     "gi_specificity",
 )
+_PIN_ARGUMENTS = (
+    ("image_digest", "campaign_image_digest", "--campaign-image-digest"),
+    ("engine_git_sha", "campaign_engine_git_sha", "--campaign-engine-git-sha"),
+    ("engine_tree_sha256", "campaign_engine_tree_sha256", "--campaign-engine-tree-sha256"),
+)
 _NONNEGATIVE_COUNT_COLUMNS = (
     "num_epochs",
     "n_pax",
@@ -652,6 +657,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+def _declared_pin_errors(args: argparse.Namespace, spec: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    for spec_key, argument_name, flag in _PIN_ARGUMENTS:
+        declared = spec.get(spec_key)
+        if declared is None:
+            continue
+        supplied = getattr(args, argument_name)
+        if supplied is None:
+            errors.append(f"{flag} is required because campaign {spec_key} is pinned")
+        elif supplied != declared:
+            errors.append(f"{flag} does not match pinned campaign {spec_key}")
+    return errors
+
+
 def _expected_indexes_for_args(args: argparse.Namespace, spec: dict[str, Any]) -> tuple[int, ...]:
     if args.matrix_indexes is not None:
         return tuple(args.matrix_indexes)
@@ -675,9 +694,11 @@ def main(argv: list[str] | None = None) -> int:
         operational_receipt=args.operational_receipt,
         load_errors=load_errors,
     )
+    pin_errors = _declared_pin_errors(args, spec)
+    errors = [*result["errors"], *pin_errors]
     payload: dict[str, Any] = {
-        "valid": result["valid"],
-        "errors": result["errors"],
+        "valid": result["valid"] and not pin_errors,
+        "errors": errors,
         "warnings": result["warnings"],
         "cells_present": result["cells_present"],
         "canary_cells_validated": result["canary_cells_validated"],

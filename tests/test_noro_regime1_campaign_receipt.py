@@ -385,6 +385,43 @@ def test_receipt_output_cannot_overwrite_cell_artifact(workdir: Path) -> None:
     assert json.loads(artifact_path.read_text(encoding="utf-8"))["schema"] == payload["schema"]
 
 
+def test_declared_campaign_pins_are_required_in_receipt(workdir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    spec = _campaign_spec()
+    spec["image_digest"] = TEST_IMAGE_DIGEST
+    spec["engine_git_sha"] = TEST_ENGINE_SHA
+    spec["engine_tree_sha256"] = TEST_TREE_SHA256
+    monkeypatch.setattr(VAL, "load_campaign_spec", lambda: spec)
+    cells_dir = _write_cells(workdir, {0: _fixture_payload(0)})
+    common = [
+        "--input-dir", str(cells_dir),
+        "--expected-count", "1",
+        "--campaign-queue", "queue",
+        "--campaign-s3-prefix", "prefix/",
+        "--matrix-indexes", "0",
+        "--operational-receipt",
+    ]
+
+    missing_output = workdir / "missing-pins-receipt.json"
+    missing_rc = VAL.main([*common, "--output", str(missing_output)])
+    missing_receipt = json.loads(missing_output.read_text(encoding="utf-8"))
+    assert missing_rc == 2
+    assert missing_receipt["valid"] is False
+    assert any("--campaign-image-digest is required" in error for error in missing_receipt["errors"])
+    assert any("--campaign-engine-git-sha is required" in error for error in missing_receipt["errors"])
+
+    pinned_output = workdir / "pinned-receipt.json"
+    pinned_rc = VAL.main([
+        *common,
+        "--output", str(pinned_output),
+        "--campaign-image-digest", TEST_IMAGE_DIGEST,
+        "--campaign-engine-git-sha", TEST_ENGINE_SHA,
+        "--campaign-engine-tree-sha256", TEST_TREE_SHA256,
+    ])
+    pinned_receipt = json.loads(pinned_output.read_text(encoding="utf-8"))
+    assert pinned_rc == 0
+    assert pinned_receipt["valid"] is True
+
+
 def test_invalid_receipt_is_written_before_nonzero_exit(workdir: Path) -> None:
     spec = _campaign_spec()
     indexes = VAL.canonical_canary_indexes(spec)
