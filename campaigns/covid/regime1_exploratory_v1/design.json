@@ -7,23 +7,34 @@
   "campaign_class": "exploratory_diagnostic",
   "structural_epoch_reset_pr": 1629,
   "wave1b_repair_pr": 1631,
-  "objective": "Powered exploratory AWS CPU diagnostic on the post-PR-#1629/#1631 Diamond Princess SARS-CoV-2 engine measuring: (1) standalone repaired Feb 19-21 disembarkation (ADV-137, N=160 paired), (2) 2x2 winter ventilation sensitivity oa_fraction in {0.2, 1.0} x balcony_ach in {0.0, 4.0} (ADV-139, N=100 paired), and (3) paired legacy fixed-berth vs. empirical Diamond Princess variable cabin occupancy (1-4 pax, 1-3 crew) with always-on age-segregated rhythm and repaired CAREGIVER-01 across theta in {1944, 2320, 2768} (N=80 paired/rung).",
-  "platform_id": "diamond_princess",
+  "objective": "Powered exploratory AWS CPU diagnostic on the post-PR-#1629/#1631 Diamond Princess SARS-CoV-2 engine measuring: (1) standalone repaired Feb 19-21 disembarkation (ADV-137, N=160 paired), (2) 2x2 winter ventilation sensitivity oa_fraction in {0.2, 1.0} x balcony_ach in {0.0, 4.0} (ADV-139, N=100 paired), and (3) paired legacy fixed-berth vs. empirical Diamond Princess variable cabin occupancy (1-4 pax, 1-3 crew) under the always-on age-segregated rhythm and repaired numeric-band CAREGIVER-01 background across theta in {1944, 2320, 2768} (N=80 paired/rung).",
+  "platform_id": "mega_cruise_5000",
+  "platform_note": "The historical Diamond Princess scenario is implemented on the repository mega_cruise_5000 platform; prior metadata saying diamond_princess was descriptive, not the executable platform id.",
   "scenario_id": "diamond_princess_2020",
+  "production_num_epochs": 840,
   "pathogen_id": "sars_cov2_resp",
   "arm_id": "arm_2_3_agnostic",
-  "stratum": "ashore",
+  "stratum": "seed_parity_balanced",
   "reference_theta": 2320.0,
   "bridge_thetas": [
     1944.0,
     2320.0,
     2768.0
   ],
+  "theta_lattice_rationale": {
+    "reference": "2320 is the existing DP reference/interior theta used by recent exploratory COVID campaigns; this campaign performs no theta selection.",
+    "bridge": "1944/2320/2768 are geometrically near-symmetric around 2320 in log theta (ln spacing about 0.177), spanning an exploratory endpoint ratio of about 1.424. They measure local theta sensitivity of the occupancy bridge only; they are not a DP-UNION-04 lock lattice.",
+    "single_theta_contrasts": "Contrasts 1 and 2 remain at 2320 to preserve the exploratory cell budget; theta dependence there is invisible and is a declared limitation."
+  },
   "protocol_binding": {
     "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
     "scheduled_protocol_id": "SOP-017-DEDDEPT"
   },
   "base_arm_controls": {
+    "subclinical_predicate_mode": "legacy",
+    "dp_pass1_never_swabbed_only": false,
+    "dp_pass1_retest_deferral_only": false,
+    "dp_pass1_crew_tier_exclusion_only": false,
     "pcr_sensitivity_mode": "ct_coupled_probit",
     "pcr_ct_coupled": true,
     "post_day21_rna_clearance_tail": true,
@@ -31,7 +42,9 @@
     "within_host_correlation": 0.5
   },
   "retired_pass1_levers_excluded": [
-    "dp_pass1_never_swabbed_only"
+    "dp_pass1_never_swabbed_only",
+    "dp_pass1_retest_deferral_only",
+    "dp_pass1_crew_tier_exclusion_only"
   ],
   "seed_schedule": {
     "seed_base": 20600101,
@@ -39,7 +52,15 @@
     "contrast2_n_seeds": 100,
     "contrast3_n_seeds_per_theta": 80,
     "crn_paired_within_contrast": true,
-    "cross_contrast_shared_prefix_seeds": 80
+    "cross_contrast_shared_prefix_seeds": 80,
+    "kagoshima_prestratification": {
+      "mode": "seed_parity_balanced",
+      "rule": "zero-based seed index even -> ashore, odd -> aboard, using the frozen campaign seed base 20600101",
+      "exact_balance": "80/80 in each C1 block, 50/50 in each C2 block, 40/40 in each C3 block",
+      "pairing": "identical seed-to-stratum assignment in every arm preserves CRN pairing",
+      "rationale": "preserves ADV-086-style Kagoshima ashore/aboard balance rather than conditioning the exploratory measurements only on the ashore excursion stratum",
+      "repair_origin": "pre-execution repair decision reconciling the initial all-ashore draft with upstream ADV-086/DP-UNION-04 balanced-stratification requirements; execution geometry, not an epidemiological constant or fitted outcome"
+    }
   },
   "contrasts": {
     "disembarkation": {
@@ -47,16 +68,20 @@
       "description": "Standalone paired founder-anchored contrast of repaired Feb 19-21 disembarkation (coherent cabin cliques, exclusion of actively symptomatic passengers and 14-day positive-cabinmate reset contacts, allow_crew_disembarkation=False fail-closed) on arm_2_3_agnostic, excluding retired Pass-1 levers.",
       "theta": 2320.0,
       "n_paired_seeds": 160,
+      "primary_endpoint": "passenger_day31_t4",
+      "covarying_mechanism_disclosure": "Applying the historical Feb 19-21 schedule also extends SOP-017-DEDDEPT through Day 34 in the current engine wiring. This is an inherited operational coupling, not an independently randomized factor; it is measured in the witness and must be considered when attributing the contrast.",
       "blocks": [
         "c1_disembark_off_t2320",
         "c1_disembark_on_t2320"
-      ]
+      ],
+      "common_mode_disembarkation_background": "confirmed-positive removal plus Day 16/25/28 medical-priority/national-evacuation milestones are present in every arm; only the additional Day 30/31/32 Feb 19-21 passenger-wave milestones are randomized"
     },
     "ventilation": {
       "tracking_id": "ADV-139",
       "description": "2 x 2 winter ventilation sensitivity across quarantine outdoor air fraction override (hvac.outdoor_air_fraction_override in {0.2, 1.0}) and balcony outdoor air exchange (transmission.room_air_removal.balcony_outdoor_air_exchange_per_hour in {0.0, 4.0}).",
       "theta": 2320.0,
       "n_paired_seeds": 100,
+      "primary_endpoint": "during_passenger",
       "oa_fractions": [
         0.2,
         1.0
@@ -74,27 +99,151 @@
     },
     "occupancy_rhythm_bridge": {
       "tracking_id": "PR-1629-BRIDGE",
-      "description": "Paired exploratory bridge contrasting legacy fixed-berth (pax fixed 2, crew fixed 3) vs. empirical Diamond Princess variable cabin occupancy (1-4 pax, 1-3 crew; solo_stays_singleton and deterministic ensure_age_coherent_cabins) with always-on age-segregated rhythm and repaired numeric-band CAREGIVER-01.",
+      "description": "Paired exploratory bridge contrasting the as-implemented legacy fixed-berth allocator against a constrained empirical Diamond Princess variable cabin occupancy profile (1-4 passengers, 1-3 non-officer crew; solo_stays_singleton and deterministic ensure_age_coherent_cabins) under the always-on age-segregated rhythm and repaired numeric-band CAREGIVER-01 background. Rhythm and CAREGIVER-01 are common-mode structural background in both arms, not randomized contrast factors; the paired axis is cabin occupancy.",
       "thetas": [
         1944.0,
         2320.0,
         2768.0
       ],
       "n_paired_seeds_per_theta": 80,
+      "primary_endpoint": "crew_day31_t4",
+      "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1",
       "empirical_dp_pax_occupancy": {
-        "1": 0.1,
-        "2": 0.76,
-        "3": 0.1,
-        "4": 0.04
+        "1": 0.04859724,
+        "2": 0.89702248,
+        "3": 0.02171287,
+        "4": 0.03266741
       },
-      "empirical_dp_crew_occupancy": {
-        "1": 0.15,
-        "2": 0.65,
-        "3": 0.2
+      "empirical_dp_non_officer_crew_occupancy": {
+        "1": 0.20973152,
+        "2": 0.76163894,
+        "3": 0.02862954
       },
+      "empirical_dp_single_occupancy_crew_classes": [
+        "crew_bridge",
+        "crew_medical"
+      ],
       "provenance": {
-        "passenger_occupancy": "Jenness et al. 2021 (DOI 10.1016/j.epidem.2021.100488, mean 1.99 across 1,337 passenger cabins); Expert Taskforce 2020 (DOI 10.3201/eid2611.201165, 1/2/3/4-person cabin stratification).",
-        "crew_occupancy": "docs/literature/consensus_tranche_35_crew_berthing.md (single officer cabins, 2-berth standard, 3-berth junior crew)."
+        "measurement_status": "Constrained Grade C inverse-rounded structural approximation, not a measured marginal occupancy distribution.",
+        "passenger_constraints": "Moriarty et al. 2020 MMWR (DOI 10.15585/mmwr.mm6912e3, table) reports Diamond Princess passenger mean occupancy 1.98 persons/cabin across the pre-registered 1-4 range; Jenness et al. 2021 (DOI 10.1016/j.epidem.2021.100488) independently reports average passenger cabin occupancy 1.99 across 1,337 cabins; Tsuboi et al. 2020 (DOI 10.35772/ghm.2020.01037) reports 89.8% of passengers in double rooms. The input cabin-count weights are inverse-rounded allocator controls, not a claimed marginal distribution.",
+        "crew_constraints": "The same Moriarty table reports crew mean occupancy 1.73 persons/cabin across the pre-registered 1-3 range, and Tsuboi et al. 2020 reports 79.7% of crew in double rooms. The crew-berthing literature licenses officer/senior single cabins qualitatively but provides no department-by-rank marginal. crew_bridge and crew_medical are therefore assigned single occupancy; Hotel_Steward, crew_galley, crew_engineering, and crew_general share the inverse-rounded non-officer allocator weights.",
+        "inverse_rounding": "The deterministic allocator rounds cabin-count targets independently inside small zone/berth-group pools, and stochastic roster/watch assignment makes the resulting integer histogram seed-dependent even though the allocation itself consumes no RNG. Input weights therefore need not themselves have the target mean or double-room share; they are inverse-rounded allocator controls chosen against independent structural occupancy constraints, not outbreak outputs. Passenger input weights have continuous mean 2.03845045 and non-officer crew input weights continuous mean 1.81889802. They are not claimed occupancy marginals.",
+        "structural_validation_envelope": {
+          "purpose": "Fail-closed realization envelope for every production artifact. It detects silently ignored occupancy overrides or regression to the wrong allocator; it is not an outbreak-output target.",
+          "empirical_passenger_mean_persons_per_cabin": [
+            1.95,
+            2.03
+          ],
+          "empirical_crew_mean_persons_per_cabin": [
+            1.68,
+            1.75
+          ],
+          "empirical_passenger_double_room_person_share": [
+            0.875,
+            0.91
+          ],
+          "empirical_crew_double_room_person_share": [
+            0.78,
+            0.82
+          ],
+          "empirical_passenger_cabin_size_range": [
+            1,
+            4
+          ],
+          "empirical_crew_cabin_size_range": [
+            1,
+            3
+          ],
+          "legacy_passenger_mean_persons_per_cabin": [
+            1.85,
+            2.1
+          ],
+          "legacy_crew_mean_persons_per_cabin": [
+            2.5,
+            3.0
+          ]
+        },
+        "structural_zero_epoch_witness": {
+          "passenger_cabin_histogram": {
+            "1": 93,
+            "2": 1198,
+            "3": 43,
+            "4": 12
+          },
+          "passenger_mean_persons_per_cabin": 1.9806835066864785,
+          "passenger_double_room_person_share": 0.8987246811702926,
+          "crew_cabin_histogram": {
+            "1": 176,
+            "2": 415,
+            "3": 13
+          },
+          "crew_mean_persons_per_cabin": 1.7301324503311257,
+          "crew_double_room_person_share": 0.7942583732057417,
+          "legacy_passenger_mean_persons_per_cabin": 1.9792130660727543,
+          "legacy_crew_mean_persons_per_cabin": 2.779255319148936,
+          "note": "The histogram fields above are the seed-20600101 zero-epoch structural witness; the scan fields summarize the same allocation witness over ten pre-registered C3 seed indices. The scan validates allocation structure only and is not an outbreak simulation result. Jenness reports passengers assigned among 1,337 cabins with average occupancy 1.99, while the scan realizes 1,327-1,346 occupied passenger-cabin cliques; the exact relationship between the published rounded mean, occupied- versus physical-cabin denominators, and empty cabins is not resolved by the retrieved text.",
+          "seed_dependence_scan": {
+            "seed_indices_from_seed_base": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              10,
+              20,
+              40,
+              79
+            ],
+            "passenger_cabin_count_range": [
+              1327,
+              1346
+            ],
+            "passenger_mean_persons_per_cabin_range": [
+              1.9806835066864785,
+              2.00904295403165
+            ],
+            "passenger_mean_persons_per_cabin_average": 1.9980805059143343,
+            "passenger_double_room_person_share_range": [
+              0.8859714928732183,
+              0.8987246811702926
+            ],
+            "passenger_double_room_person_share_average": 0.8927981995498875,
+            "crew_cabin_count_range": [
+              604,
+              614
+            ],
+            "crew_mean_persons_per_cabin_range": [
+              1.701954397394137,
+              1.7301324503311257
+            ],
+            "crew_mean_persons_per_cabin_average": 1.7204879414326435,
+            "crew_double_room_person_share_range": [
+              0.7885167464114833,
+              0.8057416267942584
+            ],
+            "crew_double_room_person_share_average": 0.7988516746411484
+          }
+        },
+        "unmeasured_residuals": "No retrieved source gives the full empirical marginal distribution, the exact passenger 3-versus-4-person split, or a department-by-rank crew census. Four-person crew cabins are excluded because the pre-registered bridge specifies crew occupancy 1-3 even though Tsuboi wording allows some ambiguity about whether shared crew rooms could extend to 4 persons. crew_engineering is not split by rank. The allocator does not enforce a global 1,337-passenger-cabin capacity/count constraint and its integer histogram varies by seed; it approximates the independent mean/share/range constraints rather than reproducing a measured cabin census. The legacy comparator is the as-implemented fixed-berth allocator, whose deterministic remainder and hot-bunk mechanics realize mean occupancy 1.979 passengers / 2.779 crew rather than exactly 2/3. The per-cell witness reports realized histograms and means so these approximations remain visible.",
+        "input_cabin_count_weights": {
+          "passenger": {
+            "1": 0.04859724,
+            "2": 0.89702248,
+            "3": 0.02171287,
+            "4": 0.03266741
+          },
+          "non_officer_crew": {
+            "1": 0.20973152,
+            "2": 0.76163894,
+            "3": 0.02862954
+          },
+          "single_occupancy_crew_classes": [
+            "crew_bridge",
+            "crew_medical"
+          ],
+          "semantics": "cabin-count allocator controls, not person-share marginals; exact integer realization is seed-dependent"
+        }
       },
       "blocks": [
         "c3_bridge_legacy_t1944",
@@ -103,7 +252,13 @@
         "c3_bridge_empirical_t1944",
         "c3_bridge_empirical_t2320",
         "c3_bridge_empirical_t2768"
-      ]
+      ],
+      "theta_diagnostics": {
+        "method": "endpoint-only linear slope of the legacy-arm median on ln(theta) using theta 1944 and 2768; diagnostic only, no uncertainty or selection claim",
+        "equivalent_legacy_theta_ratio": "legacy-theta multiplier that would reproduce the empirical-arm median at theta 2320 under that linearization",
+        "implied_theta_ratio": "inverse compensating multiplier the empirical arm would need to match the legacy-arm median; sign reported explicitly in the readout",
+        "theta_selection_performed": false
+      }
     }
   },
   "blocks": {
@@ -113,7 +268,7 @@
       "arm_label": "disembark_off",
       "arm_id": "arm_2_3_agnostic",
       "theta": 2320.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -280,7 +435,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": null,
       "balcony_ach": null,
-      "occupancy_mode": "legacy_fixed_berth"
+      "occupancy_mode": "legacy_fixed_berth",
+      "cabin_occupancy_profile": "legacy_fixed_berth"
     },
     "c1_disembark_on_t2320": {
       "block_id": "c1_disembark_on_t2320",
@@ -288,7 +444,7 @@
       "arm_label": "disembark_on",
       "arm_id": "arm_2_3_agnostic",
       "theta": 2320.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -455,7 +611,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": null,
       "balcony_ach": null,
-      "occupancy_mode": "legacy_fixed_berth"
+      "occupancy_mode": "legacy_fixed_berth",
+      "cabin_occupancy_profile": "legacy_fixed_berth"
     },
     "c2_vent_oa02_balc0_t2320": {
       "block_id": "c2_vent_oa02_balc0_t2320",
@@ -463,7 +620,7 @@
       "arm_label": "oa02_balc0",
       "arm_id": "arm_2_3_agnostic",
       "theta": 2320.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -570,7 +727,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": 0.2,
       "balcony_ach": 0.0,
-      "occupancy_mode": "legacy_fixed_berth"
+      "occupancy_mode": "legacy_fixed_berth",
+      "cabin_occupancy_profile": "legacy_fixed_berth"
     },
     "c2_vent_oa02_balc4_t2320": {
       "block_id": "c2_vent_oa02_balc4_t2320",
@@ -578,7 +736,7 @@
       "arm_label": "oa02_balc4",
       "arm_id": "arm_2_3_agnostic",
       "theta": 2320.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -685,7 +843,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": 0.2,
       "balcony_ach": 4.0,
-      "occupancy_mode": "legacy_fixed_berth"
+      "occupancy_mode": "legacy_fixed_berth",
+      "cabin_occupancy_profile": "legacy_fixed_berth"
     },
     "c2_vent_oa10_balc0_t2320": {
       "block_id": "c2_vent_oa10_balc0_t2320",
@@ -693,7 +852,7 @@
       "arm_label": "oa10_balc0",
       "arm_id": "arm_2_3_agnostic",
       "theta": 2320.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -800,7 +959,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": 1.0,
       "balcony_ach": 0.0,
-      "occupancy_mode": "legacy_fixed_berth"
+      "occupancy_mode": "legacy_fixed_berth",
+      "cabin_occupancy_profile": "legacy_fixed_berth"
     },
     "c2_vent_oa10_balc4_t2320": {
       "block_id": "c2_vent_oa10_balc4_t2320",
@@ -808,7 +968,7 @@
       "arm_label": "oa10_balc4",
       "arm_id": "arm_2_3_agnostic",
       "theta": 2320.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -915,7 +1075,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": 1.0,
       "balcony_ach": 4.0,
-      "occupancy_mode": "legacy_fixed_berth"
+      "occupancy_mode": "legacy_fixed_berth",
+      "cabin_occupancy_profile": "legacy_fixed_berth"
     },
     "c3_bridge_legacy_t1944": {
       "block_id": "c3_bridge_legacy_t1944",
@@ -923,7 +1084,7 @@
       "arm_label": "legacy_fixed_berth",
       "arm_id": "arm_2_3_agnostic",
       "theta": 1944.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -1010,7 +1171,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": null,
       "balcony_ach": null,
-      "occupancy_mode": "legacy_fixed_berth"
+      "occupancy_mode": "legacy_fixed_berth",
+      "cabin_occupancy_profile": "legacy_fixed_berth"
     },
     "c3_bridge_legacy_t2320": {
       "block_id": "c3_bridge_legacy_t2320",
@@ -1018,7 +1180,7 @@
       "arm_label": "legacy_fixed_berth",
       "arm_id": "arm_2_3_agnostic",
       "theta": 2320.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -1105,7 +1267,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": null,
       "balcony_ach": null,
-      "occupancy_mode": "legacy_fixed_berth"
+      "occupancy_mode": "legacy_fixed_berth",
+      "cabin_occupancy_profile": "legacy_fixed_berth"
     },
     "c3_bridge_legacy_t2768": {
       "block_id": "c3_bridge_legacy_t2768",
@@ -1113,7 +1276,7 @@
       "arm_label": "legacy_fixed_berth",
       "arm_id": "arm_2_3_agnostic",
       "theta": 2768.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -1200,7 +1363,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": null,
       "balcony_ach": null,
-      "occupancy_mode": "legacy_fixed_berth"
+      "occupancy_mode": "legacy_fixed_berth",
+      "cabin_occupancy_profile": "legacy_fixed_berth"
     },
     "c3_bridge_empirical_t1944": {
       "block_id": "c3_bridge_empirical_t1944",
@@ -1208,7 +1372,7 @@
       "arm_label": "empirical_dp_variable",
       "arm_id": "arm_2_3_agnostic",
       "theta": 1944.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -1295,7 +1459,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": null,
       "balcony_ach": null,
-      "occupancy_mode": "empirical_dp_variable"
+      "occupancy_mode": "empirical_dp_variable",
+      "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1"
     },
     "c3_bridge_empirical_t2320": {
       "block_id": "c3_bridge_empirical_t2320",
@@ -1303,7 +1468,7 @@
       "arm_label": "empirical_dp_variable",
       "arm_id": "arm_2_3_agnostic",
       "theta": 2320.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -1390,7 +1555,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": null,
       "balcony_ach": null,
-      "occupancy_mode": "empirical_dp_variable"
+      "occupancy_mode": "empirical_dp_variable",
+      "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1"
     },
     "c3_bridge_empirical_t2768": {
       "block_id": "c3_bridge_empirical_t2768",
@@ -1398,7 +1564,7 @@
       "arm_label": "empirical_dp_variable",
       "arm_id": "arm_2_3_agnostic",
       "theta": 2768.0,
-      "kagoshima_stratum": "ashore",
+      "kagoshima_stratum": "seed_parity_balanced",
       "seeds": [
         20600101,
         20600102,
@@ -1485,7 +1651,8 @@
       "dp_pass1_never_swabbed_only": false,
       "oa_fraction": null,
       "balcony_ach": null,
-      "occupancy_mode": "empirical_dp_variable"
+      "occupancy_mode": "empirical_dp_variable",
+      "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1"
     }
   },
   "frozen_reporting_contract": {
@@ -1495,9 +1662,142 @@
     "role_stratified_day31_mandatory": true,
     "pooled_in_band_removed": true,
     "realized_generation_time_d0_15_mandatory": true,
+    "realized_generation_time_sections": [
+      "overall",
+      "gen_1",
+      "gen_2_plus"
+    ],
     "bootstrap_resamples": 2000,
     "bootstrap_seed": 20261229,
-    "founder_min_cells": 20
+    "founder_min_cells": 20,
+    "minimum_nonzero_paired_sign_deltas": 20,
+    "pre_day16_attack_rate_definition": "infections_before_quarantine / aboard_total, where the SOP-017-DEDDEPT quarantine schedule begins on voyage Day 16; used only for canonical saturation detection, never as an outbreak target",
+    "role_stratification_scope": "passenger/crew stratification is mandatory for Day-31 swabs, positives/positivity/positive share, and T4; capture serial ICC and realized generation time remain founder-conditioned overall/gen_1/gen_2_plus metrics, not role-resolved endpoints",
+    "paired_sign_zero_tolerance": 1e-12
+  },
+  "power_analysis": {
+    "framework": "exact two-sided paired sign test with Holm control across seven primary structural tests; power values use the conservative fixed Holm first-step/Bonferroni alpha/7 threshold",
+    "alpha": 0.05,
+    "holm_family_size": 7,
+    "null_sign_probability": 0.5,
+    "powered_sign_consistency_probability": 0.7,
+    "exact_powers_at_p1_0p7": {
+      "n80": 0.804642,
+      "n100": 0.92012,
+      "n160": 0.992882
+    },
+    "rationale": "No pre-execution variance estimate exists for the continuous coupled metrics, so a continuous minimum detectable effect would be invented. The frozen power claim is narrower and exact only for a fixed conservative threshold: under a large coherent effect whose paired deltas have the same sign in 70% of nonzero pairs, each primary sign test has at least 80% power at the Holm first-step/Bonferroni alpha/7 threshold, conditional on the planned number of nonzero paired founder deltas being realized. Because step-down Holm is at least as powerful as that fixed threshold, these are conservative lower-bound power values rather than exact joint Holm operating characteristics; exact joint Holm power would require an invented joint alternative distribution. N=160 follows the existing strong COVID paired convention; N=100 and N=80 are the smallest allocations in the frozen design that still exceed 80% conservative sign-test power for their questions. Magnitude estimates remain bootstrap-descriptive and subtle effects can be underpowered. The additional bootstrap-CI exclusion in the large_consistent_attributed call means these values are power statements for the sign-test component only, not operating-power claims for the full joint attribution call.",
+    "tests": [
+      {
+        "id": "c1_passenger_t4_sign",
+        "name": "c1_passenger_t4_sign",
+        "test_type": "two_sided_sign_test",
+        "n": 160,
+        "p0": 0.5,
+        "p1": 0.7,
+        "alpha": 0.05,
+        "alternative": "two-sided",
+        "holm_family_size": 7,
+        "contrast": "disembarkation",
+        "endpoint": "passenger_day31_t4",
+        "estimand": "paired sign of passenger Day-31 T4, on minus off"
+      },
+      {
+        "id": "c2_oa_main_during_passenger_sign",
+        "name": "c2_oa_main_during_passenger_sign",
+        "test_type": "two_sided_sign_test",
+        "n": 100,
+        "p0": 0.5,
+        "p1": 0.7,
+        "alpha": 0.05,
+        "alternative": "two-sided",
+        "holm_family_size": 7,
+        "contrast": "ventilation",
+        "endpoint": "during_passenger",
+        "estimand": "paired sign of the outdoor-air factorial main effect"
+      },
+      {
+        "id": "c2_balcony_main_during_passenger_sign",
+        "name": "c2_balcony_main_during_passenger_sign",
+        "test_type": "two_sided_sign_test",
+        "n": 100,
+        "p0": 0.5,
+        "p1": 0.7,
+        "alpha": 0.05,
+        "alternative": "two-sided",
+        "holm_family_size": 7,
+        "contrast": "ventilation",
+        "endpoint": "during_passenger",
+        "estimand": "paired sign of the balcony-ACH factorial main effect"
+      },
+      {
+        "id": "c2_interaction_during_passenger_sign",
+        "name": "c2_interaction_during_passenger_sign",
+        "test_type": "two_sided_sign_test",
+        "n": 100,
+        "p0": 0.5,
+        "p1": 0.7,
+        "alpha": 0.05,
+        "alternative": "two-sided",
+        "holm_family_size": 7,
+        "contrast": "ventilation",
+        "endpoint": "during_passenger",
+        "estimand": "paired sign of the outdoor-air x balcony factorial interaction"
+      },
+      {
+        "id": "c3_crew_t4_sign_t1944",
+        "name": "c3_crew_t4_sign_t1944",
+        "test_type": "two_sided_sign_test",
+        "n": 80,
+        "p0": 0.5,
+        "p1": 0.7,
+        "alpha": 0.05,
+        "alternative": "two-sided",
+        "holm_family_size": 7,
+        "contrast": "occupancy_rhythm_bridge",
+        "endpoint": "crew_day31_t4",
+        "estimand": "paired sign of crew Day-31 T4, empirical minus legacy at theta 1944"
+      },
+      {
+        "id": "c3_crew_t4_sign_t2320",
+        "name": "c3_crew_t4_sign_t2320",
+        "test_type": "two_sided_sign_test",
+        "n": 80,
+        "p0": 0.5,
+        "p1": 0.7,
+        "alpha": 0.05,
+        "alternative": "two-sided",
+        "holm_family_size": 7,
+        "contrast": "occupancy_rhythm_bridge",
+        "endpoint": "crew_day31_t4",
+        "estimand": "paired sign of crew Day-31 T4, empirical minus legacy at theta 2320"
+      },
+      {
+        "id": "c3_crew_t4_sign_t2768",
+        "name": "c3_crew_t4_sign_t2768",
+        "test_type": "two_sided_sign_test",
+        "n": 80,
+        "p0": 0.5,
+        "p1": 0.7,
+        "alpha": 0.05,
+        "alternative": "two-sided",
+        "holm_family_size": 7,
+        "contrast": "occupancy_rhythm_bridge",
+        "endpoint": "crew_day31_t4",
+        "estimand": "paired sign of crew Day-31 T4, empirical minus legacy at theta 2768"
+      }
+    ],
+    "effective_n_note": "N values are planned CRN-paired seeds. Founder status is stochastic: cells that do not meet the frozen founder criterion, or have an undefined endpoint, reduce the effective sign-test denominator. Exact power is therefore conditional on the planned number of nonzero paired founder deltas; it is not an unconditional power guarantee. The readout reports realized n_pairs, n_nonzero, exclusions, and founder counts and fails closed below the frozen minimum evidence quota.",
+    "full_attribution_power_unclaimed": true
+  },
+  "attribution_criteria": {
+    "pairing": "CRN seed-by-seed within each contrast; seeds with an undefined metric in either arm are excluded for that metric and counted, never imputed.",
+    "sign_test_tie_policy": "Exact-zero paired deltas are ties and are excluded from the sign test; n_zero is reported.",
+    "minimum_evidence": "A primary test is non-estimable/fail-closed if fewer than 20 founder cells are present in any required block or fewer than 20 nonzero paired sign deltas are available for that test.",
+    "effect_call": "A primary structural effect is called large_consistent_attributed only when its Holm-adjusted two-sided exact sign-test p value is below 0.05 and the paired bootstrap median 95% CI excludes zero in the same direction.",
+    "inconclusive_call": "If the sign test and bootstrap interval disagree, or neither reaches its criterion, the result is inconclusive rather than evidence of no effect.",
+    "magnitude_reporting": "Bootstrap medians/means and CIs are descriptive exploratory magnitude evidence; they are not a powered continuous MDE claim.",
+    "family": "The Holm family is exactly the seven tests in power_analysis.tests."
   },
   "firewall": {
     "gm_blind_val_02_sealed": true,
@@ -1513,7 +1813,17 @@
       "crusher_labs/config.yaml",
       "engines/",
       "data/"
-    ]
+    ],
+    "regime1_pi_authorized_exploratory": true,
+    "adv048_boundary": "Strategy-v3 PI-authorized Regime 1 exploratory structural discovery; not a Regime 2 calibration/validation grid, theta lock, config.yaml promotion, Greg Mortimer unblinding, or confirmatory campaign. Zero-target-fitting and holdout firewalls remain active."
   },
-  "scheduled_protocol_id": "SOP-017-DEDDEPT"
+  "scheduled_protocol_id": "SOP-017-DEDDEPT",
+  "epoch_duration_hours": 1.0,
+  "require_multiday_canary_saturation": true,
+  "saturation_canary_min_days": 16,
+  "baseline_ventilation_policy": {
+    "c1_and_c3_common_mode": "no global hvac.outdoor_air_fraction_override; each platform-declared HVAC zone keeps its own outdoor-air geometry, and transmission.room_air_removal.balcony_outdoor_air_exchange_per_hour remains the declared engine default 4.0",
+    "interpretation": "C1/C3 hold this common background fixed across paired arms; only C2 applies the pre-registered global oa_fraction x balcony_ach factorial coordinates",
+    "target_fitting": "none; these are inherited structural/operator settings and sensitivity axes, not outbreak-output calibrations"
+  }
 }

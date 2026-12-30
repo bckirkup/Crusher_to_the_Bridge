@@ -18,26 +18,45 @@ if str(REPO_ROOT) not in sys.path:
 
 from campaigns.covid.regime1_exploratory_v1 import (  # noqa: E402
     BLOCK_SPECS,
-    BRIDGE_THETAS,
     CAMPAIGN_ID,
     CAMPAIGN_NAME,
     CONTRAST1_N_SEEDS,
     CONTRAST2_N_SEEDS,
     CONTRAST3_N_SEEDS,
-    EMPIRICAL_DP_CREW_OCCUPANCY,
+    EMPIRICAL_DP_NON_OFFICER_CREW_OCCUPANCY,
     EMPIRICAL_DP_PAX_OCCUPANCY,
-    REFERENCE_THETA,
+    EMPIRICAL_DP_SINGLE_OCCUPANCY_CREW_CLASSES,
+    PROTOCOLS_PATH,
+    RETIRED_PASS1_LEVERS,
     SEED_BASE,
 )
 from campaigns.covid.regime1_exploratory_v1.entry import build_argv  # noqa: E402
-from campaigns.covid.regime1_exploratory_v1.readout import evaluate_regime1_covid  # noqa: E402
+from campaigns.covid.regime1_exploratory_v1.readout import (  # noqa: E402
+    _ZERO_TOL,
+    EMPIRICAL_BERTHING_ENVELOPE,
+    EMPIRICAL_CREW_CABIN_SIZE_RANGE,
+    EMPIRICAL_PASSENGER_CABIN_SIZE_RANGE,
+    LEGACY_BERTHING_ENVELOPE,
+    _cell_contract_issues,
+    evaluate_regime1_covid,
+)
 from campaigns.covid.regime1_exploratory_v1.runner import (  # noqa: E402
     build_regime1_covid_run_spec,
+    regime1_design_sha256,
     resolve_block_spec,
     run_regime1_covid_cell,
 )
+from campaigns.covid.regime1_exploratory_v1.validate import (  # noqa: E402
+    _canonical_args_sha256,
+)
+from campaigns.covid.regime1_exploratory_v1.validate import (  # noqa: E402
+    validate as validate_regime1_artifacts,
+)
 from simulation_utils.launch_gate import run_launch_gate  # noqa: E402
 from simulation_utils.launch_gate.tier1_manifest import run_tier1_manifest_gate  # noqa: E402
+from simulation_utils.launch_gate.tier3_dryrun import (  # noqa: E402
+    validate_multiday_canary_receipt,
+)
 
 CAMPAIGN_DIR = REPO_ROOT / "campaigns/covid/regime1_exploratory_v1"
 CAMPAIGN_PATH = CAMPAIGN_DIR / "campaign.json"
@@ -59,6 +78,41 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert spec["firewall"]["gm_blind_val_02_sealed"] is True
     assert spec["firewall"]["theta_selection_performed"] is False
     assert design["campaign_id"] == CAMPAIGN_ID
+    assert design["retired_pass1_levers_excluded"] == list(RETIRED_PASS1_LEVERS)
+    power = design["power_analysis"]
+    expected_power_tests = {
+        "c1_passenger_t4_sign": (160, 0.992882),
+        "c2_oa_main_during_passenger_sign": (100, 0.920120),
+        "c2_balcony_main_during_passenger_sign": (100, 0.920120),
+        "c2_interaction_during_passenger_sign": (100, 0.920120),
+        "c3_crew_t4_sign_t1944": (80, 0.804642),
+        "c3_crew_t4_sign_t2320": (80, 0.804642),
+        "c3_crew_t4_sign_t2768": (80, 0.804642),
+    }
+    assert {row["name"] for row in power["tests"]} == set(expected_power_tests)
+    for row in power["tests"]:
+        n_expected, power_expected = expected_power_tests[row["name"]]
+        assert row["n"] == n_expected
+        assert math.isclose(power["exact_powers_at_p1_0p7"][f"n{n_expected}"], power_expected, abs_tol=1e-9)
+    assert power["full_attribution_power_unclaimed"] is True
+    reporting = design["frozen_reporting_contract"]
+    assert reporting["founder_min_cells"] == 20
+    assert reporting["minimum_nonzero_paired_sign_deltas"] == 20
+    assert reporting["bootstrap_resamples"] == 2000
+    assert reporting["bootstrap_seed"] == 20261229
+    assert reporting["paired_sign_zero_tolerance"] == pytest.approx(1e-12)
+    assert reporting["paired_sign_zero_tolerance"] == pytest.approx(_ZERO_TOL)
+    assert design["seed_schedule"]["kagoshima_prestratification"]["mode"] == "seed_parity_balanced"
+    assert design["governance"]["regime1_pi_authorized_exploratory"] is True
+    envelope = design["contrasts"]["occupancy_rhythm_bridge"]["provenance"]["structural_validation_envelope"]
+    assert list(envelope["empirical_passenger_mean_persons_per_cabin"]) == list(EMPIRICAL_BERTHING_ENVELOPE["passenger_mean_cabin_size"])
+    assert list(envelope["empirical_crew_mean_persons_per_cabin"]) == list(EMPIRICAL_BERTHING_ENVELOPE["crew_mean_cabin_size"])
+    assert list(envelope["empirical_passenger_double_room_person_share"]) == list(EMPIRICAL_BERTHING_ENVELOPE["passenger_double_room_person_share"])
+    assert list(envelope["empirical_crew_double_room_person_share"]) == list(EMPIRICAL_BERTHING_ENVELOPE["crew_double_room_person_share"])
+    assert list(envelope["empirical_passenger_cabin_size_range"]) == list(EMPIRICAL_PASSENGER_CABIN_SIZE_RANGE)
+    assert list(envelope["empirical_crew_cabin_size_range"]) == list(EMPIRICAL_CREW_CABIN_SIZE_RANGE)
+    assert list(envelope["legacy_passenger_mean_persons_per_cabin"]) == list(LEGACY_BERTHING_ENVELOPE["passenger_mean_cabin_size"])
+    assert list(envelope["legacy_crew_mean_persons_per_cabin"]) == list(LEGACY_BERTHING_ENVELOPE["crew_mean_cabin_size"])
 
     blocks = spec["blocks"]
     assert len(blocks) == 12
@@ -68,15 +122,26 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
 
     # Shared CRN prefix across all 12 blocks and retired Pass-1 exclusion
     shared_prefix = list(range(SEED_BASE, SEED_BASE + CONTRAST3_N_SEEDS))
+    assert spec["canary"]["block"] == "c3_bridge_empirical_t2320"
+    assert spec["canary"]["seeds"] == 20
+    scalar_types = (str, bool, int, float)
     for block_id, block in blocks.items():
         assert block["worker"] == "campaigns/covid/regime1_exploratory_v1/runner.py"
+        assert block["prereceipt_canary_sizes"] == [20]
+        assert all(
+            isinstance(value, scalar_types) and (not isinstance(value, float) or math.isfinite(value))
+            for value in block["args"].values()
+        ), block_id
         assert block["args"]["dp_pass1_never_swabbed_only"] is False
         assert block["args"]["pcr_sensitivity_mode"] == "ct_coupled_probit"
         assert block["args"]["pcr_ct_coupled"] is True
         assert block["args"]["post_day21_rna_clearance_tail"] is True
         assert math.isclose(block["args"]["puhach_viable_exponent"], 0.2403, abs_tol=1e-9)
         assert math.isclose(block["args"]["within_host_correlation"], 0.5, abs_tol=1e-9)
+        assert block["args"]["kagoshima_stratum"] == "seed_parity_balanced"
         assert block["seeds"][:CONTRAST3_N_SEEDS] == shared_prefix, block_id
+        n_ashore = sum((seed - SEED_BASE) % 2 == 0 for seed in block["seeds"])
+        assert n_ashore == len(block["seeds"]) // 2
 
     # Unpinned manifest MUST fail closed at Tier 1 on null digest/SHA only
     t1 = run_tier1_manifest_gate(spec, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
@@ -98,24 +163,59 @@ def test_scripts_campaign_describe_and_entry_argv(tmp_path: Path) -> None:
     assert "covid_regime1_exploratory_v1" in res.stdout
 
     spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+    for block_id, frozen_block in spec["blocks"].items():
+        ns_all = type("Args", (), {"block": block_id})()
+        build_argv(ns_all, frozen_block, frozen_block["seeds"][0], tmp_path)
+
     ns = type("Args", (), {"block": "c1_disembark_on_t2320"})()
     cmd, artifact = build_argv(ns, spec["blocks"]["c1_disembark_on_t2320"], SEED_BASE, tmp_path)
     assert cmd[1] == "campaigns/covid/regime1_exploratory_v1/runner.py"
     assert "--block" in cmd
     assert "c1_disembark_on_t2320" in cmd
+    assert cmd[cmd.index("--dp-feb19-21-disembarkation") + 1] == "true"
     assert artifact == tmp_path / "c1_disembark_on_t2320" / f"cell_c1_disembark_on_t2320_{SEED_BASE}.json"
+
+    ns_off = type("Args", (), {"block": "c1_disembark_off_t2320"})()
+    cmd_off, _artifact_off = build_argv(ns_off, spec["blocks"]["c1_disembark_off_t2320"], SEED_BASE, tmp_path)
+    assert cmd_off[cmd_off.index("--dp-feb19-21-disembarkation") + 1] == "false"
+
+    ns = type("Args", (), {"block": "c2_vent_oa02_balc0_t2320"})()
+    cmd, _artifact = build_argv(ns, spec["blocks"]["c2_vent_oa02_balc0_t2320"], SEED_BASE, tmp_path)
+    assert cmd[cmd.index("--oa-fraction") + 1] == "0.2"
+    assert cmd[cmd.index("--balcony-ach") + 1] == "0.0"
+
+    ns = type("Args", (), {"block": "c3_bridge_empirical_t2320"})()
+    cmd, _artifact = build_argv(ns, spec["blocks"]["c3_bridge_empirical_t2320"], SEED_BASE, tmp_path)
+    assert cmd[cmd.index("--occupancy-mode") + 1] == "empirical_dp_variable"
+    assert cmd[cmd.index("--cabin-occupancy-profile") + 1] == "dp_mean_matched_rank_stratified_v1"
+    assert "--num-epochs" not in cmd
+
+    ns = type("Args", (), {"block": "c3_bridge_empirical_t2320", "epochs": 840})()
+    cmd, _artifact = build_argv(ns, spec["blocks"]["c3_bridge_empirical_t2320"], SEED_BASE, tmp_path)
+    assert cmd[cmd.index("--num-epochs") + 1] == "840"
+
+    mutated = copy.deepcopy(spec["blocks"]["c3_bridge_empirical_t2320"])
+    mutated["args"]["within_host_correlation"] = 0.4
+    with pytest.raises(ValueError, match="do not match frozen design"):
+        build_argv(ns, mutated, SEED_BASE, tmp_path)
 
 
 def test_resolve_block_spec_fails_closed_on_retired_pass1_and_bad_coords() -> None:
-    """Fail closed on unregistered blocks, unregistered seeds, or retired Pass-1 levers."""
+    """Fail closed on unregistered blocks, unregistered seeds, or forbidden Pass-1 levers."""
     with pytest.raises(ValueError, match="Unknown Regime 1 COVID block_id"):
         resolve_block_spec("nonexistent_block", SEED_BASE)
     with pytest.raises(ValueError, match="not in the pre-registered seed list"):
         resolve_block_spec("c1_disembark_on_t2320", 999999)
 
-    bad_design = {"blocks": {"c1_disembark_on_t2320": {**BLOCK_SPECS["c1_disembark_on_t2320"], "dp_pass1_never_swabbed_only": True}}}
-    with pytest.raises(ValueError, match="Retired Pass-1 lever"):
-        resolve_block_spec("c1_disembark_on_t2320", SEED_BASE, design=bad_design)
+    for lever in (
+        "dp_pass1_never_swabbed_only",
+        "dp_pass1_retest_deferral_only",
+        "dp_pass1_crew_tier_exclusion_only",
+    ):
+        bad_block = {**BLOCK_SPECS["c1_disembark_on_t2320"], lever: True}
+        bad_design = {"blocks": {"c1_disembark_on_t2320": bad_block}}
+        with pytest.raises(ValueError, match="Forbidden Pass-1 lever"):
+            resolve_block_spec("c1_disembark_on_t2320", SEED_BASE, design=bad_design)
 
 
 def test_run_spec_wiring_across_all_three_contrasts() -> None:
@@ -151,8 +251,52 @@ def test_run_spec_wiring_across_all_three_contrasts() -> None:
     for cls in raw_leg["config_overrides"]["ship_graph"]["agent_classes"]:
         assert "cabin_occupancy_distribution" not in cls
     for cls in raw_emp["config_overrides"]["ship_graph"]["agent_classes"]:
-        expected = EMPIRICAL_DP_PAX_OCCUPANCY if cls["role_group"] == "passenger" else EMPIRICAL_DP_CREW_OCCUPANCY
+        if cls["role_group"] == "passenger":
+            expected = EMPIRICAL_DP_PAX_OCCUPANCY
+        elif cls["class_id"] in EMPIRICAL_DP_SINGLE_OCCUPANCY_CREW_CLASSES:
+            expected = {"1": 1.0}
+        else:
+            expected = EMPIRICAL_DP_NON_OFFICER_CREW_OCCUPANCY
         assert cls["cabin_occupancy_distribution"] == expected
+
+
+def test_canonical_runtime_scalar_args_fail_closed_on_mismatch() -> None:
+    """Canonical scalar block args must match the frozen cell; divergent or unknown values never silently coerce."""
+    spec = BLOCK_SPECS["c2_vent_oa02_balc0_t2320"]
+    complete_args = {
+        key: spec[key]
+        for key in (
+            "theta",
+            "oa_fraction",
+            "balcony_ach",
+            "dp_feb19_21_disembarkation",
+            "occupancy_mode",
+            "cabin_occupancy_profile",
+            "kagoshima_stratum",
+        )
+        if spec.get(key) is not None
+    }
+    with pytest.raises(ValueError, match="disagrees with frozen design"):
+        build_regime1_covid_run_spec(
+            "c2_vent_oa02_balc0_t2320",
+            SEED_BASE,
+            num_epochs=0,
+            runtime_args={**complete_args, "theta": 2321.0},
+        )
+    with pytest.raises(ValueError, match="Unknown Regime 1 runtime scalar args"):
+        build_regime1_covid_run_spec(
+            "c2_vent_oa02_balc0_t2320",
+            SEED_BASE,
+            num_epochs=0,
+            runtime_args={"unexpected": 1.0},
+        )
+    with pytest.raises(ValueError, match="Missing required Regime 1 runtime scalar args"):
+        build_regime1_covid_run_spec(
+            "c2_vent_oa02_balc0_t2320",
+            SEED_BASE,
+            num_epochs=0,
+            runtime_args={"theta": 2320.0, "oa_fraction": 0.2},
+        )
 
 
 def test_zero_epoch_live_engine_witnesses_across_contrasts() -> None:
@@ -161,6 +305,31 @@ def test_zero_epoch_live_engine_witnesses_across_contrasts() -> None:
     w_dis = p_dis["regime1_witness"]
     assert w_dis["realized_disembarkation_armed"] is True
     assert w_dis["realized_allow_crew_disembarkation"] is False
+    assert p_dis["arm_controls"]["subclinical_predicate_mode"] == "legacy"
+    assert p_dis["arm_controls"]["dp_pass1_never_swabbed_only"] is False
+    assert p_dis["arm_controls"]["dp_pass1_retest_deferral_only"] is False
+    assert p_dis["arm_controls"]["dp_pass1_crew_tier_exclusion_only"] is False
+    assert p_dis["arm_controls"]["dp_feb19_21_disembarkation"] is True
+    assert p_dis["regime1_witness"]["realized_emission_controls"] == {
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5,
+    }
+    p_off = run_regime1_covid_cell("c1_disembark_off_t2320", SEED_BASE, num_epochs=0)
+    assert p_off["arm_controls"]["dp_feb19_21_disembarkation"] is False
+    assert p_off["regime1_witness"]["realized_disembarkation_armed"] is False
+    assert p_off["regime1_witness"]["catalog_protocols_path"] == PROTOCOLS_PATH
+    assert math.isclose(p_off["regime1_witness"]["realized_balcony_ach"], 4.0, abs_tol=1e-9)
+    assert p_off["regime1_witness"]["realized_oa_fraction_override"] is None
+
+    p_aboard = run_regime1_covid_cell("c1_disembark_off_t2320", SEED_BASE + 1, num_epochs=0)
+    assert p_aboard["prestratified_kagoshima_stratum"] == "aboard"
+    assert p_aboard["regime1_witness"]["resolved_kagoshima_stratum"] == "aboard"
+    assert p_aboard["regime1_witness"]["kagoshima_configuration"] == {
+        "seeded_agent_count": 1,
+        "port_call_day": 3,
+        "expected_ashore": False,
+        "port_call_override_configured": True,
+    }
 
     p_v0 = run_regime1_covid_cell("c2_vent_oa02_balc0_t2320", SEED_BASE, num_epochs=0)
     p_v1 = run_regime1_covid_cell("c2_vent_oa10_balc4_t2320", SEED_BASE, num_epochs=0)
@@ -175,15 +344,21 @@ def test_zero_epoch_live_engine_witnesses_across_contrasts() -> None:
     b_emp = p_emp["regime1_witness"]["berthing"]
     assert set(b_leg["passenger_cabin_histogram"]).issubset({"1", "2"})
     assert b_leg["crew_mean_cabin_size"] > 2.5
-    assert set(b_emp["passenger_cabin_histogram"]) == {"1", "2", "3", "4"}
-    assert set(b_emp["crew_cabin_histogram"]) == {"1", "2", "3"}
+    assert set(b_emp["passenger_cabin_histogram"]).issubset({"1", "2", "3", "4"})
+    assert len(set(b_emp["passenger_cabin_histogram"])) >= 3
+    assert set(b_emp["crew_cabin_histogram"]).issubset({"1", "2", "3"})
+    assert len(set(b_emp["crew_cabin_histogram"])) >= 3
     assert b_emp["crew_cabin_count"] > b_leg["crew_cabin_count"]
     assert b_emp["solo_singleton_pax_count"] == b_emp["passenger_cabin_histogram"]["1"]
     assert b_emp["solo_singleton_pax_count"] > b_leg["solo_singleton_pax_count"]
-    assert 1.90 <= b_emp["passenger_mean_cabin_size"] <= 2.15
-    assert 1.85 <= b_emp["crew_mean_cabin_size"] <= 2.20
+    assert 1.97 <= b_emp["passenger_mean_cabin_size"] <= 2.02
+    assert 1.69 <= b_emp["crew_mean_cabin_size"] <= 1.74
+    assert 0.885 <= b_emp["passenger_double_room_person_share"] <= 0.900
+    assert 0.785 <= b_emp["crew_double_room_person_share"] <= 0.810
     assert p_emp["regime1_witness"]["rhythm"]["rhythm_active"] is True
     assert p_emp["regime1_witness"]["caregiver_numeric_band_active"] is True
+    assert p_emp["num_epochs"] == 0
+    assert math.isclose(p_emp["epoch_duration_hours"], 1.0, abs_tol=1e-12)
 
 
 def _synthetic_founder_cell(
@@ -196,61 +371,185 @@ def _synthetic_founder_cell(
     crew_t4: float,
     gt_days: float,
 ) -> dict[str, Any]:
+    """Production-shaped synthetic founder cell: regression coverage for role T4 keys."""
+    spec = BLOCK_SPECS[block_id]
     pax_pos = 100
     crew_pos = 40
     pax_asym = int(round(pax_pos * pax_t4))
     crew_asym = int(round(crew_pos * crew_t4))
+    total_pos = pax_pos + crew_pos
+    stratum = "ashore" if (seed - SEED_BASE) % 2 == 0 else "aboard"
     return {
         "block_id": block_id,
         "biology_seed": seed,
         "is_founder": True,
-        "cell": {"block_id": block_id, "seed": seed, "biology_seed": seed},
+        "prestratified_kagoshima_stratum": stratum,
+        "kagoshima_stratum_verified": True,
+        "num_epochs": 840,
+        "epoch_duration_hours": 1.0,
+        "quarantine_witness": {
+            "protocol_id": "SOP-017-DEDDEPT",
+            "window_days": [16, 34 if spec["dp_feb19_21_disembarkation"] else 30],
+            "activated": True,
+        },
+        "infections_before_quarantine": 1,
+        "aboard_total": 3711,
+        "cell": {
+            "block_id": block_id,
+            "seed": seed,
+            "biology_seed": seed,
+            "prestratified_kagoshima_stratum": stratum,
+            "kagoshima_stratum_verified": True,
+        },
         "observables": {
             "during_passenger": during_pax,
             "before_share_lag_0d": 0.18,
             "capture_serial_icc": capture,
         },
-        "day31_t4": {
-            "asymptomatic_positive": pax_asym + crew_asym,
-            "total_positive": pax_pos + crew_pos,
+        "covid_t4": {
+            "positive_specimens": total_pos,
+            "currently_symptomatic": total_pos - pax_asym - crew_asym,
+        },
+        "mizumoto_day31_t4": {
+            "through_day": 31,
+            "crew_wave_excluded": True,
+            "positive_specimens": total_pos,
+            "currently_symptomatic": total_pos - pax_asym - crew_asym,
         },
         "role_stratified_day31": {
+            "through_day": 31,
+            "crew_wave_excluded": True,
+            "total_swabs": 1500,
+            "total_positives": total_pos,
             "passenger": {
                 "swabs": 1000,
-                "positives": pax_pos,
-                "positive_share": 0.10,
-                "asymptomatic_positives": pax_asym,
-                "t4_asymp_share": pax_t4,
+                "positive_specimens": pax_pos,
+                "positivity_rate": 0.10,
+                "positive_share_of_total": pax_pos / total_pos,
+                "currently_symptomatic": pax_pos - pax_asym,
+                "currently_asymptomatic": pax_asym,
+                "subclinical_positives": 0,
+                "t4_asymptomatic_share": pax_t4,
             },
             "crew": {
                 "swabs": 500,
-                "positives": crew_pos,
-                "positive_share": 0.08,
-                "asymptomatic_positives": crew_asym,
-                "t4_asymp_share": crew_t4,
+                "positive_specimens": crew_pos,
+                "positivity_rate": 0.08,
+                "positive_share_of_total": crew_pos / total_pos,
+                "currently_symptomatic": crew_pos - crew_asym,
+                "currently_asymptomatic": crew_asym,
+                "subclinical_positives": 0,
+                "t4_asymptomatic_share": crew_t4,
             },
         },
         "realized_generation_time_d0_15": {
-            "overall": {"n": 25, "mean_days": gt_days, "median_days": gt_days},
-            "gen_1": {"n": 5, "mean_days": gt_days - 0.3, "median_days": gt_days - 0.3},
-            "gen_2_plus": {"n": 20, "mean_days": gt_days + 0.1, "median_days": gt_days + 0.1},
+            "max_day": 15,
+            "tree_present": True,
+            "overall": {"n_edges": 25, "mean_days": gt_days, "median_days": gt_days},
+            "gen_1": {"n_edges": 5, "mean_days": gt_days - 0.3, "median_days": gt_days - 0.3},
+            "gen_2_plus": {"n_edges": 20, "mean_days": gt_days + 0.1, "median_days": gt_days + 0.1},
         },
         "regime1_witness": {
-            "realized_oa_fraction_override": BLOCK_SPECS[block_id]["oa_fraction"],
-            "realized_balcony_ach": BLOCK_SPECS[block_id]["balcony_ach"],
-            "realized_disembarkation_armed": bool(BLOCK_SPECS[block_id]["dp_feb19_21_disembarkation"]),
+            "block_id": block_id,
+            "catalog_protocols_path": PROTOCOLS_PATH,
+            "theta": spec["theta"],
+            "occupancy_mode": spec["occupancy_mode"],
+            "cabin_occupancy_profile": spec["cabin_occupancy_profile"],
+            "dp_feb19_21_disembarkation_requested": bool(spec["dp_feb19_21_disembarkation"]),
+            "realized_oa_fraction_override": spec["oa_fraction"],
+            "realized_balcony_ach": spec["balcony_ach"] if spec["balcony_ach"] is not None else 4.0,
+            "realized_disembarkation_armed": bool(spec["dp_feb19_21_disembarkation"]),
+            "kagoshima_stratum_mode": spec["kagoshima_stratum"],
+            "resolved_kagoshima_stratum": stratum,
+            "realized_arm_controls": {
+                "subclinical_predicate_mode": "legacy",
+                "dp_pass1_never_swabbed_only": False,
+                "dp_pass1_retest_deferral_only": False,
+                "dp_pass1_crew_tier_exclusion_only": False,
+                "pcr_sensitivity_mode": "ct_coupled_probit",
+                "pcr_ct_coupled": True,
+                "post_day21_rna_clearance_tail": True,
+            },
+            "realized_emission_controls": {
+                "puhach_viable_exponent": 0.2403,
+                "within_host_correlation": 0.5,
+            },
+            "kagoshima_configuration": {
+                "seeded_agent_count": 1,
+                "port_call_day": 3,
+                "expected_ashore": stratum == "ashore",
+                "port_call_override_configured": True,
+            },
             "realized_allow_crew_disembarkation": False,
-            "rhythm": {"rhythm_active": True},
+            "disembarkation_controller_present": True,
+            "disembarkation_schedule": {
+                "configured_milestone_days": (
+                    [16, 25, 28, 30, 31, 32]
+                    if spec["dp_feb19_21_disembarkation"]
+                    else [16, 25, 28]
+                ),
+                "sop017_deddept_end_day": 34 if spec["dp_feb19_21_disembarkation"] else 30,
+            },
+            "realized_disembarkation_telemetry": {
+                "enabled": True,
+                "remove_confirmed_positives": True,
+                "allow_crew_disembarkation": False,
+                "coherent_cabin_cliques": True,
+                "exclude_symptomatic": True,
+                "cabinmate_reset_days": 14,
+                "milestone_disembarked": 120 if spec["dp_feb19_21_disembarkation"] else 0,
+                "milestones_fired": [
+                    {"voyage_day": 16, "disembarked_at_milestone": 0, "crew_disembarked_at_milestone": 0},
+                    {"voyage_day": 25, "disembarked_at_milestone": 100, "crew_disembarked_at_milestone": 0},
+                    {"voyage_day": 28, "disembarked_at_milestone": 100, "crew_disembarked_at_milestone": 0},
+                    *(
+                        [
+                            {"voyage_day": 30, "disembarked_at_milestone": 500, "crew_disembarked_at_milestone": 0},
+                            {"voyage_day": 31, "disembarked_at_milestone": 500, "crew_disembarked_at_milestone": 0},
+                            {"voyage_day": 32, "disembarked_at_milestone": 500, "crew_disembarked_at_milestone": 0},
+                        ]
+                        if spec["dp_feb19_21_disembarkation"]
+                        else []
+                    ),
+                ],
+            },
+            "berthing": (
+                {
+                    "passenger_cabin_histogram": {"1": 93, "2": 1198, "3": 43, "4": 12},
+                    "crew_cabin_histogram": {"1": 176, "2": 415, "3": 13},
+                    "passenger_mean_cabin_size": 1.9807,
+                    "crew_mean_cabin_size": 1.7301,
+                    "passenger_double_room_person_share": 0.8987,
+                    "crew_double_room_person_share": 0.7943,
+                }
+                if spec["occupancy_mode"] == "empirical_dp_variable"
+                else {
+                    "passenger_cabin_histogram": {"2": 100},
+                    "crew_cabin_histogram": {"2": 80, "3": 100},
+                    "passenger_mean_cabin_size": 2.0,
+                    "crew_mean_cabin_size": 2.5556,
+                    "passenger_double_room_person_share": 1.0,
+                    "crew_double_room_person_share": 0.4444,
+                }
+            ),
+            "rhythm": {"rhythm_active": True, "age_gated_events": ["sanctuary_open"]},
+            "caregiver_numeric_band_active": True,
+            "caregiver": {
+                "active": True,
+                "numeric_age_bands_present": ["5-17"],
+                "coarse_age_mapping_present": True,
+            },
         },
     }
 
 
 def test_readout_paired_contrasts_factorial_and_implied_theta_shift() -> None:
     """Verify exact paired deltas, 2x2 factorial effects, implied theta shift, and clean firewall."""
-    seeds = [SEED_BASE, SEED_BASE + 1, SEED_BASE + 2, SEED_BASE + 3]
+    seeds = list(range(SEED_BASE, SEED_BASE + CONTRAST1_N_SEEDS))
     cells_by_block: dict[str, list[dict[str, Any]]] = {bid: [] for bid in BLOCK_SPECS}
-    for i, s in enumerate(seeds):
-        jit = 0.01 * i
+    for s in seeds:
+        i = s - SEED_BASE
+        jit = 0.0001 * i
         # Contrast 1: disembarkation lowers passenger T4 by -0.04, keeps crew T4 fixed
         cells_by_block["c1_disembark_off_t2320"].append(
             _synthetic_founder_cell("c1_disembark_off_t2320", s, during_pax=250 + i, capture=0.72, pax_t4=0.46 + jit, crew_t4=0.52, gt_days=5.2),
@@ -258,40 +557,54 @@ def test_readout_paired_contrasts_factorial_and_implied_theta_shift() -> None:
         cells_by_block["c1_disembark_on_t2320"].append(
             _synthetic_founder_cell("c1_disembark_on_t2320", s, during_pax=250 + i, capture=0.74, pax_t4=0.42 + jit, crew_t4=0.52, gt_days=5.2),
         )
-        # Contrast 2: OA effect = -40, balcony effect = -20, interaction = +10 on during_pax
-        cells_by_block["c2_vent_oa02_balc0_t2320"].append(
-            _synthetic_founder_cell("c2_vent_oa02_balc0_t2320", s, during_pax=300 + i, capture=0.70, pax_t4=0.45, crew_t4=0.50, gt_days=5.1),
-        )
-        cells_by_block["c2_vent_oa02_balc4_t2320"].append(
-            _synthetic_founder_cell("c2_vent_oa02_balc4_t2320", s, during_pax=280 + i, capture=0.70, pax_t4=0.45, crew_t4=0.50, gt_days=5.1),
-        )
-        cells_by_block["c2_vent_oa10_balc0_t2320"].append(
-            _synthetic_founder_cell("c2_vent_oa10_balc0_t2320", s, during_pax=260 + i, capture=0.70, pax_t4=0.45, crew_t4=0.50, gt_days=5.1),
-        )
-        cells_by_block["c2_vent_oa10_balc4_t2320"].append(
-            _synthetic_founder_cell("c2_vent_oa10_balc4_t2320", s, during_pax=250 + i, capture=0.70, pax_t4=0.45, crew_t4=0.50, gt_days=5.1),
-        )
-        # Contrast 3: legacy rises linearly with ln(theta); empirical shifts during_pax by -25
-        for tag, base_during in (("1944", 180.0), ("2320", 240.0), ("2768", 300.0)):
-            cells_by_block[f"c3_bridge_legacy_t{tag}"].append(
-                _synthetic_founder_cell(f"c3_bridge_legacy_t{tag}", s, during_pax=base_during + i, capture=0.70, pax_t4=0.46, crew_t4=0.52, gt_days=5.2),
+        if i < CONTRAST2_N_SEEDS:
+            # Contrast 2: OA effect = -35, balcony effect = -15, interaction = +10 on during_pax
+            cells_by_block["c2_vent_oa02_balc0_t2320"].append(
+                _synthetic_founder_cell("c2_vent_oa02_balc0_t2320", s, during_pax=300 + i, capture=0.70, pax_t4=0.45, crew_t4=0.50, gt_days=5.1),
             )
-            cells_by_block[f"c3_bridge_empirical_t{tag}"].append(
-                _synthetic_founder_cell(f"c3_bridge_empirical_t{tag}", s, during_pax=base_during - 25.0 + i, capture=0.71, pax_t4=0.48, crew_t4=0.49, gt_days=5.3),
+            cells_by_block["c2_vent_oa02_balc4_t2320"].append(
+                _synthetic_founder_cell("c2_vent_oa02_balc4_t2320", s, during_pax=280 + i, capture=0.70, pax_t4=0.45, crew_t4=0.50, gt_days=5.1),
             )
+            cells_by_block["c2_vent_oa10_balc0_t2320"].append(
+                _synthetic_founder_cell("c2_vent_oa10_balc0_t2320", s, during_pax=260 + i, capture=0.70, pax_t4=0.45, crew_t4=0.50, gt_days=5.1),
+            )
+            cells_by_block["c2_vent_oa10_balc4_t2320"].append(
+                _synthetic_founder_cell("c2_vent_oa10_balc4_t2320", s, during_pax=250 + i, capture=0.70, pax_t4=0.45, crew_t4=0.50, gt_days=5.1),
+            )
+        if i < CONTRAST3_N_SEEDS:
+            # Contrast 3: legacy rises linearly with ln(theta); empirical shifts during_pax by -25
+            for tag, base_during in (("1944", 180.0), ("2320", 240.0), ("2768", 300.0)):
+                cells_by_block[f"c3_bridge_legacy_t{tag}"].append(
+                    _synthetic_founder_cell(f"c3_bridge_legacy_t{tag}", s, during_pax=base_during + i, capture=0.70, pax_t4=0.46, crew_t4=0.52, gt_days=5.2),
+                )
+                cells_by_block[f"c3_bridge_empirical_t{tag}"].append(
+                    _synthetic_founder_cell(f"c3_bridge_empirical_t{tag}", s, during_pax=base_during - 25.0 + i, capture=0.71, pax_t4=0.48, crew_t4=0.49, gt_days=5.3),
+                )
 
     report = evaluate_regime1_covid(cells_by_block, design_path=DESIGN_PATH)
+    assert report["valid"] is True
+    assert report["status"] == "complete_structural_evidence"
+    assert report["errors"] == []
     assert report["pooled_in_band_removed"] is True
+    assert report["pooled_diagnostic_only"] is True
     assert report["theta_selection_performed"] is False
     assert report["h5_firewall"]["clean"] is True
     assert "in_band" not in json.dumps(report["blocks"])
 
+    role_day31 = report["blocks"]["c1_disembark_off_t2320"]["role_stratified_day31"]
+    assert role_day31["passenger"]["swabs_total"] == 1000 * CONTRAST1_N_SEEDS
+    assert role_day31["passenger"]["positives_total"] == 100 * CONTRAST1_N_SEEDS
+    assert role_day31["passenger"]["t4_asymptomatic_share_pooled"] is not None
+    assert role_day31["crew"]["swabs_total"] == 500 * CONTRAST1_N_SEEDS
+    assert role_day31["crew"]["positives_total"] == 40 * CONTRAST1_N_SEEDS
+    assert role_day31["crew"]["t4_asymptomatic_share_pooled"] is not None
+
     c1_pax_t4 = report["contrasts"]["disembarkation"]["metrics"]["passenger_day31_t4"]
-    assert c1_pax_t4["n_paired_founders"] == 4
+    assert c1_pax_t4["n_paired_founders"] == CONTRAST1_N_SEEDS
     assert math.isclose(c1_pax_t4["median_delta"], -0.04, abs_tol=1e-9)
 
     vent_fact = report["contrasts"]["ventilation"]["factorial_decomposition"]["during_passenger"]
-    assert vent_fact["n_quad_paired_founders"] == 4
+    assert vent_fact["n_quad_paired_founders"] == CONTRAST2_N_SEEDS
     # Main effect OA: 0.5 * ((260-300) + (250-280)) = -35.0
     assert math.isclose(vent_fact["main_effect_oa_1p0_minus_0p2"]["median"], -35.0, abs_tol=1e-9)
     # Main effect balcony: 0.5 * ((280-300) + (250-260)) = -15.0
@@ -303,9 +616,42 @@ def test_readout_paired_contrasts_factorial_and_implied_theta_shift() -> None:
     assert math.isclose(c3_t2320["during_passenger"]["median_delta"], -25.0, abs_tol=1e-9)
     assert math.isclose(c3_t2320["passenger_day31_t4"]["median_delta"], 0.02, abs_tol=1e-9)
     assert math.isclose(c3_t2320["crew_day31_t4"]["median_delta"], -0.03, abs_tol=1e-9)
+    assert math.isclose(c3_t2320["realized_gt_gen1_days"]["median_delta"], 0.1, abs_tol=1e-9)
+    assert math.isclose(c3_t2320["realized_gt_gen2_plus_days"]["median_delta"], 0.1, abs_tol=1e-9)
     implied = report["contrasts"]["occupancy_rhythm_bridge"]["implied_theta_shifts_at_t2320"]["during_passenger"]
     assert implied["estimable"] is True
     assert implied["implied_theta_pct_shift"] > 0.0
+    assert implied["equivalent_legacy_theta_pct_shift"] < 0.0
+
+    primary = {row["name"]: row for row in report["primary_attribution"]["tests"]}
+    assert set(primary) == {
+        "c1_passenger_t4_sign",
+        "c2_oa_main_during_passenger_sign",
+        "c2_balcony_main_during_passenger_sign",
+        "c2_interaction_during_passenger_sign",
+        "c3_crew_t4_sign_t1944",
+        "c3_crew_t4_sign_t2320",
+        "c3_crew_t4_sign_t2768",
+    }
+    assert primary["c1_passenger_t4_sign"]["n_nonzero"] == CONTRAST1_N_SEEDS
+    assert primary["c2_oa_main_during_passenger_sign"]["n_nonzero"] == CONTRAST2_N_SEEDS
+    assert primary["c3_crew_t4_sign_t2320"]["n_nonzero"] == CONTRAST3_N_SEEDS
+    assert primary["c1_passenger_t4_sign"]["direction"] == "negative"
+    assert primary["c2_interaction_during_passenger_sign"]["direction"] == "positive"
+    assert all(row["attribution_status"] == "large_consistent_attributed" for row in primary.values())
+    assert all(row["holm_adjusted_p_value"] < 0.05 for row in primary.values())
+
+
+def test_readout_fails_closed_on_empty_or_incomplete_evidence() -> None:
+    """Incomplete artifact sets suppress scientific decisions rather than emitting a normal report."""
+    empty = evaluate_regime1_covid({}, design_path=DESIGN_PATH)
+    assert empty["valid"] is False
+    assert empty["status"] == "incomplete_or_invalid_evidence"
+    assert empty["errors"]
+    assert all(
+        row["attribution_status"] == "incomplete_evidence"
+        for row in empty["primary_attribution"]["tests"]
+    )
 
 
 def test_full_four_tier_launch_gate_on_pinned_manifest() -> None:
@@ -326,3 +672,280 @@ def test_full_four_tier_launch_gate_on_pinned_manifest() -> None:
             dry_run_epochs=1,
         )
         assert report.passed, f"Launch Gate failed on {bname}: {report}"
+
+
+def _write_validated_canary_cell(
+    cells_dir: Path,
+    campaign_spec: dict[str, Any],
+    seed: int,
+    *,
+    salt: int,
+) -> None:
+    block_id = "c3_bridge_empirical_t2320"
+    payload = _synthetic_founder_cell(
+        block_id,
+        seed,
+        during_pax=240.0 + salt,
+        capture=0.71,
+        pax_t4=0.48,
+        crew_t4=0.49,
+        gt_days=5.3,
+    )
+    payload["campaign_id"] = CAMPAIGN_ID
+    payload["regime1_design_sha256"] = regime1_design_sha256(DESIGN_PATH)
+    payload["infections_total"] = 20 + salt
+    payload["observables"]["recorded_onsets"] = 10 + salt
+    payload["observables"]["campaign_specimens"] = 100
+    args = campaign_spec["blocks"][block_id]["args"]
+    payload["execution_provenance"] = {
+        "engine_git_sha": campaign_spec["engine_git_sha"],
+        "engine_tree_sha256": campaign_spec.get("engine_tree_sha256"),
+        "campaign_image_digest": campaign_spec["image_digest"],
+        "completed_at_utc": "2026-12-30T00:00:00+00:00",
+        "entrypoint": {"block_args_sha256": _canonical_args_sha256(args)},
+        "batch": {
+            "job_id": f"job-{seed}",
+            "job_queue": campaign_spec["queue"],
+        },
+    }
+    out_dir = cells_dir / block_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"cell_{block_id}_{seed}.json").write_text(
+        json.dumps(payload, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def test_canonical_canary_validator_receipt_and_fail_closed_missing_cell(tmp_path: Path) -> None:
+    """Validator emits the canonical 20-cell nondegenerate receipt and rejects incomplete cohorts."""
+    spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+    pinned = copy.deepcopy(spec)
+    pinned["image_digest"] = "sha256:" + "b" * 64
+    pinned["engine_git_sha"] = "a" * 40
+    pinned["engine_tree_sha256"] = "c" * 64
+    pinned["lifecycle_status"] = "active"
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+
+    cells_dir = tmp_path / "cells"
+    seeds = pinned["blocks"]["c3_bridge_empirical_t2320"]["seeds"][:20]
+    for index, seed in enumerate(seeds):
+        _write_validated_canary_cell(cells_dir, pinned, seed, salt=index)
+    report = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH)
+    assert report["valid"] is True, report["errors"]
+    assert report["errors"] == []
+    assert report["cells_present"] == 20
+    assert report["canary_cells_validated"] == 20
+    assert report["canary_nondegenerate"] is True
+    assert report["canary_duration_days"] == 35.0
+    assert report["max_pre_day16_attack_rate"] == pytest.approx(1.0 / 3711.0)
+    assert report["saturation_passed"] is True
+    assert validate_multiday_canary_receipt(
+        report,
+        pinned,
+        pinned["blocks"]["c3_bridge_empirical_t2320"],
+        block_name="c3_bridge_empirical_t2320",
+    ) == []
+    assert report["campaign_image_digest"] == pinned["image_digest"]
+    assert report["campaign_engine_git_sha"] == pinned["engine_git_sha"]
+    assert report["campaign_engine_tree_sha256"] == pinned["engine_tree_sha256"]
+    assert report["campaign_queue"] == pinned["queue"]
+    assert report["campaign_s3_prefix"] == pinned["s3_prefix"]
+
+    incomplete_dir = tmp_path / "cells_incomplete"
+    for index, seed in enumerate(seeds[:-1]):
+        _write_validated_canary_cell(incomplete_dir, pinned, seed, salt=index)
+    incomplete = validate_regime1_artifacts(incomplete_dir, pinned_path, DESIGN_PATH)
+    assert incomplete["valid"] is False
+    assert incomplete["canary_cells_validated"] == 19
+    assert incomplete["canary_nondegenerate"] is False
+    assert any("canonical canary cohort missing/invalid" in err for err in incomplete["errors"])
+
+
+def test_canary_validator_rejects_seed_relabelled_duplicate_payloads(tmp_path: Path) -> None:
+    """Nondegeneracy ignores seed/provenance identity echoes, so copied cells cannot pass."""
+    spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+    pinned = copy.deepcopy(spec)
+    pinned["image_digest"] = "sha256:" + "b" * 64
+    pinned["engine_git_sha"] = "a" * 40
+    pinned["engine_tree_sha256"] = "c" * 64
+    pinned["lifecycle_status"] = "active"
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+
+    cells_dir = tmp_path / "duplicate_cells"
+    seeds = pinned["blocks"]["c3_bridge_empirical_t2320"]["seeds"][:20]
+    for seed in seeds:
+        _write_validated_canary_cell(cells_dir, pinned, seed, salt=0)
+    report = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH)
+    assert report["valid"] is False
+    assert report["canary_cells_validated"] == 20
+    assert report["canary_nondegenerate"] is False
+    assert any("degenerate" in err for err in report["errors"])
+
+
+def test_canary_validator_malformed_nested_seed_identity_fails_closed(tmp_path: Path) -> None:
+    """Unhashable/non-scalar seed evidence is an invalid cell, never a validator crash."""
+    spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+    pinned = copy.deepcopy(spec)
+    pinned["image_digest"] = "sha256:" + "b" * 64
+    pinned["engine_git_sha"] = "a" * 40
+    pinned["engine_tree_sha256"] = "c" * 64
+    pinned["lifecycle_status"] = "active"
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+
+    cells_dir = tmp_path / "cells_bad_seed_shape"
+    seeds = pinned["blocks"]["c3_bridge_empirical_t2320"]["seeds"][:20]
+    for index, seed in enumerate(seeds):
+        _write_validated_canary_cell(cells_dir, pinned, seed, salt=index)
+    bad_path = cells_dir / "c3_bridge_empirical_t2320" / f"cell_c3_bridge_empirical_t2320_{seeds[0]}.json"
+    payload = json.loads(bad_path.read_text(encoding="utf-8"))
+    payload["biology_seed"] = {"nested": seeds[0]}
+    payload["cell"]["seed"] = [seeds[0]]
+    payload["cell"]["biology_seed"] = {"nested": seeds[0]}
+    bad_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    report = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH)
+    assert report["valid"] is False
+    assert report["canary_cells_validated"] == 19
+    assert any("payload seed values" in error for error in report["errors"])
+    assert any("canonical canary cohort missing/invalid" in error for error in report["errors"])
+
+
+def test_readout_counts_malformed_seed_as_incomplete_not_crash() -> None:
+    """Malformed seed identity is audited as incomplete evidence rather than raising."""
+    malformed = _synthetic_founder_cell(
+        "c1_disembark_off_t2320",
+        SEED_BASE,
+        during_pax=240.0,
+        capture=0.7,
+        pax_t4=0.45,
+        crew_t4=0.5,
+        gt_days=5.2,
+    )
+    malformed["biology_seed"] = "not-a-seed"
+    malformed["cell"]["seed"] = "not-a-seed"
+    malformed["cell"]["biology_seed"] = "not-a-seed"
+    report = evaluate_regime1_covid(
+        {"c1_disembark_off_t2320": [malformed]},
+        design_path=DESIGN_PATH,
+    )
+    assert report["valid"] is False
+    assert any("missing a readable seed" in error for error in report["errors"])
+
+
+def test_day31_t4_scope_rejects_crew_wave_goalpost_shift() -> None:
+    """Day-34 crew-wave mixing is malformed evidence, not an alternative T4 definition."""
+    cell = _synthetic_founder_cell(
+        "c1_disembark_off_t2320",
+        SEED_BASE,
+        during_pax=240.0,
+        capture=0.7,
+        pax_t4=0.45,
+        crew_t4=0.5,
+        gt_days=5.2,
+    )
+    cell["mizumoto_day31_t4"]["crew_wave_excluded"] = False
+    cell["role_stratified_day31"]["crew_wave_excluded"] = False
+    issues = _cell_contract_issues(
+        cell,
+        "c1_disembark_off_t2320",
+        BLOCK_SPECS["c1_disembark_off_t2320"],
+    )
+    assert any("crew_wave" in issue for issue in issues)
+
+
+def test_worker_fails_closed_if_linked_design_control_bundle_drifts(tmp_path: Path) -> None:
+    """The worker compares the linked frozen design against the exact agnostic-arm controls."""
+    design = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
+    design["base_arm_controls"]["within_host_correlation"] = 0.0
+    drifted = tmp_path / "design.drifted.json"
+    drifted.write_text(json.dumps(design), encoding="utf-8")
+    with pytest.raises(ValueError, match="agnostic-arm control bundle"):
+        build_regime1_covid_run_spec(
+            "c1_disembark_off_t2320",
+            SEED_BASE,
+            regime1_design_path=drifted,
+            num_epochs=0,
+        )
+
+
+def test_readout_cli_exits_nonzero_but_writes_invalid_report(tmp_path: Path) -> None:
+    """Automation cannot mistake an incomplete reduction for a successful readout."""
+    cells = tmp_path / "empty_cells"
+    cells.mkdir()
+    out = tmp_path / "readout.json"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "campaigns/covid/regime1_exploratory_v1/readout.py",
+            "--cells-dir",
+            str(cells),
+            "--out",
+            str(out),
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 1
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["valid"] is False
+    assert report["status"] == "incomplete_or_invalid_evidence"
+
+
+def test_production_disembarkation_witness_scope_is_feb19_21_only() -> None:
+    """Early DP milestones are common-mode; only Day 30/31/32 are forbidden in the off arm."""
+    cell = _synthetic_founder_cell(
+        "c1_disembark_off_t2320",
+        SEED_BASE,
+        during_pax=240.0,
+        capture=0.7,
+        pax_t4=0.45,
+        crew_t4=0.5,
+        gt_days=5.2,
+    )
+    clean = _cell_contract_issues(
+        cell,
+        "c1_disembark_off_t2320",
+        BLOCK_SPECS["c1_disembark_off_t2320"],
+    )
+    assert clean == []
+    inactive = copy.deepcopy(cell)
+    inactive["quarantine_witness"]["activated"] = False
+    inactive_issues = _cell_contract_issues(
+        inactive,
+        "c1_disembark_off_t2320",
+        BLOCK_SPECS["c1_disembark_off_t2320"],
+    )
+    assert any("quarantine is not activated" in issue for issue in inactive_issues)
+    fired = cell["regime1_witness"]["realized_disembarkation_telemetry"]["milestones_fired"]
+    fired.append({"voyage_day": 30, "disembarked_at_milestone": 100, "crew_disembarked_at_milestone": 0})
+    issues = _cell_contract_issues(
+        cell,
+        "c1_disembark_off_t2320",
+        BLOCK_SPECS["c1_disembark_off_t2320"],
+    )
+    assert any("unexpected Feb 19-21" in issue for issue in issues)
+
+
+def test_common_mode_baseline_balcony_ach_is_witness_validated() -> None:
+    """C1/C3 omit the override but must still realize the frozen 4.0 ACH background."""
+    cell = _synthetic_founder_cell(
+        "c1_disembark_off_t2320",
+        SEED_BASE,
+        during_pax=240.0,
+        capture=0.7,
+        pax_t4=0.45,
+        crew_t4=0.5,
+        gt_days=5.2,
+    )
+    cell["regime1_witness"]["realized_balcony_ach"] = 2.0
+    issues = _cell_contract_issues(
+        cell,
+        "c1_disembark_off_t2320",
+        BLOCK_SPECS["c1_disembark_off_t2320"],
+    )
+    assert any("realized balcony ACH mismatch" in issue for issue in issues)

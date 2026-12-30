@@ -2,6 +2,7 @@
   "name": "covid_regime1_exploratory_v1",
   "pathogen": "covid",
   "pathogen_id": "sars_cov2_resp",
+  "epochs": 840,
   "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
   "queue": "picard-campaign-queue",
   "resources": {
@@ -25,8 +26,9 @@
   "readout_design": "campaigns/covid/regime1_exploratory_v1/design.json",
   "runtime_block_args": true,
   "canary": {
-    "block": "c1_disembark_on_t2320",
-    "seeds": 5
+    "block": "c3_bridge_empirical_t2320",
+    "seeds": 20,
+    "rationale": "Canonical minimum: 20 independent seeds at the structurally maximal empirical-occupancy reference-theta cell; no deviation from the >=20 nondegenerate receipt rule."
   },
   "firewall": {
     "gm_blind_val_02_sealed": true,
@@ -201,22 +203,27 @@
         20600260
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 2320.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
-        "dp_feb19_21_disembarkation": false
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 2320.0,
+        "dp_feb19_21_disembarkation": false,
+        "occupancy_mode": "legacy_fixed_berth",
+        "cabin_occupancy_profile": "legacy_fixed_berth"
       }
     },
     "c1_disembark_on_t2320": {
@@ -385,22 +392,27 @@
         20600260
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 2320.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
-        "dp_feb19_21_disembarkation": true
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 2320.0,
+        "dp_feb19_21_disembarkation": true,
+        "occupancy_mode": "legacy_fixed_berth",
+        "cabin_occupancy_profile": "legacy_fixed_berth"
       }
     },
     "c2_vent_oa02_balc0_t2320": {
@@ -509,22 +521,29 @@
         20600200
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 2320.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
-        "dp_feb19_21_disembarkation": false
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 2320.0,
+        "dp_feb19_21_disembarkation": false,
+        "occupancy_mode": "legacy_fixed_berth",
+        "cabin_occupancy_profile": "legacy_fixed_berth",
+        "hvac.outdoor_air_fraction_override": 0.2,
+        "transmission.room_air_removal.balcony_outdoor_air_exchange_per_hour": 0.0
       }
     },
     "c2_vent_oa02_balc4_t2320": {
@@ -633,22 +652,29 @@
         20600200
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 2320.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
-        "dp_feb19_21_disembarkation": false
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 2320.0,
+        "dp_feb19_21_disembarkation": false,
+        "occupancy_mode": "legacy_fixed_berth",
+        "cabin_occupancy_profile": "legacy_fixed_berth",
+        "hvac.outdoor_air_fraction_override": 0.2,
+        "transmission.room_air_removal.balcony_outdoor_air_exchange_per_hour": 4.0
       }
     },
     "c2_vent_oa10_balc0_t2320": {
@@ -757,22 +783,29 @@
         20600200
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 2320.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
-        "dp_feb19_21_disembarkation": false
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 2320.0,
+        "dp_feb19_21_disembarkation": false,
+        "occupancy_mode": "legacy_fixed_berth",
+        "cabin_occupancy_profile": "legacy_fixed_berth",
+        "hvac.outdoor_air_fraction_override": 1.0,
+        "transmission.room_air_removal.balcony_outdoor_air_exchange_per_hour": 0.0
       }
     },
     "c2_vent_oa10_balc4_t2320": {
@@ -881,22 +914,29 @@
         20600200
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 2320.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
-        "dp_feb19_21_disembarkation": false
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 2320.0,
+        "dp_feb19_21_disembarkation": false,
+        "occupancy_mode": "legacy_fixed_berth",
+        "cabin_occupancy_profile": "legacy_fixed_berth",
+        "hvac.outdoor_air_fraction_override": 1.0,
+        "transmission.room_air_removal.balcony_outdoor_air_exchange_per_hour": 4.0
       }
     },
     "c3_bridge_legacy_t1944": {
@@ -985,22 +1025,27 @@
         20600180
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 1944.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
-        "dp_feb19_21_disembarkation": false
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 1944.0,
+        "dp_feb19_21_disembarkation": false,
+        "occupancy_mode": "legacy_fixed_berth",
+        "cabin_occupancy_profile": "legacy_fixed_berth"
       }
     },
     "c3_bridge_legacy_t2320": {
@@ -1089,22 +1134,27 @@
         20600180
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 2320.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
-        "dp_feb19_21_disembarkation": false
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 2320.0,
+        "dp_feb19_21_disembarkation": false,
+        "occupancy_mode": "legacy_fixed_berth",
+        "cabin_occupancy_profile": "legacy_fixed_berth"
       }
     },
     "c3_bridge_legacy_t2768": {
@@ -1193,22 +1243,27 @@
         20600180
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 2768.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
-        "dp_feb19_21_disembarkation": false
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 2768.0,
+        "dp_feb19_21_disembarkation": false,
+        "occupancy_mode": "legacy_fixed_berth",
+        "cabin_occupancy_profile": "legacy_fixed_berth"
       }
     },
     "c3_bridge_empirical_t1944": {
@@ -1297,28 +1352,27 @@
         20600180
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 1944.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 1944.0,
         "dp_feb19_21_disembarkation": false,
-        "cabin_occupancy_distribution": {
-          "1": 0.1,
-          "2": 0.76,
-          "3": 0.1,
-          "4": 0.04
-        }
+        "occupancy_mode": "empirical_dp_variable",
+        "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1"
       }
     },
     "c3_bridge_empirical_t2320": {
@@ -1407,28 +1461,27 @@
         20600180
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 2320.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 2320.0,
         "dp_feb19_21_disembarkation": false,
-        "cabin_occupancy_distribution": {
-          "1": 0.1,
-          "2": 0.76,
-          "3": 0.1,
-          "4": 0.04
-        }
+        "occupancy_mode": "empirical_dp_variable",
+        "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1"
       }
     },
     "c3_bridge_empirical_t2768": {
@@ -1517,30 +1570,31 @@
         20600180
       ],
       "prereceipt_canary_sizes": [
-        5
+        20
       ],
       "args": {
-        "theta": 2768.0,
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime1_exploratory_v1/design.json",
+        "dp_pass1_never_swabbed_only": false,
         "protocols_path": "data/config/protocols_covid_dp_dedicated.json",
-        "kagoshima_stratum": "ashore",
         "seed_base": 20600101,
+        "subclinical_predicate_mode": "legacy",
+        "dp_pass1_retest_deferral_only": false,
+        "dp_pass1_crew_tier_exclusion_only": false,
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": true,
         "post_day21_rna_clearance_tail": true,
         "puhach_viable_exponent": 0.2403,
         "within_host_correlation": 0.5,
-        "dp_pass1_never_swabbed_only": false,
+        "kagoshima_stratum": "seed_parity_balanced",
+        "theta": 2768.0,
         "dp_feb19_21_disembarkation": false,
-        "cabin_occupancy_distribution": {
-          "1": 0.1,
-          "2": 0.76,
-          "3": 0.1,
-          "4": 0.04
-        }
+        "occupancy_mode": "empirical_dp_variable",
+        "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1"
       }
     }
   },
-  "scheduled_protocol_id": "SOP-017-DEDDEPT"
+  "scheduled_protocol_id": "SOP-017-DEDDEPT",
+  "require_multiday_canary_saturation": true,
+  "saturation_canary_min_days": 16
 }
