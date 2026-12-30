@@ -684,6 +684,17 @@ def test_readout_paired_contrasts_factorial_and_implied_theta_shift(tmp_path: Pa
     assert untrusted["valid"] is False
     assert any("engine_git_sha does not match campaign source SHA" in error for error in untrusted["errors"])
 
+    provenance = cells_by_block["c1_disembark_off_t2320"][0]["execution_provenance"]
+    provenance["engine_git_sha"] = TEST_ENGINE_GIT_SHA
+    provenance["entrypoint"] = "malformed-not-a-mapping"
+    malformed_provenance = evaluate_regime1_covid(
+        cells_by_block,
+        design_path=DESIGN_PATH,
+        campaign_path=pinned_path,
+    )
+    assert malformed_provenance["valid"] is False
+    assert any("entrypoint provenance missing or malformed" in error for error in malformed_provenance["errors"])
+
 
 def test_readout_fails_closed_on_empty_or_incomplete_evidence() -> None:
     """Incomplete artifact sets suppress scientific decisions rather than emitting a normal report."""
@@ -848,6 +859,28 @@ def test_full_production_validator_requires_complete_frozen_census(tmp_path: Pat
     assert report["production_cells_expected"] == 1200
     assert report["production_cells_validated"] == 20
     assert any("full production census missing/invalid cells" in error for error in report["errors"])
+
+
+def test_canary_validator_missing_saturation_evidence_fails_closed(tmp_path: Path) -> None:
+    """A below-limit maximum over partial saturation data is not a passing saturation receipt."""
+    pinned = _pinned_campaign_spec()
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+    cells_dir = tmp_path / "partial_saturation_cells"
+    seeds = pinned["blocks"]["c3_bridge_empirical_t2320"]["seeds"][:20]
+    for index, seed in enumerate(seeds):
+        _write_validated_canary_cell(cells_dir, pinned, seed, salt=index)
+    first_path = cells_dir / "c3_bridge_empirical_t2320" / f"cell_c3_bridge_empirical_t2320_{seeds[0]}.json"
+    first = json.loads(first_path.read_text(encoding="utf-8"))
+    del first["infections_before_quarantine"]
+    first_path.write_text(json.dumps(first, indent=2) + "\n", encoding="utf-8")
+
+    report = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH)
+    assert report["valid"] is False
+    assert report["canary_cells_validated"] == 20
+    assert report["canary_saturation_evidence_cells"] == 19
+    assert report["saturation_passed"] is False
+    assert any("attack-rate evidence present for 19/20 cells" in error for error in report["errors"])
 
 
 def test_canary_validator_rejects_seed_relabelled_duplicate_payloads(tmp_path: Path) -> None:

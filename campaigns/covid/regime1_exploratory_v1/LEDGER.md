@@ -38,10 +38,10 @@ Measured structural zero-epoch witness (allocation structure only, not outbreak 
 
 Pre-PR validation evidence on the repaired working tree:
 
-- focused campaign pytest: 20/20 passed after validator-mode/readout-provenance regression coverage;
+- focused campaign pytest: 21/21 passed after validator-mode/readout-provenance and malformed-evidence regression coverage;
 - canonical dry-run helper over all 12 blocks: exact 1,200-cell census, exact `--epochs 840`, exact decoded canonical scalar args for every row, no failures;
 - full four-tier launch-gate smoke passed on representative C1-on, C2 nondefault-ventilation, and C3 empirical blocks;
-- canonical validator synthetic 20-cell receipt passes canonical `validate_multiday_canary_receipt`; the one-cell operational mode is valid without requiring future cohort cells; full-production mode rejects a canary-only artifact set because it is not the frozen 1,200-cell census; missing cells, relabelled duplicate payloads, and malformed nested seed identities fail closed;
+- canonical validator synthetic 20-cell receipt passes canonical `validate_multiday_canary_receipt`; the one-cell operational mode is valid without requiring future cohort cells; full-production mode rejects a canary-only artifact set because it is not the frozen 1,200-cell census; missing cells, relabelled duplicate payloads, malformed nested seed identities, partial saturation evidence, and malformed entrypoint provenance fail closed without crashing;
 - zero-epoch engine witnesses prove ventilation, occupancy, disembarkation, arm-control, emission-control, catalog-protocol, Kagoshima, rhythm, and caregiver wiring; they are smoke evidence only, not production measurements;
 - live Sonar snippet scans reported zero issues for all campaign Python files and the campaign test file; repository Ruff selection passed after import repair.
 
