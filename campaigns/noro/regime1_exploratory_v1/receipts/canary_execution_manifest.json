@@ -1,0 +1,2211 @@
+{
+  "schema": "crusher/noro-regime1-exploratory-v1-canary-execution-manifest/v1",
+  "generated_at_utc": "2026-12-30T11:57:20Z",
+  "execution_context": {
+    "live_origin_main_verified": "9c83e4150c66355285550f7d3262f71564420ed3",
+    "campaign": "noro/regime1_exploratory_v1",
+    "campaign_id": "noro_regime1_exploratory_v1",
+    "design_cells": 580,
+    "epochs_argument": 176,
+    "queue": "picard-campaign-queue",
+    "compute_environment": "picard-abm-campaign-spot",
+    "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_regime1_exploratory_v1/",
+    "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+    "image_digest": "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+    "engine_git_sha": "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26",
+    "engine_tree_sha256": "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9"
+  },
+  "preflight": {
+    "job_definition_revisions": [
+      {
+        "revision": 1,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:1",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      },
+      {
+        "revision": 2,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:2",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      },
+      {
+        "revision": 3,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:3",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      },
+      {
+        "revision": 4,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:4",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      },
+      {
+        "revision": 5,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:5",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      },
+      {
+        "revision": 6,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:6",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      },
+      {
+        "revision": 7,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:7",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      }
+    ],
+    "describe_block_cell_counts": {
+      "N1_hand_wash": 150,
+      "N1_hw_gi_spec_098": 150,
+      "N2_hw_flush_johnson_hi": 100,
+      "food_only_unconditional": 100,
+      "food_only_receipt_conditioned": 80
+    },
+    "describe_total_cells": 580,
+    "digest_only_dry_run_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+    "bare_tag_used": false,
+    "launch_gate": "PASS on every submission"
+  },
+  "submissions": [
+    {
+      "label": "operational_single_N1_index0",
+      "job_id": "2b9454ca-998b-48c8-8b80-e3f6dd5800ff",
+      "job_name": "picard-noro-regime1-exploratory-v1-N1_hand_wash-20261230-112312-canary",
+      "job_definition": "picard-noro-regime1-exploratory-v1:1",
+      "array_size": null,
+      "status": "SUCCEEDED",
+      "created_at": "2026-12-30T11:23:13.030Z",
+      "started_at": "2026-12-30T11:26:07.995Z",
+      "stopped_at": "2026-12-30T11:26:25.370Z",
+      "retry_count": 0,
+      "short_noop_array_indexes": [],
+      "children": []
+    },
+    {
+      "label": "N1_hand_wash_size5",
+      "job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af",
+      "job_name": "picard-noro-regime1-exploratory-v1-N1_hand_wash-20261230-113024-first5-canary",
+      "job_definition": "picard-noro-regime1-exploratory-v1:2",
+      "array_size": 5,
+      "status": "SUCCEEDED",
+      "created_at": "2026-12-30T11:30:25.347Z",
+      "started_at": null,
+      "stopped_at": null,
+      "retry_count": 3,
+      "short_noop_array_indexes": [
+        0
+      ],
+      "children": [
+        {
+          "array_index": 0,
+          "child_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:0",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:35.904Z",
+          "final_stopped_at": "2026-12-30T11:30:36.784Z",
+          "final_duration_s": 0.88
+        },
+        {
+          "array_index": 1,
+          "child_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:1",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:35.918Z",
+          "final_stopped_at": "2026-12-30T11:31:58.668Z",
+          "final_duration_s": 82.75
+        },
+        {
+          "array_index": 2,
+          "child_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:2",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:55.795Z",
+          "final_stopped_at": "2026-12-30T11:37:30.235Z",
+          "final_duration_s": 154.44
+        },
+        {
+          "array_index": 3,
+          "child_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:3",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:49.520Z",
+          "final_stopped_at": "2026-12-30T11:38:12.173Z",
+          "final_duration_s": 202.653
+        },
+        {
+          "array_index": 4,
+          "child_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:4",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:49.527Z",
+          "final_stopped_at": "2026-12-30T11:40:53.783Z",
+          "final_duration_s": 364.256
+        }
+      ]
+    },
+    {
+      "label": "N1_hw_gi_spec_098_size5",
+      "job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8",
+      "job_name": "picard-noro-regime1-exploratory-v1-N1_hw_gi_spec_098-20261230-113029-first5-canary",
+      "job_definition": "picard-noro-regime1-exploratory-v1:3",
+      "array_size": 5,
+      "status": "SUCCEEDED",
+      "created_at": "2026-12-30T11:30:30.086Z",
+      "started_at": null,
+      "stopped_at": null,
+      "retry_count": 3,
+      "short_noop_array_indexes": [],
+      "children": [
+        {
+          "array_index": 0,
+          "child_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:0",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:35.918Z",
+          "final_stopped_at": "2026-12-30T11:30:55.304Z",
+          "final_duration_s": 19.386
+        },
+        {
+          "array_index": 1,
+          "child_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:1",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:35.873Z",
+          "final_stopped_at": "2026-12-30T11:31:58.932Z",
+          "final_duration_s": 83.059
+        },
+        {
+          "array_index": 2,
+          "child_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:2",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:55.813Z",
+          "final_stopped_at": "2026-12-30T11:37:31.776Z",
+          "final_duration_s": 155.963
+        },
+        {
+          "array_index": 3,
+          "child_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:3",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:49.527Z",
+          "final_stopped_at": "2026-12-30T11:38:12.539Z",
+          "final_duration_s": 203.012
+        },
+        {
+          "array_index": 4,
+          "child_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:4",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:49.531Z",
+          "final_stopped_at": "2026-12-30T11:40:51.552Z",
+          "final_duration_s": 362.021
+        }
+      ]
+    },
+    {
+      "label": "N2_hw_flush_johnson_hi_size5",
+      "job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99",
+      "job_name": "picard-noro-regime1-exploratory-v1-N2_hw_flush_johnson_hi-20261230-113034-first5-canary",
+      "job_definition": "picard-noro-regime1-exploratory-v1:4",
+      "array_size": 5,
+      "status": "SUCCEEDED",
+      "created_at": "2026-12-30T11:30:34.870Z",
+      "started_at": null,
+      "stopped_at": null,
+      "retry_count": 3,
+      "short_noop_array_indexes": [],
+      "children": [
+        {
+          "array_index": 0,
+          "child_job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99:0",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:41.228Z",
+          "final_stopped_at": "2026-12-30T11:31:01.629Z",
+          "final_duration_s": 20.401
+        },
+        {
+          "array_index": 1,
+          "child_job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99:1",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:41.200Z",
+          "final_stopped_at": "2026-12-30T11:32:02.078Z",
+          "final_duration_s": 80.878
+        },
+        {
+          "array_index": 2,
+          "child_job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99:2",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:49.526Z",
+          "final_stopped_at": "2026-12-30T11:36:31.638Z",
+          "final_duration_s": 102.112
+        },
+        {
+          "array_index": 3,
+          "child_job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99:3",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:49.458Z",
+          "final_stopped_at": "2026-12-30T11:38:13.480Z",
+          "final_duration_s": 204.022
+        },
+        {
+          "array_index": 4,
+          "child_job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99:4",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:55.806Z",
+          "final_stopped_at": "2026-12-30T11:42:39.162Z",
+          "final_duration_s": 463.356
+        }
+      ]
+    },
+    {
+      "label": "food_only_unconditional_size5",
+      "job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8",
+      "job_name": "picard-noro-regime1-exploratory-v1-food_only_unconditional-20261230-113038-first5-canary",
+      "job_definition": "picard-noro-regime1-exploratory-v1:5",
+      "array_size": 5,
+      "status": "SUCCEEDED",
+      "created_at": "2026-12-30T11:30:39.605Z",
+      "started_at": null,
+      "stopped_at": null,
+      "retry_count": 1,
+      "short_noop_array_indexes": [],
+      "children": [
+        {
+          "array_index": 0,
+          "child_job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8:0",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:46.915Z",
+          "final_stopped_at": "2026-12-30T11:30:57.408Z",
+          "final_duration_s": 10.493
+        },
+        {
+          "array_index": 1,
+          "child_job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8:1",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:46.900Z",
+          "final_stopped_at": "2026-12-30T11:31:13.030Z",
+          "final_duration_s": 26.13
+        },
+        {
+          "array_index": 2,
+          "child_job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8:2",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:46.919Z",
+          "final_stopped_at": "2026-12-30T11:31:27.460Z",
+          "final_duration_s": 40.541
+        },
+        {
+          "array_index": 3,
+          "child_job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8:3",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:46.911Z",
+          "final_stopped_at": "2026-12-30T11:31:49.716Z",
+          "final_duration_s": 62.805
+        },
+        {
+          "array_index": 4,
+          "child_job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8:4",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:55.793Z",
+          "final_stopped_at": "2026-12-30T11:36:59.568Z",
+          "final_duration_s": 123.775
+        }
+      ]
+    },
+    {
+      "label": "food_only_receipt_conditioned_size5",
+      "job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d",
+      "job_name": "picard-noro-regime1-exploratory-v1-food_only_receipt_conditioned-20261230-113043-first5-canary",
+      "job_definition": "picard-noro-regime1-exploratory-v1:6",
+      "array_size": 5,
+      "status": "SUCCEEDED",
+      "created_at": "2026-12-30T11:30:44.448Z",
+      "started_at": null,
+      "stopped_at": null,
+      "retry_count": 3,
+      "short_noop_array_indexes": [],
+      "children": [
+        {
+          "array_index": 0,
+          "child_job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d:0",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:46.909Z",
+          "final_stopped_at": "2026-12-30T11:31:05.442Z",
+          "final_duration_s": 18.533
+        },
+        {
+          "array_index": 1,
+          "child_job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d:1",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:30:46.881Z",
+          "final_stopped_at": "2026-12-30T11:32:09.107Z",
+          "final_duration_s": 82.226
+        },
+        {
+          "array_index": 2,
+          "child_job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d:2",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:55.798Z",
+          "final_stopped_at": "2026-12-30T11:37:38.294Z",
+          "final_duration_s": 162.496
+        },
+        {
+          "array_index": 3,
+          "child_job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d:3",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:55.805Z",
+          "final_stopped_at": "2026-12-30T11:39:27.596Z",
+          "final_duration_s": 271.791
+        },
+        {
+          "array_index": 4,
+          "child_job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d:4",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:34:55.797Z",
+          "final_stopped_at": "2026-12-30T11:43:04.342Z",
+          "final_duration_s": 488.545
+        }
+      ]
+    },
+    {
+      "label": "N1_hand_wash_scientific_size24",
+      "job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf",
+      "job_name": "picard-noro-regime1-exploratory-v1-N1_hand_wash-20261230-114123-first24-canary",
+      "job_definition": "picard-noro-regime1-exploratory-v1:7",
+      "array_size": 24,
+      "status": "SUCCEEDED",
+      "created_at": "2026-12-30T11:41:24.385Z",
+      "started_at": null,
+      "stopped_at": null,
+      "retry_count": 0,
+      "short_noop_array_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "children": [
+        {
+          "array_index": 0,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:0",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.307Z",
+          "final_stopped_at": "2026-12-30T11:41:29.741Z",
+          "final_duration_s": 1.434
+        },
+        {
+          "array_index": 1,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:1",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.385Z",
+          "final_stopped_at": "2026-12-30T11:41:29.747Z",
+          "final_duration_s": 1.362
+        },
+        {
+          "array_index": 2,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:2",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.212Z",
+          "final_stopped_at": "2026-12-30T11:41:29.712Z",
+          "final_duration_s": 1.5
+        },
+        {
+          "array_index": 3,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:3",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.221Z",
+          "final_stopped_at": "2026-12-30T11:41:29.727Z",
+          "final_duration_s": 1.506
+        },
+        {
+          "array_index": 4,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:4",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:26.671Z",
+          "final_stopped_at": "2026-12-30T11:41:27.666Z",
+          "final_duration_s": 0.995
+        },
+        {
+          "array_index": 5,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:5",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:26.668Z",
+          "final_stopped_at": "2026-12-30T11:41:45.939Z",
+          "final_duration_s": 19.271
+        },
+        {
+          "array_index": 6,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:6",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.236Z",
+          "final_stopped_at": "2026-12-30T11:41:55.642Z",
+          "final_duration_s": 27.406
+        },
+        {
+          "array_index": 7,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:7",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:26.672Z",
+          "final_stopped_at": "2026-12-30T11:41:43.086Z",
+          "final_duration_s": 16.414
+        },
+        {
+          "array_index": 8,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:8",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.303Z",
+          "final_stopped_at": "2026-12-30T11:41:57.117Z",
+          "final_duration_s": 28.814
+        },
+        {
+          "array_index": 9,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:9",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:26.669Z",
+          "final_stopped_at": "2026-12-30T11:41:45.116Z",
+          "final_duration_s": 18.447
+        },
+        {
+          "array_index": 10,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:10",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:26.671Z",
+          "final_stopped_at": "2026-12-30T11:41:44.078Z",
+          "final_duration_s": 17.407
+        },
+        {
+          "array_index": 11,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:11",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.388Z",
+          "final_stopped_at": "2026-12-30T11:41:50.445Z",
+          "final_duration_s": 22.057
+        },
+        {
+          "array_index": 12,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:12",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:26.650Z",
+          "final_stopped_at": "2026-12-30T11:41:45.452Z",
+          "final_duration_s": 18.802
+        },
+        {
+          "array_index": 13,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:13",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.229Z",
+          "final_stopped_at": "2026-12-30T11:41:52.287Z",
+          "final_duration_s": 24.058
+        },
+        {
+          "array_index": 14,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:14",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:26.648Z",
+          "final_stopped_at": "2026-12-30T11:41:45.617Z",
+          "final_duration_s": 18.969
+        },
+        {
+          "array_index": 15,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:15",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.395Z",
+          "final_stopped_at": "2026-12-30T11:41:57.128Z",
+          "final_duration_s": 28.733
+        },
+        {
+          "array_index": 16,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:16",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:34.031Z",
+          "final_stopped_at": "2026-12-30T11:41:49.710Z",
+          "final_duration_s": 15.679
+        },
+        {
+          "array_index": 17,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:17",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.235Z",
+          "final_stopped_at": "2026-12-30T11:41:49.408Z",
+          "final_duration_s": 21.173
+        },
+        {
+          "array_index": 18,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:18",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:34.397Z",
+          "final_stopped_at": "2026-12-30T11:41:58.410Z",
+          "final_duration_s": 24.013
+        },
+        {
+          "array_index": 19,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:19",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.281Z",
+          "final_stopped_at": "2026-12-30T11:41:55.313Z",
+          "final_duration_s": 27.032
+        },
+        {
+          "array_index": 20,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:20",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:34.419Z",
+          "final_stopped_at": "2026-12-30T11:41:57.962Z",
+          "final_duration_s": 23.543
+        },
+        {
+          "array_index": 21,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:21",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.241Z",
+          "final_stopped_at": "2026-12-30T11:41:53.876Z",
+          "final_duration_s": 25.635
+        },
+        {
+          "array_index": 22,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:22",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:34.439Z",
+          "final_stopped_at": "2026-12-30T11:41:58.768Z",
+          "final_duration_s": 24.329
+        },
+        {
+          "array_index": 23,
+          "child_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:23",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "final_exit_code": 0,
+          "final_started_at": "2026-12-30T11:41:28.257Z",
+          "final_stopped_at": "2026-12-30T11:41:56.322Z",
+          "final_duration_s": 28.065
+        }
+      ]
+    }
+  ],
+  "timing": {
+    "operational": {
+      "created_at": "2026-12-30T11:23:13.030Z",
+      "queue_wait_s": 174.965,
+      "batch_runtime_s": 17.375,
+      "started_at": "2026-12-30T11:26:07.995Z",
+      "stopped_at": "2026-12-30T11:26:25.370Z"
+    },
+    "sequence": {
+      "operational_created_at": "2026-12-30T11:23:13.030Z",
+      "last_array_child_stopped_at": "2026-12-30T11:43:04.342Z",
+      "elapsed_s": 1191.312,
+      "size5_first_child_initial_started_at": "2026-12-30T11:30:35.873Z",
+      "scientific_first_child_initial_started_at": "2026-12-30T11:41:26.648Z",
+      "scientific_last_child_stopped_at": "2026-12-30T11:41:58.768Z"
+    }
+  },
+  "failure_classification": {
+    "operational": {
+      "attempt_counts": {
+        "ok": 1
+      },
+      "attempt_rates": {
+        "ok": 1.0
+      },
+      "jobs_total": 1,
+      "jobs_with_oom": 0,
+      "jobs_with_spot_reclaim": 0,
+      "samples": {
+        "spot_reclaim": [],
+        "oom": [],
+        "timeout": [],
+        "other": []
+      }
+    },
+    "arrays_overall": {
+      "attempt_counts": {
+        "spot_reclaim": 13,
+        "ok": 49
+      },
+      "attempt_rates": {
+        "spot_reclaim": 0.2097,
+        "ok": 0.7903
+      },
+      "jobs_total": 49,
+      "jobs_with_oom": 0,
+      "jobs_with_spot_reclaim": 13,
+      "samples": {
+        "spot_reclaim": [
+          {
+            "job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:4",
+            "job_name": "picard-noro-regime1-exploratory-v1-N1_hand_wash-20261230-113024-first5-canary",
+            "status": "SUCCEEDED",
+            "attempt_index": 0,
+            "class": "spot_reclaim",
+            "status_reason": "Host EC2 (instance i-0fc9d0eebdc623434) terminated.",
+            "exit_code": null,
+            "container_reason": null,
+            "log_stream": "noro-regime1-exploratory-v1/default/6a679d5826574f1bbc5ef94b00368dd7",
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:2",
+            "started_at": 1798630235915,
+            "stopped_at": 1798630350906,
+            "parent_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af"
+          },
+          {
+            "job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:3",
+            "job_name": "picard-noro-regime1-exploratory-v1-N1_hand_wash-20261230-113024-first5-canary",
+            "status": "SUCCEEDED",
+            "attempt_index": 0,
+            "class": "spot_reclaim",
+            "status_reason": "Host EC2 (instance i-0fc9d0eebdc623434) terminated.",
+            "exit_code": null,
+            "container_reason": null,
+            "log_stream": "noro-regime1-exploratory-v1/default/b4e4870ffb064d3ab2fcb816a28ed3da",
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:2",
+            "started_at": 1798630235914,
+            "stopped_at": 1798630350906,
+            "parent_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af"
+          },
+          {
+            "job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:2",
+            "job_name": "picard-noro-regime1-exploratory-v1-N1_hand_wash-20261230-113024-first5-canary",
+            "status": "SUCCEEDED",
+            "attempt_index": 0,
+            "class": "spot_reclaim",
+            "status_reason": "Host EC2 (instance i-0fc9d0eebdc623434) terminated.",
+            "exit_code": null,
+            "container_reason": null,
+            "log_stream": "noro-regime1-exploratory-v1/default/19c6a8da2bf64b32b13684fdcbc537a7",
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:2",
+            "started_at": 1798630235921,
+            "stopped_at": 1798630350906,
+            "parent_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af"
+          },
+          {
+            "job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:2",
+            "job_name": "picard-noro-regime1-exploratory-v1-N1_hw_gi_spec_098-20261230-113029-first5-canary",
+            "status": "SUCCEEDED",
+            "attempt_index": 0,
+            "class": "spot_reclaim",
+            "status_reason": "Host EC2 (instance i-0fc9d0eebdc623434) terminated.",
+            "exit_code": null,
+            "container_reason": null,
+            "log_stream": "noro-regime1-exploratory-v1/default/f6c3fd3681314ced983996308fa39cb9",
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:3",
+            "started_at": 1798630235920,
+            "stopped_at": 1798630350906,
+            "parent_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8"
+          },
+          {
+            "job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:3",
+            "job_name": "picard-noro-regime1-exploratory-v1-N1_hw_gi_spec_098-20261230-113029-first5-canary",
+            "status": "SUCCEEDED",
+            "attempt_index": 0,
+            "class": "spot_reclaim",
+            "status_reason": "Host EC2 (instance i-0fc9d0eebdc623434) terminated.",
+            "exit_code": null,
+            "container_reason": null,
+            "log_stream": "noro-regime1-exploratory-v1/default/83da6cb3a1614b3591de5aa47c13135f",
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-exploratory-v1:3",
+            "started_at": 1798630235876,
+            "stopped_at": 1798630350906,
+            "parent_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8"
+          }
+        ],
+        "oom": [],
+        "timeout": [],
+        "other": []
+      }
+    },
+    "interpretation": "49/49 array children reached SUCCEEDED; 13 initial attempts were classified as Spot host termination and retried successfully; zero OOM, zero timeout, zero other failures, zero final FAILED children. The single operational child classified ok on its only attempt."
+  },
+  "artifact_census": {
+    "object_count": 88,
+    "json_artifacts": 44,
+    "evidence_zips": 44,
+    "bytes": 3848299,
+    "failed_prefix_objects": [],
+    "unexpected_objects": [],
+    "counts_by_block": {
+      "N1_hand_wash": {
+        "objects": 48,
+        "bytes": 1724348
+      },
+      "N1_hw_gi_spec_098": {
+        "objects": 10,
+        "bytes": 576926
+      },
+      "N2_hw_flush_johnson_hi": {
+        "objects": 10,
+        "bytes": 626883
+      },
+      "food_only_receipt_conditioned": {
+        "objects": 10,
+        "bytes": 593718
+      },
+      "food_only_unconditional": {
+        "objects": 10,
+        "bytes": 326424
+      }
+    }
+  },
+  "artifact_inspection": {
+    "contract_counts": {
+      "run_spec.json": 44,
+      "summary.json": 44,
+      "timeseries.json": 44
+    },
+    "timeseries_mismatches": [],
+    "missing_zips": [],
+    "zip_errors": [],
+    "audit_mismatches": [],
+    "instance_type_counts": {
+      "c7i.12xlarge": 12,
+      "c6i.8xlarge": 19,
+      "c7i.4xlarge": 13
+    },
+    "wall_clock_by_hull": {
+      "classic_cruise_1900": {
+        "n": 5,
+        "min": 21.2,
+        "median": 77.4,
+        "mean": 66.2,
+        "max": 78.3,
+        "total_h": 0.092
+      },
+      "expedition_cruise_450": {
+        "n": 24,
+        "min": 5.6,
+        "median": 15.4,
+        "mean": 16.3,
+        "max": 22.8,
+        "total_h": 0.108
+      },
+      "explorer_seas_06": {
+        "n": 5,
+        "min": 58.0,
+        "median": 198.3,
+        "mean": 183.9,
+        "max": 265.9,
+        "total_h": 0.255
+      },
+      "mega_cruise_5000": {
+        "n": 5,
+        "min": 117.9,
+        "median": 359.7,
+        "mean": 354.9,
+        "max": 482.5,
+        "total_h": 0.493
+      },
+      "spirit_cruise_3000": {
+        "n": 5,
+        "min": 35.6,
+        "median": 148.5,
+        "mean": 117.7,
+        "max": 156.6,
+        "total_h": 0.163
+      }
+    },
+    "wall_clock_by_type": {
+      "food_only_receipt_conditioned|N1_hand_wash": {
+        "n": 5,
+        "min": 13.7,
+        "median": 156.6,
+        "mean": 199.2,
+        "max": 482.5,
+        "total_h": 0.277
+      },
+      "food_only_unconditional|N1_hand_wash": {
+        "n": 5,
+        "min": 5.6,
+        "median": 35.6,
+        "mean": 47.7,
+        "max": 117.9,
+        "total_h": 0.066
+      },
+      "nonfood_primary|N1_hand_wash": {
+        "n": 24,
+        "min": 11.2,
+        "median": 18.1,
+        "mean": 46.9,
+        "max": 359.7,
+        "total_h": 0.313
+      },
+      "nonfood_primary|N1_hw_gi_spec_098": {
+        "n": 5,
+        "min": 14.8,
+        "median": 150.1,
+        "mean": 159.8,
+        "max": 357.3,
+        "total_h": 0.222
+      },
+      "nonfood_primary|N2_hw_flush_johnson_hi": {
+        "n": 5,
+        "min": 15.6,
+        "median": 97.6,
+        "mean": 169.2,
+        "max": 457.3,
+        "total_h": 0.235
+      }
+    }
+  },
+  "receipts": {
+    "operational": {
+      "valid": true,
+      "errors": [],
+      "warnings": [],
+      "cells_present": 1,
+      "canary_cells_validated": 1,
+      "canary_nondegenerate": true,
+      "campaign_queue": "picard-campaign-queue",
+      "campaign_s3_prefix": "campaign/noro_regime1_exploratory_v1/",
+      "campaign_id": "noro_regime1_exploratory_v1",
+      "validation_mode": "operational",
+      "canary_layout": {
+        "operational_array_size": 5,
+        "scientific_block": "N1_hand_wash",
+        "scientific_array_size": 24,
+        "scientific_hull_label": "expedition_cruise_450",
+        "operational_hull_labels": [
+          "expedition_cruise_450",
+          "classic_cruise_1900",
+          "spirit_cruise_3000",
+          "explorer_seas_06",
+          "mega_cruise_5000"
+        ],
+        "launcher_min_cells_one_parameter_cell": 20
+      },
+      "expected_indexes": [
+        0
+      ],
+      "missing_indexes": [],
+      "extra_indexes": [],
+      "canary_parameter_cell": {
+        "cohort_type": "nonfood_primary",
+        "arm_id": "N1_hand_wash",
+        "hull_label": "expedition_cruise_450"
+      },
+      "campaign_image_digest": "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+      "campaign_engine_git_sha": "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26",
+      "campaign_engine_tree_sha256": "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9"
+    },
+    "scientific": {
+      "valid": true,
+      "errors": [],
+      "warnings": [],
+      "cells_present": 44,
+      "canary_cells_validated": 20,
+      "canary_nondegenerate": true,
+      "campaign_queue": "picard-campaign-queue",
+      "campaign_s3_prefix": "campaign/noro_regime1_exploratory_v1/",
+      "campaign_id": "noro_regime1_exploratory_v1",
+      "validation_mode": "scientific",
+      "canary_layout": {
+        "operational_array_size": 5,
+        "scientific_block": "N1_hand_wash",
+        "scientific_array_size": 24,
+        "scientific_hull_label": "expedition_cruise_450",
+        "operational_hull_labels": [
+          "expedition_cruise_450",
+          "classic_cruise_1900",
+          "spirit_cruise_3000",
+          "explorer_seas_06",
+          "mega_cruise_5000"
+        ],
+        "launcher_min_cells_one_parameter_cell": 20
+      },
+      "expected_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        150,
+        151,
+        152,
+        153,
+        154,
+        300,
+        301,
+        302,
+        303,
+        304,
+        400,
+        401,
+        402,
+        403,
+        404,
+        500,
+        501,
+        502,
+        503,
+        504
+      ],
+      "missing_indexes": [],
+      "extra_indexes": [],
+      "canary_parameter_cell": {
+        "cohort_type": "nonfood_primary",
+        "arm_id": "N1_hand_wash",
+        "hull_label": "expedition_cruise_450"
+      },
+      "campaign_image_digest": "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+      "campaign_engine_git_sha": "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26",
+      "campaign_engine_tree_sha256": "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9"
+    }
+  },
+  "production_eta_cost_estimate": {
+    "measured_canary_inner_cell_hours": 1.112,
+    "measured_canary_successful_batch_slot_hours": 1.178,
+    "measured_canary_spot_reclaim_lost_hours": 0.392,
+    "measured_container_overhead_ratio_vs_inner": 1.059,
+    "measured_spot_retry_gross_over_success_ratio": 1.3337,
+    "estimated_full_sweep_inner_cell_hours": 23.786,
+    "estimated_full_sweep_successful_batch_slot_hours": 25.189,
+    "estimated_full_sweep_gross_slot_hours_with_canary_retry_ratio": 33.596,
+    "sensitivity_upper_if_all_unconditional_food_cells_receipt_like": {
+      "inner_cell_hours": 27.996,
+      "successful_batch_slot_hours": 29.647,
+      "gross_slot_hours_with_canary_retry_ratio": 39.542
+    },
+    "cost_rate_assumption_usd_per_vcpu_hour_spot": [
+      0.02,
+      0.04
+    ],
+    "estimated_cost_usd_direct_slot_hours": {
+      "successful_no_reclaim": [
+        0.5,
+        1.01
+      ],
+      "gross_with_canary_retry_ratio": [
+        0.67,
+        1.34
+      ],
+      "upper_successful_no_reclaim": [
+        0.59,
+        1.19
+      ],
+      "upper_gross_with_canary_retry_ratio": [
+        0.79,
+        1.58
+      ]
+    },
+    "memory_packing_note": "1 vCPU/4096 MiB children on ~2 GiB/vCPU c6i/c7a/c7i families can use at most about half the nominal vCPU slots; instance-hour cost may therefore be up to roughly 2x the direct slot-hour estimate.",
+    "eta_model": {
+      "assumed_effective_concurrent_children": 100,
+      "theoretical_memory_bound_max_at_256_vcpu_ce": 128,
+      "estimated_compute_limited_hours_at_100_children": 0.252,
+      "estimated_compute_limited_minutes_at_100_children": 15.1,
+      "estimated_minutes_at_100_children_with_canary_retry_ratio": 20.2,
+      "upper_estimated_minutes_at_100_children": 17.8,
+      "upper_estimated_minutes_at_100_children_with_canary_retry_ratio": 23.7,
+      "planning_range_minutes_including_cold_spot_scaling": "15-45"
+    },
+    "per_hull_estimated_cell_hours": {
+      "classic_cruise_1900": 2.188,
+      "expedition_cruise_450": 0.444,
+      "explorer_seas_06": 5.915,
+      "mega_cruise_5000": 11.315,
+      "spirit_cruise_3000": 3.924
+    },
+    "sampling_limitation": "Most non-expedition per-arm/hull mean wall-clocks rest on one canary cell, so the production timing/cost estimate is preliminary rather than powered."
+  },
+  "cells": [
+    {
+      "matrix_index": 0,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "2b9454ca-998b-48c8-8b80-e3f6dd5800ff",
+      "batch_array_index": null,
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_000.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11001.zip",
+      "wall_clock_s": 12.8,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 58,
+      "reported_total": 16,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 1,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_classic_cruise_1900_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "classic_cruise_1900"
+      },
+      "batch_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:1",
+      "batch_array_index": "1",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_001.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_classic_cruise_1900_s11001.zip",
+      "wall_clock_s": 78.1,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 312,
+      "reported_total": 57,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 2,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_spirit_cruise_3000_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "spirit_cruise_3000"
+      },
+      "batch_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:2",
+      "batch_array_index": "2",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_002.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_spirit_cruise_3000_s11001.zip",
+      "wall_clock_s": 148.5,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 444,
+      "reported_total": 69,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 3,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_explorer_seas_06_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "explorer_seas_06"
+      },
+      "batch_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:3",
+      "batch_array_index": "3",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_003.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_explorer_seas_06_s11001.zip",
+      "wall_clock_s": 198.1,
+      "num_epochs": 176,
+      "timeseries_len": 176,
+      "ever_infected": 814,
+      "reported_total": 151,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 4,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_mega_cruise_5000_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "mega_cruise_5000"
+      },
+      "batch_job_id": "7f1ac985-fad8-4ab8-bf47-e19ce04288af:4",
+      "batch_array_index": "4",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_004.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_mega_cruise_5000_s11001.zip",
+      "wall_clock_s": 359.7,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 1292,
+      "reported_total": 212,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 5,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11002",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11002,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:5",
+      "batch_array_index": "5",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_005.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11002.zip",
+      "wall_clock_s": 14.9,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 91,
+      "reported_total": 20,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 10,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11003",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11003,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:6",
+      "batch_array_index": "6",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_010.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11003.zip",
+      "wall_clock_s": 21.5,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 98,
+      "reported_total": 22,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 15,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11004",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11004,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:7",
+      "batch_array_index": "7",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_015.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11004.zip",
+      "wall_clock_s": 12.0,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 20,
+      "reported_total": 4,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 20,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11005",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11005,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:8",
+      "batch_array_index": "8",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_020.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11005.zip",
+      "wall_clock_s": 22.8,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 108,
+      "reported_total": 29,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 25,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11006",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11006,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:9",
+      "batch_array_index": "9",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_025.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11006.zip",
+      "wall_clock_s": 14.0,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 97,
+      "reported_total": 20,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 30,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11007",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11007,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:10",
+      "batch_array_index": "10",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_030.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11007.zip",
+      "wall_clock_s": 13.0,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 63,
+      "reported_total": 19,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 35,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11008",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11008,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:11",
+      "batch_array_index": "11",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_035.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11008.zip",
+      "wall_clock_s": 16.2,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 19,
+      "reported_total": 4,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 40,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11009",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11009,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:12",
+      "batch_array_index": "12",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_040.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11009.zip",
+      "wall_clock_s": 14.4,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 82,
+      "reported_total": 23,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 45,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11010",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11010,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:13",
+      "batch_array_index": "13",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_045.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11010.zip",
+      "wall_clock_s": 18.2,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 31,
+      "reported_total": 3,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 50,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11011",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11011,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:14",
+      "batch_array_index": "14",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_050.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11011.zip",
+      "wall_clock_s": 14.5,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 100,
+      "reported_total": 15,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 55,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11012",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11012,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:15",
+      "batch_array_index": "15",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_055.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11012.zip",
+      "wall_clock_s": 22.7,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 96,
+      "reported_total": 19,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 60,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11013",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11013,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:16",
+      "batch_array_index": "16",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_060.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11013.zip",
+      "wall_clock_s": 11.2,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 38,
+      "reported_total": 5,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 65,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11014",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11014,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:17",
+      "batch_array_index": "17",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_065.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11014.zip",
+      "wall_clock_s": 15.3,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 11,
+      "reported_total": 5,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 70,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11015",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11015,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:18",
+      "batch_array_index": "18",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_070.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11015.zip",
+      "wall_clock_s": 18.0,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 35,
+      "reported_total": 3,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 75,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11016",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11016,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:19",
+      "batch_array_index": "19",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_075.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11016.zip",
+      "wall_clock_s": 21.2,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 72,
+      "reported_total": 18,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 80,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11017",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11017,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:20",
+      "batch_array_index": "20",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_080.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11017.zip",
+      "wall_clock_s": 17.8,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 43,
+      "reported_total": 11,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 85,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11018",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11018,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:21",
+      "batch_array_index": "21",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_085.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11018.zip",
+      "wall_clock_s": 19.8,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 78,
+      "reported_total": 10,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 90,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11019",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11019,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:22",
+      "batch_array_index": "22",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_090.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11019.zip",
+      "wall_clock_s": 18.3,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 33,
+      "reported_total": 11,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 95,
+      "block": "N1_hand_wash",
+      "run_id": "r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11020",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11020,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "8e664690-795c-4d59-bf36-d43a2dda71cf:23",
+      "batch_array_index": "23",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_cell_095.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hand_wash/r1noro_nonfood_primary_N1_hand_wash_expedition_cruise_450_s11020.zip",
+      "wall_clock_s": 22.2,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 83,
+      "reported_total": 25,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 150,
+      "block": "N1_hw_gi_spec_098",
+      "run_id": "r1noro_nonfood_primary_N1_hw_gi_spec_098_expedition_cruise_450_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N1_hw_gi_spec_098",
+        "arm_group": "N1_GI",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:0",
+      "batch_array_index": "0",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_150.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_nonfood_primary_N1_hw_gi_spec_098_expedition_cruise_450_s11001.zip",
+      "wall_clock_s": 14.8,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 58,
+      "reported_total": 16,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 151,
+      "block": "N1_hw_gi_spec_098",
+      "run_id": "r1noro_nonfood_primary_N1_hw_gi_spec_098_classic_cruise_1900_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N1_hw_gi_spec_098",
+        "arm_group": "N1_GI",
+        "hull_label": "classic_cruise_1900"
+      },
+      "batch_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:1",
+      "batch_array_index": "1",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_151.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_nonfood_primary_N1_hw_gi_spec_098_classic_cruise_1900_s11001.zip",
+      "wall_clock_s": 78.3,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 312,
+      "reported_total": 57,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 152,
+      "block": "N1_hw_gi_spec_098",
+      "run_id": "r1noro_nonfood_primary_N1_hw_gi_spec_098_spirit_cruise_3000_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N1_hw_gi_spec_098",
+        "arm_group": "N1_GI",
+        "hull_label": "spirit_cruise_3000"
+      },
+      "batch_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:2",
+      "batch_array_index": "2",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_152.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_nonfood_primary_N1_hw_gi_spec_098_spirit_cruise_3000_s11001.zip",
+      "wall_clock_s": 150.1,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 444,
+      "reported_total": 70,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 153,
+      "block": "N1_hw_gi_spec_098",
+      "run_id": "r1noro_nonfood_primary_N1_hw_gi_spec_098_explorer_seas_06_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N1_hw_gi_spec_098",
+        "arm_group": "N1_GI",
+        "hull_label": "explorer_seas_06"
+      },
+      "batch_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:3",
+      "batch_array_index": "3",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_153.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_nonfood_primary_N1_hw_gi_spec_098_explorer_seas_06_s11001.zip",
+      "wall_clock_s": 198.3,
+      "num_epochs": 176,
+      "timeseries_len": 176,
+      "ever_infected": 827,
+      "reported_total": 161,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 154,
+      "block": "N1_hw_gi_spec_098",
+      "run_id": "r1noro_nonfood_primary_N1_hw_gi_spec_098_mega_cruise_5000_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N1_hw_gi_spec_098",
+        "arm_group": "N1_GI",
+        "hull_label": "mega_cruise_5000"
+      },
+      "batch_job_id": "76535dec-21bb-441c-8f8a-5fa48dfb4ee8:4",
+      "batch_array_index": "4",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_cell_154.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N1_hw_gi_spec_098/r1noro_nonfood_primary_N1_hw_gi_spec_098_mega_cruise_5000_s11001.zip",
+      "wall_clock_s": 357.3,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 1275,
+      "reported_total": 229,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 300,
+      "block": "N2_hw_flush_johnson_hi",
+      "run_id": "r1noro_nonfood_primary_N2_hw_flush_johnson_hi_expedition_cruise_450_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N2_hw_flush_johnson_hi",
+        "arm_group": "N2",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99:0",
+      "batch_array_index": "0",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_300.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_nonfood_primary_N2_hw_flush_johnson_hi_expedition_cruise_450_s11001.zip",
+      "wall_clock_s": 15.6,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 61,
+      "reported_total": 18,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 301,
+      "block": "N2_hw_flush_johnson_hi",
+      "run_id": "r1noro_nonfood_primary_N2_hw_flush_johnson_hi_classic_cruise_1900_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N2_hw_flush_johnson_hi",
+        "arm_group": "N2",
+        "hull_label": "classic_cruise_1900"
+      },
+      "batch_job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99:1",
+      "batch_array_index": "1",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_301.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_nonfood_primary_N2_hw_flush_johnson_hi_classic_cruise_1900_s11001.zip",
+      "wall_clock_s": 76.1,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 233,
+      "reported_total": 57,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 302,
+      "block": "N2_hw_flush_johnson_hi",
+      "run_id": "r1noro_nonfood_primary_N2_hw_flush_johnson_hi_spirit_cruise_3000_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N2_hw_flush_johnson_hi",
+        "arm_group": "N2",
+        "hull_label": "spirit_cruise_3000"
+      },
+      "batch_job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99:2",
+      "batch_array_index": "2",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_302.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_nonfood_primary_N2_hw_flush_johnson_hi_spirit_cruise_3000_s11001.zip",
+      "wall_clock_s": 97.6,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 174,
+      "reported_total": 36,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 303,
+      "block": "N2_hw_flush_johnson_hi",
+      "run_id": "r1noro_nonfood_primary_N2_hw_flush_johnson_hi_explorer_seas_06_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N2_hw_flush_johnson_hi",
+        "arm_group": "N2",
+        "hull_label": "explorer_seas_06"
+      },
+      "batch_job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99:3",
+      "batch_array_index": "3",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_303.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_nonfood_primary_N2_hw_flush_johnson_hi_explorer_seas_06_s11001.zip",
+      "wall_clock_s": 199.4,
+      "num_epochs": 176,
+      "timeseries_len": 176,
+      "ever_infected": 723,
+      "reported_total": 163,
+      "instance_type": "c7i.4xlarge"
+    },
+    {
+      "matrix_index": 304,
+      "block": "N2_hw_flush_johnson_hi",
+      "run_id": "r1noro_nonfood_primary_N2_hw_flush_johnson_hi_mega_cruise_5000_s11001",
+      "coordinate": {
+        "cohort_type": "nonfood_primary",
+        "food_receipt_conditioned": false,
+        "seed": 11001,
+        "arm_id": "N2_hw_flush_johnson_hi",
+        "arm_group": "N2",
+        "hull_label": "mega_cruise_5000"
+      },
+      "batch_job_id": "97a7705f-b3a8-4ede-bd4e-3aca4c676c99:4",
+      "batch_array_index": "4",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_cell_304.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/N2_hw_flush_johnson_hi/r1noro_nonfood_primary_N2_hw_flush_johnson_hi_mega_cruise_5000_s11001.zip",
+      "wall_clock_s": 457.3,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 828,
+      "reported_total": 129,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 400,
+      "block": "food_only_unconditional",
+      "run_id": "r1noro_food_only_unconditional_N1_hand_wash_expedition_cruise_450_s12001",
+      "coordinate": {
+        "cohort_type": "food_only_unconditional",
+        "food_receipt_conditioned": false,
+        "seed": 12001,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8:0",
+      "batch_array_index": "0",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_400.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_food_only_unconditional_N1_hand_wash_expedition_cruise_450_s12001.zip",
+      "wall_clock_s": 5.6,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 0,
+      "reported_total": 0,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 401,
+      "block": "food_only_unconditional",
+      "run_id": "r1noro_food_only_unconditional_N1_hand_wash_classic_cruise_1900_s12001",
+      "coordinate": {
+        "cohort_type": "food_only_unconditional",
+        "food_receipt_conditioned": false,
+        "seed": 12001,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "classic_cruise_1900"
+      },
+      "batch_job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8:1",
+      "batch_array_index": "1",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_401.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_food_only_unconditional_N1_hand_wash_classic_cruise_1900_s12001.zip",
+      "wall_clock_s": 21.2,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 0,
+      "reported_total": 0,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 402,
+      "block": "food_only_unconditional",
+      "run_id": "r1noro_food_only_unconditional_N1_hand_wash_spirit_cruise_3000_s12001",
+      "coordinate": {
+        "cohort_type": "food_only_unconditional",
+        "food_receipt_conditioned": false,
+        "seed": 12001,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "spirit_cruise_3000"
+      },
+      "batch_job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8:2",
+      "batch_array_index": "2",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_402.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_food_only_unconditional_N1_hand_wash_spirit_cruise_3000_s12001.zip",
+      "wall_clock_s": 35.6,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 0,
+      "reported_total": 0,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 403,
+      "block": "food_only_unconditional",
+      "run_id": "r1noro_food_only_unconditional_N1_hand_wash_explorer_seas_06_s12001",
+      "coordinate": {
+        "cohort_type": "food_only_unconditional",
+        "food_receipt_conditioned": false,
+        "seed": 12001,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "explorer_seas_06"
+      },
+      "batch_job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8:3",
+      "batch_array_index": "3",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_403.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_food_only_unconditional_N1_hand_wash_explorer_seas_06_s12001.zip",
+      "wall_clock_s": 58.0,
+      "num_epochs": 176,
+      "timeseries_len": 176,
+      "ever_infected": 0,
+      "reported_total": 0,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 404,
+      "block": "food_only_unconditional",
+      "run_id": "r1noro_food_only_unconditional_N1_hand_wash_mega_cruise_5000_s12001",
+      "coordinate": {
+        "cohort_type": "food_only_unconditional",
+        "food_receipt_conditioned": false,
+        "seed": 12001,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "mega_cruise_5000"
+      },
+      "batch_job_id": "a6e99a0b-020c-41e0-802d-71d1d9d68cf8:4",
+      "batch_array_index": "4",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_cell_404.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_unconditional/r1noro_food_only_unconditional_N1_hand_wash_mega_cruise_5000_s12001.zip",
+      "wall_clock_s": 117.9,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 0,
+      "reported_total": 0,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 500,
+      "block": "food_only_receipt_conditioned",
+      "run_id": "r1noro_food_only_receipt_conditioned_N1_hand_wash_expedition_cruise_450_s21377",
+      "coordinate": {
+        "cohort_type": "food_only_receipt_conditioned",
+        "food_receipt_conditioned": true,
+        "seed": 21377,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "expedition_cruise_450"
+      },
+      "batch_job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d:0",
+      "batch_array_index": "0",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_500.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_food_only_receipt_conditioned_N1_hand_wash_expedition_cruise_450_s21377.zip",
+      "wall_clock_s": 13.7,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 67,
+      "reported_total": 17,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 501,
+      "block": "food_only_receipt_conditioned",
+      "run_id": "r1noro_food_only_receipt_conditioned_N1_hand_wash_classic_cruise_1900_s21377",
+      "coordinate": {
+        "cohort_type": "food_only_receipt_conditioned",
+        "food_receipt_conditioned": true,
+        "seed": 21377,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "classic_cruise_1900"
+      },
+      "batch_job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d:1",
+      "batch_array_index": "1",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_501.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_food_only_receipt_conditioned_N1_hand_wash_classic_cruise_1900_s21377.zip",
+      "wall_clock_s": 77.4,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 456,
+      "reported_total": 126,
+      "instance_type": "c7i.12xlarge"
+    },
+    {
+      "matrix_index": 502,
+      "block": "food_only_receipt_conditioned",
+      "run_id": "r1noro_food_only_receipt_conditioned_N1_hand_wash_spirit_cruise_3000_s21377",
+      "coordinate": {
+        "cohort_type": "food_only_receipt_conditioned",
+        "food_receipt_conditioned": true,
+        "seed": 21377,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "spirit_cruise_3000"
+      },
+      "batch_job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d:2",
+      "batch_array_index": "2",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_502.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_food_only_receipt_conditioned_N1_hand_wash_spirit_cruise_3000_s21377.zip",
+      "wall_clock_s": 156.6,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 596,
+      "reported_total": 147,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 503,
+      "block": "food_only_receipt_conditioned",
+      "run_id": "r1noro_food_only_receipt_conditioned_N1_hand_wash_explorer_seas_06_s21377",
+      "coordinate": {
+        "cohort_type": "food_only_receipt_conditioned",
+        "food_receipt_conditioned": true,
+        "seed": 21377,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "explorer_seas_06"
+      },
+      "batch_job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d:3",
+      "batch_array_index": "3",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_503.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_food_only_receipt_conditioned_N1_hand_wash_explorer_seas_06_s21377.zip",
+      "wall_clock_s": 265.9,
+      "num_epochs": 176,
+      "timeseries_len": 176,
+      "ever_infected": 827,
+      "reported_total": 221,
+      "instance_type": "c6i.8xlarge"
+    },
+    {
+      "matrix_index": 504,
+      "block": "food_only_receipt_conditioned",
+      "run_id": "r1noro_food_only_receipt_conditioned_N1_hand_wash_mega_cruise_5000_s21377",
+      "coordinate": {
+        "cohort_type": "food_only_receipt_conditioned",
+        "food_receipt_conditioned": true,
+        "seed": 21377,
+        "arm_id": "N1_hand_wash",
+        "arm_group": "N1",
+        "hull_label": "mega_cruise_5000"
+      },
+      "batch_job_id": "03085d01-8398-4527-b0fb-e5a4d39dbc8d:4",
+      "batch_array_index": "4",
+      "s3_json_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_cell_504.json",
+      "s3_zip_key": "campaign/noro_regime1_exploratory_v1/food_only_receipt_conditioned/r1noro_food_only_receipt_conditioned_N1_hand_wash_mega_cruise_5000_s21377.zip",
+      "wall_clock_s": 482.5,
+      "num_epochs": 168,
+      "timeseries_len": 168,
+      "ever_infected": 1185,
+      "reported_total": 260,
+      "instance_type": "c6i.8xlarge"
+    }
+  ]
+}
