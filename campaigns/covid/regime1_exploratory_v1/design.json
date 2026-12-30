@@ -33,6 +33,13 @@
     ],
     "legacy_sha_migration_or_grandfathering_implemented": false,
     "fresh_canary_required_before_production_decision": true,
+    "fresh_canary_artifact_namespace": {
+      "s3_prefix": "campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/",
+      "legacy_s3_prefix": "campaign/covid_regime1_exploratory_v1/",
+      "legacy_completion_markers_preserved": true,
+      "legacy_keys_reused": false,
+      "rationale": "The legacy success completion markers already occupy the frozen cell keys; reusing the legacy prefix would make the idempotent uploader skip rather than rerun those cells. The fresh namespace prevents overwrite/mixing and is execution provenance, not a simulation input."
+    },
     "production_fanout_unlocked_by_erratum": false,
     "governance_note": "This object is design provenance/governance metadata, not an executable coordinate. The campaign execution_lock.production_fanout_authorized remains false in this erratum; no rebuild, re-pin, simulation epoch, AWS Batch submission, or production fan-out is authorized by it."
   },

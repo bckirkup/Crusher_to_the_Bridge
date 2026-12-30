@@ -22,7 +22,7 @@
   },
   "status": "pre_registered_unexecuted",
   "campaign_class": "exploratory_diagnostic",
-  "s3_prefix": "campaign/covid_regime1_exploratory_v1/",
+  "s3_prefix": "campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/",
   "readout": "campaigns/covid/regime1_exploratory_v1/readout.py",
   "readout_design": "campaigns/covid/regime1_exploratory_v1/design.json",
   "runtime_block_args": true,

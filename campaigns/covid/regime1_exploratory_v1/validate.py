@@ -153,8 +153,9 @@ def _validate_campaign_and_design(
         errors.append(f"design platform_id is not frozen {_FROZEN_PLATFORM_ID!r}")
     if campaign.get("queue") != "picard-campaign-queue":
         errors.append("campaign queue is not picard-campaign-queue")
-    if campaign.get("s3_prefix") != "campaign/covid_regime1_exploratory_v1/":
-        errors.append("campaign s3_prefix is not campaign/covid_regime1_exploratory_v1/")
+    expected_s3_prefix = "campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/"
+    if campaign.get("s3_prefix") != expected_s3_prefix:
+        errors.append(f"campaign s3_prefix is not {expected_s3_prefix}")
     if campaign.get("runtime_block_args") is not True:
         errors.append("campaign runtime_block_args must be true")
     if campaign.get("saturation_canary_aggregation") != _SATURATION_CANARY_AGGREGATION_CONTRACT:

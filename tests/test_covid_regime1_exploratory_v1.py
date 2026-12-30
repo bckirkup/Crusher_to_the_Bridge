@@ -102,6 +102,7 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
         "catastrophic_single_cell_ceiling": None,
     }
     assert spec["execution_lock"]["production_fanout_authorized"] is False
+    assert spec["s3_prefix"] == "campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/"
     assert spec["firewall"]["gm_blind_val_02_sealed"] is True
     assert spec["firewall"]["theta_selection_performed"] is False
     assert design["campaign_id"] == CAMPAIGN_ID
@@ -116,6 +117,11 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert erratum["epidemiological_constant_change"] is False
     assert erratum["legacy_sha_migration_or_grandfathering_implemented"] is False
     assert erratum["fresh_canary_required_before_production_decision"] is True
+    artifact_namespace = erratum["fresh_canary_artifact_namespace"]
+    assert artifact_namespace["s3_prefix"] == spec["s3_prefix"]
+    assert artifact_namespace["legacy_s3_prefix"] == "campaign/covid_regime1_exploratory_v1/"
+    assert artifact_namespace["legacy_completion_markers_preserved"] is True
+    assert artifact_namespace["legacy_keys_reused"] is False
     assert erratum["production_fanout_unlocked_by_erratum"] is False
     assert erratum["accepted_realized_platform_evidence"] == [
         "platform_fidelity.resolved_platform_id",
@@ -952,6 +958,14 @@ def test_canonical_canary_validator_receipt_and_fail_closed_missing_cell(tmp_pat
     drifted_report = validate_regime1_artifacts(cells_dir, drifted_path, DESIGN_PATH)
     assert drifted_report["valid"] is False
     assert any("saturation_canary_aggregation" in error for error in drifted_report["errors"])
+
+    legacy_prefix = copy.deepcopy(pinned)
+    legacy_prefix["s3_prefix"] = "campaign/covid_regime1_exploratory_v1/"
+    legacy_prefix_path = tmp_path / "campaign.legacy_prefix.json"
+    legacy_prefix_path.write_text(json.dumps(legacy_prefix, indent=2) + "\n", encoding="utf-8")
+    legacy_prefix_report = validate_regime1_artifacts(cells_dir, legacy_prefix_path, DESIGN_PATH)
+    assert legacy_prefix_report["valid"] is False
+    assert any("campaign s3_prefix" in error for error in legacy_prefix_report["errors"])
 
     incomplete_dir = tmp_path / "cells_incomplete"
     for index, seed in enumerate(seeds[:-1]):
