@@ -10,10 +10,10 @@
     "memory": "4096",
     "shm": 512
   },
-  "image_tag": "regime1-wave1b-covid",
-  "image_digest": null,
-  "engine_git_sha": null,
-  "engine_tree_sha256": null,
+  "image_tag": "regime1-wave1b-covid-platform-erratum-20261230",
+  "image_digest": "sha256:130ebdbb7157ab452c010f81a0154a3b8022cff81bdffa284f85b3a2224ee657",
+  "engine_git_sha": "88b72891d18595e7b36b47d77216253af6f25504",
+  "engine_tree_sha256": "b673b665306051d50947fbd2c998d4456729d1807dbc2c161f29d483956f5415",
   "require_image_digest": true,
   "lifecycle_status": "declared_pre_execution",
   "execution_lock": {
