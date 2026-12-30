@@ -54,7 +54,10 @@ def entrypoint_args_issues(
     *,
     expected_args_sha: str,
 ) -> list[str]:
-    block_sha = (provenance.get("entrypoint") or {}).get("block_args_sha256")
+    entrypoint = provenance.get("entrypoint")
+    if not isinstance(entrypoint, Mapping):
+        return [f"{label}: entrypoint provenance missing or malformed"]
+    block_sha = entrypoint.get("block_args_sha256")
     if not isinstance(block_sha, str) or not HEX64_RE.fullmatch(block_sha):
         return [f"{label}: entrypoint block args sha256 missing or malformed"]
     if block_sha != expected_args_sha:
