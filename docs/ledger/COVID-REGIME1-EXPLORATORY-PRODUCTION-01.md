@@ -1,10 +1,9 @@
 # COVID-REGIME1-EXPLORATORY-PRODUCTION-01
-
 **Date:** 2026-12-30
-**Commit:** `5f7e1a82998058981a2b4bc6f1d4d58742cc89fe`
+**Commit:** 5f7e1a82998058981a2b4bc6f1d4d58742cc89fe
 **Pathogens:** sars_cov2_resp
 **Status:** measured
-**Measured at:** `88b72891d18595e7b36b47d77216253af6f25504` (engine/source SHA inside pinned image); runtime tree `b673b665306051d50947fbd2c998d4456729d1807dbc2c161f29d483956f5415`
+**Measured at:** 88b72891d18595e7b36b47d77216253af6f25504
 
 ## Verdict
 
