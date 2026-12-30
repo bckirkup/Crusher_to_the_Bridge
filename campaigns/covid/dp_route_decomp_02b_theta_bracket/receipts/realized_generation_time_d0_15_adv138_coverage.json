@@ -1,0 +1,80 @@
+{
+  "schema": "crusher/realized-generation-time-d0-15-coverage/v1",
+  "generated_at_utc": "2026-12-29T23:50:57.997552Z",
+  "source_s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_theta_bracket/",
+  "extractor": {
+    "command": "AWS_PROFILE=picard AWS_DEFAULT_REGION=us-east-1 .venv/bin/python scripts/extract_realized_generation_time.py --s3-prefix s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_dp_route_decomp_02b_theta_bracket/ --out-json campaigns/covid/dp_route_decomp_02b_theta_bracket/receipts/realized_generation_time_d0_15_adv138.json --out-md campaigns/covid/dp_route_decomp_02b_theta_bracket/receipts/realized_generation_time_d0_15_adv138_table.md",
+    "summary_json_sha256": "fbd1b3abc2d0a6149b1482d305edb7e6a4c8931acddea7d9f33570d79bef3e4b",
+    "summary_table_sha256": "4fb157d3902fc10d964c9fa4e9388a804ffd43a5b11c0ae752e5f9309a06707f"
+  },
+  "live_s3_inventory": {
+    "cell_json_object_count": 1920,
+    "total_cell_json_bytes": 13902572301,
+    "key_size_etag_inventory_sha256": "ca16ea8d13a32ce91979071962051084b165d581faa4057a0f147366834819de"
+  },
+  "committed_manifest_inventory": {
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "prefix": "campaign/covid_dp_route_decomp_02b_theta_bracket/",
+    "cell_json_object_count": 1920,
+    "total_cell_json_bytes": 13902572301,
+    "key_size_etag_inventory_sha256": "ca16ea8d13a32ce91979071962051084b165d581faa4057a0f147366834819de"
+  },
+  "inventory_matches_committed_manifest": true,
+  "seed_matrix": {
+    "blocks": 12,
+    "cells_per_block_min": 160,
+    "cells_per_block_max": 160,
+    "unique_seed_count": 160,
+    "identical_seed_sets_across_blocks": true,
+    "seed_min": 20300101,
+    "seed_max": 20300260,
+    "duplicate_block_seed_pairs": 0
+  },
+  "cell_audit": {
+    "source_receipt": "campaigns/covid/dp_route_decomp_02b_theta_bracket/receipts/provenance_audit_1920.json",
+    "cells_expected": 1920,
+    "cells_present": 1920,
+    "cells_validated": 1920,
+    "cell_records": 1920,
+    "valid_records": 1920,
+    "validation_error_entries": 0,
+    "parse_failures": 0,
+    "parse_failure_basis": "provenance audit valid=1920/1920 with errors=[] plus direct extractor completion with n_cells_scanned equal to the 1,920-object live inventory"
+  },
+  "extractor_scan": {
+    "n_cells_scanned": 1920,
+    "n_cells_included": 1038,
+    "n_nonfounder_cells_excluded": 882,
+    "strata": 12
+  },
+  "transmission_tree_accounting": {
+    "missing_transmission_tree_events_field": 0,
+    "infected_cells_lacking_tree_events": 0,
+    "tree_infection_count_mismatches": 0,
+    "all_cell_tree_events": 1629552,
+    "all_cell_infections": 1629552,
+    "founder_cells": 1038,
+    "founder_tree_events": 1176085,
+    "founder_infections": 1176085,
+    "founder_cells_lacking_nonzero_tree": 0,
+    "extractor_cells_with_tree": 1038
+  },
+  "extraction_edge_accounting": {
+    "d0_15_window_edges_total": 761231,
+    "d0_15_resolved_edges_total": 761231,
+    "overall_edges_total": 761231,
+    "gen_1_edges_total": 9510,
+    "gen_2_plus_edges_total": 751721,
+    "zero_edge_strata": []
+  },
+  "internal_consistency": {
+    "inventory_matches_committed_manifest": true,
+    "scanned_matches_live_inventory": true,
+    "included_matches_founder_audit": true,
+    "all_included_cells_have_tree": true,
+    "window_equals_resolved": true,
+    "generation_buckets_partition_overall": true,
+    "no_zero_edge_strata": true,
+    "all_checks_pass": true
+  }
+}
