@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import sys
@@ -249,7 +250,14 @@ def reduce_directory(
     return report
 
 
-parse_args = _impl.parse_args
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input-dir", type=Path, required=True)
+    parser.add_argument("--out", "--output-dir", dest="out", type=Path, required=True)
+    parser.add_argument("--allow-partial", action="store_true")
+    parser.add_argument("--smoke-sample", action="store_true")
+    parser.add_argument("--bootstrap", type=int, default=2000)
+    return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
