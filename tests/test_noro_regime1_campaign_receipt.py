@@ -352,6 +352,14 @@ def test_operational_receipt_feeds_multi_child_canary_gate(workdir: Path) -> Non
     launcher._enforce_canary_receipt(multi_child, pinned_spec, pinned_spec["queue"])
 
 
+def test_temp_staged_artifacts_remain_readable(tmp_path: Path) -> None:
+    payload = _fixture_payload(0)
+    (tmp_path / "r1noro_cell_000.json").write_text(json.dumps(payload), encoding="utf-8")
+    cells, errors = VAL.load_artifact_directory(tmp_path)
+    assert errors == []
+    assert cells[0]["matrix_index"] == 0
+
+
 def test_receipt_output_must_remain_launcher_readable(tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as excinfo:
         VAL.main([

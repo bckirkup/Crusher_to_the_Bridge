@@ -15,6 +15,7 @@ import hashlib
 import json
 import math
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -121,7 +122,11 @@ _NONNEGATIVE_COUNT_COLUMNS = (
 )
 
 
-def _allowed_io_roots() -> tuple[str, ...]:
+def _allowed_input_roots() -> tuple[str, ...]:
+    return (str(Path.cwd()), str(_REPO_ROOT), tempfile.gettempdir())
+
+
+def _allowed_output_roots() -> tuple[str, ...]:
     return (str(Path.cwd()), str(_REPO_ROOT))
 
 
@@ -210,7 +215,7 @@ def load_artifact_directory(input_dir: Path) -> tuple[dict[int, dict[str, Any]],
         return cells, [f"input directory does not exist: {input_dir}"]
     for path in sorted(input_dir.glob(_ARTIFACT_GLOB)):
         try:
-            with validated_open(str(path), allowed_roots=_allowed_io_roots(), encoding="utf-8") as handle:
+            with validated_open(str(path), allowed_roots=_allowed_input_roots(), encoding="utf-8") as handle:
                 payload = json.load(handle)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             errors.append(f"{path.name}: unreadable artifact JSON: {exc}")
@@ -732,8 +737,8 @@ def main(argv: list[str] | None = None) -> int:
         payload["campaign_engine_git_sha"] = args.campaign_engine_git_sha
     if args.campaign_engine_tree_sha256:
         payload["campaign_engine_tree_sha256"] = args.campaign_engine_tree_sha256
-    prepare_output_directory(str(args.output.parent), allowed_roots=_allowed_io_roots())
-    with validated_open(str(args.output), "w", allowed_roots=_allowed_io_roots(), encoding="utf-8") as handle:
+    prepare_output_directory(str(args.output.parent), allowed_roots=_allowed_output_roots())
+    with validated_open(str(args.output), "w", allowed_roots=_allowed_output_roots(), encoding="utf-8") as handle:
         handle.write(json.dumps(payload, indent=2, allow_nan=False) + "\n")
     print(json.dumps({"valid": payload["valid"], "cells_present": payload["cells_present"], "errors": payload["errors"]}))
     return 0 if payload["valid"] else 2
