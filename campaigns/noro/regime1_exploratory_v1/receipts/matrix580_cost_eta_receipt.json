@@ -1,0 +1,108 @@
+{
+  "schema": "crusher/noro-regime1-exploratory-v1-production-cost-eta-receipt/v1",
+  "generated_at_utc": "2026-12-30T17:33:08.218158Z",
+  "estimate_basis": {
+    "source_receipt": "campaigns/noro/regime1_exploratory_v1/receipts/canary_execution_manifest.json",
+    "production_eta_cost_estimate": {
+      "measured_canary_inner_cell_hours": 1.112,
+      "measured_canary_successful_batch_slot_hours": 1.178,
+      "measured_canary_spot_reclaim_lost_hours": 0.392,
+      "measured_container_overhead_ratio_vs_inner": 1.059,
+      "measured_spot_retry_gross_over_success_ratio": 1.3337,
+      "estimated_full_sweep_inner_cell_hours": 23.786,
+      "estimated_full_sweep_successful_batch_slot_hours": 25.189,
+      "estimated_full_sweep_gross_slot_hours_with_canary_retry_ratio": 33.596,
+      "sensitivity_upper_if_all_unconditional_food_cells_receipt_like": {
+        "inner_cell_hours": 27.996,
+        "successful_batch_slot_hours": 29.647,
+        "gross_slot_hours_with_canary_retry_ratio": 39.542
+      },
+      "cost_rate_assumption_usd_per_vcpu_hour_spot": [
+        0.02,
+        0.04
+      ],
+      "estimated_cost_usd_direct_slot_hours": {
+        "successful_no_reclaim": [
+          0.5,
+          1.01
+        ],
+        "gross_with_canary_retry_ratio": [
+          0.67,
+          1.34
+        ],
+        "upper_successful_no_reclaim": [
+          0.59,
+          1.19
+        ],
+        "upper_gross_with_canary_retry_ratio": [
+          0.79,
+          1.58
+        ]
+      },
+      "memory_packing_note": "1 vCPU/4096 MiB children on ~2 GiB/vCPU c6i/c7a/c7i families can use at most about half the nominal vCPU slots; instance-hour cost may therefore be up to roughly 2x the direct slot-hour estimate.",
+      "eta_model": {
+        "assumed_effective_concurrent_children": 100,
+        "theoretical_memory_bound_max_at_256_vcpu_ce": 128,
+        "estimated_compute_limited_hours_at_100_children": 0.252,
+        "estimated_compute_limited_minutes_at_100_children": 15.1,
+        "estimated_minutes_at_100_children_with_canary_retry_ratio": 20.2,
+        "upper_estimated_minutes_at_100_children": 17.8,
+        "upper_estimated_minutes_at_100_children_with_canary_retry_ratio": 23.7,
+        "planning_range_minutes_including_cold_spot_scaling": "15-45"
+      },
+      "per_hull_estimated_cell_hours": {
+        "classic_cruise_1900": 2.188,
+        "expedition_cruise_450": 0.444,
+        "explorer_seas_06": 5.915,
+        "mega_cruise_5000": 11.315,
+        "spirit_cruise_3000": 3.924
+      },
+      "sampling_limitation": "Most non-expedition per-arm/hull mean wall-clocks rest on one canary cell, so the production timing/cost estimate is preliminary rather than powered."
+    }
+  },
+  "measured": {
+    "inner_cell_hours_all_580_including_reused_canary_lineage": 20.260917,
+    "inner_cell_hours_production_executed_536": 19.148583,
+    "inner_cell_hours_canary_reused_44": 1.112333,
+    "successful_batch_slot_hours_final_attempts": 19.934778,
+    "production_noop_skip_slot_hours_44": 0.01644,
+    "production_novel_successful_slot_hours_excluding_noop_skips": 19.918338,
+    "end_to_end_unique_matrix_successful_slot_hours_including_original_canary_compute": 21.096338,
+    "gross_batch_slot_hours_all_attempts": 19.934778,
+    "submit_to_last_stop_wall_clock_minutes": 18.913,
+    "first_child_start_to_last_stop_wall_clock_minutes": 15.72,
+    "direct_slot_cost_usd_production_successful_no_reclaim_range": [
+      0.399,
+      0.797
+    ],
+    "direct_slot_cost_usd_end_to_end_unique_matrix_successful_range": [
+      0.422,
+      0.844
+    ],
+    "direct_slot_cost_usd_production_gross_all_attempts_range": [
+      0.399,
+      0.797
+    ],
+    "artifact_source_counts": {
+      "canary_reused": 44,
+      "production_executed": 536
+    },
+    "attempt_class_counts": {
+      "ok": 580
+    },
+    "retried_children": 0,
+    "children_failed": 0
+  },
+  "comparison_to_canary_central_estimate": {
+    "inner_cell_hours_ratio_vs_23_786": 0.8518,
+    "production_successful_slot_hours_ratio_vs_25_189": 0.7914,
+    "end_to_end_unique_successful_slot_hours_ratio_vs_25_189": 0.8375,
+    "production_gross_slot_hours_ratio_vs_33_596": 0.5934,
+    "submit_wall_clock_within_15_to_45_minute_planning_range": true
+  },
+  "interpretation_bounds": [
+    "The canary estimate was preliminary and mostly one-cell-per-arm/hull powered; it was not a guarantee.",
+    "Forty-four production children were completion-marker no-op skips because deterministic canary artifacts already existed; production marginal compute therefore excludes their inner simulation time.",
+    "Direct slot-hour cost uses the frozen canary assumption of 1 vCPU per child at USD 0.02-0.04/vCPU-hour. Memory packing on the c6i/c7a/c7i families can make instance-hour cost up to roughly 2x the direct slot-hour estimate."
+  ]
+}

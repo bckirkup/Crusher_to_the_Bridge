@@ -1,0 +1,128 @@
+{
+  "schema": "crusher/noro-regime1-exploratory-v1-production-fomite-cascade-telemetry-audit/v1",
+  "generated_at_utc": "2026-12-30T17:37:32Z",
+  "analysis_context": {
+    "live_origin_main_before_submission": "dbc29618ee07b5ba17cefbc398b77d53071a97fb",
+    "engine_git_sha_inside_image": "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26",
+    "input_artifacts": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_regime1_exploratory_v1/ matrix indexes 0..579",
+    "audited_field": "diagnostics.secondary_fomite_cascade_telemetry"
+  },
+  "measured": {
+    "cells_audited": 580,
+    "cells_with_nonempty_by_pathway": 480,
+    "cells_with_nonempty_by_spatial_hub": 0,
+    "cells_with_nonempty_by_cleaning_cadence": 0,
+    "aggregate_total_secondary_events_as_recorded": 202008,
+    "aggregate_day3_6_secondary_events_as_recorded": 123554,
+    "aggregate_total_fomite_flush_events_as_recorded": 0,
+    "aggregate_day3_6_fomite_flush_events_as_recorded": 0,
+    "observed_by_pathway_keys": [
+      "caregiver:norwalk_gi",
+      "common_source_food:norwalk_gi",
+      "direct_contact:norwalk_gi",
+      "emesis_aerosol:norwalk_gi",
+      "flush_aerosol:norwalk_gi",
+      "fomite:norwalk_gi",
+      "food:norwalk_gi",
+      "hvac_airborne:norwalk_gi"
+    ],
+    "event_totals_by_observed_pathway_key": {
+      "caregiver:norwalk_gi": {
+        "total": 4585,
+        "day3_6": 3789,
+        "cells": 443
+      },
+      "common_source_food:norwalk_gi": {
+        "total": 5853,
+        "day3_6": 242,
+        "cells": 171
+      },
+      "direct_contact:norwalk_gi": {
+        "total": 51300,
+        "day3_6": 30898,
+        "cells": 464
+      },
+      "emesis_aerosol:norwalk_gi": {
+        "total": 58,
+        "day3_6": 37,
+        "cells": 48
+      },
+      "flush_aerosol:norwalk_gi": {
+        "total": 386,
+        "day3_6": 275,
+        "cells": 66
+      },
+      "fomite:norwalk_gi": {
+        "total": 139206,
+        "day3_6": 87808,
+        "cells": 479
+      },
+      "food:norwalk_gi": {
+        "total": 618,
+        "day3_6": 504,
+        "cells": 235
+      },
+      "hvac_airborne:norwalk_gi": {
+        "total": 2,
+        "day3_6": 1,
+        "cells": 2
+      }
+    },
+    "event_totals_by_cohort_and_observed_pathway_key": {
+      "food_only_receipt_conditioned": {
+        "common_source_food:norwalk_gi": 5610,
+        "fomite:norwalk_gi": 29141,
+        "caregiver:norwalk_gi": 978,
+        "direct_contact:norwalk_gi": 10403,
+        "food:norwalk_gi": 96,
+        "emesis_aerosol:norwalk_gi": 16,
+        "hvac_airborne:norwalk_gi": 2
+      },
+      "nonfood_primary": {
+        "caregiver:norwalk_gi": 3607,
+        "fomite:norwalk_gi": 110065,
+        "direct_contact:norwalk_gi": 40897,
+        "common_source_food:norwalk_gi": 243,
+        "food:norwalk_gi": 522,
+        "emesis_aerosol:norwalk_gi": 42,
+        "flush_aerosol:norwalk_gi": 386
+      }
+    },
+    "with_fomite_suffixed_key": 479,
+    "with_flush_suffixed_key": 66,
+    "with_food_suffixed_key": 301,
+    "classifier_exact_match_strings_read_from_engine": {
+      "food_exclusions": [
+        "food",
+        "common_source_food"
+      ],
+      "fomite_flush_inclusions": [
+        "fomite",
+        "flush_aerosol"
+      ]
+    },
+    "all_observed_pathway_keys_have_pathogen_suffix": true
+  },
+  "derived_classification_if_pathogen_suffix_were_normalized": {
+    "note": "Diagnostic sensitivity calculation only; not a repaired reducer output and not a substitute for the frozen receipt.",
+    "fomite_or_flush_suffixed_event_total": 139592,
+    "fomite_or_flush_suffixed_event_day3_6_total": 88083,
+    "food_or_common_source_suffixed_event_total_included_in_recorded_secondary_events": 6471,
+    "food_or_common_source_suffixed_event_day3_6_total_included_in_recorded_secondary_events": 746
+  },
+  "measured_interpretation_boundary": {
+    "measured": [
+      "The recorded telemetry uses pathway keys with a :norwalk_gi suffix.",
+      "The ADV-134 cascade classifier exact-matches bare food/fomite/flush pathway strings.",
+      "Consequently the recorded artifacts contain zero nonempty spatial-hub or cleaning-cadence maps and zero recorded fomite-flush cascade counts even though fomite-suffixed and flush-suffixed pathway events are present."
+    ],
+    "inference": [
+      "The empty spatial-hub/cleaning-cadence breakdown is a telemetry classification defect or contract mismatch, not evidence that fomite/flush secondary events were absent.",
+      "Recorded total_secondary_events are also not a clean secondary-nonfood measure because food-suffixed pathway events were not excluded by the exact-string food filter."
+    ],
+    "not_measured": [
+      "No corrected spatial-hub decomposition is inferred or reconstructed here.",
+      "No engine, reducer, validator, or campaign code was repaired in this execution leg."
+    ]
+  }
+}
