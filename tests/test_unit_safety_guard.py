@@ -64,6 +64,7 @@ ALLOWED_EPOCH_KEYS = (
     ("picard_framework/runs/mega_cruise_campaign/*.json", "default_epochs"),  # run-length bookkeeping
     ("campaigns/*/*/manifest.json", "default_epochs"),  # campaign manifest run-length fallback
     ("campaigns/covid/dp_theta_pilot_01/campaign.json", "num_epochs"),  # declared cell horizon (120 epochs), block args → worker --num-epochs
+    ("campaigns/covid/regime1_exploratory_v1/design.json", "production_num_epochs"),  # frozen campaign run-length bookkeeping (840 one-hour epochs)
     ("docs/covid/dp_theta_pilot_01_canary_readout.json", "num_epochs"),  # canary readout: echoed declared cell horizon bookkeeping
     ("picard_framework/runs/mega_cruise_campaign/*.json", "sampling_interval_epochs"),  # Sentinel wastewater consumer; defer to separate unit pass required by AGENTS.md
     ("picard_framework/runs/mega_cruise_campaign/*.json", "disembark_window_epochs"),  # Sentinel itinerary consumer; defer to separate unit pass required by AGENTS.md
