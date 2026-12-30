@@ -838,7 +838,7 @@ def test_mega_voyage_source_evidence_csv_has_zero_media_urls_or_deanonymization(
 
 
 def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_archival() -> None:
-    """ADV-082: active/pinned non-COVID campaigns carry valid digests; unpinned declared campaigns fail closed."""
+    """ADV-082: active/pinned non-COVID campaigns carry valid digests; depinned declared campaigns fail closed."""
     campaign_cli = _load_campaign_cli_module()
     non_covid = [
         p
@@ -908,8 +908,8 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
 
     assert active_count == 28
     assert archived_count == 17
-    assert pinned_declared_pre_execution_count == 1
-    assert unpinned_declared_pre_execution_count == 1
+    assert pinned_declared_pre_execution_count == 2
+    assert unpinned_declared_pre_execution_count == 0
     assert len(non_covid) == (
         active_count
         + archived_count
