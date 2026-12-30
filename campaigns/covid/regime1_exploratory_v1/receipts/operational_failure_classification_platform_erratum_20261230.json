@@ -1,0 +1,24 @@
+{
+  "schema": "crusher/covid-regime1-exploratory-v1/operational-failure-classification/v1",
+  "generated_at_utc": "2026-12-30T18:10:33.564603+00:00",
+  "job_id": "65758dad-9387-494f-8073-080c76c509e9",
+  "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime1-exploratory-v1:3",
+  "terminal_status": "SUCCEEDED",
+  "attempts": [
+    {
+      "attempt_index": 0,
+      "class": "ok",
+      "duration_seconds": 383.423,
+      "status_reason": "Essential container in task exited",
+      "exit_code": 0,
+      "log_stream": "covid-regime1-exploratory-v1/default/baef60fb55004266a976e7193f18e117"
+    }
+  ],
+  "attempt_counts": {
+    "ok": 1,
+    "spot_reclaim": 0,
+    "oom": 0,
+    "timeout": 0,
+    "other": 0
+  }
+}
