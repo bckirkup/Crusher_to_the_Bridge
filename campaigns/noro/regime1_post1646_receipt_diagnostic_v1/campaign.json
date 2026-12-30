@@ -13,10 +13,10 @@
     "memory": "4096",
     "shm": 512
   },
-  "image_tag": "regime1-post1646-receipt-diagnostic",
-  "image_digest": null,
-  "engine_git_sha": null,
-  "engine_tree_sha256": null,
+  "image_tag": "regime1-post1646-receipt-diagnostic-20261230",
+  "image_digest": "sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+  "engine_git_sha": "4f0e75e467bfa5d5ee07df6568bfe6a38033081c",
+  "engine_tree_sha256": "c9ad2e7d9edd599ae6180b2f63dd69a18791339af7d338121996f53893a51b56",
   "require_image_digest": true,
   "lifecycle_status": "declared_pre_execution",
   "execution_lock": {
