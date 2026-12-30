@@ -434,7 +434,7 @@ def test_pr1632_common_source_telemetry_stays_all_zero_ints() -> None:
 
 
 def test_pr1632_regime1_campaign_registration_and_pre_execution_lock() -> None:
-    """Regime 1 campaign.json registers all 580 cells with scripts/campaign and fails closed pre-pin."""
+    """Regime 1 campaign.json registers all 580 cells with immutable pins and fails closed unpinned."""
     from importlib.machinery import SourceFileLoader
 
     cli_loader = SourceFileLoader("_test_campaign_cli_r1", str(REPO_ROOT / "scripts" / "campaign"))
@@ -448,10 +448,20 @@ def test_pr1632_regime1_campaign_registration_and_pre_execution_lock() -> None:
     assert directory == R1_DIR
     assert spec["name"] == "noro_regime1_exploratory_v1"
     assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["image_digest"] == "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090"
+    assert spec["engine_git_sha"] == "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26"
+    assert spec["engine_tree_sha256"] == "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9"
     all_seeds = [s for blk in spec["blocks"].values() for s in blk["seeds"]]
     assert sorted(all_seeds) == list(range(580))
+    rendered = cli_mod._render_jobdef(spec, "123456789012", "us-east-1")
+    assert rendered["containerProperties"]["image"].endswith("@" + spec["image_digest"])
+
+    unpinned = copy.deepcopy(spec)
+    unpinned["image_digest"] = None
+    unpinned["engine_git_sha"] = None
+    unpinned["engine_tree_sha256"] = None
     with pytest.raises(SystemExit, match="image_digest is required"):
-        cli_mod._render_jobdef(spec, "123456789012", "us-east-1")
+        cli_mod._render_jobdef(unpinned, "123456789012", "us-east-1")
 
 
 def test_pr1632_harmonize_apply_rolls_back_on_commissioning_failure(

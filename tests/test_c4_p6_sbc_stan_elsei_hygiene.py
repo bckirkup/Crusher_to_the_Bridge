@@ -838,7 +838,7 @@ def test_mega_voyage_source_evidence_csv_has_zero_media_urls_or_deanonymization(
 
 
 def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_archival() -> None:
-    """ADV-082: active non-COVID campaigns carry valid digests; declared pre-execution campaigns fail closed."""
+    """ADV-082: active/pinned non-COVID campaigns carry valid digests; unpinned declared campaigns fail closed."""
     campaign_cli = _load_campaign_cli_module()
     non_covid = [
         p
@@ -859,16 +859,26 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
         is_declared_pre_execution = spec.get("lifecycle_status") == "declared_pre_execution"
         if is_declared_pre_execution:
             declared_pre_execution_count += 1
-            assert spec.get("image_digest") is None, str(manifest_path)
-            assert spec.get("engine_git_sha") is None, str(manifest_path)
-            assert spec.get("engine_tree_sha256") is None, str(manifest_path)
+            digest = spec.get("image_digest")
+            git_sha = spec.get("engine_git_sha")
+            tree_sha = spec.get("engine_tree_sha256")
+            assert isinstance(digest, str) and _DIGEST_RE.match(digest) is not None, str(manifest_path)
+            assert isinstance(git_sha, str) and re.fullmatch(r"[0-9a-f]{40}", git_sha) is not None, str(manifest_path)
+            assert isinstance(tree_sha, str) and re.fullmatch(r"[0-9a-f]{64}", tree_sha) is not None, str(manifest_path)
             assert spec.get("require_image_digest") is True, str(manifest_path)
             lock = spec.get("execution_lock") or {}
             assert lock.get(
                 "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"
             ) is True, str(manifest_path)
+            rendered = campaign_cli._render_jobdef(spec, "123456789012", "us-east-1")
+            assert rendered["containerProperties"]["image"].endswith("@" + digest), str(manifest_path)
+
+            unpinned = copy.deepcopy(spec)
+            unpinned["image_digest"] = None
+            unpinned["engine_git_sha"] = None
+            unpinned["engine_tree_sha256"] = None
             with pytest.raises(SystemExit, match="image_digest is required"):
-                campaign_cli._render_jobdef(spec, "123456789012", "us-east-1")
+                campaign_cli._render_jobdef(unpinned, "123456789012", "us-east-1")
         elif is_archived:
             archived_count += 1
             assert spec.get("lifecycle_status") == "archived_historical", str(manifest_path)

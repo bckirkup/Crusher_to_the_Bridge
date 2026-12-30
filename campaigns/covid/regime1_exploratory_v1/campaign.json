@@ -11,9 +11,9 @@
     "shm": 512
   },
   "image_tag": "regime1-wave1b-covid",
-  "image_digest": null,
-  "engine_git_sha": null,
-  "engine_tree_sha256": null,
+  "image_digest": "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090",
+  "engine_git_sha": "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26",
+  "engine_tree_sha256": "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9",
   "require_image_digest": true,
   "lifecycle_status": "declared_pre_execution",
   "execution_lock": {

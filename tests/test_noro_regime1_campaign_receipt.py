@@ -17,9 +17,9 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 R1_DIR = REPO_ROOT / "campaigns" / "noro" / "regime1_exploratory_v1"
-TEST_IMAGE_DIGEST = "sha256:" + "a" * 64
-TEST_ENGINE_SHA = "b" * 40
-TEST_TREE_SHA256 = "c" * 64
+TEST_IMAGE_DIGEST = "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090"
+TEST_ENGINE_SHA = "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26"
+TEST_TREE_SHA256 = "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9"
 
 _CAMPAIGN_LOCAL_MODULES = ("design", "reduce", "cell", "validate", "entry")
 

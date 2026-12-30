@@ -77,7 +77,7 @@ def _pinned_campaign_spec() -> dict[str, Any]:
 
 
 def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
-    """Verify all 12 blocks (1,200 cells), CRN pairing, Pass-1 exclusion, and pre-pin lock."""
+    """Verify all 12 blocks (1,200 cells), CRN pairing, Pass-1 exclusion, pins, and pre-execution lock."""
     spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
     design = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
 
@@ -85,8 +85,9 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert spec["campaign_class"] == "exploratory_diagnostic"
     assert spec["lifecycle_status"] == "declared_pre_execution"
     assert spec["require_image_digest"] is True
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
+    assert spec["image_digest"] == "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090"
+    assert spec["engine_git_sha"] == "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26"
+    assert spec["engine_tree_sha256"] == "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9"
     assert spec["scheduled_protocol_id"] == "SOP-017-DEDDEPT"
     assert spec["firewall"]["gm_blind_val_02_sealed"] is True
     assert spec["firewall"]["theta_selection_performed"] is False
@@ -156,10 +157,16 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
         n_ashore = sum((seed - SEED_BASE) % 2 == 0 for seed in block["seeds"])
         assert n_ashore == len(block["seeds"]) // 2
 
-    # Unpinned manifest MUST fail closed at Tier 1 on null digest/SHA only
+    # The committed pinned manifest passes Tier 1; stripping the pins fails closed on digest/SHA only.
     t1 = run_tier1_manifest_gate(spec, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
-    assert not t1.passed
-    failed_names = [c.name for c in t1.checks if not c.passed]
+    assert t1.passed
+    unpinned = copy.deepcopy(spec)
+    unpinned["image_digest"] = None
+    unpinned["engine_git_sha"] = None
+    unpinned["engine_tree_sha256"] = None
+    t1_unpinned = run_tier1_manifest_gate(unpinned, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
+    assert not t1_unpinned.passed
+    failed_names = [c.name for c in t1_unpinned.checks if not c.passed]
     assert failed_names == ["manifest_pins"]
 
 
