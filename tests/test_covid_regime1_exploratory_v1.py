@@ -61,6 +61,19 @@ from simulation_utils.launch_gate.tier3_dryrun import (  # noqa: E402
 CAMPAIGN_DIR = REPO_ROOT / "campaigns/covid/regime1_exploratory_v1"
 CAMPAIGN_PATH = CAMPAIGN_DIR / "campaign.json"
 DESIGN_PATH = CAMPAIGN_DIR / "design.json"
+BASE_CAMPAIGN_SPEC = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+TEST_IMAGE_DIGEST = "sha256:" + "b" * 64
+TEST_ENGINE_GIT_SHA = "a" * 40
+TEST_ENGINE_TREE_SHA256 = "c" * 64
+
+
+def _pinned_campaign_spec() -> dict[str, Any]:
+    spec = copy.deepcopy(BASE_CAMPAIGN_SPEC)
+    spec["image_digest"] = TEST_IMAGE_DIGEST
+    spec["engine_git_sha"] = TEST_ENGINE_GIT_SHA
+    spec["engine_tree_sha256"] = TEST_ENGINE_TREE_SHA256
+    spec["lifecycle_status"] = "active"
+    return spec
 
 
 def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
@@ -128,10 +141,10 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     for block_id, block in blocks.items():
         assert block["worker"] == "campaigns/covid/regime1_exploratory_v1/runner.py"
         assert block["prereceipt_canary_sizes"] == [20]
-        assert all(
-            isinstance(value, scalar_types) and (not isinstance(value, float) or math.isfinite(value))
-            for value in block["args"].values()
-        ), block_id
+        for value in block["args"].values():
+            assert isinstance(value, scalar_types), block_id
+            if isinstance(value, float):
+                assert math.isfinite(value), block_id
         assert block["args"]["dp_pass1_never_swabbed_only"] is False
         assert block["args"]["pcr_sensitivity_mode"] == "ct_coupled_probit"
         assert block["args"]["pcr_ct_coupled"] is True
@@ -379,8 +392,22 @@ def _synthetic_founder_cell(
     crew_asym = int(round(crew_pos * crew_t4))
     total_pos = pax_pos + crew_pos
     stratum = "ashore" if (seed - SEED_BASE) % 2 == 0 else "aboard"
+    args = BASE_CAMPAIGN_SPEC["blocks"][block_id]["args"]
     return {
         "block_id": block_id,
+        "campaign_id": CAMPAIGN_ID,
+        "regime1_design_sha256": regime1_design_sha256(DESIGN_PATH),
+        "execution_provenance": {
+            "engine_git_sha": TEST_ENGINE_GIT_SHA,
+            "engine_tree_sha256": TEST_ENGINE_TREE_SHA256,
+            "campaign_image_digest": TEST_IMAGE_DIGEST,
+            "completed_at_utc": "2026-12-30T00:00:00+00:00",
+            "entrypoint": {"block_args_sha256": _canonical_args_sha256(args)},
+            "batch": {
+                "job_id": f"job-{block_id}-{seed}",
+                "job_queue": BASE_CAMPAIGN_SPEC["queue"],
+            },
+        },
         "biology_seed": seed,
         "is_founder": True,
         "prestratified_kagoshima_stratum": stratum,
@@ -543,7 +570,7 @@ def _synthetic_founder_cell(
     }
 
 
-def test_readout_paired_contrasts_factorial_and_implied_theta_shift() -> None:
+def test_readout_paired_contrasts_factorial_and_implied_theta_shift(tmp_path: Path) -> None:
     """Verify exact paired deltas, 2x2 factorial effects, implied theta shift, and clean firewall."""
     seeds = list(range(SEED_BASE, SEED_BASE + CONTRAST1_N_SEEDS))
     cells_by_block: dict[str, list[dict[str, Any]]] = {bid: [] for bid in BLOCK_SPECS}
@@ -581,7 +608,14 @@ def test_readout_paired_contrasts_factorial_and_implied_theta_shift() -> None:
                     _synthetic_founder_cell(f"c3_bridge_empirical_t{tag}", s, during_pax=base_during - 25.0 + i, capture=0.71, pax_t4=0.48, crew_t4=0.49, gt_days=5.3),
                 )
 
-    report = evaluate_regime1_covid(cells_by_block, design_path=DESIGN_PATH)
+    pinned = _pinned_campaign_spec()
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+    report = evaluate_regime1_covid(
+        cells_by_block,
+        design_path=DESIGN_PATH,
+        campaign_path=pinned_path,
+    )
     assert report["valid"] is True
     assert report["status"] == "complete_structural_evidence"
     assert report["errors"] == []
@@ -640,6 +674,15 @@ def test_readout_paired_contrasts_factorial_and_implied_theta_shift() -> None:
     assert primary["c2_interaction_during_passenger_sign"]["direction"] == "positive"
     assert all(row["attribution_status"] == "large_consistent_attributed" for row in primary.values())
     assert all(row["holm_adjusted_p_value"] < 0.05 for row in primary.values())
+
+    cells_by_block["c1_disembark_off_t2320"][0]["execution_provenance"]["engine_git_sha"] = "d" * 40
+    untrusted = evaluate_regime1_covid(
+        cells_by_block,
+        design_path=DESIGN_PATH,
+        campaign_path=pinned_path,
+    )
+    assert untrusted["valid"] is False
+    assert any("engine_git_sha does not match campaign source SHA" in error for error in untrusted["errors"])
 
 
 def test_readout_fails_closed_on_empty_or_incomplete_evidence() -> None:
@@ -737,7 +780,7 @@ def test_canonical_canary_validator_receipt_and_fail_closed_missing_cell(tmp_pat
     assert report["cells_present"] == 20
     assert report["canary_cells_validated"] == 20
     assert report["canary_nondegenerate"] is True
-    assert report["canary_duration_days"] == 35.0
+    assert report["canary_duration_days"] == pytest.approx(35.0)
     assert report["max_pre_day16_attack_rate"] == pytest.approx(1.0 / 3711.0)
     assert report["saturation_passed"] is True
     assert validate_multiday_canary_receipt(
@@ -760,6 +803,51 @@ def test_canonical_canary_validator_receipt_and_fail_closed_missing_cell(tmp_pat
     assert incomplete["canary_cells_validated"] == 19
     assert incomplete["canary_nondegenerate"] is False
     assert any("canonical canary cohort missing/invalid" in err for err in incomplete["errors"])
+
+
+def test_operational_canary_validator_accepts_exactly_one_valid_cell(tmp_path: Path) -> None:
+    """The one-child operational receipt no longer requires the future 20-cell cohort."""
+    pinned = _pinned_campaign_spec()
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+    cells_dir = tmp_path / "operational_cells"
+    seed = pinned["blocks"]["c3_bridge_empirical_t2320"]["seeds"][0]
+    _write_validated_canary_cell(cells_dir, pinned, seed, salt=0)
+
+    report = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH, mode="operational")
+    assert report["valid"] is True, report["errors"]
+    assert report["validation_mode"] == "operational"
+    assert report["cells_present"] == 1
+    assert report["canary_cells_validated"] == 1
+    assert report["canary_nondegenerate"] is False
+    assert report["canary_duration_days"] == pytest.approx(35.0)
+    assert report["saturation_passed"] is True
+    assert validate_multiday_canary_receipt(
+        report,
+        pinned,
+        pinned["blocks"]["c3_bridge_empirical_t2320"],
+        block_name="c3_bridge_empirical_t2320",
+    ) == []
+
+
+def test_full_production_validator_requires_complete_frozen_census(tmp_path: Path) -> None:
+    """A valid 20-cell canary cohort is not evidence that the 1,200-cell production census exists."""
+    pinned = _pinned_campaign_spec()
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+    cells_dir = tmp_path / "canary_only_cells"
+    seeds = pinned["blocks"]["c3_bridge_empirical_t2320"]["seeds"][:20]
+    for index, seed in enumerate(seeds):
+        _write_validated_canary_cell(cells_dir, pinned, seed, salt=index)
+
+    report = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH, mode="full_production")
+    assert report["valid"] is False
+    assert report["validation_mode"] == "full_production"
+    assert report["canary_cells_validated"] == 20
+    assert report["canary_nondegenerate"] is True
+    assert report["production_cells_expected"] == 1200
+    assert report["production_cells_validated"] == 20
+    assert any("full production census missing/invalid cells" in error for error in report["errors"])
 
 
 def test_canary_validator_rejects_seed_relabelled_duplicate_payloads(tmp_path: Path) -> None:

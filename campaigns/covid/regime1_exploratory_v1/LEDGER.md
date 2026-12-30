@@ -14,7 +14,7 @@ Repaired design state in this directory:
 
 - all block args are canonical scalars; empirical occupancy is transported by the scalar profile id `dp_mean_matched_rank_stratified_v1` and resolved fail-closed by the worker;
 - scientific pre-receipt canary is exactly the first 20 seeds of `c3_bridge_empirical_t2320`; every block declares `prereceipt_canary_sizes: [20]`;
-- `validate.py` is the campaign-owned canonical artifact/provenance validator and receipt emitter; malformed or non-scalar seed evidence invalidates cells rather than crashing or disappearing;
+- `validate.py` is the campaign-owned canonical artifact/provenance validator and receipt emitter with explicit `operational`, `scientific_canary`, and `full_production` modes; malformed or non-scalar seed evidence invalidates cells rather than crashing or disappearing;
 - role-stratified Day-31 T4 reads the production key `t4_asymptomatic_share` for both passenger and crew;
 - reduction requires exact frozen seed census, complete role/generation-time/witness contracts, at least 20 founder cells per required block, and at least 20 nonzero paired sign deltas before any primary attribution call;
 - exact sign-test power and seven-test Holm attribution criteria are frozen in `design.json`; the power table is for the sign-test component only and is not operating power for the full sign-plus-bootstrap-CI attribution call;
@@ -38,13 +38,13 @@ Measured structural zero-epoch witness (allocation structure only, not outbreak 
 
 Pre-PR validation evidence on the repaired working tree:
 
-- focused campaign pytest: 18/18 passed;
+- focused campaign pytest: 20/20 passed after validator-mode/readout-provenance regression coverage;
 - canonical dry-run helper over all 12 blocks: exact 1,200-cell census, exact `--epochs 840`, exact decoded canonical scalar args for every row, no failures;
 - full four-tier launch-gate smoke passed on representative C1-on, C2 nondefault-ventilation, and C3 empirical blocks;
-- canonical validator synthetic 20-cell receipt passes canonical `validate_multiday_canary_receipt`; missing cells, relabelled duplicate payloads, and malformed nested seed identities fail closed;
+- canonical validator synthetic 20-cell receipt passes canonical `validate_multiday_canary_receipt`; the one-cell operational mode is valid without requiring future cohort cells; full-production mode rejects a canary-only artifact set because it is not the frozen 1,200-cell census; missing cells, relabelled duplicate payloads, and malformed nested seed identities fail closed;
 - zero-epoch engine witnesses prove ventilation, occupancy, disembarkation, arm-control, emission-control, catalog-protocol, Kagoshima, rhythm, and caregiver wiring; they are smoke evidence only, not production measurements;
 - live Sonar snippet scans reported zero issues for all campaign Python files and the campaign test file; repository Ruff selection passed after import repair.
 
 Remaining limitations are in `DESIGN.md` §§3–6: no full empirical marginal, no department-by-rank crew census, no exact passenger 3-vs-4 split, no rank-split engineering crew, no enforced global 1,337-passenger-cabin count, seed-dependent integer allocation histograms, no 4-person crew cabins, rhythm/CAREGIVER-01 common-mode rather than randomized, capture/generation time not role-resolved, single-theta C1/C2, conditional rather than unconditional sign-test power and no full-attribution operating-power claim, endpoint-only theta slope without uncertainty, one-cell canary not exercising C1-on/nondefault-C2 in AWS before fanout, inherited SOP-017 extension coupling in C1-on, and full per-cell artifact storage cost.
 
-Execution rows must be appended only after the canonical preflight sequence: pinned clean source/image, operational canary, 20-cell scientific canary receipt, human decision, then arrays. Every row must record jobdef revision, immutable image digest, Batch job id, seed range, cell accounting, validator receipt SHA, readout SHA, and decision.
+Execution rows must be appended only after the canonical preflight sequence: pinned clean source/image, one-cell operational canary receipt, 20-cell scientific canary receipt, human decision, then arrays. Production readout requires the same pinned image/source/design/entrypoint/Batch provenance on every cell; wrong-build or wrong-design artifacts are invalid even when their scientific payload shape is internally consistent. Every row must record jobdef revision, immutable image digest, Batch job id, seed range, cell accounting, validator receipt SHA, readout SHA, and decision.
