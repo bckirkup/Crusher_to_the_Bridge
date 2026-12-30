@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import copy
+import importlib.machinery
+import importlib.util
 import json
 import math
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -97,6 +100,7 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
         "upper_tail_fields": "diagnostic_only",
         "catastrophic_single_cell_ceiling": None,
     }
+    assert spec["execution_lock"]["production_fanout_authorized"] is False
     assert spec["firewall"]["gm_blind_val_02_sealed"] is True
     assert spec["firewall"]["theta_selection_performed"] is False
     assert design["campaign_id"] == CAMPAIGN_ID
@@ -176,6 +180,31 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert not t1_unpinned.passed
     failed_names = [c.name for c in t1_unpinned.checks if not c.passed]
     assert failed_names == ["manifest_pins"]
+
+
+def test_execution_lock_blocks_production_fanout_until_human_authorization() -> None:
+    """The repaired passing canary receipt cannot by itself unlock production arrays."""
+    loader = importlib.machinery.SourceFileLoader("regime1_campaign_launcher", str(REPO_ROOT / "scripts/campaign"))
+    module_spec = importlib.util.spec_from_loader(loader.name, loader)
+    assert module_spec is not None
+    launcher = importlib.util.module_from_spec(module_spec)
+    loader.exec_module(launcher)
+    campaign = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+    block = "c3_bridge_empirical_t2320"
+
+    launcher._enforce_execution_lock(
+        SimpleNamespace(register_only=False, canary=True, block=block, index=0),
+        campaign,
+        None,
+    )
+    launcher._enforce_execution_lock(
+        SimpleNamespace(register_only=False, canary=True, block=block, index=0),
+        campaign,
+        20,
+    )
+    production = SimpleNamespace(register_only=False, canary=False, block=block, index=0)
+    with pytest.raises(SystemExit, match="production fan-out is not authorized"):
+        launcher._enforce_execution_lock(production, campaign, 160)
 
 
 def test_scripts_campaign_describe_and_entry_argv(tmp_path: Path) -> None:
