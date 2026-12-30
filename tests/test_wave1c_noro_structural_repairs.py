@@ -28,6 +28,7 @@ from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
     compute_dual_a3_estimands,
     compute_food3_telemetry,
     evaluate_food_posting_by_conditioning,
+    summarize_secondary_fomite_hubs_across_cells,
 )
 from picard_framework.analysis.sentinel.line_list import SentinelLedger  # noqa: E402
 
@@ -261,6 +262,168 @@ def test_adv134_food3_telemetry_and_conditioning_split() -> None:
     assert split["unconditional"]["pass"] is True
     assert split["receipt_conditioned_0xF00D"]["posting_rate"] == pytest.approx(1.0)
     assert split["receipt_conditioned_0xF00D"]["pass"] is False
+
+
+def _build_adv134_telemetry_core() -> Any:
+    import numpy as np
+
+    from engines.sim_clock import HOURS, SimClock
+    from engines.transmission_core import TransmissionCore, TransmissionRuntime
+
+    cfg = {
+        "transmission": {
+            "surface_cleaning": {
+                "enabled": True,
+                "routine": {
+                    "coverage": 0.8,
+                    "events_per_day": 2.0,
+                    "by_zone_class": {
+                        "sanitary": {"coverage": 0.9, "events_per_day": 6.0},
+                        "dining": {"coverage": 0.7, "events_per_day": 3.0},
+                    },
+                },
+            },
+        },
+    }
+    core = TransmissionCore(
+        rng=np.random.default_rng(11),
+        zone_volumes={"Sanitary_PAX": 30.0, "Sanitary_CREW": 30.0, "Dining_Main": 500.0},
+        zone_types={
+            "Sanitary_PAX": "Sanitary",
+            "Sanitary_CREW": "Sanitary",
+            "Dining_Main": "Dining",
+        },
+        cfg=cfg,
+        runtime=TransmissionRuntime(clock=SimClock(mode=HOURS)),
+    )
+    core.set_zone_metadata([
+        {"id": "Sanitary_PAX", "zone_function": "sanitary_passenger"},
+        {"id": "Sanitary_CREW", "zone_function": "sanitary_crew"},
+        {"id": "Dining_Main", "zone_function": "dining_buffet"},
+    ])
+    return core
+
+
+def test_adv134_pathway_key_construction_and_family_contract() -> None:
+    """The dose ledger constructs `<pathway>:<pathogen_id>` keys whose family is pathway-independent of pathogen id."""
+    from engines.transmission_core import TransmissionCore, pathway_family_from_key
+
+    merged: dict[int, dict[str, float]] = {}
+    TransmissionCore._merge_pathogen_pathway_doses(
+        {7: {"fomite": 2.0, "flush_aerosol": 1.0}},
+        "other_enteric",
+        merged,
+    )
+    assert merged[7]["fomite:other_enteric"] == pytest.approx(2.0)
+    assert merged[7]["flush_aerosol:other_enteric"] == pytest.approx(1.0)
+    assert pathway_family_from_key("fomite:other_enteric") == "fomite"
+    assert pathway_family_from_key("flush_aerosol:other_enteric") == "flush_aerosol"
+    assert pathway_family_from_key("fomite") == "fomite"
+
+
+def test_adv134_suffixed_fomite_flush_events_populate_family_spatial_zone_and_cadence() -> None:
+    """Pathogen-suffixed fomite/flush keys classify by family without losing raw-key provenance."""
+    core = _build_adv134_telemetry_core()
+    events = [
+        (72, "Sanitary_PAX", "fomite:norwalk_gi"),
+        (80, "Sanitary_PAX", "flush_aerosol:norwalk_gi"),
+        (10, "Sanitary_CREW", "fomite:other_enteric"),
+        (80, "Dining_Main", "direct_contact:norwalk_gi"),
+        (80, "Dining_Main", "food:norwalk_gi"),
+        (80, "Dining_Main", "common_source_food:norwalk_gi"),
+        (80, "Dining_Main", "emesis_aerosol:norwalk_gi"),
+        (80, "Dining_Main", "hvac_airborne:norwalk_gi"),
+    ]
+    for epoch, zone, pathway in events:
+        core._record_secondary_fomite_cascade_event(epoch, zone, pathway)
+
+    tel = core.secondary_fomite_cascade_telemetry
+    assert tel["total_secondary_events"] == 6
+    assert tel["day3_6_secondary_events"] == 5
+    assert tel["total_fomite_flush_events"] == 3
+    assert tel["day3_6_fomite_flush_events"] == 2
+
+    raw = tel["by_pathway"]
+    assert raw["fomite:norwalk_gi"] == {"total": 1, "day3_6": 1}
+    assert raw["fomite:other_enteric"] == {"total": 1, "day3_6": 0}
+    assert raw["flush_aerosol:norwalk_gi"] == {"total": 1, "day3_6": 1}
+    assert raw["hvac_airborne:norwalk_gi"] == {"total": 1, "day3_6": 1}
+    assert "food:norwalk_gi" not in raw
+    assert "common_source_food:norwalk_gi" not in raw
+
+    families = tel["by_pathway_family"]
+    assert families["fomite"] == {"total": 2, "day3_6": 1}
+    assert families["flush_aerosol"] == {"total": 1, "day3_6": 1}
+    assert families["direct_contact"] == {"total": 1, "day3_6": 1}
+    assert families["emesis_aerosol"] == {"total": 1, "day3_6": 1}
+    assert families["hvac_airborne"] == {"total": 1, "day3_6": 1}
+    assert "food" not in families
+    assert "common_source_food" not in families
+
+    hubs = tel["by_spatial_hub"]
+    assert hubs["sanitary_passenger"]["total"] == 2
+    assert hubs["sanitary_passenger"]["day3_6"] == 2
+    assert hubs["sanitary_crew"]["total"] == 1
+    assert hubs["sanitary_crew"]["day3_6"] == 0
+    assert "dining_buffet" not in hubs
+
+    zones = tel["by_zone"]
+    assert zones["Sanitary_PAX"] == {"total": 2, "day3_6": 2, "spatial_hub": "sanitary_passenger"}
+    assert zones["Sanitary_CREW"] == {"total": 1, "day3_6": 0, "spatial_hub": "sanitary_crew"}
+    assert "Dining_Main" not in zones
+
+    cadences = tel["by_cleaning_cadence"]
+    assert cadences == {"6.00/day|cov=0.90": {"total": 3, "day3_6": 2}}
+
+    food3 = compute_food3_telemetry({}, tel, [])
+    propagated = food3["secondary_fomite_cascade"]
+    assert propagated["by_pathway_family"]["fomite"] == {"total": 2, "day3_6": 1}
+    assert propagated["ranked_spatial_hubs"][0]["spatial_hub"] == "sanitary_passenger"
+
+    pooled = summarize_secondary_fomite_hubs_across_cells([tel, tel])
+    assert pooled["by_pathway_family"]["fomite"] == {"total": 4, "day3_6": 2}
+    assert pooled["total_fomite_flush_events"] == 6
+    assert pooled["day3_6_fomite_flush_events"] == 4
+
+
+def test_adv134_bare_fomite_flush_keys_remain_supported() -> None:
+    """Legacy default-pathogen bare keys remain part of the telemetry contract."""
+    core = _build_adv134_telemetry_core()
+    core._record_secondary_fomite_cascade_event(72, "Sanitary_PAX", "fomite")
+    core._record_secondary_fomite_cascade_event(80, "Sanitary_PAX", "flush_aerosol")
+
+    tel = core.secondary_fomite_cascade_telemetry
+    assert tel["total_fomite_flush_events"] == 2
+    assert tel["day3_6_fomite_flush_events"] == 2
+    assert tel["by_pathway"]["fomite"] == {"total": 1, "day3_6": 1}
+    assert tel["by_pathway"]["flush_aerosol"] == {"total": 1, "day3_6": 1}
+    assert tel["by_pathway_family"]["fomite"] == {"total": 1, "day3_6": 1}
+    assert tel["by_pathway_family"]["flush_aerosol"] == {"total": 1, "day3_6": 1}
+
+
+def test_adv134_legacy_telemetry_fails_closed_and_reduce_marks_unavailable() -> None:
+    """Legacy pre-repair telemetry neither publishes a partial reclassification nor crashes unrelated reduction."""
+    archived = {
+        "total_secondary_events": 6,
+        "day3_6_secondary_events": 4,
+        "total_fomite_flush_events": 0,
+        "day3_6_fomite_flush_events": 0,
+        "by_pathway": {
+            "fomite:norwalk_gi": {"total": 2, "day3_6": 1},
+            "food:norwalk_gi": {"total": 1, "day3_6": 1},
+        },
+    }
+
+    propagated = compute_food3_telemetry({}, archived, [])["secondary_fomite_cascade"]
+    assert "by_pathway_family" not in propagated
+    with pytest.raises(ValueError, match="by_pathway_family"):
+        summarize_secondary_fomite_hubs_across_cells([archived])
+
+    r1_reduce = _load_r1_module("reduce.py", "_test_r1_reduce_adv134_legacy")
+    marked = r1_reduce._summarize_cascade_or_mark_legacy([archived])
+    assert marked["status"] == "unavailable_legacy_pre_repair"
+    assert marked["legacy_pre_repair_cells"] == 1
+    assert marked["spatial_cadence_recompute_possible"] is False
 
 
 def test_adv117_complement_weighted_pooled_a5_bootstrap_retains_inf() -> None:
