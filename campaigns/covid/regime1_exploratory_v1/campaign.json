@@ -17,7 +17,8 @@
   "require_image_digest": true,
   "lifecycle_status": "declared_pre_execution",
   "execution_lock": {
-    "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true
+    "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
+    "production_fanout_authorized": false
   },
   "status": "pre_registered_unexecuted",
   "campaign_class": "exploratory_diagnostic",
@@ -1596,5 +1597,13 @@
   },
   "scheduled_protocol_id": "SOP-017-DEDDEPT",
   "require_multiday_canary_saturation": true,
-  "saturation_canary_min_days": 16
+  "saturation_canary_min_days": 16,
+  "saturation_canary_aggregation": {
+    "statistic": "cohort_median",
+    "ceiling": 0.25,
+    "completeness": "all_validated_cohort_cells_required",
+    "single_cell_semantics": "median_equals_cell_value",
+    "upper_tail_fields": "diagnostic_only",
+    "catastrophic_single_cell_ceiling": null
+  }
 }

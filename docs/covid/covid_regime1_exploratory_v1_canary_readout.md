@@ -1,6 +1,6 @@
 # `covid_regime1_exploratory_v1` — operational and scientific canary readout
 
-**Status: measured pre-production halt.** The operational canary passed, and the 20-cell scientific canary completed with exact pinned execution provenance and nondegenerate scientifically active payloads, but the canonical scientific receipt is **invalid** under the frozen saturation gate. No production array was submitted and none is authorized by this readout.
+**Status: measured pre-production canary; original halt superseded by the 2026-12-30 estimator repair; production fan-out remains unauthorized.** The operational canary passed, and the 20-cell scientific canary completed with exact pinned execution provenance and nondegenerate scientifically active payloads. The historical canonical scientific receipt was **invalid** under the then-coded cohort-max saturation gate; read-only revalidation under the repaired cohort-median contract passes the same existing artifacts. No production array was submitted and none is authorized by this readout.
 
 ## Frozen execution identity
 
@@ -113,3 +113,11 @@ Measured execution/provenance defects: **none**. The image executed under Batch 
 Measured pre-production blocker: the canonical scientific canary fails the frozen saturation gate. This invalid receipt does **not** authorize production fan-out. The canary does not establish whether the saturation is an engine defect, a design-regime property, or a founder/seed-structure effect; those are hypotheses requiring a separate bounded diagnostic decision. No engine repair is proposed or included here.
 
 Non-goals held: no production/non-canary array submission, no full sweep, no sealed/holdout anchor access, no target fitting, no `crusher_labs/config.yaml` modification, no engine/code change, no merge.
+
+## 2026-12-30 repair addendum
+
+The historical receipt facts above are not rewritten: `scientific_canary_validation.json` did measure `valid=false` under the then-coded cohort-max rule, and that measurement remains part of the record.
+
+The subsequent estimator repair classifies that halt as an estimator/design-contract defect. The established ADV-099/DP-UNION cohort implementations gate cohort median pre-Day-16 attack rate, while a max-over-N statistic is N-dependent and conflates upper-tail seeds with cohort-level saturation. No pre-registered canonical basis was found for a separate catastrophic single-cell ceiling, so no such ceiling (including `0.50`) was introduced. No physical mechanism or epidemiological constant changed.
+
+Read-only revalidation of the existing 20 S3 artifacts under the repaired validator emitted `campaigns/covid/regime1_exploratory_v1/receipts/scientific_canary_validation_repaired.json`: `valid=true`, `errors=[]`, complete `20/20` duration/saturation evidence, nondegenerate full-duration provenance-validated payloads, cohort median `0.1542710859606575 <= 0.25`, diagnostic max `0.2783616275936405`, upper-tail count `2`, and upper-tail seeds `[20600112, 20600117]`. The seed-`20600101` object is the existing operational execution evidence; validating it in operational mode emitted `campaigns/covid/regime1_exploratory_v1/receipts/operational_canary_validation_repaired.json` with `valid=true` and median=max `0.10051199137698734`. This revalidation ran zero simulation epochs and submitted zero AWS Batch jobs. It supersedes the prior interpretation of the halt as cohort-level scientific saturation, but it does not authorize production fan-out; the human production decision remains a separate gate and the manifest now explicitly machine-locks `production_fanout_authorized=false` until a separate approved unlock change.

@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import copy
+import importlib.machinery
+import importlib.util
 import json
 import math
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -89,6 +92,15 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert spec["engine_git_sha"] == "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26"
     assert spec["engine_tree_sha256"] == "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9"
     assert spec["scheduled_protocol_id"] == "SOP-017-DEDDEPT"
+    assert spec["saturation_canary_aggregation"] == {
+        "statistic": "cohort_median",
+        "ceiling": 0.25,
+        "completeness": "all_validated_cohort_cells_required",
+        "single_cell_semantics": "median_equals_cell_value",
+        "upper_tail_fields": "diagnostic_only",
+        "catastrophic_single_cell_ceiling": None,
+    }
+    assert spec["execution_lock"]["production_fanout_authorized"] is False
     assert spec["firewall"]["gm_blind_val_02_sealed"] is True
     assert spec["firewall"]["theta_selection_performed"] is False
     assert design["campaign_id"] == CAMPAIGN_ID
@@ -168,6 +180,31 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert not t1_unpinned.passed
     failed_names = [c.name for c in t1_unpinned.checks if not c.passed]
     assert failed_names == ["manifest_pins"]
+
+
+def test_execution_lock_blocks_production_fanout_until_human_authorization() -> None:
+    """The repaired passing canary receipt cannot by itself unlock production arrays."""
+    loader = importlib.machinery.SourceFileLoader("regime1_campaign_launcher", str(REPO_ROOT / "scripts/campaign"))
+    module_spec = importlib.util.spec_from_loader(loader.name, loader)
+    assert module_spec is not None
+    launcher = importlib.util.module_from_spec(module_spec)
+    loader.exec_module(launcher)
+    campaign = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+    block = "c3_bridge_empirical_t2320"
+
+    launcher._enforce_execution_lock(
+        SimpleNamespace(register_only=False, canary=True, block=block, index=0),
+        campaign,
+        None,
+    )
+    launcher._enforce_execution_lock(
+        SimpleNamespace(register_only=False, canary=True, block=block, index=0),
+        campaign,
+        20,
+    )
+    production = SimpleNamespace(register_only=False, canary=False, block=block, index=0)
+    with pytest.raises(SystemExit, match="production fan-out is not authorized"):
+        launcher._enforce_execution_lock(production, campaign, 160)
 
 
 def test_scripts_campaign_describe_and_entry_argv(tmp_path: Path) -> None:
@@ -741,6 +778,8 @@ def _write_validated_canary_cell(
     seed: int,
     *,
     salt: int,
+    infections_before_quarantine: int = 1,
+    aboard_total: int = 3711,
 ) -> None:
     block_id = "c3_bridge_empirical_t2320"
     payload = _synthetic_founder_cell(
@@ -754,7 +793,9 @@ def _write_validated_canary_cell(
     )
     payload["campaign_id"] = CAMPAIGN_ID
     payload["regime1_design_sha256"] = regime1_design_sha256(DESIGN_PATH)
-    payload["infections_total"] = 20 + salt
+    payload["infections_before_quarantine"] = infections_before_quarantine
+    payload["aboard_total"] = aboard_total
+    payload["infections_total"] = max(20 + salt, infections_before_quarantine)
     payload["observables"]["recorded_onsets"] = 10 + salt
     payload["observables"]["campaign_specimens"] = 100
     args = campaign_spec["blocks"][block_id]["args"]
@@ -799,7 +840,12 @@ def test_canonical_canary_validator_receipt_and_fail_closed_missing_cell(tmp_pat
     assert report["canary_cells_validated"] == 20
     assert report["canary_nondegenerate"] is True
     assert report["canary_duration_days"] == pytest.approx(35.0)
+    assert report["pre_day16_attack_rate_median"] == pytest.approx(1.0 / 3711.0)
     assert report["max_pre_day16_attack_rate"] == pytest.approx(1.0 / 3711.0)
+    assert report["pre_day16_attack_rate_upper_tail_count"] == 0
+    assert report["pre_day16_attack_rate_upper_tail_seeds"] == []
+    assert report["saturation_gate_statistic"] == "cohort_median_pre_day16_attack_rate"
+    assert report["saturation_pre_day16_attack_rate_ceiling"] == pytest.approx(0.25)
     assert report["saturation_passed"] is True
     assert validate_multiday_canary_receipt(
         report,
@@ -813,6 +859,14 @@ def test_canonical_canary_validator_receipt_and_fail_closed_missing_cell(tmp_pat
     assert report["campaign_queue"] == pinned["queue"]
     assert report["campaign_s3_prefix"] == pinned["s3_prefix"]
 
+    drifted = copy.deepcopy(pinned)
+    drifted["saturation_canary_aggregation"]["statistic"] = "cohort_max"
+    drifted_path = tmp_path / "campaign.drifted.json"
+    drifted_path.write_text(json.dumps(drifted, indent=2) + "\n", encoding="utf-8")
+    drifted_report = validate_regime1_artifacts(cells_dir, drifted_path, DESIGN_PATH)
+    assert drifted_report["valid"] is False
+    assert any("saturation_canary_aggregation" in error for error in drifted_report["errors"])
+
     incomplete_dir = tmp_path / "cells_incomplete"
     for index, seed in enumerate(seeds[:-1]):
         _write_validated_canary_cell(incomplete_dir, pinned, seed, salt=index)
@@ -821,6 +875,116 @@ def test_canonical_canary_validator_receipt_and_fail_closed_missing_cell(tmp_pat
     assert incomplete["canary_cells_validated"] == 19
     assert incomplete["canary_nondegenerate"] is False
     assert any("canonical canary cohort missing/invalid" in err for err in incomplete["errors"])
+
+
+def test_canary_validator_gates_cohort_median_not_upper_tail(tmp_path: Path) -> None:
+    """A multi-cell cohort can pass on median while upper-tail seeds remain visible diagnostics."""
+    pinned = _pinned_campaign_spec()
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+    cells_dir = tmp_path / "upper_tail_cells"
+    seeds = pinned["blocks"]["c3_bridge_empirical_t2320"]["seeds"][:20]
+    infection_counts = [900] * 18 + [1000, 1010]
+    for index, (seed, infections) in enumerate(zip(seeds, infection_counts, strict=True)):
+        _write_validated_canary_cell(
+            cells_dir,
+            pinned,
+            seed,
+            salt=index,
+            infections_before_quarantine=infections,
+        )
+
+    report = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH)
+    assert report["valid"] is True, report["errors"]
+    assert report["pre_day16_attack_rate_median"] == pytest.approx(900.0 / 3711.0)
+    assert report["max_pre_day16_attack_rate"] == pytest.approx(1010.0 / 3711.0)
+    assert report["max_pre_day16_attack_rate"] > 0.25
+    assert report["pre_day16_attack_rate_upper_tail_count"] == 2
+    assert report["pre_day16_attack_rate_upper_tail_seeds"] == seeds[-2:]
+    assert report["saturation_passed"] is True
+    assert validate_multiday_canary_receipt(
+        report,
+        pinned,
+        pinned["blocks"]["c3_bridge_empirical_t2320"],
+        block_name="c3_bridge_empirical_t2320",
+    ) == []
+
+
+def test_canary_validator_accepts_cohort_median_exactly_at_ceiling(tmp_path: Path) -> None:
+    """The repaired boundary is inclusive: median exactly 0.25 passes and is not upper tail."""
+    pinned = _pinned_campaign_spec()
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+    cells_dir = tmp_path / "boundary_median_cells"
+    seeds = pinned["blocks"]["c3_bridge_empirical_t2320"]["seeds"][:20]
+    for index, seed in enumerate(seeds):
+        at_boundary = index < 11
+        _write_validated_canary_cell(
+            cells_dir,
+            pinned,
+            seed,
+            salt=index,
+            infections_before_quarantine=1000 if at_boundary else 800,
+            aboard_total=4000,
+        )
+
+    report = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH)
+    assert report["valid"] is True, report["errors"]
+    assert report["pre_day16_attack_rate_median"] == pytest.approx(0.25)
+    assert report["pre_day16_attack_rate_upper_tail_count"] == 0
+    assert report["pre_day16_attack_rate_upper_tail_seeds"] == []
+    assert report["saturation_passed"] is True
+
+
+def test_canary_validator_fails_when_cohort_median_exceeds_ceiling(tmp_path: Path) -> None:
+    """The multi-cell gate fails on cohort median even when some cells are below the ceiling."""
+    pinned = _pinned_campaign_spec()
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+    cells_dir = tmp_path / "median_burnout_cells"
+    seeds = pinned["blocks"]["c3_bridge_empirical_t2320"]["seeds"][:20]
+    infection_counts = [800] * 9 + [1000] * 11
+    for index, (seed, infections) in enumerate(zip(seeds, infection_counts, strict=True)):
+        _write_validated_canary_cell(
+            cells_dir,
+            pinned,
+            seed,
+            salt=index,
+            infections_before_quarantine=infections,
+        )
+
+    report = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH)
+    assert report["valid"] is False
+    assert report["pre_day16_attack_rate_median"] == pytest.approx(1000.0 / 3711.0)
+    assert report["max_pre_day16_attack_rate"] == pytest.approx(1000.0 / 3711.0)
+    assert report["pre_day16_attack_rate_upper_tail_count"] == 11
+    assert report["saturation_passed"] is False
+    assert any("cohort median pre-Day-16 AR" in error for error in report["errors"])
+    assert any("saturation burnout" in error for error in report["errors"])
+
+
+def test_operational_single_cell_saturation_uses_that_cell_value(tmp_path: Path) -> None:
+    """In the one-cell operational cohort, the median is the single cell's value."""
+    pinned = _pinned_campaign_spec()
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+    cells_dir = tmp_path / "single_burnout_cell"
+    seed = pinned["blocks"]["c3_bridge_empirical_t2320"]["seeds"][0]
+    _write_validated_canary_cell(
+        cells_dir,
+        pinned,
+        seed,
+        salt=0,
+        infections_before_quarantine=1000,
+    )
+
+    report = validate_regime1_artifacts(cells_dir, pinned_path, DESIGN_PATH, mode="operational")
+    assert report["valid"] is False
+    assert report["pre_day16_attack_rate_median"] == pytest.approx(1000.0 / 3711.0)
+    assert report["max_pre_day16_attack_rate"] == pytest.approx(1000.0 / 3711.0)
+    assert report["pre_day16_attack_rate_upper_tail_count"] == 1
+    assert report["saturation_passed"] is False
+    assert any("cohort median pre-Day-16 AR" in error for error in report["errors"])
 
 
 def test_operational_canary_validator_accepts_exactly_one_valid_cell(tmp_path: Path) -> None:
@@ -869,7 +1033,7 @@ def test_full_production_validator_requires_complete_frozen_census(tmp_path: Pat
 
 
 def test_canary_validator_missing_saturation_evidence_fails_closed(tmp_path: Path) -> None:
-    """A below-limit maximum over partial saturation data is not a passing saturation receipt."""
+    """Partial attack-rate evidence cannot pass even if its available aggregate is below limit."""
     pinned = _pinned_campaign_spec()
     pinned_path = tmp_path / "campaign.pinned.json"
     pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
@@ -886,6 +1050,7 @@ def test_canary_validator_missing_saturation_evidence_fails_closed(tmp_path: Pat
     assert report["valid"] is False
     assert report["canary_cells_validated"] == 20
     assert report["canary_saturation_evidence_cells"] == 19
+    assert report["pre_day16_attack_rate_median"] == pytest.approx(1.0 / 3711.0)
     assert report["saturation_passed"] is False
     assert any("attack-rate evidence present for 19/20 cells" in error for error in report["errors"])
 

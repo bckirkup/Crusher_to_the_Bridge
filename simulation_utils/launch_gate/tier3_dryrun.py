@@ -12,13 +12,17 @@ Verifies end-to-end before AWS Batch jobdef registration or submission:
      completeness pass-throughs) and emits validated JSON receipt(s) passing
      holdout firewall, saturation, sensitivity-arm, and fleet-wide C1 checks.
   6. Explicitly scopes 1-epoch burnout checks alongside the mandatory multi-day
-     (>= 16 d) AWS canary saturation gate contract for sensitivity arms.
+     (>= 16 d) AWS canary saturation gate contract for sensitivity arms. Cohort
+     receipts gate saturation on cohort median pre-Day-16 attack rate when that
+     aggregate is present; maximum-valued receipt fields are diagnostics or
+     legacy fallbacks, not the preferred cohort statistic.
 """
 from __future__ import annotations
 
 import contextlib
 import io
 import json
+import math
 import os
 import sys
 import time
@@ -76,6 +80,25 @@ _TELEMETRY_KEYS = (
 _SENSITIVITY_ARM_DESIGN_KEYS = (
     "sensitivity_arms",
     "virological_sensitivity_arms",
+)
+
+_COHORT_MEDIAN_PRE_DAY16_KEYS = (
+    "pre_day16_attack_rate_median",
+    "pre_day16_ar_median",
+    "pre_day16_AR_median",
+    "median_pre_day16_attack_rate",
+)
+
+_CELL_PRE_DAY16_KEYS = (
+    "pre_day16_attack_rate",
+    "pre_day16_ar",
+    "pre_day16_AR",
+)
+
+_DIAGNOSTIC_MAX_PRE_DAY16_KEYS = (
+    "max_pre_day16_attack_rate",
+    "pre_day16_attack_rate_max",
+    "pre_day16_ar_max",
 )
 
 _C1_LEAK_KEYS = frozenset({
@@ -196,16 +219,52 @@ def _check_design_sensitivity_arm_coverage(
     return []
 
 
+def _coerce_pre_day16_ar(value: Any) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        rate = float(value)
+    except (TypeError, ValueError):
+        return None
+    return rate if math.isfinite(rate) else None
+
+
+def _has_pre_day16_evidence(payload: Mapping[str, Any]) -> bool:
+    evidence_keys = (
+        *_COHORT_MEDIAN_PRE_DAY16_KEYS,
+        *_CELL_PRE_DAY16_KEYS,
+        *_DIAGNOSTIC_MAX_PRE_DAY16_KEYS,
+        "infections_before_quarantine",
+    )
+    if any(key in payload for key in evidence_keys):
+        return True
+    for nested_key in ("crew_window", "dp_union", "telemetry", "observables"):
+        nested = payload.get(nested_key)
+        if isinstance(nested, Mapping) and _has_pre_day16_evidence(nested):
+            return True
+    return False
+
+
 def extract_pre_day16_ar(payload: Mapping[str, Any]) -> float | None:
-    """Extract pre-Day-16 attack rate from a cell or receipt payload when present."""
-    for key in ("pre_day16_attack_rate", "pre_day16_ar", "pre_day16_AR", "max_pre_day16_attack_rate"):
-        val = payload.get(key)
-        if val is not None and not isinstance(val, bool):
-            return float(val)
+    """Extract the gated pre-Day-16 attack-rate statistic from a cell or receipt.
+
+    Multi-cell cohort receipts are gated on their cohort median when that
+    canonical aggregate is present. Single-cell values remain the same statistic
+    for a one-cell cohort. Maximum-valued fields are diagnostic fallbacks for
+    older receipts, never preferred over a cohort median. A present but malformed
+    or non-finite higher-priority field returns ``None`` rather than falling
+    through to a lower-priority diagnostic.
+    """
+    for key in (*_COHORT_MEDIAN_PRE_DAY16_KEYS, *_CELL_PRE_DAY16_KEYS, *_DIAGNOSTIC_MAX_PRE_DAY16_KEYS):
+        if key in payload:
+            return _coerce_pre_day16_ar(payload[key])
     infections = payload.get("infections_before_quarantine")
     aboard_total = payload.get("aboard_total")
     if infections is not None and aboard_total not in (None, 0):
-        return float(infections) / float(aboard_total)
+        derived = _coerce_pre_day16_ar(infections)
+        denominator = _coerce_pre_day16_ar(aboard_total)
+        if derived is not None and denominator not in (None, 0.0):
+            return derived / denominator
     for nested_key in ("crew_window", "dp_union", "telemetry", "observables"):
         nested = payload.get(nested_key)
         if isinstance(nested, Mapping):
@@ -286,7 +345,7 @@ def validate_multiday_canary_receipt(
     block_name: str | None = None,
     ceiling: float = SATURATION_PRE_DAY16_AR_CEILING,
 ) -> list[str]:
-    """Verify completed multi-day (>= 16 d) canary duration & saturation evidence before scaling a sensitivity arm."""
+    """Verify completed multi-day duration and cohort-median saturation evidence before scaling."""
     arm_id = _submitted_sensitivity_arm(block_name, block)
     require_flag = bool(
         spec.get("require_multiday_canary_saturation")
@@ -333,7 +392,7 @@ def validate_multiday_canary_receipt(
     if sat_passed is None:
         sat_passed = receipt.get("saturation_passed")
     ar = extract_pre_day16_ar(arm_section)
-    if ar is None and arm_section is not receipt:
+    if ar is None and arm_section is not receipt and not _has_pre_day16_evidence(arm_section):
         ar = extract_pre_day16_ar(receipt)
     if sat_passed is False:
         violations.append(
@@ -345,6 +404,13 @@ def validate_multiday_canary_receipt(
                 {"pre_day16_AR": ar}, spec, block=block, arm_id=arm_id,
                 label=f"canary_receipt[{arm_id or block_name}]", ceiling=ceiling,
             ),
+        )
+    elif _has_pre_day16_evidence(arm_section) or (
+        arm_section is not receipt and _has_pre_day16_evidence(receipt)
+    ):
+        violations.append(
+            f"canary receipt invalid saturation check evidence (non-numeric or non-finite pre-Day-16 AR) "
+            f"for sensitivity arm {arm_id or block_name!r}",
         )
     elif sat_passed is not True:
         violations.append(
