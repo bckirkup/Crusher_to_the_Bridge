@@ -141,6 +141,10 @@ from engines.wastewater_plumbing import (
     BlackwaterHoldingTank,
 )
 from simulation_utils.paths import REPO_ROOT, load_validated_json
+from simulation_utils.witness_digest import (
+    sha256_canonical_json,
+    sha256_json_lines,
+)
 
 # ── Pathway-specific parameters ──────────────────────────────────────────
 
@@ -4737,7 +4741,13 @@ class TransmissionCore:
         return counts
 
     def _init_common_source_state_buckets(self) -> None:
-        """Mutable per-voyage common-source witnesses and object state."""
+        """Mutable per-voyage common-source witnesses and object state.
+
+        FOOD-3 chain semantics: ``exposures`` counts serving/taker credit
+        events (not unique exposed people); ``infections`` counts new,
+        non-superinfection establishments whose dominant pathway family is
+        ``common_source_food``.
+        """
         self.common_source_telemetry = {
             "events_provisioned_lot": 0,
             "events_ill_handler": 0,
@@ -4747,6 +4757,9 @@ class TransmissionCore:
             "objects_provisioned_lot": 0,
             "objects_ill_handler": 0,
             "objects_ill_diner": 0,
+            "objects_minted": 0,
+            "exposures": 0,
+            "infections": 0,
             "lots_minted": 0,
             "servings_served": 0,
             "servings_served_provisioned_lot": 0,
@@ -4792,6 +4805,7 @@ class TransmissionCore:
         self._cs_spans = {}
         self._cs_venue_selfserve = {}
         self._cs_event_log = []
+        self.common_source_receipt_planner_witness: dict[str, dict[str, Any]] = {}
 
     def _maybe_arm_common_source_rng(self) -> None:
         armed = self.common_source_mode == "on" and any(
@@ -9707,6 +9721,8 @@ class TransmissionCore:
             supply_dose, pw_doses, matrix, events,
             passive_edge=(passive_src, generation, emitter_class),
         )
+        if not resident and pathway_family_from_key(dominant) == "common_source_food":
+            self.common_source_telemetry["infections"] += 1
         if not resident:
             self._record_secondary_fomite_cascade_event(
                 epoch, str(agent.current_location), str(dominant),
@@ -20407,7 +20423,8 @@ class TransmissionCore:
         for index, venues in enumerate(
             self._cs_receipt_venue_sets(zones, count),
         ):
-            contaminated = self._cs_rng.random() < q
+            contamination_uniform = float(self._cs_rng.random())
+            contaminated = contamination_uniform < q
             state = "none"
             if contaminated:
                 state = (
@@ -20429,6 +20446,7 @@ class TransmissionCore:
                 "quantity_g": None,
                 "venues_served": list(venues),
                 "contamination": state,
+                "contamination_draw_uniform": contamination_uniform,
                 "lot_id": None,
                 "q_line": q,
                 "prevalence_scale": scale,
@@ -20545,6 +20563,78 @@ class TransmissionCore:
             }),
         }
 
+    def _cs_build_receipt_planner_witness(
+        self,
+        plan: dict[str, Any],
+        mode: str,
+    ) -> dict[str, Any]:
+        """Build the compact deterministic witness for one receipt plan.
+
+        The witness is computed before lot realization mutates receipt rows
+        with object ids or quantities: it proves the pre-voyage planner ran and
+        preserves digests of every positive and non-positive receipt draw
+        without archiving the full row set in compact evidence artifacts.
+        """
+        rows = list(plan["rows"])
+        pending_ids = {
+            str(receipt.get("receipt_id"))
+            for _row, receipt in plan["pending"]
+        }
+        positive_rows = [
+            row for row in rows
+            if str(row.get("receipt_id")) in pending_ids
+        ]
+        negative_rows = [
+            row for row in rows
+            if str(row.get("receipt_id")) not in pending_ids
+        ]
+        positive_lines = sorted(
+            {str(row.get("item_line")) for row in positive_rows},
+            key=COMMON_SOURCE_LOT_ITEM_LINES.index,
+        )
+        draw_payload = {
+            "pathogen_id": plan["pid"],
+            "mode": mode,
+            "rates": plan["rates"],
+            "specs": plan["specs"],
+            "scale": plan["scale"],
+            "rows": rows,
+            "positive_receipt_ids": sorted(pending_ids),
+        }
+        return {
+            "witness_schema": "crusher/receipt-planner-witness/v1",
+            "planner_executed": True,
+            "pathogen_id": str(plan["pid"]),
+            "rng_stream_key": hex(_COMMON_SOURCE_STREAM_KEY),
+            "source_id": self._cs_ps_source_id,
+            "lot_layer_mode": str(mode),
+            "preparation_survival_mode": self._cs_ps_preparation_survival_mode,
+            "prevalence_scale": float(plan["scale"]),
+            "n_receipts": len(rows),
+            "n_positive_receipts": len(positive_rows),
+            "n_negative_receipts": len(negative_rows),
+            "n_contaminated_receipts": sum(
+                1 for row in rows if row.get("contamination") != "none"
+            ),
+            "n_rna_positive_noninfectious_receipts": sum(
+                1 for row in rows
+                if row.get("contamination") == "rna_positive_noninfectious"
+            ),
+            "positive_item_lines": positive_lines,
+            "first_canonical_positive_item_line": (
+                positive_lines[0] if positive_lines else None
+            ),
+            "negative_receipt_definition": (
+                "receipt not carrying an infectious, service-eligible lot "
+                "with an available service venue"
+            ),
+            "receipt_rows_sha256": sha256_json_lines(rows),
+            "positive_receipt_rows_sha256": sha256_json_lines(positive_rows),
+            "negative_receipt_rows_sha256": sha256_json_lines(negative_rows),
+            "planner_draws_sha256": sha256_canonical_json(draw_payload),
+            "n_lots_realized": 0,
+        }
+
     def _cs_realize_planned_receipts(
         self,
         plan: dict[str, Any],
@@ -20556,6 +20646,8 @@ class TransmissionCore:
     ) -> None:
         """Realize lot objects for one pathogen's planned receipts and record metadata."""
         pid = plan["pid"]
+        witness = self._cs_build_receipt_planner_witness(plan, mode)
+        self.common_source_receipt_planner_witness[pid] = witness
         for row, receipt in plan["pending"]:
             obj = self._cs_realize_lot_object(
                 pid, cells, venue_zones, receipt=receipt,
@@ -20567,6 +20659,7 @@ class TransmissionCore:
             row["quantity_servings"] = obj.get("quantity_servings")
             row["quantity_g"] = obj.get("quantity_g")
             plan["n_lots"] += 1
+        witness["n_lots_realized"] = int(plan["n_lots"])
         self._cs_receipt_log.extend(plan["rows"])
         bound = self._cs_objects.get(pid, [])
         self._cs_contaminated_stations[pid] = {
@@ -20840,6 +20933,7 @@ class TransmissionCore:
         self._cs_attach_supply_structure_fields(
             row, zone, item, station, receipt,
         )
+        self.common_source_telemetry["objects_minted"] += 1
         self.common_source_telemetry["objects_provisioned_lot"] += 1
         self.common_source_telemetry["lots_minted"] += 1
         item_key = str(row.get("item_line") or item or "unknown")
@@ -21517,6 +21611,7 @@ class TransmissionCore:
             "dose_credited": 0.0,
         }
         self._cs_objects.setdefault(pathogen_id, []).append(obj)
+        self.common_source_telemetry["objects_minted"] += 1
         self.common_source_telemetry[f"objects_{kind}"] += 1
         return obj
 
@@ -22019,6 +22114,7 @@ class TransmissionCore:
                     "dose": float(credited_dose),
                 })
                 self.common_source_telemetry["takers_served"] += 1
+                self.common_source_telemetry["exposures"] += 1
                 self.common_source_telemetry[
                     "dose_credited"
                 ] += credited_dose

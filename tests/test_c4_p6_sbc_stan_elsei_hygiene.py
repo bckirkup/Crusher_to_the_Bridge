@@ -849,7 +849,8 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
 
     active_count = 0
     archived_count = 0
-    declared_pre_execution_count = 0
+    pinned_declared_pre_execution_count = 0
+    unpinned_declared_pre_execution_count = 0
     for manifest_path in non_covid:
         spec = json.loads(manifest_path.read_text(encoding="utf-8"))
         is_archived = (
@@ -858,20 +859,32 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
         )
         is_declared_pre_execution = spec.get("lifecycle_status") == "declared_pre_execution"
         if is_declared_pre_execution:
-            declared_pre_execution_count += 1
             digest = spec.get("image_digest")
             git_sha = spec.get("engine_git_sha")
             tree_sha = spec.get("engine_tree_sha256")
-            assert isinstance(digest, str) and _DIGEST_RE.match(digest) is not None, str(manifest_path)
-            assert isinstance(git_sha, str) and re.fullmatch(r"[0-9a-f]{40}", git_sha) is not None, str(manifest_path)
-            assert isinstance(tree_sha, str) and re.fullmatch(r"[0-9a-f]{64}", tree_sha) is not None, str(manifest_path)
             assert spec.get("require_image_digest") is True, str(manifest_path)
             lock = spec.get("execution_lock") or {}
             assert lock.get(
                 "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"
             ) is True, str(manifest_path)
-            rendered = campaign_cli._render_jobdef(spec, "123456789012", "us-east-1")
-            assert rendered["containerProperties"]["image"].endswith("@" + digest), str(manifest_path)
+            is_pinned = (
+                isinstance(digest, str)
+                and _DIGEST_RE.match(digest) is not None
+                and isinstance(git_sha, str)
+                and re.fullmatch(r"[0-9a-f]{40}", git_sha) is not None
+                and isinstance(tree_sha, str)
+                and re.fullmatch(r"[0-9a-f]{64}", tree_sha) is not None
+            )
+            is_unpinned = digest is None and git_sha is None and tree_sha is None
+            assert is_pinned or is_unpinned, str(manifest_path)
+            if is_pinned:
+                pinned_declared_pre_execution_count += 1
+                rendered = campaign_cli._render_jobdef(spec, "123456789012", "us-east-1")
+                assert rendered["containerProperties"]["image"].endswith("@" + digest), str(manifest_path)
+            else:
+                unpinned_declared_pre_execution_count += 1
+                with pytest.raises(SystemExit, match="image_digest is required"):
+                    campaign_cli._render_jobdef(spec, "123456789012", "us-east-1")
 
             unpinned = copy.deepcopy(spec)
             unpinned["image_digest"] = None
@@ -895,8 +908,14 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
 
     assert active_count == 28
     assert archived_count == 17
-    assert declared_pre_execution_count == 1
-    assert len(non_covid) == active_count + archived_count + declared_pre_execution_count
+    assert pinned_declared_pre_execution_count == 1
+    assert unpinned_declared_pre_execution_count == 1
+    assert len(non_covid) == (
+        active_count
+        + archived_count
+        + pinned_declared_pre_execution_count
+        + unpinned_declared_pre_execution_count
+    )
 
 
 # ---------------------------------------------------------------------------

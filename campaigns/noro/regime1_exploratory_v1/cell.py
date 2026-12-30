@@ -244,6 +244,9 @@ def run_cell(
             "dual_a3_estimands": dual_a3,
             "food3_telemetry": food3,
             "common_source_telemetry": sim.tx_core.common_source_telemetry,
+            "common_source_receipt_planner_witness": dict(
+                getattr(sim.tx_core, "common_source_receipt_planner_witness", {}) or {},
+            ),
             "secondary_fomite_cascade_telemetry": sf_tel,
             "caregiver_telemetry": sim.tx_core.caregiver_telemetry,
             "a3_expedite_telemetry": a3_telemetry,
@@ -259,12 +262,19 @@ def run_cell(
         },
     }
     json_path.write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
+    zip_members = _C5._evidence_zip_members(spec, payload, line_list, context)
+    zip_members["receipt_planner_witness.json"] = json.dumps(
+        dict(
+            getattr(sim.tx_core, "common_source_receipt_planner_witness", {}) or {},
+        ),
+        indent=2,
+    )
     zip_path = write_run_zip(
         out_dir,
         "r1noro",
         run_id,
         payload,
-        _C5._evidence_zip_members(spec, payload, line_list, context),
+        zip_members,
     )
     if evidence_artifact is not None:
         evidence_artifact.parent.mkdir(parents=True, exist_ok=True)
