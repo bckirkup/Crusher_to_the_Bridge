@@ -7,6 +7,7 @@ import importlib.machinery
 import importlib.util
 import json
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -89,9 +90,9 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
     assert spec["campaign_class"] == "exploratory_diagnostic"
     assert spec["lifecycle_status"] == "declared_pre_execution"
     assert spec["require_image_digest"] is True
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert re.fullmatch(r"sha256:[0-9a-f]{64}", spec["image_digest"])
+    assert re.fullmatch(r"[0-9a-f]{40}", spec["engine_git_sha"])
+    assert re.fullmatch(r"[0-9a-f]{64}", spec["engine_tree_sha256"])
     assert spec["scheduled_protocol_id"] == "SOP-017-DEDDEPT"
     assert spec["saturation_canary_aggregation"] == {
         "statistic": "cohort_median",
@@ -195,18 +196,18 @@ def test_manifest_and_design_structure_and_pre_execution_lock() -> None:
         n_ashore = sum((seed - SEED_BASE) % 2 == 0 for seed in block["seeds"])
         assert n_ashore == len(block["seeds"]) // 2
 
-    # The committed pre-execution manifest is intentionally unpinned and fails closed;
-    # a synthetically pinned copy proves the pin contract itself is otherwise intact.
-    t1_unpinned = run_tier1_manifest_gate(spec, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
+    # The committed post-erratum manifest is pinned and passes Tier 1;
+    # a synthetically unpinned copy proves the fail-closed pin gate remains intact.
+    t1 = run_tier1_manifest_gate(spec, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
+    assert t1.passed
+    unpinned = copy.deepcopy(spec)
+    unpinned["image_digest"] = None
+    unpinned["engine_git_sha"] = None
+    unpinned["engine_tree_sha256"] = None
+    t1_unpinned = run_tier1_manifest_gate(unpinned, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
     assert not t1_unpinned.passed
     failed_names = [c.name for c in t1_unpinned.checks if not c.passed]
     assert failed_names == ["manifest_pins"]
-    pinned = copy.deepcopy(spec)
-    pinned["image_digest"] = TEST_IMAGE_DIGEST
-    pinned["engine_git_sha"] = TEST_ENGINE_GIT_SHA
-    pinned["engine_tree_sha256"] = TEST_ENGINE_TREE_SHA256
-    t1 = run_tier1_manifest_gate(pinned, block_name="c1_disembark_on_t2320", repo_root=REPO_ROOT)
-    assert t1.passed
 
 
 def test_execution_lock_blocks_production_fanout_until_human_authorization() -> None:
@@ -234,8 +235,8 @@ def test_execution_lock_blocks_production_fanout_until_human_authorization() -> 
         launcher._enforce_execution_lock(production, campaign, 160)
 
 
-def test_committed_manifest_cannot_render_jobdef_until_post_erratum_repinned() -> None:
-    """Null execution pins block accidental pre-repin Batch submission under the fresh prefix."""
+def test_committed_manifest_renders_jobdef_after_post_erratum_repinned() -> None:
+    """The committed pins render an immutable image reference, while null pins still fail closed."""
     loader = importlib.machinery.SourceFileLoader("regime1_campaign_launcher_pins", str(REPO_ROOT / "scripts/campaign"))
     module_spec = importlib.util.spec_from_loader(loader.name, loader)
     assert module_spec is not None
@@ -243,8 +244,17 @@ def test_committed_manifest_cannot_render_jobdef_until_post_erratum_repinned() -
     loader.exec_module(launcher)
     campaign = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
 
+    rendered = launcher._render_jobdef(campaign, "123456789012", "us-east-1")
+    image = rendered["containerProperties"]["image"]
+    assert image == f"123456789012.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@{campaign['image_digest']}"
+    environment = rendered["containerProperties"]["environment"]
+    campaign_image = next(row["value"] for row in environment if row["name"] == "CAMPAIGN_IMAGE")
+    assert campaign_image == image
+
+    unpinned = copy.deepcopy(campaign)
+    unpinned["image_digest"] = None
     with pytest.raises(SystemExit, match="image_digest is required"):
-        launcher._render_jobdef(campaign, "123456789012", "us-east-1")
+        launcher._render_jobdef(unpinned, "123456789012", "us-east-1")
 
 
 def test_scripts_campaign_describe_and_entry_argv(tmp_path: Path) -> None:
