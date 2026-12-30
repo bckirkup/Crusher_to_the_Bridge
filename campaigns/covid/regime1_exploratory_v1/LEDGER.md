@@ -1,6 +1,6 @@
 # `covid_regime1_exploratory_v1` — campaign ledger
 
-**Status: declared pre-execution; no production cells run.** No AWS Batch job, Docker build/push, image digest pin, engine SHA pin, theta selection, or holdout access is authorized or recorded here.
+**Status: canonical pre-production canary executed; scientific receipt measured invalid at the frozen saturation gate; production fan-out blocked.** Only the declared one-cell operational canary and the declared 20-cell scientific canary have run. No production array or full sweep has been submitted, and no holdout access or target fitting is authorized or recorded here.
 
 ## 2026-12-29 — initial declaration and merge before repair
 
@@ -46,5 +46,38 @@ Pre-PR validation evidence on the repaired working tree:
 - live Sonar snippet scans reported zero issues for all campaign Python files and the campaign test file; repository Ruff selection passed after import repair.
 
 Remaining limitations are in `DESIGN.md` §§3–6: no full empirical marginal, no department-by-rank crew census, no exact passenger 3-vs-4 split, no rank-split engineering crew, no enforced global 1,337-passenger-cabin count, seed-dependent integer allocation histograms, no 4-person crew cabins, rhythm/CAREGIVER-01 common-mode rather than randomized, capture/generation time not role-resolved, single-theta C1/C2, conditional rather than unconditional sign-test power and no full-attribution operating-power claim, endpoint-only theta slope without uncertainty, one-cell canary not exercising C1-on/nondefault-C2 in AWS before fanout, inherited SOP-017 extension coupling in C1-on, and full per-cell artifact storage cost.
+
+## 2026-12-30 — canonical pre-production canary execution
+
+Preflight facts at submission:
+
+- live `origin/main` was clean at `9c83e4150c66355285550f7d3262f71564420ed3`; canonical campaign description rendered 12 blocks / 1,200 production cells / 840 epochs;
+- representative digest-only dry-run rendering passed the launch gate and used image `994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090` (no bare tag);
+- pinned execution identity was engine/source SHA `d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26`, runtime tree SHA `9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9`, queue `picard-campaign-queue`, prefix `campaign/covid_regime1_exploratory_v1/`;
+- canonical cohort executed was the first 20 seeds of `c3_bridge_empirical_t2320`, `20600101`–`20600120`.
+
+Execution rows:
+
+| purpose | jobdef revision | Batch job id(s) | seed range | cell accounting | validator receipt SHA-256 | readout SHA-256 | decision |
+|---|---|---|---|---|---|---|---|
+| operational canary | `picard-covid-regime1-exploratory-v1:1` | `e8a4322b-8ec0-46d8-be83-80eaba3206fe` | `20600101` only | one successful artifact after one classified Spot-reclaim retry; full 840 epochs; `valid=true` | `5580215c1cbc63c4bf75a7217ffbc7bd48274738b58f540aa0cb7e220d544934` | `0c9393f65ba177cbc8b671b8238485ace5a4c73b9566bc5f508b3f8665101055` | operational execution admissible for declared scientific canary only |
+| scientific canary | `picard-covid-regime1-exploratory-v1:2` | parent `4d770e80-023a-4e84-b3fd-d8af603bc054`; children `:0`–`:19` | `20600101`–`20600120` | exactly 20/20 canonical artifacts present and validated, nondegenerate, full 840 epochs, exact provenance; scientific receipt `valid=false` because max pre-Day-16 AR `0.2783616275936405 > 0.25` | `fe226c7402394247a06b9ea6d10a8948c390c243bec880ab4a4fd3f0ea37451d` | `0c9393f65ba177cbc8b671b8238485ace5a4c73b9566bc5f508b3f8665101055` | measured pre-production halt; production arrays not authorized or submitted |
+
+Supporting receipt hashes:
+
+- execution manifest `26e26ec3afa8ad26d2b6edb0c2a89aacd0c721bf327b44645db765e9b4d3e9c2` (`receipts/batch_execution_manifest.json`);
+- scientific cohort summary `c30e6808e137e6aafd155248ea15f61501b595077079513456c142ccd68b03c6` (`receipts/scientific_cohort_summary.json`);
+- operational failure classification `f627c190352c68f63a972fdc78fe6528375a946d26817234a7f5922fa1111169` (`receipts/operational_failure_classification.json`);
+- scientific failure classification `21738b25600ec55a7ea82173c7d151dc280a6fb9dd704c65667cdda3140caa7e` (`receipts/scientific_failure_classification.json`).
+
+Measured execution facts:
+
+- exact pinned image digest, engine source SHA, runtime tree SHA, queue, S3 prefix, Batch job id, and canonical args hash were present in validated artifact provenance; no execution/provenance defect was measured;
+- operational successful attempt ran 384.852 s; the prior Spot-reclaimed attempt consumed 382.908 s before host termination;
+- scientific children all terminated `SUCCEEDED` with 20/20 attempts classified `ok` and zero OOM, timeout, Spot-reclaim, or other failures; index 0 completed in 1.157 s by completion-marker reuse, while the 19 fresh executions had mean 455.889 s (range 327.834–505.671 s);
+- witness realization was uniform on 20/20 cells for empirical occupancy mode/profile, active rhythm, active caregiver mode, emission/syndromic scalar controls, Kagoshima verification, inherited C3 ventilation (`balcony_ach=4.0`, no global OA override), and common-mode disembarkation milestones `{16,25,28}`;
+- pre-Day-16 attack-rate proxy had min/median/mean/max `0.000269 / 0.154271 / 0.146888 / 0.278362`; two seeds exceeded the frozen ceiling: `20600112` at `0.2743195904` and `20600117` at `0.2783616276`.
+
+Decision recorded: this invalid canonical scientific receipt is a definite pre-production blocker. It does not establish whether the saturation is an engine defect, a design-regime property, or a founder/seed-structure effect; no causal attribution is made here. No further arrays were submitted after the measurement. A repair/diagnostic decision must occur in a separate bounded change before any production fan-out.
 
 Execution rows must be appended only after the canonical preflight sequence: pinned clean source/image, one-cell operational canary receipt, 20-cell scientific canary receipt, human decision, then arrays. Production readout requires the same pinned image/source/design/entrypoint/Batch provenance on every cell; wrong-build or wrong-design artifacts are invalid even when their scientific payload shape is internally consistent. Every row must record jobdef revision, immutable image digest, Batch job id, seed range, cell accounting, validator receipt SHA, readout SHA, and decision.

@@ -1,0 +1,32 @@
+{
+  "schema": "crusher/covid-regime1-exploratory-v1/operational-failure-classification/v1",
+  "generated_at_utc": "2026-12-30T12:06:22.311056+00:00",
+  "job_id": "e8a4322b-8ec0-46d8-be83-80eaba3206fe",
+  "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime1-exploratory-v1:1",
+  "terminal_status": "SUCCEEDED",
+  "attempts": [
+    {
+      "attempt_index": 0,
+      "class": "spot_reclaim",
+      "duration_seconds": 382.908,
+      "status_reason": "Host EC2 (instance i-0fc9d0eebdc623434) terminated.",
+      "exit_code": null,
+      "log_stream": "covid-regime1-exploratory-v1/default/c71b5fdeab49491cb7ea299da7f29b7f"
+    },
+    {
+      "attempt_index": 1,
+      "class": "ok",
+      "duration_seconds": 384.852,
+      "status_reason": "Essential container in task exited",
+      "exit_code": 0,
+      "log_stream": "covid-regime1-exploratory-v1/default/d3755999b114495db7f85f565d995fe7"
+    }
+  ],
+  "attempt_counts": {
+    "spot_reclaim": 1,
+    "ok": 1,
+    "oom": 0,
+    "timeout": 0,
+    "other": 0
+  }
+}
