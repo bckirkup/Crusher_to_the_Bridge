@@ -13,7 +13,6 @@ import argparse
 import hashlib
 import json
 import math
-import re
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -26,6 +25,15 @@ if str(_REPO_ROOT) not in sys.path:
 from campaigns.covid.regime1_exploratory_v1 import CAMPAIGN_ID  # noqa: E402
 from campaigns.covid.regime1_exploratory_v1.entry import (  # noqa: E402
     _expected_canonical_args_from_design,
+)
+from campaigns.covid.regime1_exploratory_v1.execution_audit import (  # noqa: E402
+    campaign_execution_pin_errors,
+)
+from campaigns.covid.regime1_exploratory_v1.execution_audit import (  # noqa: E402
+    canonical_args_sha256 as _canonical_args_sha256,
+)
+from campaigns.covid.regime1_exploratory_v1.execution_audit import (  # noqa: E402
+    validate_execution_provenance as _validate_execution_provenance,
 )
 from campaigns.covid.regime1_exploratory_v1.readout import (  # noqa: E402
     _cell_contract_issues,
@@ -41,18 +49,10 @@ from simulation_utils.launch_gate.models import (  # noqa: E402
 
 _CAMPAIGN = _REPO_ROOT / "campaigns/covid/regime1_exploratory_v1/campaign.json"
 _DESIGN = _REPO_ROOT / "campaigns/covid/regime1_exploratory_v1/design.json"
-_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
-_HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
-_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _canonical_args_sha256(args: dict[str, Any]) -> str:
-    canonical = json.dumps(args, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _is_transportable_scalar(value: Any) -> bool:
@@ -79,15 +79,7 @@ def _validate_campaign_and_design(
         "campaign_s3_prefix": (campaign.get("s3_prefix") or "").lstrip("/"),
         "regime1_design_sha256": _sha256(design_path),
     }
-    digest = campaign.get("image_digest")
-    if not isinstance(digest, str) or not _DIGEST_RE.fullmatch(digest):
-        errors.append("campaign image_digest is not sha256:<64 hex>")
-    engine_sha = campaign.get("engine_git_sha")
-    if not isinstance(engine_sha, str) or not _HEX40_RE.fullmatch(engine_sha):
-        errors.append("campaign engine_git_sha is not a 40-hex commit SHA")
-    tree_sha = campaign.get("engine_tree_sha256")
-    if tree_sha is not None and (not isinstance(tree_sha, str) or not _HEX64_RE.fullmatch(tree_sha)):
-        errors.append("campaign engine_tree_sha256 is not 64 lowercase hex when pinned")
+    errors.extend(campaign_execution_pin_errors(campaign))
     if campaign.get("queue") != "picard-campaign-queue":
         errors.append("campaign queue is not picard-campaign-queue")
     if campaign.get("s3_prefix") != "campaign/covid_regime1_exploratory_v1/":
@@ -220,94 +212,6 @@ def _filename_identity(path: Path) -> tuple[str, int] | None:
         return None
 
 
-def _engine_identity_issues(
-    provenance: Mapping[str, Any],
-    path: Path,
-    *,
-    expected_engine_sha: str,
-    expected_tree_sha: str | None,
-) -> list[str]:
-    errors = []
-    if provenance.get("engine_git_sha") != expected_engine_sha:
-        errors.append(f"{path}: engine_git_sha does not match campaign source SHA")
-    if expected_tree_sha is not None and provenance.get("engine_tree_sha256") != expected_tree_sha:
-        errors.append(f"{path}: engine_tree_sha256 does not match campaign source tree")
-    return errors
-
-
-def _entrypoint_args_issues(
-    provenance: Mapping[str, Any],
-    path: Path,
-    *,
-    expected_args_sha: str,
-) -> list[str]:
-    block_sha = (provenance.get("entrypoint") or {}).get("block_args_sha256")
-    if not isinstance(block_sha, str) or not _HEX64_RE.fullmatch(block_sha):
-        return [f"{path}: entrypoint block args sha256 missing or malformed"]
-    if block_sha != expected_args_sha:
-        return [f"{path}: runtime block args hash does not match campaign spec"]
-    return []
-
-
-def _batch_provenance_issues(
-    provenance: Mapping[str, Any],
-    path: Path,
-    *,
-    expected_queue: str,
-) -> list[str]:
-    batch = provenance.get("batch")
-    if not isinstance(batch, dict):
-        return [f"{path}: missing Batch execution provenance"]
-    errors = []
-    if not batch.get("job_id"):
-        errors.append(f"{path}: missing AWS Batch job id")
-    if batch.get("job_queue") != expected_queue:
-        errors.append(f"{path}: Batch job queue does not match campaign queue")
-    return errors
-
-
-def _validate_execution_provenance(
-    payload: dict[str, Any],
-    path: Path,
-    *,
-    expected_digest: str,
-    expected_queue: str,
-    expected_engine_sha: str,
-    expected_tree_sha: str | None,
-    expected_args_sha: str,
-) -> list[str]:
-    provenance = payload.get("execution_provenance")
-    if not isinstance(provenance, dict):
-        return [f"{path}: missing execution_provenance"]
-    errors = [
-        *_engine_identity_issues(
-            provenance,
-            path,
-            expected_engine_sha=expected_engine_sha,
-            expected_tree_sha=expected_tree_sha,
-        ),
-    ]
-    if provenance.get("campaign_image_digest") != expected_digest:
-        errors.append(f"{path}: campaign image digest does not match pinned jobdef")
-    if not isinstance(provenance.get("completed_at_utc"), str):
-        errors.append(f"{path}: missing completion timestamp")
-    errors.extend(
-        _entrypoint_args_issues(
-            provenance,
-            path,
-            expected_args_sha=expected_args_sha,
-        ),
-    )
-    errors.extend(
-        _batch_provenance_issues(
-            provenance,
-            path,
-            expected_queue=expected_queue,
-        ),
-    )
-    return errors
-
-
 def _payload_seed_values(payload: Mapping[str, Any]) -> list[Any]:
     cell = payload.get("cell") if isinstance(payload.get("cell"), dict) else {}
     values: list[Any] = []
@@ -396,19 +300,23 @@ def _audit_payload(
             enforce_production_duration=True,
         )
     )
-    errors.extend(_validate_execution_provenance(
-        payload,
-        path,
-        expected_digest=str(static["campaign_image_digest"]),
-        expected_queue=str(static["campaign_queue"]),
-        expected_engine_sha=str(static["campaign_engine_git_sha"]),
-        expected_tree_sha=(
-            str(static["campaign_engine_tree_sha256"])
-            if static.get("campaign_engine_tree_sha256") is not None
-            else None
-        ),
-        expected_args_sha=block_arg_hashes[file_block],
-    ))
+    expected_args_sha = block_arg_hashes.get(file_block)
+    if expected_args_sha is None:
+        errors.append(f"{path}: campaign block args missing for provenance validation")
+    else:
+        errors.extend(_validate_execution_provenance(
+            payload,
+            path,
+            expected_digest=str(static["campaign_image_digest"]),
+            expected_queue=str(static["campaign_queue"]),
+            expected_engine_sha=str(static["campaign_engine_git_sha"]),
+            expected_tree_sha=(
+                str(static["campaign_engine_tree_sha256"])
+                if static.get("campaign_engine_tree_sha256") is not None
+                else None
+            ),
+            expected_args_sha=expected_args_sha,
+        ))
     return (file_block, file_seed), errors
 
 
@@ -552,13 +460,28 @@ def _canary_cohort_keys(
 ) -> tuple[str, int, set[tuple[str, int]]]:
     canary = campaign.get("canary") or {}
     canary_block = str(canary.get("block") or "")
-    canary_size = int(canary.get("seeds") or 20)
+    try:
+        canary_size = int(canary.get("seeds") or 20)
+    except (TypeError, ValueError):
+        canary_size = 20
     canary_block_spec = (design.get("blocks") or {}).get(canary_block) or {}
     expected = {
         (canary_block, int(seed))
         for seed in (canary_block_spec.get("seeds") or [])[:canary_size]
     }
     return canary_block, canary_size, expected
+
+
+def _all_census_keys(design: Mapping[str, Any]) -> set[tuple[str, int]]:
+    return {
+        (block_id, int(seed))
+        for block_id, block in (design.get("blocks") or {}).items()
+        for seed in (block.get("seeds") or [])
+    }
+
+
+def _json_keys(keys: set[tuple[str, int]]) -> list[list[Any]]:
+    return [[block_id, seed] for block_id, seed in sorted(keys)]
 
 
 def _canary_multiday_errors(
@@ -585,7 +508,82 @@ def _canary_multiday_errors(
     return errors
 
 
-def _canary_evidence(
+def _multiday_for_keys(
+    keys: list[tuple[str, int]],
+    by_key: dict[tuple[str, int], tuple[Path, dict[str, Any]]],
+    design: Mapping[str, Any],
+) -> dict[str, Any]:
+    payloads = [by_key[key][1] for key in keys]
+    return _canary_multiday_evidence(
+        payloads,
+        epoch_duration_hours=float(design.get("epoch_duration_hours") or 1.0),
+    )
+
+
+def _operational_evidence(
+    *,
+    design: dict[str, Any],
+    by_key: dict[tuple[str, int], tuple[Path, dict[str, Any]]],
+    valid_keys: set[tuple[str, int]],
+) -> tuple[dict[str, Any], list[str]]:
+    errors = []
+    if len(by_key) != 1 or len(valid_keys) != 1:
+        errors.append("operational canary validation requires exactly one valid cell artifact")
+    active_key = next(iter(sorted(valid_keys or set(by_key))), None)
+    active_block = str(active_key[0]) if active_key is not None else ""
+    multiday = (
+        _multiday_for_keys([active_key], by_key, design)
+        if active_key in valid_keys
+        else _canary_multiday_evidence(
+            [],
+            epoch_duration_hours=float(design.get("epoch_duration_hours") or 1.0),
+        )
+    )
+    errors.extend(_canary_multiday_errors(multiday, canary_complete=True))
+    evidence = {
+        "validation_mode": "operational",
+        "canary_block": active_block,
+        "block": active_block,
+        "canary_cells_validated": len(valid_keys),
+        "canary_nondegenerate": False,
+        "canary_expected_size": 1,
+        "canary_missing_or_invalid": [],
+        "production_cells_expected": 1,
+        "production_cells_validated": len(valid_keys),
+        **multiday,
+    }
+    return evidence, errors
+
+
+def _census_mode_errors(
+    mode: str,
+    *,
+    expected_canary: set[tuple[str, int]],
+    expected_full: set[tuple[str, int]],
+    valid_keys: set[tuple[str, int]],
+) -> list[str]:
+    if mode == "scientific_canary":
+        expected = expected_canary
+        label = "scientific canary cohort"
+    else:
+        expected = expected_full
+        label = "full production census"
+    missing = expected - valid_keys
+    extra = valid_keys - expected
+    errors = []
+    if missing:
+        errors.append(
+            f"{label} missing/invalid cells: {_json_keys(missing)[:10]}",
+        )
+    if extra:
+        errors.append(
+            f"{label} has cells outside the validated cohort: {_json_keys(extra)[:10]}",
+        )
+    return errors
+
+
+def _scientific_or_full_evidence(
+    mode: str,
     *,
     campaign: dict[str, Any],
     design: dict[str, Any],
@@ -593,34 +591,72 @@ def _canary_evidence(
     valid_keys: set[tuple[str, int]],
 ) -> tuple[dict[str, Any], list[str]]:
     canary_block, canary_size, expected_canary = _canary_cohort_keys(campaign, design)
+    expected_full = _all_census_keys(design)
     present_canary = sorted(key for key in valid_keys if key in expected_canary)
-    missing_canary = sorted(expected_canary - set(present_canary))
+    missing_canary = set(expected_canary) - set(present_canary)
     errors = []
     if missing_canary:
-        errors.append(f"canonical canary cohort missing/invalid cells: {missing_canary[:10]}")
-    canary_payloads = [by_key[key][1] for key in present_canary]
+        errors.append(f"canonical canary cohort missing/invalid cells: {_json_keys(missing_canary)[:10]}")
     canary_complete = len(present_canary) >= canary_size
+    canary_payloads = [by_key[key][1] for key in present_canary]
     canary_nondegenerate = canary_complete and _row_nondegenerate(canary_payloads)
     if canary_complete and not canary_nondegenerate:
         errors.append("canonical canary payloads are degenerate or scientifically inactive")
-    multiday = _canary_multiday_evidence(
-        canary_payloads,
-        epoch_duration_hours=float(design.get("epoch_duration_hours") or 1.0),
-    )
+    multiday = _multiday_for_keys(present_canary, by_key, design)
     errors.extend(_canary_multiday_errors(multiday, canary_complete=canary_complete))
+    errors.extend(
+        _census_mode_errors(
+            mode,
+            expected_canary=expected_canary,
+            expected_full=expected_full,
+            valid_keys=valid_keys,
+        ),
+    )
+    expected_census = expected_canary if mode == "scientific_canary" else expected_full
     evidence = {
+        "validation_mode": mode,
         "canary_block": canary_block,
         "canary_cells_validated": len(present_canary),
         "canary_nondegenerate": bool(canary_nondegenerate),
         "canary_expected_size": canary_size,
-        "canary_missing_or_invalid": [list(key) for key in missing_canary],
+        "canary_missing_or_invalid": _json_keys(missing_canary),
+        "production_cells_expected": len(expected_census),
+        "production_cells_validated": len(valid_keys & expected_census),
+        "production_cells_missing_or_invalid": _json_keys(expected_census - valid_keys),
         **multiday,
     }
     return evidence, errors
 
 
-def validate(cells_dir: Path, campaign_path: Path, design_path: Path) -> dict[str, Any]:
-    """Validate all cell artifacts under ``cells_dir`` and emit a canary receipt."""
+def _canary_evidence(
+    mode: str,
+    *,
+    campaign: dict[str, Any],
+    design: dict[str, Any],
+    by_key: dict[tuple[str, int], tuple[Path, dict[str, Any]]],
+    valid_keys: set[tuple[str, int]],
+) -> tuple[dict[str, Any], list[str]]:
+    if mode == "operational":
+        return _operational_evidence(design=design, by_key=by_key, valid_keys=valid_keys)
+    return _scientific_or_full_evidence(
+        mode,
+        campaign=campaign,
+        design=design,
+        by_key=by_key,
+        valid_keys=valid_keys,
+    )
+
+
+def validate(
+    cells_dir: Path,
+    campaign_path: Path,
+    design_path: Path,
+    *,
+    mode: str = "scientific_canary",
+) -> dict[str, Any]:
+    """Validate cell artifacts under ``cells_dir`` and emit the requested receipt."""
+    if mode not in {"operational", "scientific_canary"}:
+        raise ValueError(f"unsupported validation mode {mode!r}")
     campaign, design, static, errors = _validate_campaign_and_design(campaign_path, design_path)
     payloads, load_errors = _load_payloads(cells_dir)
     errors.extend(load_errors)
@@ -637,6 +673,7 @@ def validate(cells_dir: Path, campaign_path: Path, design_path: Path) -> dict[st
     )
     errors.extend(payload_errors)
     canary_evidence, canary_errors = _canary_evidence(
+        mode,
         campaign=campaign,
         design=design,
         by_key=by_key,
@@ -658,6 +695,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--campaign", default=str(_CAMPAIGN))
     parser.add_argument("--design", default=str(_DESIGN))
     parser.add_argument("--out", default=None)
+    parser.add_argument(
+        "--mode",
+        choices=("operational", "scientific_canary"),
+        default="scientific_canary",
+    )
     args = parser.parse_args(argv)
     campaign_path = Path(args.campaign)
     design_path = Path(args.design)
@@ -665,7 +707,7 @@ def main(argv: list[str] | None = None) -> int:
         campaign_path = _REPO_ROOT / campaign_path
     if not design_path.is_absolute():
         design_path = _REPO_ROOT / design_path
-    report = validate(Path(args.cells_dir), campaign_path, design_path)
+    report = validate(Path(args.cells_dir), campaign_path, design_path, mode=args.mode)
     text = json.dumps(report, indent=2) + "\n"
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
