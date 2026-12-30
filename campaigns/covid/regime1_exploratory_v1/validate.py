@@ -655,7 +655,7 @@ def validate(
     mode: str = "scientific_canary",
 ) -> dict[str, Any]:
     """Validate cell artifacts under ``cells_dir`` and emit the requested receipt."""
-    if mode not in {"operational", "scientific_canary"}:
+    if mode not in {"operational", "scientific_canary", "full_production"}:
         raise ValueError(f"unsupported validation mode {mode!r}")
     campaign, design, static, errors = _validate_campaign_and_design(campaign_path, design_path)
     payloads, load_errors = _load_payloads(cells_dir)
@@ -697,7 +697,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default=None)
     parser.add_argument(
         "--mode",
-        choices=("operational", "scientific_canary"),
+        choices=("operational", "scientific_canary", "full_production"),
         default="scientific_canary",
     )
     args = parser.parse_args(argv)
