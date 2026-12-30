@@ -401,6 +401,33 @@ def test_adv134_bare_fomite_flush_keys_remain_supported() -> None:
     assert tel["by_pathway_family"]["flush_aerosol"] == {"total": 1, "day3_6": 1}
 
 
+def test_adv134_cross_cell_summary_backfills_archived_family_totals_from_raw_keys() -> None:
+    """Archived telemetry without `by_pathway_family` still contributes deterministic family totals."""
+    archived = {
+        "total_secondary_events": 6,
+        "day3_6_secondary_events": 4,
+        "total_fomite_flush_events": 3,
+        "day3_6_fomite_flush_events": 2,
+        "by_pathway": {
+            "fomite:norwalk_gi": {"total": 2, "day3_6": 1},
+            "flush_aerosol:norwalk_gi": {"total": 1, "day3_6": 1},
+            "direct_contact:norwalk_gi": {"total": 1, "day3_6": 0},
+            "hvac_airborne:norwalk_gi": {"total": 1, "day3_6": 1},
+            "food:norwalk_gi": {"total": 1, "day3_6": 1},
+            "common_source_food:norwalk_gi": {"total": 1, "day3_6": 1},
+        },
+    }
+
+    pooled = summarize_secondary_fomite_hubs_across_cells([archived])
+
+    assert pooled["by_pathway_family"] == {
+        "fomite": {"total": 2, "day3_6": 1},
+        "flush_aerosol": {"total": 1, "day3_6": 1},
+        "direct_contact": {"total": 1, "day3_6": 0},
+        "hvac_airborne": {"total": 1, "day3_6": 1},
+    }
+
+
 def test_adv117_complement_weighted_pooled_a5_bootstrap_retains_inf() -> None:
     """Complement-weighted pooled A5 + deterministic seed-cluster bootstrap retains +inf."""
     rows = [

@@ -26,6 +26,10 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from engines.transmission_core import (
+    SECONDARY_CASCADE_FOOD_PATHWAY_FAMILIES,
+    pathway_family_from_key,
+)
 from telemetry_buffer.observation_model.score_anchors import (
     passes_vsp_passenger_posting_rule,
 )
@@ -860,6 +864,23 @@ def _merge_count_buckets(
         acc["day3_6"] += _int_field(entry, "day3_6")
 
 
+def _raw_pathway_family_buckets(by_pathway: Any) -> dict[str, dict[str, int]]:
+    """Derive ADV-134 family totals from raw pathway keys for archived telemetry."""
+    families: dict[str, dict[str, int]] = {}
+    if not isinstance(by_pathway, Mapping):
+        return families
+    for raw_key, entry in by_pathway.items():
+        if not isinstance(entry, Mapping):
+            continue
+        family = pathway_family_from_key(str(raw_key))
+        if family in SECONDARY_CASCADE_FOOD_PATHWAY_FAMILIES:
+            continue
+        acc = families.setdefault(family, {"total": 0, "day3_6": 0})
+        acc["total"] += _int_field(entry, "total")
+        acc["day3_6"] += _int_field(entry, "day3_6")
+    return families
+
+
 def summarize_secondary_fomite_hubs_across_cells(
     fomite_telemetries: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
@@ -882,7 +903,10 @@ def summarize_secondary_fomite_hubs_across_cells(
         _merge_spatial_hubs(hubs, tel.get("by_spatial_hub"))
         _merge_count_buckets(cadences, tel.get("by_cleaning_cadence"))
         _merge_count_buckets(pathways, tel.get("by_pathway"))
-        _merge_count_buckets(pathway_families, tel.get("by_pathway_family"))
+        family_buckets = tel.get("by_pathway_family")
+        if not isinstance(family_buckets, Mapping) or not family_buckets:
+            family_buckets = _raw_pathway_family_buckets(tel.get("by_pathway"))
+        _merge_count_buckets(pathway_families, family_buckets)
     return {
         "cells": len(fomite_telemetries),
         "total_secondary_events": total_sec,
