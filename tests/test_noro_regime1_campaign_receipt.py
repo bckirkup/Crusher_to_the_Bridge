@@ -59,7 +59,7 @@ def _load_launcher() -> Any:
     return module
 
 
-@pytest.fixture()
+@pytest.fixture
 def workdir() -> Path:
     root = REPO_ROOT / "tests" / ".tmp_regime1_receipt" / uuid.uuid4().hex
     root.mkdir(parents=True)
