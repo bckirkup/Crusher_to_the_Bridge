@@ -10,11 +10,11 @@ launcher floor of at least 20 independent seeds at one parameter cell.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import math
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -117,7 +117,7 @@ _NONNEGATIVE_COUNT_COLUMNS = (
 
 
 def _allowed_io_roots() -> tuple[str, ...]:
-    return (str(Path.cwd()), str(_REPO_ROOT), tempfile.gettempdir())
+    return (str(Path.cwd()), str(_REPO_ROOT))
 
 
 def _canonical_json(value: Any) -> str:
@@ -624,6 +624,16 @@ def _parse_matrix_indexes(raw: str) -> tuple[int, ...]:
     return values
 
 
+def _validate_output_destination(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    output = args.output.expanduser().resolve()
+    roots = (Path.cwd().resolve(), _REPO_ROOT.resolve())
+    if not any(output == root or output.is_relative_to(root) for root in roots):
+        parser.error("--output must stay inside cwd or the repository so scripts/campaign can read the receipt")
+    input_dir = args.input_dir.expanduser().resolve()
+    if output.parent == input_dir and fnmatch.fnmatch(output.name, _ARTIFACT_GLOB):
+        parser.error("--output must not overwrite a cell artifact in --input-dir")
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, required=True)
@@ -637,7 +647,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--matrix-indexes", type=_parse_matrix_indexes, default=None)
     parser.add_argument("--operational-receipt", action="store_true")
     parser.add_argument("--allow-short-epochs", action="store_true")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    _validate_output_destination(parser, args)
+    return args
 
 
 def _expected_indexes_for_args(args: argparse.Namespace, spec: dict[str, Any]) -> tuple[int, ...]:

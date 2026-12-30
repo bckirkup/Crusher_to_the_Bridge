@@ -352,6 +352,39 @@ def test_operational_receipt_feeds_multi_child_canary_gate(workdir: Path) -> Non
     launcher._enforce_canary_receipt(multi_child, pinned_spec, pinned_spec["queue"])
 
 
+def test_receipt_output_must_remain_launcher_readable(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        VAL.main([
+            "--input-dir", str(tmp_path),
+            "--expected-count", "1",
+            "--output", str(tmp_path / "receipt.json"),
+            "--campaign-queue", "queue",
+            "--campaign-s3-prefix", "prefix/",
+            "--operational-receipt",
+        ])
+    assert excinfo.value.code == 2
+
+
+def test_receipt_output_cannot_overwrite_cell_artifact(workdir: Path) -> None:
+    cells_dir = workdir / "cells"
+    cells_dir.mkdir()
+    artifact_path = cells_dir / "r1noro_cell_000.json"
+    payload = _fixture_payload(0)
+    artifact_path.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(SystemExit) as excinfo:
+        VAL.main([
+            "--input-dir", str(cells_dir),
+            "--expected-count", "1",
+            "--output", str(artifact_path),
+            "--campaign-queue", "queue",
+            "--campaign-s3-prefix", "prefix/",
+            "--matrix-indexes", "0",
+            "--operational-receipt",
+        ])
+    assert excinfo.value.code == 2
+    assert json.loads(artifact_path.read_text(encoding="utf-8"))["schema"] == payload["schema"]
+
+
 def test_invalid_receipt_is_written_before_nonzero_exit(workdir: Path) -> None:
     spec = _campaign_spec()
     indexes = VAL.canonical_canary_indexes(spec)
