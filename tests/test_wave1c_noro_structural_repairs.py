@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import importlib.util
 import json
 import math
@@ -29,7 +30,6 @@ from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
     evaluate_food_posting_by_conditioning,
 )
 from picard_framework.analysis.sentinel.line_list import SentinelLedger  # noqa: E402
-
 
 _CAMPAIGN_LOCAL_MODULES = ("design", "reduce", "cell", "validate", "entry")
 
@@ -302,6 +302,37 @@ def test_adv117_harmonize_crew_heads_dry_run_and_fail_closed_apply(monkeypatch: 
 
     monkeypatch.setattr(hmod, "find_contamx", lambda: None)
     assert hmod.apply_and_recommission(["classic_cruise_1900"]) == 2
+
+
+def test_adv117_spirit_preserves_medical_heads_and_detects_isolation_gap() -> None:
+    """Spirit officer-mess harmonization must not consume the MedCenter/IsolWard heads."""
+    import scripts.harmonize_crew_sanitary_heads as hmod
+
+    src_dir = REPO_ROOT / "data" / "platforms" / "spirit_cruise_3000"
+    spatial = json.loads((src_dir / "spatial_layout.json").read_text(encoding="utf-8"))
+    airflow = json.loads((src_dir / "air_flow_paths.json").read_text(encoding="utf-8"))
+    new_spatial, new_airflow = hmod.build_harmonized_platform_data(
+        "spirit_cruise_3000", spatial, airflow,
+    )
+    zones = {z["id"]: z for z in new_spatial["zones"]}
+    for zid in ("HD_2C_M", "HD_2C_F"):
+        assert zones[zid]["zone_function"] == "sanitary_medical"
+        assert set(zones[zid]["serves"]) == {"MedCenter", "IsolWard"}
+    for zid in ("HD_2O_M", "HD_2O_F"):
+        assert zones[zid]["zone_function"] == "sanitary_crew"
+        assert zones[zid]["serves"] == ["CrewMessOff"]
+    assert hmod.validate_vsp_and_airflow_invariants(
+        "spirit_cruise_3000", new_spatial, new_airflow,
+    ) == []
+
+    broken_spatial = copy.deepcopy(new_spatial)
+    for zone in broken_spatial["zones"]:
+        if zone["id"] in {"HD_2C_M", "HD_2C_F"}:
+            zone["type"] = "Crew"
+    errors = hmod.validate_vsp_and_airflow_invariants(
+        "spirit_cruise_3000", broken_spatial, new_airflow,
+    )
+    assert any("IsolWard has no mapped sanitary zone" in error for error in errors)
 
 
 def test_adv114_promoted_arm_registry_and_gi_specificity_validation() -> None:

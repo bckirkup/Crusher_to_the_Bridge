@@ -1,6 +1,6 @@
 {
   "platform": "spirit_cruise_3000",
-  "description": "Extra-large Spirit-class cruise (~2,100 passengers + ~900 crew = 3,000). Carnival Spirit / HAL Vista / Princess Grand archetype: ~290m LOA × 36m beam, ~86,000 GT. Cabin-corridor resolution (48 pax + 9 crew corridors). Key venues: 3+ specialty restaurants, second pool, teen zone, sports deck, nightclub, isolation ward. CDC Extra-Large AGE target 22.1/100K TD (calibration deferred).",
+  "description": "Extra-large Spirit-class cruise (~2,100 passengers + ~900 crew = 3,000). Carnival Spirit / HAL Vista / Princess Grand archetype: ~290m LOA \u00d7 36m beam, ~86,000 GT. Cabin-corridor resolution (48 pax + 9 crew corridors). Key venues: 3+ specialty restaurants, second pool, teen zone, sports deck, nightclub, isolation ward. CDC Extra-Large AGE target 22.1/100K TD (calibration deferred).",
   "isolation_unit_capacity": 0,
   "deck_dimensions": {
     "length_m": 290.0,
@@ -1606,52 +1606,6 @@
       "zone_function": "sanitary_crew"
     },
     {
-      "id": "HD_1C_M",
-      "type": "Sanitary",
-      "traffic": "high",
-      "volume_m3": 18.63,
-      "floor_area_m2": 8.1,
-      "ceiling_height_m": 2.3,
-      "deck": "1_Crew",
-      "base_ach": 19.2,
-      "max_occupancy": 3,
-      "serves": [
-        "CrewMessMain",
-        "Laundry",
-        "MainGalley",
-        "CrewMessOff"
-      ],
-      "display": {
-        "x": 90.0,
-        "y": 91.0
-      },
-      "description": "Public head (male, 3 water closets) serving CrewMessMain, Laundry.",
-      "zone_function": "sanitary_crew"
-    },
-    {
-      "id": "HD_1C_F",
-      "type": "Sanitary",
-      "traffic": "high",
-      "volume_m3": 18.63,
-      "floor_area_m2": 8.1,
-      "ceiling_height_m": 2.3,
-      "deck": "1_Crew",
-      "base_ach": 19.2,
-      "max_occupancy": 3,
-      "serves": [
-        "CrewMessMain",
-        "Laundry",
-        "MainGalley",
-        "CrewMessOff"
-      ],
-      "display": {
-        "x": 90.0,
-        "y": 91.0
-      },
-      "description": "Public head (female, 3 water closets) serving CrewMessMain, Laundry.",
-      "zone_function": "sanitary_crew"
-    },
-    {
       "id": "HD_2C_M",
       "type": "Sanitary",
       "traffic": "medium",
@@ -2016,6 +1970,166 @@
       },
       "description": "Public head (female, 3 water closets) serving AftPool.",
       "zone_function": "sanitary_passenger"
+    },
+    {
+      "id": "HD_1C_M",
+      "type": "Sanitary",
+      "traffic": "high",
+      "volume_m3": 18.63,
+      "floor_area_m2": 8.1,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Crew",
+      "base_ach": 19.2,
+      "max_occupancy": 3,
+      "serves": [
+        "CrewMessMain"
+      ],
+      "display": {
+        "x": 88.0,
+        "y": 91.0
+      },
+      "description": "Crew head (male, 3 water closets) serving CrewMessMain (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_1C_F",
+      "type": "Sanitary",
+      "traffic": "high",
+      "volume_m3": 18.63,
+      "floor_area_m2": 8.1,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Crew",
+      "base_ach": 19.2,
+      "max_occupancy": 3,
+      "serves": [
+        "CrewMessMain"
+      ],
+      "display": {
+        "x": 92.0,
+        "y": 91.0
+      },
+      "description": "Crew head (female, 3 water closets) serving CrewMessMain (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_1L_M",
+      "type": "Sanitary",
+      "traffic": "medium",
+      "volume_m3": 12.42,
+      "floor_area_m2": 5.4,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Crew",
+      "base_ach": 19.2,
+      "max_occupancy": 2,
+      "serves": [
+        "Laundry"
+      ],
+      "display": {
+        "x": 98.0,
+        "y": 91.0
+      },
+      "description": "Crew head (male, 2 water closets) serving Laundry (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_1L_F",
+      "type": "Sanitary",
+      "traffic": "medium",
+      "volume_m3": 12.42,
+      "floor_area_m2": 5.4,
+      "ceiling_height_m": 2.3,
+      "deck": "1_Crew",
+      "base_ach": 19.2,
+      "max_occupancy": 2,
+      "serves": [
+        "Laundry"
+      ],
+      "display": {
+        "x": 102.0,
+        "y": 91.0
+      },
+      "description": "Crew head (female, 2 water closets) serving Laundry (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_2O_M",
+      "type": "Sanitary",
+      "traffic": "medium",
+      "volume_m3": 12.42,
+      "floor_area_m2": 5.4,
+      "ceiling_height_m": 2.3,
+      "deck": "2_Crew",
+      "base_ach": 19.2,
+      "max_occupancy": 2,
+      "serves": [
+        "CrewMessOff"
+      ],
+      "display": {
+        "x": 88.0,
+        "y": 86.0
+      },
+      "description": "Crew head (male, 2 water closets) serving CrewMessOff (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_2O_F",
+      "type": "Sanitary",
+      "traffic": "medium",
+      "volume_m3": 12.42,
+      "floor_area_m2": 5.4,
+      "ceiling_height_m": 2.3,
+      "deck": "2_Crew",
+      "base_ach": 19.2,
+      "max_occupancy": 2,
+      "serves": [
+        "CrewMessOff"
+      ],
+      "display": {
+        "x": 92.0,
+        "y": 86.0
+      },
+      "description": "Crew head (female, 2 water closets) serving CrewMessOff (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_4G_M",
+      "type": "Sanitary",
+      "traffic": "high",
+      "volume_m3": 18.63,
+      "floor_area_m2": 8.1,
+      "ceiling_height_m": 2.3,
+      "deck": "4_Main",
+      "base_ach": 19.2,
+      "max_occupancy": 3,
+      "serves": [
+        "MainGalley"
+      ],
+      "display": {
+        "x": 88.0,
+        "y": 74.0
+      },
+      "description": "Crew head (male, 3 water closets) serving MainGalley (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
+    },
+    {
+      "id": "HD_4G_F",
+      "type": "Sanitary",
+      "traffic": "high",
+      "volume_m3": 18.63,
+      "floor_area_m2": 8.1,
+      "ceiling_height_m": 2.3,
+      "deck": "4_Main",
+      "base_ach": 19.2,
+      "max_occupancy": 3,
+      "serves": [
+        "MainGalley"
+      ],
+      "display": {
+        "x": 92.0,
+        "y": 74.0
+      },
+      "description": "Crew head (female, 3 water closets) serving MainGalley (ADV-117 harmonized; VSP Sec. 7.3.1 segregated).",
+      "zone_function": "sanitary_crew"
     }
   ],
   "nominal_complement": {

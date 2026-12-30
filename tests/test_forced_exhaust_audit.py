@@ -16,8 +16,11 @@ def test_sanitary_makeup_links_are_oneway_with_no_native_reverse() -> None:
     # explorer_seas_06 adds 34 sanitary exhaust-only branches (WP0 platform);
     # C4-P3 (ADV-045) adds 2 medical heads on explorer_seas_06 (HD_1M_M/F)
     # and 3 dedicated heads on greg_mortimer (HD_3M_M/F, HD_7B_M) -> 666.
-    assert len(sanitary) == 666
-    assert summary["fleet"]["sanitary_makeup_links"] == 666
+    # ADV-117 crew-head harmonization adds 4 links on classic_cruise_1900,
+    # 6 on spirit_cruise_3000 (the two HD_2O officer-mess heads preserve the
+    # existing HD_2C medical heads), and 8 on explorer_seas_06 -> 684.
+    assert len(sanitary) == 684
+    assert summary["fleet"]["sanitary_makeup_links"] == 684
     assert all(row["direction_declared"] == "oneway" for row in sanitary)
     assert all(row["native_reverse_paths"] == 0 for row in sanitary)
     assert not any(

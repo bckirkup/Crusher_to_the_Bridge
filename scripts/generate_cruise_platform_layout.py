@@ -629,6 +629,16 @@ def write_platform(
     zone_ids = {z["id"] for z in spatial["zones"]}
     airflow = build_air_flow_paths(recipe, zone_ids)
 
+    from harmonize_crew_sanitary_heads import (  # noqa: E402
+        HARMONIZATION_PLANS,
+        build_harmonized_platform_data,
+    )
+
+    if recipe.platform_id in HARMONIZATION_PLANS:
+        spatial, airflow = build_harmonized_platform_data(
+            recipe.platform_id, spatial, airflow,
+        )
+
     n_pax = len(_pax_corridor_ids(recipe.pax_corridors))
     n_crew = len(_crew_corridor_ids(recipe.crew_corridors))
     print(

@@ -98,8 +98,8 @@ HARMONIZATION_PLANS: dict[str, dict[str, Any]] = {
             CrewHeadSpec("HD_1C_F", "1_Crew", "female", 3, ("CrewMessMain",), "high", 92.0, 91.0),
             CrewHeadSpec("HD_1L_M", "1_Crew", "male", 2, ("Laundry",), "medium", 98.0, 91.0),
             CrewHeadSpec("HD_1L_F", "1_Crew", "female", 2, ("Laundry",), "medium", 102.0, 91.0),
-            CrewHeadSpec("HD_2C_M", "2_Crew", "male", 2, ("CrewMessOff",), "medium", 88.0, 86.0),
-            CrewHeadSpec("HD_2C_F", "2_Crew", "female", 2, ("CrewMessOff",), "medium", 92.0, 86.0),
+            CrewHeadSpec("HD_2O_M", "2_Crew", "male", 2, ("CrewMessOff",), "medium", 88.0, 86.0),
+            CrewHeadSpec("HD_2O_F", "2_Crew", "female", 2, ("CrewMessOff",), "medium", 92.0, 86.0),
             CrewHeadSpec("HD_4G_M", "4_Main", "male", 3, ("MainGalley",), "high", 88.0, 74.0),
             CrewHeadSpec("HD_4G_F", "4_Main", "female", 3, ("MainGalley",), "high", 92.0, 74.0),
         ),
@@ -278,11 +278,17 @@ def validate_vsp_and_airflow_invariants(
     zones = spatial.get("zones", [])
     seen_ids: set[str] = set()
     crew_head_ids: set[str] = set()
+    served_by_sanitary: set[str] = set()
+    isolation_zone_ids: set[str] = set()
     for z in zones:
         zid = str(z.get("id", ""))
         if zid in seen_ids:
             errors.append(f"{platform_id}: duplicate zone id {zid}")
         seen_ids.add(zid)
+        if z.get("zone_function") == "medical_isolation" or "isol" in zid.lower():
+            isolation_zone_ids.add(zid)
+        if z.get("type") == "Sanitary":
+            served_by_sanitary.update(str(served) for served in z.get("serves", []))
         if z.get("zone_function") != "sanitary_crew":
             continue
         crew_head_ids.add(zid)
@@ -292,6 +298,10 @@ def validate_vsp_and_airflow_invariants(
                 errors.append(
                     f"{platform_id}: VSP 7.3.1 violation: crew head {zid} serves medical zone {served}",
                 )
+    for zid in sorted(isolation_zone_ids - served_by_sanitary):
+        errors.append(
+            f"{platform_id}: VSP 7.3.1 violation: isolation zone {zid} has no mapped sanitary zone",
+        )
 
     hvac_by_id = {str(g.get("id")): g for g in airflow.get("hvac_zones", [])}
     cross = airflow.get("cross_zone_links", [])

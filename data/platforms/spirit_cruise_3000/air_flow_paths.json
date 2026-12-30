@@ -298,26 +298,6 @@
       "description": "Exhaust-only sanitary branch (HD_13B_M, 1 WC); makeup air enters from the served space's branch and leaves overboard."
     },
     {
-      "id": "AHU_HD_1C_M",
-      "rooms": [
-        "HD_1C_M"
-      ],
-      "ach": 19.2,
-      "oa_fraction": 1.0,
-      "hvac_duty": 0.0,
-      "description": "Exhaust-only sanitary branch (HD_1C_M, 3 WC); makeup air enters from the served space's branch and leaves overboard."
-    },
-    {
-      "id": "AHU_HD_1C_F",
-      "rooms": [
-        "HD_1C_F"
-      ],
-      "ach": 19.2,
-      "oa_fraction": 1.0,
-      "hvac_duty": 0.0,
-      "description": "Exhaust-only sanitary branch (HD_1C_F, 3 WC); makeup air enters from the served space's branch and leaves overboard."
-    },
-    {
       "id": "AHU_HD_2C_M",
       "rooms": [
         "HD_2C_M"
@@ -486,6 +466,86 @@
       "oa_fraction": 1.0,
       "hvac_duty": 0.0,
       "description": "Exhaust-only sanitary branch (HD_9C_F, 3 WC); makeup air enters from the served space's branch and leaves overboard."
+    },
+    {
+      "id": "AHU_HD_1C_M",
+      "rooms": [
+        "HD_1C_M"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Exhaust-only sanitary branch (HD_1C_M, 3 WC); makeup air enters from the served space's branch and leaves overboard."
+    },
+    {
+      "id": "AHU_HD_1C_F",
+      "rooms": [
+        "HD_1C_F"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Exhaust-only sanitary branch (HD_1C_F, 3 WC); makeup air enters from the served space's branch and leaves overboard."
+    },
+    {
+      "id": "AHU_HD_1L_M",
+      "rooms": [
+        "HD_1L_M"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Exhaust-only sanitary branch (HD_1L_M, 2 WC); makeup air enters from the served space's branch and leaves overboard."
+    },
+    {
+      "id": "AHU_HD_1L_F",
+      "rooms": [
+        "HD_1L_F"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Exhaust-only sanitary branch (HD_1L_F, 2 WC); makeup air enters from the served space's branch and leaves overboard."
+    },
+    {
+      "id": "AHU_HD_2O_M",
+      "rooms": [
+        "HD_2O_M"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Exhaust-only sanitary branch (HD_2O_M, 2 WC); makeup air enters from the served space's branch and leaves overboard."
+    },
+    {
+      "id": "AHU_HD_2O_F",
+      "rooms": [
+        "HD_2O_F"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Exhaust-only sanitary branch (HD_2O_F, 2 WC); makeup air enters from the served space's branch and leaves overboard."
+    },
+    {
+      "id": "AHU_HD_4G_M",
+      "rooms": [
+        "HD_4G_M"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Exhaust-only sanitary branch (HD_4G_M, 3 WC); makeup air enters from the served space's branch and leaves overboard."
+    },
+    {
+      "id": "AHU_HD_4G_F",
+      "rooms": [
+        "HD_4G_F"
+      ],
+      "ach": 19.2,
+      "oa_fraction": 1.0,
+      "hvac_duty": 0.0,
+      "description": "Exhaust-only sanitary branch (HD_4G_F, 3 WC); makeup air enters from the served space's branch and leaves overboard."
     }
   ],
   "cross_zone_links": [
@@ -723,28 +783,6 @@
     },
     {
       "from": "AHU_Dining",
-      "to": "AHU_HD_1C_M",
-      "flow_rate_m3h": 356.8,
-      "is_hvac_ducted": false,
-      "path": "Sanitary_Makeup",
-      "direction": "oneway",
-      "description": "Transfer air into HD_1C_M; the head exhausts overboard, never back to the served space.",
-      "mechanism": "pressure_opening",
-      "filtered": false
-    },
-    {
-      "from": "AHU_Dining",
-      "to": "AHU_HD_1C_F",
-      "flow_rate_m3h": 356.8,
-      "is_hvac_ducted": false,
-      "path": "Sanitary_Makeup",
-      "direction": "oneway",
-      "description": "Transfer air into HD_1C_F; the head exhausts overboard, never back to the served space.",
-      "mechanism": "pressure_opening",
-      "filtered": false
-    },
-    {
-      "from": "AHU_Dining",
       "to": "AHU_HD_2C_M",
       "flow_rate_m3h": 237.9,
       "is_hvac_ducted": false,
@@ -929,6 +967,94 @@
       "description": "Transfer air into HD_9C_F; the head exhausts overboard, never back to the served space.",
       "mechanism": "pressure_opening",
       "filtered": false
+    },
+    {
+      "from": "AHU_Dining",
+      "to": "AHU_HD_1C_M",
+      "flow_rate_m3h": 356.8,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "Transfer air into HD_1C_M; the head exhausts overboard, never back to the served space."
+    },
+    {
+      "from": "AHU_Dining",
+      "to": "AHU_HD_1C_F",
+      "flow_rate_m3h": 356.8,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "Transfer air into HD_1C_F; the head exhausts overboard, never back to the served space."
+    },
+    {
+      "from": "AHU_Service",
+      "to": "AHU_HD_1L_M",
+      "flow_rate_m3h": 237.9,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "Transfer air into HD_1L_M; the head exhausts overboard, never back to the served space."
+    },
+    {
+      "from": "AHU_Service",
+      "to": "AHU_HD_1L_F",
+      "flow_rate_m3h": 237.9,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "Transfer air into HD_1L_F; the head exhausts overboard, never back to the served space."
+    },
+    {
+      "from": "AHU_Dining",
+      "to": "AHU_HD_2O_M",
+      "flow_rate_m3h": 237.9,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "Transfer air into HD_2O_M; the head exhausts overboard, never back to the served space."
+    },
+    {
+      "from": "AHU_Dining",
+      "to": "AHU_HD_2O_F",
+      "flow_rate_m3h": 237.9,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "Transfer air into HD_2O_F; the head exhausts overboard, never back to the served space."
+    },
+    {
+      "from": "AHU_Service",
+      "to": "AHU_HD_4G_M",
+      "flow_rate_m3h": 356.8,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "Transfer air into HD_4G_M; the head exhausts overboard, never back to the served space."
+    },
+    {
+      "from": "AHU_Service",
+      "to": "AHU_HD_4G_F",
+      "flow_rate_m3h": 356.8,
+      "is_hvac_ducted": false,
+      "path": "Sanitary_Makeup",
+      "direction": "oneway",
+      "mechanism": "pressure_opening",
+      "filtered": false,
+      "description": "Transfer air into HD_4G_F; the head exhausts overboard, never back to the served space."
     }
   ],
   "ambient_openings": [
@@ -944,7 +1070,7 @@
       "zone": "MainPool",
       "type": "open_deck",
       "area_m2": 169.706,
-      "exchange_m3h": 111611.8,
+      "exchange_m3h": 111517.1,
       "wind_speed_m_s": 1.0,
       "schedule": "always_open",
       "description": "Open weather deck exchange with ambient (CONTAM-AMBIENT-WEATHER-CRUISE-01). area_m2 is ASSUMED-OPEN-DECK-FACE-AREA, Grade C: no drawing gives the deck edge, so it is the two opposite side faces of a square-plan deck of this zone's volume at the exporter's 3 m zone height, 2 * sqrt(V / 3) * 3. wind_speed_m_s is the declared relative-wind axis [0, 10] m/s at its committed point 1 m/s (the exporter's wind-pressure-test speed), Grade C, not a measured wind. exchange_m3h is the ContamX-solved outward flow through the opening at that point, commissioned lane (D5)."
@@ -953,7 +1079,7 @@
       "zone": "AftPool",
       "type": "open_deck",
       "area_m2": 120.0,
-      "exchange_m3h": 78893.6,
+      "exchange_m3h": 78826.6,
       "wind_speed_m_s": 1.0,
       "schedule": "always_open",
       "description": "Open weather deck exchange with ambient (CONTAM-AMBIENT-WEATHER-CRUISE-01). area_m2 is ASSUMED-OPEN-DECK-FACE-AREA, Grade C: no drawing gives the deck edge, so it is the two opposite side faces of a square-plan deck of this zone's volume at the exporter's 3 m zone height, 2 * sqrt(V / 3) * 3. wind_speed_m_s is the declared relative-wind axis [0, 10] m/s at its committed point 1 m/s (the exporter's wind-pressure-test speed), Grade C, not a measured wind. exchange_m3h is the ContamX-solved outward flow through the opening at that point, commissioned lane (D5)."
@@ -962,7 +1088,7 @@
       "zone": "SportsDeck",
       "type": "open_deck",
       "area_m2": 146.969,
-      "exchange_m3h": 97030.1,
+      "exchange_m3h": 97020.5,
       "wind_speed_m_s": 1.0,
       "schedule": "always_open",
       "description": "Open weather deck exchange with ambient (CONTAM-AMBIENT-WEATHER-CRUISE-01). area_m2 is ASSUMED-OPEN-DECK-FACE-AREA, Grade C: no drawing gives the deck edge, so it is the two opposite side faces of a square-plan deck of this zone's volume at the exporter's 3 m zone height, 2 * sqrt(V / 3) * 3. wind_speed_m_s is the declared relative-wind axis [0, 10] m/s at its committed point 1 m/s (the exporter's wind-pressure-test speed), Grade C, not a measured wind. exchange_m3h is the ContamX-solved outward flow through the opening at that point, commissioned lane (D5)."

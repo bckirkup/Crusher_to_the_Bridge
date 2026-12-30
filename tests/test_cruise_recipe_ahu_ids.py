@@ -17,6 +17,15 @@ from generate_cruise_platform_layout import (  # noqa: E402
 )
 
 
+def _with_adv117_overlay(platform_id: str, spatial: dict, airflow: dict) -> tuple[dict, dict]:
+    """Apply the committed ADV-117 migration overlay to recipe-generated hulls."""
+    import scripts.harmonize_crew_sanitary_heads as harmonize
+
+    if platform_id not in harmonize.HARMONIZATION_PLANS:
+        return spatial, airflow
+    return harmonize.build_harmonized_platform_data(platform_id, spatial, airflow)
+
+
 @pytest.mark.parametrize("platform_id", sorted(RECIPES))
 def test_generated_hvac_group_ids_are_unique(platform_id: str) -> None:
     recipe = RECIPES[platform_id]
@@ -44,12 +53,15 @@ def test_extra_banks_sharing_a_deck_share_one_ahu() -> None:
 
 
 @pytest.mark.parametrize("platform_id", sorted(RECIPES))
-def test_committed_hvac_groups_match_the_recipe(platform_id: str) -> None:
+def test_committed_hvac_groups_match_recipe_plus_adv117_overlay(platform_id: str) -> None:
     import json
 
     recipe = RECIPES[platform_id]
-    zone_ids = {zone["id"] for zone in build_spatial_layout(recipe)["zones"]}
-    generated = build_air_flow_paths(recipe, zone_ids)["hvac_zones"]
+    spatial = build_spatial_layout(recipe)
+    zone_ids = {zone["id"] for zone in spatial["zones"]}
+    airflow = build_air_flow_paths(recipe, zone_ids)
+    _, airflow = _with_adv117_overlay(platform_id, spatial, airflow)
+    generated = airflow["hvac_zones"]
     path = (
         Path(__file__).resolve().parents[1]
         / "data" / "platforms" / platform_id / "air_flow_paths.json"

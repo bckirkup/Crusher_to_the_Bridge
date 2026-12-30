@@ -156,9 +156,11 @@ class TestADV045FleetVspSanitarySegregation:
         }
         for hid in ("HD_1S_M", "HD_1S_F"):
             serves = set(es_zones[hid]["serves"])
-            assert "MainGalley" in serves
-            assert "IsolWard" not in serves
-            assert "MedicalCenter" not in serves
+            assert serves == {"CrewMess"}
+            assert es_zones[hid]["zone_function"] == "sanitary_crew"
+        for hid in ("HD_4G_M", "HD_4G_F"):
+            assert set(es_zones[hid]["serves"]) == {"MainGalley"}
+            assert es_zones[hid]["zone_function"] == "sanitary_crew"
         for hid in ("HD_1M_M", "HD_1M_F"):
             assert set(es_zones[hid]["serves"]) == {"MedicalCenter", "IsolWard"}
             assert es_zones[hid]["zone_function"] == "sanitary_medical"

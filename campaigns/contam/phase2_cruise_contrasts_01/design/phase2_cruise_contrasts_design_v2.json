@@ -839,16 +839,16 @@
       "duty0_ach_values": [
         19.2
       ],
-      "duty0_groups": 17,
+      "duty0_groups": 21,
       "duty0_oa_fractions": [
         1.0
       ],
-      "hvac_groups": 31,
-      "path_map_entries": 651,
+      "hvac_groups": 35,
+      "path_map_entries": 687,
       "r_base": [
         0.4
       ],
-      "sanitary_zones": 17,
+      "sanitary_zones": 21,
       "supply_ach_values": [
         6.0,
         8.0,
@@ -860,8 +860,8 @@
       "supply_oa_fractions": [
         0.2
       ],
-      "volume_m3": 56403.33,
-      "zones": 79
+      "volume_m3": 56428.17,
+      "zones": 83
     },
     "expedition_cruise_450": {
       "committed_prj": true,
@@ -936,16 +936,16 @@
       "duty0_ach_values": [
         19.2
       ],
-      "duty0_groups": 28,
+      "duty0_groups": 34,
       "duty0_oa_fractions": [
         1.0
       ],
-      "hvac_groups": 45,
-      "path_map_entries": 1023,
+      "hvac_groups": 51,
+      "path_map_entries": 1083,
       "r_base": [
         0.4
       ],
-      "sanitary_zones": 28,
+      "sanitary_zones": 34,
       "supply_ach_values": [
         6.0,
         8.0,
@@ -957,8 +957,8 @@
       "supply_oa_fractions": [
         0.2
       ],
-      "volume_m3": 84704.15,
-      "zones": 115
+      "volume_m3": 84791.09,
+      "zones": 121
     }
   },
   "hulls": [
@@ -1758,7 +1758,7 @@
           "volume_m3": 240.0
         }
       ],
-      "zone_count": 79
+      "zone_count": 83
     },
     "expedition_cruise_450": {
       "counts": {
@@ -2118,7 +2118,7 @@
           "volume_m3": 2400.0
         }
       ],
-      "zone_count": 115
+      "zone_count": 121
     }
   },
   "status": "frozen_before_first_cell",

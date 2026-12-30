@@ -80,6 +80,25 @@ def test_cruise_writer_creates_new_platform(
     assert _oneway_sanitary_makeup_links(airflow["cross_zone_links"])
 
 
+def test_cruise_writer_applies_adv117_overlay_to_spirit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import generate_cruise_platform_layout as cruise
+
+    monkeypatch.setattr(cruise, "REPO", str(tmp_path))
+    cruise.write_platform(RECIPES["spirit_cruise_3000"])
+
+    out_dir = tmp_path / "data" / "platforms" / "spirit_cruise_3000"
+    spatial = json.loads((out_dir / "spatial_layout.json").read_text(encoding="utf-8"))
+    airflow = json.loads((out_dir / "air_flow_paths.json").read_text(encoding="utf-8"))
+    zones = {zone["id"]: zone for zone in spatial["zones"]}
+    assert zones["HD_2O_M"]["serves"] == ["CrewMessOff"]
+    assert zones["HD_2O_F"]["serves"] == ["CrewMessOff"]
+    assert set(zones["HD_2C_M"]["serves"]) == {"MedCenter", "IsolWard"}
+    assert "AHU_HD_2O_M" in {group["id"] for group in airflow["hvac_zones"]}
+    assert len(zones) == 121
+
+
 def test_cruise_writer_allows_empty_platform_dir(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
