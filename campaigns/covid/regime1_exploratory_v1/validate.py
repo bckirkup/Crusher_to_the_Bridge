@@ -413,6 +413,9 @@ def _canary_multiday_evidence(
     return {
         "canary_epochs": min(epochs) if len(epochs) == len(payloads) and epochs else None,
         "canary_duration_days": duration_days,
+        "canary_payload_count": len(payloads),
+        "canary_duration_evidence_cells": len(epochs),
+        "canary_saturation_evidence_cells": len(attack_rates),
         "max_pre_day16_attack_rate": max_attack_rate,
         "saturation_passed": saturation_passed,
     }
@@ -497,8 +500,15 @@ def _canary_multiday_errors(
         errors.append(
             f"canonical canary duration {duration} d < {MULTI_DAY_CANARY_MIN_DAYS} d",
         )
+    payload_count = int(multiday.get("canary_payload_count") or 0)
+    saturation_cells = int(multiday.get("canary_saturation_evidence_cells") or 0)
     max_ar = multiday["max_pre_day16_attack_rate"]
-    if max_ar is None:
+    if saturation_cells != payload_count:
+        errors.append(
+            "canonical canary pre-Day-16 attack-rate evidence present for "
+            f"{saturation_cells}/{payload_count} cells",
+        )
+    elif max_ar is None:
         errors.append("canonical canary missing pre-Day-16 attack-rate evidence")
     elif float(max_ar) > SATURATION_PRE_DAY16_AR_CEILING:
         errors.append(
