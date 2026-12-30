@@ -121,6 +121,17 @@ HULLS: tuple[dict[str, Any], ...] = (
 
 HULL_BY_LABEL: dict[str, dict[str, Any]] = {h["hull_label"]: h for h in HULLS}
 
+# Canonical pre-receipt progression.  The first five entries of each block are
+# the original operational canary shape (one seed across all five hulls).  The
+# promoted baseline block then extends its first hull with enough additional
+# seeds to give the aggregate scientific receipt 20 independent seeds at one
+# parameter cell without changing the frozen 580-cell coordinate matrix.
+OPERATIONAL_CANARY_ARRAY_SIZE = 5
+SCIENTIFIC_CANARY_BLOCK = "N1_hand_wash"
+SCIENTIFIC_CANARY_ARRAY_SIZE = 24
+SCIENTIFIC_CANARY_HULL_LABEL = HULLS[0]["hull_label"]
+LAUNCHER_MIN_CANARY_CELLS = 20
+
 # Fresh seed pools strictly disjoint from C5/C7, C9, C10 (9301..9416), and C10b (9501..20593).
 NONFOOD_FULL_SEEDS: tuple[int, ...] = tuple(range(11001, 11031))       # 30 CRN seeds/hull
 NONFOOD_FLUSH_SEEDS: tuple[int, ...] = tuple(range(11001, 11021))      # 20 CRN seeds/hull
