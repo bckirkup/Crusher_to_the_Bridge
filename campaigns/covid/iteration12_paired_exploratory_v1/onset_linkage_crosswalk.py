@@ -38,6 +38,7 @@ from crusher_labs.onset_record_linkage import (  # noqa: E402
     linkage_positive_rows_through_day,
     score_recorded_onset_t4_variants,
 )
+from picard_framework.analysis.generation_time import is_founder_cell  # noqa: E402
 
 CROSSWALK_SCHEMA = "crusher/covid-iteration12-onset-linkage-crosswalk/v1"
 DEFAULT_THROUGH_DAY = 31
@@ -71,10 +72,7 @@ def _is_founder(payload: Mapping[str, Any]) -> bool:
     for container in (payload, payload.get("cell"), payload.get("metrics")):
         if isinstance(container, Mapping) and isinstance(container.get("founder"), bool):
             return bool(container["founder"])
-    raw = payload.get("aboard_window_acquisitions")
-    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
-        return int(raw) >= 10
-    return False
+    return bool(is_founder_cell(payload))
 
 
 def _operational_t4(payload: Mapping[str, Any]) -> float | None:
@@ -84,6 +82,10 @@ def _operational_t4(payload: Mapping[str, Any]) -> float | None:
             val = _finite_float(miz.get(key))
             if val is not None:
                 return val
+        pos = _finite_float(miz.get("positive_specimens"))
+        sym = _finite_float(miz.get("currently_symptomatic"))
+        if pos is not None and sym is not None and pos > 0.0:
+            return (pos - sym) / pos
     return _finite_float(payload.get("day31_t4_asymptomatic_share"))
 
 
@@ -113,7 +115,7 @@ def score_cell_onset_linkage(
     *,
     through_day: int = DEFAULT_THROUGH_DAY,
 ) -> dict[str, Any]:
-    """Score one archived Iteration 1.2 cell fail-closed on missing linkage."""
+    """Score one archived COVID cell fail-closed on missing linkage."""
     linkage = payload.get("onset_record_linkage")
     if not isinstance(linkage, Mapping):
         raise ValueError("cell artifact missing required onset_record_linkage payload")
@@ -217,17 +219,16 @@ def _paired_contrast_deltas(
     }
 
 
-def reduce_iteration12_onset_crosswalk(
-    cells_by_block: Mapping[str, Sequence[Mapping[str, Any]]],
+def reduce_scored_onset_crosswalk(
+    scored_by_block: Mapping[str, Sequence[Mapping[str, Any]]],
     *,
+    campaign_id: str,
+    pairings: Mapping[str, Mapping[str, Any]],
     through_day: int = DEFAULT_THROUGH_DAY,
 ) -> dict[str, Any]:
-    """Compute zero-simulation diagnostic onset-linkage crosswalk across Iteration 1.2 blocks."""
-    scored_by_block: dict[str, list[dict[str, Any]]] = {}
+    """Reduce compact pre-scored per-cell onset-linkage rows for any COVID campaign."""
     block_reports: dict[str, Any] = {}
-    for block_id, payloads in sorted(cells_by_block.items()):
-        scored = [score_cell_onset_linkage(p, through_day=through_day) for p in payloads]
-        scored_by_block[block_id] = scored
+    for block_id, scored in sorted(scored_by_block.items()):
         founders = [r for r in scored if r["founder"]]
         block_reports[block_id] = {
             "all_cells": _summarize_cohort(scored),
@@ -235,7 +236,7 @@ def reduce_iteration12_onset_crosswalk(
         }
 
     contrasts_out: dict[str, Any] = {}
-    for contrast_id, pairing in BLOCK_PAIRINGS.items():
+    for contrast_id, pairing in pairings.items():
         ref_id = str(pairing["reference"])
         trt_id = str(pairing["treatment"])
         if ref_id in scored_by_block and trt_id in scored_by_block:
@@ -248,7 +249,7 @@ def reduce_iteration12_onset_crosswalk(
 
     return {
         "schema": CROSSWALK_SCHEMA,
-        "campaign_id": CAMPAIGN_ID,
+        "campaign_id": campaign_id,
         "through_day": int(through_day),
         "measurement_class": "diagnostic_contract_crosswalk_not_objective_redefinition",
         "zero_new_simulations": True,
@@ -261,6 +262,66 @@ def reduce_iteration12_onset_crosswalk(
         "blocks": block_reports,
         "paired_contrasts": contrasts_out,
     }
+
+
+def reduce_onset_crosswalk(
+    cells_by_block: Mapping[str, Sequence[Mapping[str, Any]]],
+    *,
+    campaign_id: str,
+    pairings: Mapping[str, Mapping[str, Any]],
+    through_day: int = DEFAULT_THROUGH_DAY,
+) -> dict[str, Any]:
+    """Score raw cell payloads and reduce diagnostic onset-linkage crosswalk."""
+    scored_by_block = {
+        block_id: [score_cell_onset_linkage(p, through_day=through_day) for p in payloads]
+        for block_id, payloads in sorted(cells_by_block.items())
+    }
+    return reduce_scored_onset_crosswalk(
+        scored_by_block,
+        campaign_id=campaign_id,
+        pairings=pairings,
+        through_day=through_day,
+    )
+
+
+def reduce_iteration12_onset_crosswalk(
+    cells_by_block: Mapping[str, Sequence[Mapping[str, Any]]],
+    *,
+    through_day: int = DEFAULT_THROUGH_DAY,
+) -> dict[str, Any]:
+    """Compute zero-simulation diagnostic onset-linkage crosswalk across Iteration 1.2 blocks."""
+    return reduce_onset_crosswalk(
+        cells_by_block,
+        campaign_id=CAMPAIGN_ID,
+        pairings=BLOCK_PAIRINGS,
+        through_day=through_day,
+    )
+
+
+def score_directory_onset_crosswalk(
+    input_dir: Path,
+    *,
+    block_ids: Sequence[str] | None = None,
+    through_day: int = DEFAULT_THROUGH_DAY,
+) -> dict[str, list[dict[str, Any]]]:
+    """Stream cell JSONs one at a time, retaining only compact per-cell crosswalk scores."""
+    target_blocks = tuple(BLOCK_SPECS) if block_ids is None else tuple(block_ids)
+    scored_by_block: dict[str, list[dict[str, Any]]] = {}
+    for block_id in target_blocks:
+        block_dir = input_dir / block_id
+        if not block_dir.is_dir():
+            continue
+        scored_rows: list[dict[str, Any]] = []
+        for path in sorted(block_dir.glob(f"cell_{block_id}_*.json")):
+            obj = strict_json_loads(path.read_text(encoding="utf-8"))
+            if not isinstance(obj, dict):
+                raise ValueError(f"{path}: expected JSON object")
+            scored_rows.append(score_cell_onset_linkage(obj, through_day=through_day))
+        if scored_rows:
+            scored_by_block[block_id] = scored_rows
+    if not scored_by_block:
+        raise ValueError(f"no cell JSON artifacts found under {input_dir}")
+    return scored_by_block
 
 
 def load_cells_from_directory(input_dir: Path) -> dict[str, list[dict[str, Any]]]:
@@ -293,8 +354,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    by_block = load_cells_from_directory(args.input_dir)
-    report = reduce_iteration12_onset_crosswalk(by_block, through_day=args.through_day)
+    scored_by_block = score_directory_onset_crosswalk(
+        args.input_dir, through_day=args.through_day,
+    )
+    report = reduce_scored_onset_crosswalk(
+        scored_by_block,
+        campaign_id=CAMPAIGN_ID,
+        pairings=BLOCK_PAIRINGS,
+        through_day=args.through_day,
+    )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"WROTE {args.out}")

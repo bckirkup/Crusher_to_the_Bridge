@@ -27,12 +27,14 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from campaigns.covid.iteration12_paired_exploratory_v1.onset_linkage_crosswalk import (  # noqa: E402
-    reduce_iteration12_onset_crosswalk,
+    reduce_scored_onset_crosswalk,
+    score_cell_onset_linkage,
 )
 from campaigns.covid.regime1_exploratory_v1.readout import (  # noqa: E402
     _cell_seed,
     _finite_scalar,
     _founder_metric_by_seed,
+    _load_projected_cell,
     _safe_gt_aggregate,
     _safe_is_founder,
     _safe_role_aggregate,
@@ -54,7 +56,6 @@ from campaigns.covid.regime13_clinical_only_bridge_v1.validate import (  # noqa:
     DEFAULT_REGIME13_DESIGN_REL,
     validate_directory,
 )
-from crusher_labs.canonical_json import strict_json_loads  # noqa: E402
 from picard_framework.analysis.generation_time import (  # noqa: E402
     aggregate_cohort_forward_generation_time,
 )
@@ -64,7 +65,7 @@ _SLOPE_ENDPOINTS = (
     "capture_serial_icc",
     "before_share",
     "during_passenger",
-    "day31_t4_asymptomatic_share",
+    "t4_founder_share",
     "passenger_day31_t4",
     "crew_day31_t4",
 )
@@ -83,20 +84,50 @@ def _stats(values: Sequence[float]) -> dict[str, Any]:
     }
 
 
-def _load_cells_by_block(input_dir: Path) -> dict[str, list[dict[str, Any]]]:
-    by_block: dict[str, list[dict[str, Any]]] = {}
+def _load_one_projected_and_scored(
+    path: Path,
+    *,
+    through_day: int = 31,
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    scored_holder: list[dict[str, Any]] = []
+
+    def _before_projection(cell: dict[str, Any]) -> None:
+        if isinstance(cell.get("onset_record_linkage"), Mapping):
+            scored_holder.append(score_cell_onset_linkage(cell, through_day=through_day))
+        cell.pop("onset_record_linkage", None)
+        cell.pop("infection_truth", None)
+
+    projected = _load_projected_cell(
+        path,
+        before_projection=_before_projection,
+        derive_missing_summaries=True,
+    )
+    return projected, (scored_holder[0] if scored_holder else None)
+
+
+def _load_projected_cells_and_crosswalk(
+    input_dir: Path,
+    *,
+    through_day: int = 31,
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
+    cells_by_block: dict[str, list[dict[str, Any]]] = {}
+    scored_by_block: dict[str, list[dict[str, Any]]] = {}
     for block_id in BLOCK_SPECS:
         block_dir = input_dir / block_id
         if not block_dir.is_dir():
             continue
         rows: list[dict[str, Any]] = []
+        scored_rows: list[dict[str, Any]] = []
         for path in sorted(block_dir.glob(f"cell_{block_id}_*.json")):
-            obj = strict_json_loads(path.read_text(encoding="utf-8"))
-            if isinstance(obj, dict):
-                rows.append(obj)
+            projected, scored = _load_one_projected_and_scored(path, through_day=through_day)
+            rows.append(projected)
+            if scored is not None:
+                scored_rows.append(scored)
         if rows:
-            by_block[block_id] = rows
-    return by_block
+            cells_by_block[block_id] = rows
+        if scored_rows:
+            scored_by_block[block_id] = scored_rows
+    return cells_by_block, scored_by_block
 
 
 def _summarize_block(block_id: str, cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -156,18 +187,22 @@ def reduce_regime13_directory(
     *,
     campaign_path: Path | str = DEFAULT_REGIME13_CAMPAIGN_REL,
     design_path: Path | str = DEFAULT_REGIME13_DESIGN_REL,
+    validation_mode: str | None = None,
     allow_short_epochs: bool = False,
-    require_pinned: bool = False,
+    require_pinned: bool | None = None,
 ) -> dict[str, Any]:
     """Validate and reduce Regime 1.3 COVID bridge artifacts."""
     validation = validate_directory(
         input_dir,
         campaign_path=campaign_path,
         design_path=design_path,
+        mode=validation_mode,
         allow_short_epochs=allow_short_epochs,
         require_pinned=require_pinned,
     )
-    cells_by_block = _load_cells_by_block(input_dir)
+    cells_by_block, scored_crosswalk = _load_projected_cells_and_crosswalk(
+        input_dir, through_day=31,
+    )
     block_summaries = {
         block_id: _summarize_block(block_id, cells)
         for block_id, cells in sorted(cells_by_block.items())
@@ -184,8 +219,13 @@ def reduce_regime13_directory(
                 **_slope_contrast(cells_by_block[ref_id], cells_by_block[trt_id]),
             }
     crosswalk = (
-        reduce_iteration12_onset_crosswalk(cells_by_block, through_day=31)
-        if cells_by_block
+        reduce_scored_onset_crosswalk(
+            scored_crosswalk,
+            campaign_id=CAMPAIGN_ID,
+            pairings=THETA_SLOPE_PAIRINGS,
+            through_day=31,
+        )
+        if scored_crosswalk
         else None
     )
     return {
@@ -215,23 +255,30 @@ def reduce_regime13_directory(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input-dir", type=Path, required=True)
+    parser.add_argument("--input-dir", "--cells-dir", dest="input_dir", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--campaign", default=DEFAULT_REGIME13_CAMPAIGN_REL)
     parser.add_argument("--design", default=DEFAULT_REGIME13_DESIGN_REL)
+    parser.add_argument(
+        "--mode",
+        choices=("operational", "scientific_canary", "full_production", "smoke"),
+        default=None,
+    )
     parser.add_argument("--allow-short-epochs", action="store_true")
-    parser.add_argument("--require-pinned", action="store_true")
+    parser.add_argument("--no-require-pinned", action="store_true")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    require_pinned = False if args.no_require_pinned else None
     report = reduce_regime13_directory(
         args.input_dir,
         campaign_path=args.campaign,
         design_path=args.design,
+        validation_mode=args.mode,
         allow_short_epochs=args.allow_short_epochs,
-        require_pinned=args.require_pinned,
+        require_pinned=require_pinned,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
