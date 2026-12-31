@@ -357,10 +357,16 @@ def origin_lookup(submissions: list[dict[str, Any]]) -> dict[str, dict[str, Any]
     return lookup
 
 
+def stage_matches(submission_stage: str, target_stage: str) -> bool:
+    if target_stage == "canary":
+        return submission_stage == "canary" or submission_stage.startswith(("operational_", "scientific_"))
+    return submission_stage == target_stage
+
+
 def production_targets(report: dict[str, Any], stage: str) -> dict[int, dict[str, Any]]:
     targets: dict[int, dict[str, Any]] = {}
     for submission in report["submissions"]:
-        if submission["stage"] != stage:
+        if not stage_matches(str(submission["stage"]), stage):
             continue
         for child in submission.get("children", []):
             if child.get("matrix_index") is not None:
@@ -645,6 +651,8 @@ def cost_report(args: argparse.Namespace) -> int:
     newly_all_attempt_hours = 0.0
     noop_hours = 0.0
     unverified_reuse_hours = 0.0
+    unclassified_lineage_hours = 0.0
+    all_child_hours = 0.0
     first_created = None
     first_started = None
     last_stopped = None
@@ -652,6 +660,7 @@ def cost_report(args: argparse.Namespace) -> int:
         child = target["child"]
         attempts = child.get("attempts") or []
         all_hours = sum(_attempt_runtime_hours(attempt) for attempt in attempts)
+        all_child_hours += all_hours
         credit = lineage_by_index.get(matrix_index, {}).get("execution_credit")
         if credit == "newly_executed":
             newly_all_attempt_hours += all_hours
@@ -663,6 +672,8 @@ def cost_report(args: argparse.Namespace) -> int:
             noop_hours += all_hours
         elif credit == "unverified_completion_marker_reuse":
             unverified_reuse_hours += all_hours
+        else:
+            unclassified_lineage_hours += all_hours
         created = target["submission"].get("created_at_ms")
         started = child.get("started_at_ms")
         stopped = child.get("stopped_at_ms")
@@ -675,7 +686,6 @@ def cost_report(args: argparse.Namespace) -> int:
     wall_started = (last_stopped - first_started) / 60_000.0 if first_started is not None and last_stopped is not None else None
     newly_cost_low = newly_all_attempt_hours * 0.02
     newly_cost_high = newly_all_attempt_hours * 0.04
-    all_child_hours = newly_all_attempt_hours + noop_hours + unverified_reuse_hours
     report = {
         "schema": "crusher/noro-regime1-option-a-renewal-v2-production-cost-eta-accuracy/v1",
         "generated_at_utc": utc_now(),
@@ -691,6 +701,7 @@ def cost_report(args: argparse.Namespace) -> int:
             "all_attempt_runtime_hours_newly_executed_including_reclaimed": newly_all_attempt_hours,
             "production_noop_runtime_hours_reused": noop_hours,
             "unverified_completion_marker_reuse_runtime_hours": unverified_reuse_hours,
+            "unclassified_lineage_runtime_hours": unclassified_lineage_hours,
         },
         "reference_spot_cost_assumption_usd_per_vcpu_hour": [0.02, 0.04],
         "newly_executed_all_attempt_direct_child_slot_cost_usd": [newly_cost_low, newly_cost_high],

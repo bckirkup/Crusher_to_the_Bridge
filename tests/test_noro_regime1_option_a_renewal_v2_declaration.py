@@ -676,3 +676,100 @@ def test_v2_lineage_report_counts_logged_completion_skip_as_reuse(
     assert row["completion_marker_skip_verified"] is True
     assert "already uploaded" in row["completion_marker_skip_line"]
     assert report["summary"]["execution_credit_counts"]["reused_completion_marker"] == 1
+
+
+def test_v2_lineage_report_canary_stage_matches_operational_and_scientific_names(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_v2_module("execution_evidence.py", "execution_evidence_canary_stage_aliases")
+    submissions = []
+
+    def add_array(block: str, stage: str, matrix_indexes: list[int]) -> None:
+        submissions.append(
+            {
+                "stage": stage,
+                "block": block,
+                "job_id": f"{stage}-{block}",
+                "array_size": len(matrix_indexes),
+                "children": [
+                    {
+                        "job_id": f"{stage}-{block}-{array_index}",
+                        "array_index": array_index,
+                        "matrix_index": matrix_index,
+                        "status": "SUCCEEDED",
+                        "attempts": [{"log_stream": "stream"}],
+                    }
+                    for array_index, matrix_index in enumerate(matrix_indexes)
+                ],
+            },
+        )
+
+    campaign_spec = _load_json(V2_DIR / "campaign.json")
+    add_array("food_receipt_positive", "operational_array5", campaign_spec["blocks"]["food_receipt_positive"]["seeds"][:5])
+    add_array("food_receipt_null", "operational_array5", campaign_spec["blocks"]["food_receipt_null"]["seeds"][:5])
+    add_array("renewal_boarding_active", "scientific_array24", campaign_spec["blocks"]["renewal_boarding_active"]["seeds"][:24])
+    add_array("renewal_boarding_null", "operational_array5", campaign_spec["blocks"]["renewal_boarding_null"]["seeds"][:5])
+    batch_path = tmp_path / "canary_batch.json"
+    batch_path.write_text(json.dumps({"submissions": submissions}), encoding="utf-8")
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(evidence, "write_json", lambda path, payload: captured.setdefault("report", payload))
+    args = SimpleNamespace(
+        batch_report=batch_path,
+        artifact_root=tmp_path / "empty-artifacts",
+        target_stage="canary",
+        fetch_logs=False,
+        output=tmp_path / "lineage.json",
+        profile="picard",
+        region="us-east-1",
+    )
+
+    assert evidence.lineage_report(args) == 2
+    report = captured["report"]
+    assert len(report["rows"]) == 39
+    assert not any(row["execution_credit"] == "missing_production_target" for row in report["rows"])
+    assert all(row["execution_credit"] == "missing_artifact" for row in report["rows"])
+
+
+def test_v2_cost_report_includes_missing_artifact_child_runtime(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_v2_module("execution_evidence.py", "execution_evidence_missing_artifact_cost")
+    batch_path = tmp_path / "batch.json"
+    batch_path.write_text(
+        json.dumps(
+            {
+                "submissions": [
+                    {
+                        "stage": "production",
+                        "block": "food_receipt_positive",
+                        "job_id": "prod-job",
+                        "created_at_ms": 0,
+                        "children": [
+                            {
+                                "matrix_index": 0,
+                                "started_at_ms": 0,
+                                "stopped_at_ms": 3_600_000,
+                                "attempts": [{"started_at_ms": 0, "stopped_at_ms": 3_600_000}],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ),
+        encoding="utf-8",
+    )
+    lineage_path = tmp_path / "lineage.json"
+    lineage_path.write_text(
+        json.dumps({"rows": [{"matrix_index": 0, "execution_credit": "missing_artifact"}]}),
+        encoding="utf-8",
+    )
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(evidence, "write_json", lambda path, payload: captured.setdefault("report", payload))
+    args = SimpleNamespace(batch_report=batch_path, lineage_report=lineage_path, output=tmp_path / "cost.json")
+
+    assert evidence.cost_report(args) == 0
+    report = captured["report"]
+    assert report["lineage"]["unclassified_lineage_runtime_hours"] == pytest.approx(1.0)
+    assert report["all_production_child_direct_slot_cost_including_noops_usd"] == pytest.approx([0.02, 0.04])
