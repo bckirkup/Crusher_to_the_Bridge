@@ -326,6 +326,12 @@ def validate_cells(
         )
         errors.extend(active_result["errors"])
         warnings.extend(active_result["warnings"])
+    elif not operational_receipt:
+        errors.append(
+            f"scientific receipt requires >= {_design.LAUNCHER_MIN_CANARY_CELLS} active "
+            "independent-seed cells at one parameter cell; null-only cohorts are valid "
+            "only with operational_receipt=True",
+        )
     null_result = _validate_null_controls(
         null_cells,
         null_expected,
@@ -337,10 +343,15 @@ def validate_cells(
     errors.extend(null_result["errors"])
     warnings.extend(null_result["warnings"])
     active_present = int(active_result["cells_present"]) if active_result else 0
-    active_valid = bool(active_result["valid"]) if active_result else True
-    active_nondeg = bool(active_result["canary_nondegenerate"]) if active_result else True
+    active_valid = bool(active_result["valid"]) if active_result else operational_receipt
+    active_nondeg = bool(active_result["canary_nondegenerate"]) if active_result else operational_receipt
     combined_nondeg = active_nondeg and bool(null_result["raw_unique"])
     cells_present = active_present + int(null_result["cells_present"])
+    canary_validated = (
+        active_result["canary_cells_validated"]
+        if active_result
+        else (null_result["canary_cells_validated"] if operational_receipt else 0)
+    )
     return {
         "valid": (
             not errors
@@ -352,11 +363,7 @@ def validate_cells(
         "errors": errors,
         "warnings": warnings,
         "cells_present": cells_present,
-        "canary_cells_validated": (
-            active_result["canary_cells_validated"]
-            if active_result
-            else null_result["canary_cells_validated"]
-        ),
+        "canary_cells_validated": canary_validated,
         "canary_nondegenerate": combined_nondeg,
         "canary_parameter_cell": (
             active_result["canary_parameter_cell"]

@@ -997,6 +997,9 @@ def evaluate_option_a_food_contract(
     *,
     unconditional_posting_estimate: Mapping[str, Any] | None,
     parity_checks: Sequence[Mapping[str, Any]] | None = None,
+    expected_positive_rows: int | None = None,
+    expected_null_rows: int | None = None,
+    full_length_epochs: bool = True,
 ) -> dict[str, Any]:
     """Option A FOOD-1 contract: primary-vehicle timing witness + unconditional posting + parity.
 
@@ -1008,6 +1011,10 @@ def evaluate_option_a_food_contract(
     pos_rows = [
         r for r in rows
         if str(r.get("cohort_type") or "") == "food_only_receipt_conditioned"
+    ]
+    null_rows = [
+        r for r in rows
+        if str(r.get("cohort_type") or "") == "food_only_receipt_null"
     ]
     prim_onsets = sum(_food3_row_field(r, "food3_primary_food_onsets", "primary_food_onsets") for r in pos_rows)
     d02_onsets = sum(_food3_row_field(r, "food3_day0_2_food_onsets", "day0_2_food_onsets") for r in pos_rows)
@@ -1024,8 +1031,13 @@ def evaluate_option_a_food_contract(
     parity_failures = sum(1 for item in parity_list if not bool(item.get("parity_ok")))
     dropped_total = sum(int(item.get("dropped_events", 0)) for item in parity_list)
 
+    pos_complete = expected_positive_rows is None or len(pos_rows) == int(expected_positive_rows)
+    null_complete = expected_null_rows is None or len(null_rows) == int(expected_null_rows)
+    block_complete = pos_complete and null_complete
     checks = {
         "positive_rows_present": len(pos_rows) > 0,
+        "food_block_complete": block_complete,
+        "food_cells_full_length": bool(full_length_epochs),
         "primary_day0_2_share_ge_floor": (
             d02_share is not None and d02_share >= OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR
         ),
@@ -1039,6 +1051,9 @@ def evaluate_option_a_food_contract(
     return {
         "contract_id": "FOOD-1-OPTION-A",
         "positive_rows": len(pos_rows),
+        "null_rows": len(null_rows),
+        "expected_positive_rows": expected_positive_rows,
+        "expected_null_rows": expected_null_rows,
         "primary_food_onsets_total": prim_onsets,
         "day0_2_food_onsets_total": d02_onsets,
         "day0_2_food_share": d02_share,

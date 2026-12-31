@@ -94,6 +94,33 @@ def _food_stratum(row: dict[str, Any]) -> str | None:
     return _design.POSITIVE_SEED_TO_STRATUM.get(seed)
 
 
+def _fleet_seed_panel_values(
+    by_seed_hull: dict[tuple[str, int], dict[str, float]],
+    strata: tuple[str, ...],
+    all_hulls: tuple[str, ...],
+) -> tuple[dict[str, list[float]], dict[str, list[int]]]:
+    """Compute one equal-hull-weighted fleet observation per complete 5-hull seed panel.
+
+    Shared seeds run across all 5 hulls; collapsing complete seed panels first
+    preserves seed-level independence for pooled variance and prevents a single
+    seed across multiple hulls from satisfying the >=2 replicate minimum.
+    Incomplete seed panels are reported separately rather than silently averaged.
+    """
+    complete_vals: dict[str, list[float]] = {s: [] for s in strata}
+    incomplete_seeds: dict[str, list[int]] = {s: [] for s in strata}
+    hull_set = set(all_hulls)
+    for (stratum, seed), hull_map in sorted(by_seed_hull.items()):
+        if stratum not in complete_vals:
+            continue
+        if set(hull_map) == hull_set:
+            complete_vals[stratum].append(
+                sum(hull_map[h] for h in all_hulls) / len(all_hulls),
+            )
+        else:
+            incomplete_seeds[stratum].append(seed)
+    return complete_vals, incomplete_seeds
+
+
 def _combine_food_strata(
     rows: list[dict[str, Any]],
     metric: Callable[[dict[str, Any]], float | None],
@@ -103,26 +130,30 @@ def _combine_food_strata(
         for k, v in _design.SEED_BANK["pooled"]["analytic_stratum_probabilities"].items()
     }
     strata = ("shellfish", "salad_leaf", "fresh_produce", "null")
+    all_hulls = tuple(str(h["hull_label"]) for h in _design.HULLS)
     by_hull: dict[tuple[str, str], list[float]] = defaultdict(list)
-    pooled_by_stratum: dict[str, list[float]] = defaultdict(list)
+    by_seed_hull: dict[tuple[str, int], dict[str, float]] = defaultdict(dict)
     for row in rows:
         stratum = _food_stratum(row)
         hull = str(row.get("hull_label") or "")
         val = metric(row)
         if stratum is not None and hull and val is not None and math.isfinite(val):
             by_hull[(hull, stratum)].append(val)
-            pooled_by_stratum[stratum].append(val)
+            by_seed_hull[(stratum, int(row["seed"]))][hull] = val
 
-    per_hull: dict[str, Any] = {}
-    for hull in [str(h["hull_label"]) for h in _design.HULLS]:
-        per_hull[hull] = _combine_one_stratum_set(
+    per_hull: dict[str, Any] = {
+        hull: _combine_one_stratum_set(
             {s: by_hull.get((hull, s), []) for s in strata},
             analytic,
         )
-    pooled = _combine_one_stratum_set(
-        {s: pooled_by_stratum.get(s, []) for s in strata},
-        analytic,
+        for hull in all_hulls
+    }
+    pooled_by_seed, incomplete_panels = _fleet_seed_panel_values(
+        by_seed_hull, strata, all_hulls,
     )
+    pooled = _combine_one_stratum_set(pooled_by_seed, analytic)
+    pooled["replicate_unit"] = "distinct_complete_5_hull_seed_panels"
+    pooled["incomplete_seed_panels"] = incomplete_panels
     return {"pooled": pooled, "per_hull": per_hull}
 
 
@@ -162,9 +193,30 @@ def _combine_one_stratum_set(
     }
 
 
+def _food_rows_full_length(rows: list[dict[str, Any]], *, allow_short_epochs: bool) -> bool:
+    if allow_short_epochs:
+        return False
+    food_rows = [
+        r for r in rows
+        if str(r.get("cohort_type") or "") in (
+            "food_only_receipt_conditioned", "food_only_receipt_null",
+        )
+    ]
+    if not food_rows:
+        return False
+    for row in food_rows:
+        hull = _design.HULL_BY_LABEL.get(str(row.get("hull_label") or ""))
+        expected_epochs = int(hull["epochs"]) if hull is not None else -1
+        if int(row.get("num_epochs") or -1) != expected_epochs:
+            return False
+    return True
+
+
 def build_food_option_a_report(
     rows: list[dict[str, Any]],
     parity_checks: list[dict[str, Any]],
+    *,
+    allow_short_epochs: bool = False,
 ) -> dict[str, Any]:
     metrics = {
         name: _combine_food_strata(rows, fn)
@@ -186,6 +238,11 @@ def build_food_option_a_report(
         rows,
         unconditional_posting_estimate=uncond_est,
         parity_checks=food_parity,
+        expected_positive_rows=_design.FOOD_POSITIVE_CELL_COUNT,
+        expected_null_rows=_design.FOOD_NULL_CELL_COUNT,
+        full_length_epochs=_food_rows_full_length(
+            rows, allow_short_epochs=allow_short_epochs,
+        ),
     )
     return {
         "seed_bank_manifest_sha256": _design.SEED_BANK_SHA256,
@@ -374,7 +431,9 @@ def reduce_directory(
     report["evaluation"]["food_posting_by_conditioning"] = (
         evaluate_food_posting_by_conditioning(active_food_rows)
     )
-    report["evaluation"]["food_option_a"] = build_food_option_a_report(rows, parity_checks)
+    report["evaluation"]["food_option_a"] = build_food_option_a_report(
+        rows, parity_checks, allow_short_epochs=allow_short_epochs,
+    )
     report["evaluation"]["renewal_boarding"] = build_renewal_boarding_report(
         rows, boarding_fomite, n_bootstrap=n_bootstrap,
     )

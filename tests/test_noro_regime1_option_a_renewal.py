@@ -203,6 +203,7 @@ def test_complete_food_stratum_reduction_resolves_option_a_unconditional_posting
             "cohort_type": cell["cohort_type"],
             "seed": cell["seed"],
             "hull_label": cell["hull"]["hull_label"],
+            "num_epochs": cell["hull"]["epochs"],
             "n_pax": cell["hull"]["passengers"],
             "n_crew": cell["hull"]["crew"],
             "ever_infected": 40 if is_pos else 0,
@@ -214,12 +215,83 @@ def test_complete_food_stratum_reduction_resolves_option_a_unconditional_posting
             "route_count_hvac_airborne": 0,
         })
         parity_checks.append({"parity_ok": True, "dropped_events": 0})
-    report = red_mod.build_food_option_a_report(rows, parity_checks)
+    report = red_mod.build_food_option_a_report(rows, parity_checks, allow_short_epochs=False)
     contract = report["option_a_contract"]
     assert contract["unconditional_posting_mean"] is not None
     assert 0.0 < contract["unconditional_posting_mean"] < 0.01
+    assert contract["checks"]["food_block_complete"] is True
+    assert contract["checks"]["food_cells_full_length"] is True
     assert contract["checks"]["unconditional_posting_le_ceiling"] is True
     assert contract["pass"] is True
+
+    # Pooled replicate counts must count distinct 5-hull seed panels (4/3/3/2), not hull rows (20/15/15/10).
+    pooled_post = report["importance_weighted_metrics"]["vsp_posted"]["pooled"]
+    assert pooled_post["replicate_unit"] == "distinct_complete_5_hull_seed_panels"
+    assert pooled_post["replicate_counts"] == {
+        "fresh_produce": 3,
+        "null": 2,
+        "salad_leaf": 3,
+        "shellfish": 4,
+    }
+    assert all(not seeds for seeds in pooled_post["incomplete_seed_panels"].values())
+
+    # Short-epoch runs withhold pass while keeping provisional metrics.
+    short_report = red_mod.build_food_option_a_report(rows, parity_checks, allow_short_epochs=True)
+    assert short_report["option_a_contract"]["checks"]["food_cells_full_length"] is False
+    assert short_report["option_a_contract"]["pass"] is False
+
+    # Partial Block A (one hull dropped) withholds pass and flags incomplete seed panels.
+    partial_rows = [r for r in rows if r["hull_label"] != "mega_cruise_5000"]
+    partial_parity = parity_checks[: len(partial_rows)]
+    partial_report = red_mod.build_food_option_a_report(
+        partial_rows, partial_parity, allow_short_epochs=False,
+    )
+    assert partial_report["option_a_contract"]["checks"]["food_block_complete"] is False
+    assert partial_report["option_a_contract"]["pass"] is False
+    partial_pooled = partial_report["importance_weighted_metrics"]["vsp_posted"]["pooled"]
+    assert partial_pooled["status"] == "incomplete_conditional_replicates"
+    assert len(partial_pooled["incomplete_seed_panels"]["shellfish"]) == 4
+
+    # A single seed across all 5 hulls must count as 1 replicate, never satisfying >=2.
+    one_seed_rows = [r for r in rows if r["seed"] == design.POSITIVE_RECEIPT_SEEDS[0]]
+    one_seed_report = red_mod.build_food_option_a_report(
+        one_seed_rows, parity_checks[: len(one_seed_rows)], allow_short_epochs=False,
+    )
+    one_pooled = one_seed_report["importance_weighted_metrics"]["vsp_posted"]["pooled"]
+    assert one_pooled["replicate_counts"][design.POSITIVE_SEED_TO_STRATUM[design.POSITIVE_RECEIPT_SEEDS[0]]] == 1
+    assert one_pooled["status"] == "incomplete_conditional_replicates"
+
+
+def test_null_only_scientific_receipt_rejected_while_operational_allowed(tmp_path: Path) -> None:
+    cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell_null_receipt")
+    val_mod = _load_campaign_module("validate.py", "test_noro_opt_a_val_null_receipt")
+    out_dir = tmp_path / "null_receipts"
+    out_dir.mkdir()
+    null_indexes = (50, 55)
+    cells: dict[int, dict[str, Any]] = {}
+    for idx in null_indexes:
+        jp, _ = cell_mod.run_cell(idx, out_dir, epochs_override=2)
+        cells[idx] = json.loads(jp.read_text(encoding="utf-8"))
+
+    sci = val_mod.validate_cells(
+        cells,
+        len(null_indexes),
+        expected_indexes=null_indexes,
+        allow_short_epochs=True,
+        operational_receipt=False,
+    )
+    assert sci["valid"] is False
+    assert sci["canary_cells_validated"] == 0
+    assert any("scientific receipt requires" in err for err in sci["errors"])
+
+    ops = val_mod.validate_cells(
+        cells,
+        len(null_indexes),
+        expected_indexes=null_indexes,
+        allow_short_epochs=True,
+        operational_receipt=True,
+    )
+    assert ops["valid"] is True, ops["errors"]
 
 
 def test_importance_weighted_renewal_a5_eliminates_2_to_1_stratification_bias() -> None:
