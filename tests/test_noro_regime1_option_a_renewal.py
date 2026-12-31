@@ -429,7 +429,7 @@ def test_live_nonzero_infection_block_b_renewal_route_accounting_parity(tmp_path
     assert parity["telemetry_total"] == parity["row_route_total"]
 
 
-def test_campaign_design_and_fail_closed_pins() -> None:
+def test_campaign_design_and_execution_pins() -> None:
     design = _load_campaign_module("design.py", "test_noro_opt_a_design")
     spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
     assert len(design.MATRIX) == 220
@@ -438,9 +438,9 @@ def test_campaign_design_and_fail_closed_pins() -> None:
     assert design.BOARDING_ACTIVE_CELL_COUNT == 150
     assert design.BOARDING_NULL_CELL_COUNT == 10
     assert spec["lifecycle_status"] == "declared_pre_execution"
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["image_digest"] == "sha256:19642e1f25c1861bca87f519c4d949021da55d82b28e5520ff3a6a049235d22f"
+    assert spec["engine_git_sha"] == "1029dc435da8124ce186b8370cc5e13c4b2d6f47"
+    assert spec["engine_tree_sha256"] == "831a08164e4790afef07bf92cddbb09c024ccac3f69c3fa3340e50cc9fb89751"
     assert spec["require_image_digest"] is True
     assert design.HOLDOUT_PROTECTIONS["day5_cabinmate_or_scored"] is False
     assert design.HOLDOUT_PROTECTIONS["greg_mortimer_sealed"] is True
