@@ -1,0 +1,507 @@
+"""Declaration and seed-bank regression tests for the Regime 1 Option A v2 successor."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from simulation_utils.launch_gate import run_tier1_manifest_gate
+from simulation_utils.witness_digest import canonical_json
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+V1_DIR = REPO_ROOT / "campaigns" / "noro" / "regime1_option_a_renewal_v1"
+V2_DIR = REPO_ROOT / "campaigns" / "noro" / "regime1_option_a_renewal_v2"
+CONTRACT_V2 = "crusher/scientific-realization-nondegeneracy/v2"
+
+
+def _load_campaign_module(campaign_dir: Path, filename: str, mod_name: str) -> Any:
+    saved_path = list(sys.path)
+    try:
+        if str(campaign_dir) not in sys.path:
+            sys.path.insert(0, str(campaign_dir))
+        spec = importlib.util.spec_from_file_location(mod_name, campaign_dir / filename)
+        assert spec is not None
+        assert spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[mod_name] = mod
+        spec.loader.exec_module(mod)
+        return mod
+    finally:
+        sys.path[:] = saved_path
+
+
+def _load_v2_module(filename: str, suffix: str) -> Any:
+    return _load_campaign_module(V2_DIR, filename, f"test_noro_opt_a_v2_{suffix}")
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _window_interval(window: dict[str, Any]) -> tuple[int, int]:
+    return int(window["start_seed"]), int(window["end_seed"])
+
+
+def _windows_overlap(first: dict[str, Any], second: dict[str, Any]) -> bool:
+    first_start, first_end = _window_interval(first)
+    second_start, second_end = _window_interval(second)
+    return first_start <= second_end and second_start <= first_end
+
+
+def _window_width(window: dict[str, Any]) -> int:
+    start, end = _window_interval(window)
+    return end - start + 1
+
+
+def _all_boarding_windows(bundle: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    return [
+        (hull, window)
+        for hull, bank in sorted(bundle["renewal_boarding_banks"].items())
+        for window in bank["windows"]
+    ]
+
+
+def _window_by_stratum(bank: dict[str, Any], stratum: str) -> dict[str, Any] | None:
+    matches = [window for window in bank["windows"] if window["stratum"] == stratum]
+    return matches[0] if matches else None
+
+
+def _sha256_without_key(payload: dict[str, Any], key: str) -> str:
+    copied = copy.deepcopy(payload)
+    digest = copied.pop(key)
+    return str(digest), hashlib.sha256(canonical_json(copied).encode("utf-8")).hexdigest()
+
+
+def test_v2_campaign_declaration_shape_and_fail_closed_execution_boundary() -> None:
+    design = _load_v2_module("design.py", "design_shape")
+    spec = _load_json(V2_DIR / "campaign.json")
+    manifest = _load_json(V2_DIR / "manifest.json")
+
+    assert len(design.MATRIX) == 220
+    assert design.FOOD_POSITIVE_CELL_COUNT == 50
+    assert design.FOOD_NULL_CELL_COUNT == 10
+    assert design.BOARDING_ACTIVE_CELL_COUNT == 150
+    assert design.BOARDING_NULL_CELL_COUNT == 10
+    cohort_counts = Counter(cell["cohort_type"] for cell in design.MATRIX)
+    assert cohort_counts == {
+        "food_only_receipt_conditioned": 50,
+        "food_only_receipt_null": 10,
+        "renewal_boarding_primary": 150,
+        "renewal_boarding_null": 10,
+    }
+    stratum_counts = Counter(cell["stratum"] for cell in design.MATRIX)
+    assert stratum_counts == {
+        "shellfish": 20,
+        "salad_leaf": 15,
+        "fresh_produce": 15,
+        "null": 10,
+        "sym_founder_present": 100,
+        "asym_only_founder": 50,
+        "null_no_founder": 10,
+    }
+
+    block_sizes = {name: len(block["seeds"]) for name, block in spec["blocks"].items()}
+    assert block_sizes == {
+        "food_receipt_positive": 50,
+        "food_receipt_null": 10,
+        "renewal_boarding_active": 150,
+        "renewal_boarding_null": 10,
+    }
+    matrix_indexes = sorted(
+        index
+        for block in spec["blocks"].values()
+        for index in block["seeds"]
+    )
+    assert matrix_indexes == list(range(220))
+
+    assert spec["name"] == "noro_regime1_option_a_renewal_v2"
+    assert spec["scientific_payload_contract"] == CONTRACT_V2
+    assert spec["governance"]["scientific_payload_contract"] == CONTRACT_V2
+    assert manifest["scientific_payload_contract"] == CONTRACT_V2
+    assert design.SCIENTIFIC_PAYLOAD_CONTRACT == CONTRACT_V2
+
+    assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["image_digest"] is None
+    assert spec["engine_git_sha"] is None
+    assert spec["engine_tree_sha256"] is None
+    assert spec["require_image_digest"] is True
+    assert spec["execution_lock"]["submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"] is True
+    assert spec["execution_lock"]["production_fanout_authorized"] is False
+    assert spec["governance"]["aws_submission_authorized_by_this_declaration"] is False
+    assert spec["governance"]["production_fanout_authorized_by_this_declaration"] is False
+    assert spec["s3_prefix"] == "campaign/noro_regime1_option_a_renewal_v2/"
+    assert spec["s3_prefix"] != "campaign/noro_regime1_option_a_renewal_v1/"
+    prefix_collisions = []
+    for other_path in sorted(REPO_ROOT.glob("campaigns/*/*/campaign.json")):
+        if other_path == V2_DIR / "campaign.json":
+            continue
+        other_spec = _load_json(other_path)
+        if other_spec.get("s3_prefix") == spec["s3_prefix"]:
+            prefix_collisions.append(str(other_path.relative_to(REPO_ROOT)))
+    assert prefix_collisions == []
+
+    seed_bundle = _load_json(V2_DIR / "seed_bank.json")
+    seed_governance = spec["governance"]["seed_bank_bundle"]
+    assert seed_governance["file"] == "campaigns/noro/regime1_option_a_renewal_v2/seed_bank.json"
+    assert seed_governance["schema_version"] == seed_bundle["schema_version"]
+    assert seed_governance["bundle_sha256"] == seed_bundle["bundle_sha256"]
+    assert seed_governance["food_bank_sha256"] == seed_bundle["food_receipt_bank"]["manifest_sha256"]
+
+    for block in spec["blocks"].values():
+        assert block["worker"] == "campaigns/noro/regime1_option_a_renewal_v2/cell.py"
+        assert block["artifact"].startswith("r1norov2_cell_")
+    first_run_id = design.run_id_for_cell(design.cell_for_index(0))
+    assert first_run_id.startswith("r1optv2_")
+    assert spec["governance"]["holdout_protections"] == design.HOLDOUT_PROTECTIONS
+
+
+def test_v2_launch_gate_and_execution_lock_remain_fail_closed() -> None:
+    spec = _load_json(V2_DIR / "campaign.json")
+    tier1 = run_tier1_manifest_gate(
+        spec,
+        "renewal_boarding_active",
+        campaign_dir=V2_DIR,
+        repo_root=REPO_ROOT,
+    )
+    pin_checks = [check for check in tier1.checks if check.name == "manifest_pins"]
+    assert len(pin_checks) == 1
+    assert pin_checks[0].passed is False
+    assert "image_digest" in pin_checks[0].detail
+    assert "engine_git_sha" in pin_checks[0].detail
+    non_pin_checks = [check for check in tier1.checks if check.name != "manifest_pins"]
+    assert non_pin_checks
+    assert all(check.passed for check in non_pin_checks)
+
+    launcher_path = REPO_ROOT / "scripts" / "campaign"
+    source_loader = importlib.machinery.SourceFileLoader(
+        "test_v2_campaign_launcher",
+        str(launcher_path),
+    )
+    loader_spec = importlib.util.spec_from_loader(source_loader.name, source_loader)
+    assert loader_spec is not None
+    launcher = importlib.util.module_from_spec(loader_spec)
+    sys.modules[loader_spec.name] = launcher
+    loader_spec.loader.exec_module(launcher)
+    production_args = SimpleNamespace(
+        register_only=False,
+        dry_run=False,
+        canary=False,
+        block="renewal_boarding_active",
+        index=0,
+    )
+    with pytest.raises(SystemExit, match="production fan-out is not authorized"):
+        launcher._enforce_execution_lock(production_args, spec, None)
+
+
+def test_v2_seed_bank_shape_hash_integrity_and_zero_epoch_contract() -> None:
+    bundle = _load_json(V2_DIR / "seed_bank.json")
+    manifest = _load_json(V2_DIR / "manifest.json")
+    assert bundle["schema_version"] == "crusher/noro-regime1-option-a-renewal-v2-seed-bank-bundle/v1"
+    assert bundle["bank_id"] == "noro-regime1-option-a-renewal-v2"
+    assert bundle["bank_version"] == "v2"
+
+    recorded, recomputed = _sha256_without_key(bundle, "bundle_sha256")
+    assert recomputed == recorded
+    food_bank = bundle["food_receipt_bank"]
+    recorded_food, recomputed_food = _sha256_without_key(food_bank, "manifest_sha256")
+    assert recomputed_food == recorded_food
+    for bank in bundle["renewal_boarding_banks"].values():
+        recorded_boarding, recomputed_boarding = _sha256_without_key(bank, "manifest_sha256")
+        assert recomputed_boarding == recorded_boarding
+
+    contract = food_bank["zero_epoch_contract"]
+    assert contract["outcome_peeking"] == "impossible_by_contract"
+    assert "no agents" in contract["meaning"]
+    assert "no epoch loop" in contract["meaning"]
+    assert "no movement/contact/infection process" in contract["meaning"]
+
+    expected_food_counts = {"shellfish": 4, "salad_leaf": 3, "fresh_produce": 3, "null": 2}
+    assert {
+        window["stratum"]: window["selected_count"]
+        for window in food_bank["windows"]
+    } == expected_food_counts
+    for window in food_bank["windows"]:
+        start, end = _window_interval(window)
+        assert len(window["selected_seeds"]) == int(window["quota"])
+        assert len(set(window["selected_seeds"])) == int(window["quota"])
+        assert all(start <= int(seed) <= end for seed in window["selected_seeds"])
+
+    for hull, bank in bundle["renewal_boarding_banks"].items():
+        active_windows = [
+            window for window in bank["windows"] if window["stratum"] != "null_no_founder"
+        ]
+        assert [window["selected_count"] for window in active_windows] == [20, 10]
+        expected_null = hull in {"expedition_cruise_450", "classic_cruise_1900"}
+        null_window = _window_by_stratum(bank, "null_no_founder")
+        assert (null_window is not None) is expected_null
+        if null_window is not None:
+            assert null_window["selected_count"] == 5
+        for window in bank["windows"]:
+            start, end = _window_interval(window)
+            assert len(window["selected_seeds"]) == int(window["quota"])
+            assert len(set(window["selected_seeds"])) == int(window["quota"])
+            assert all(start <= int(seed) <= end for seed in window["selected_seeds"])
+
+    frozen_contract = manifest["zero_epoch_seed_bank_contract"]
+    actual_food_windows = {
+        str(window["stratum"]): [int(window["start_seed"]), int(window["end_seed"])]
+        for window in food_bank["windows"]
+    }
+    assert actual_food_windows == frozen_contract["food_scan_windows"]
+    actual_boarding_windows = {
+        hull: {
+            str(window["stratum"]): [int(window["start_seed"]), int(window["end_seed"])]
+            for window in bank["windows"]
+        }
+        for hull, bank in bundle["renewal_boarding_banks"].items()
+    }
+    assert actual_boarding_windows == frozen_contract["boarding_scan_windows_by_hull"]
+
+
+def test_v2_seed_windows_are_disjoint_from_v1_and_at_least_v1_width() -> None:
+    v1 = _load_json(V1_DIR / "seed_bank.json")
+    v2 = _load_json(V2_DIR / "seed_bank.json")
+
+    for v2_window in v2["food_receipt_bank"]["windows"]:
+        for v1_window in v1["food_receipt_bank"]["windows"]:
+            assert not _windows_overlap(v2_window, v1_window)
+        matching_v1 = _window_by_stratum(v1["food_receipt_bank"], str(v2_window["stratum"]))
+        assert matching_v1 is not None
+        assert _window_width(v2_window) >= _window_width(matching_v1)
+
+    v2_boarding = _all_boarding_windows(v2)
+    v1_boarding = _all_boarding_windows(v1)
+    for _, v2_window in v2_boarding:
+        for _, v1_window in v1_boarding:
+            assert not _windows_overlap(v2_window, v1_window)
+
+    for hull, v2_bank in v2["renewal_boarding_banks"].items():
+        v1_bank = v1["renewal_boarding_banks"][hull]
+        for v2_window in v2_bank["windows"]:
+            matching_v1 = _window_by_stratum(v1_bank, str(v2_window["stratum"]))
+            assert matching_v1 is not None
+            assert _window_width(v2_window) >= _window_width(matching_v1)
+
+    ordered_windows = sorted(
+        (window for _, window in v2_boarding),
+        key=lambda window: int(window["start_seed"]),
+    )
+    for left, right in zip(ordered_windows, ordered_windows[1:]):
+        assert int(left["end_seed"]) < int(right["start_seed"])
+
+
+def test_zero_epoch_probes_replay_selected_seeds_deterministically() -> None:
+    generator = _load_v2_module("generate_seed_bank.py", "seed_probe_determinism")
+    bundle = _load_json(V2_DIR / "seed_bank.json")
+
+    food_probe = generator.production_food_probe()
+    for window in bundle["food_receipt_bank"]["windows"]:
+        seed = int(window["selected_seeds"][0])
+        assert food_probe.probe_seed(seed) == food_probe.probe_seed(seed)
+
+    for hull, n_pax, n_crew in generator.HULL_COMPLEMENTS:
+        boarding_probe = generator.production_boarding_probe(hull, n_pax, n_crew)
+        first_window = bundle["renewal_boarding_banks"][hull]["windows"][0]
+        seed = int(first_window["selected_seeds"][0])
+        assert boarding_probe.probe_seed(seed) == boarding_probe.probe_seed(seed)
+
+
+@pytest.mark.slow
+def test_committed_seed_bank_matches_deterministic_regeneration() -> None:
+    generator = _load_v2_module("generate_seed_bank.py", "seed_regeneration")
+    committed = _load_json(V2_DIR / "seed_bank.json")
+    assert generator.generate_manifest() == committed
+
+
+def _synthetic_boarding_payload(
+    index: int,
+    seed: int,
+    *,
+    sym_pax: int,
+) -> dict[str, Any]:
+    return {
+        "schema": "crusher/noro-regime1-option-a-renewal-v2-cell/v1",
+        "matrix_index": index,
+        "cell": {
+            "cohort_type": "renewal_boarding_primary",
+            "arm_id": "N1_hand_wash",
+            "hull_label": "expedition_cruise_450",
+            "seed": seed,
+        },
+        "row": {
+            "ever_infected": 0,
+            "ever_ill": 0,
+            "reported_total": 0,
+        },
+        "config_witness": {},
+        "diagnostics": {
+            "boarding_count_stream_witness": {
+                "sym_pax": sym_pax,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": sym_pax,
+                "asym_total": 0,
+                "total_boarded_drawn": sym_pax,
+            },
+        },
+    }
+
+
+def test_v2_artifact_readers_use_v2_prefixes(tmp_path: Path) -> None:
+    validate = _load_v2_module("validate.py", "validate_artifact_prefix")
+    reduce = _load_v2_module("reduce.py", "reduce_artifact_prefix")
+    entry = _load_v2_module("entry.py", "entry_artifact_prefix")
+    (tmp_path / "r1noro_cell_000.json").write_text(
+        json.dumps({"matrix_index": 0}),
+        encoding="utf-8",
+    )
+    (tmp_path / "r1norov2_cell_001.json").write_text(
+        json.dumps({"matrix_index": 1, "row": {}}),
+        encoding="utf-8",
+    )
+
+    cells, errors = validate.load_artifact_directory(tmp_path)
+    assert errors == []
+    assert sorted(cells) == [1]
+    assert sorted(reduce.load_artifacts(tmp_path)) == [1]
+
+    command, artifact, extra = entry.build_argv(
+        object(),
+        {"worker": "campaigns/noro/regime1_option_a_renewal_v2/cell.py"},
+        60,
+        tmp_path,
+    )
+    assert artifact == tmp_path / "r1norov2_cell_060.json"
+    assert len(extra) == 1
+    assert extra[0].name.startswith("r1optv2_renewal_boarding_primary_sym_founder_present_")
+    assert "--matrix-index" in command
+    assert command[command.index("--matrix-index") + 1] == "60"
+
+
+def test_v2_inherited_reducer_uses_v2_loader_and_restores_binding(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reduce = _load_v2_module("reduce.py", "reduce_loader_binding")
+    (tmp_path / "r1noro_cell_000.json").write_text(
+        json.dumps({"matrix_index": 0}),
+        encoding="utf-8",
+    )
+    (tmp_path / "r1norov2_cell_001.json").write_text(
+        json.dumps({"matrix_index": 1}),
+        encoding="utf-8",
+    )
+    original_loader = reduce._impl.load_artifacts
+    sentinel = {"evaluation": {}}
+    loaded_indexes: list[int] = []
+
+    def fake_reduce_directory(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        del args, kwargs
+        loaded_indexes.extend(sorted(reduce._impl.load_artifacts(tmp_path)))
+        return sentinel
+
+    monkeypatch.setattr(reduce._impl, "reduce_directory", fake_reduce_directory)
+    result = reduce._run_inherited_reduce(
+        tmp_path,
+        tmp_path,
+        allow_partial=False,
+        allow_short_epochs=False,
+        n_bootstrap=0,
+    )
+    assert result is sentinel
+    assert loaded_indexes == [1]
+    assert reduce._impl.load_artifacts is original_loader
+
+
+def test_v2_reducer_output_names_are_campaign_scoped(tmp_path: Path) -> None:
+    reduce = _load_v2_module("reduce.py", "reduce_output_names")
+    inherited_summary = tmp_path / "regime1_noro_exploratory_summary.csv"
+    inherited_evaluation = tmp_path / "regime1_noro_exploratory_evaluation.json"
+    inherited_summary.write_text("column\n", encoding="utf-8")
+    inherited_evaluation.write_text("{}\n", encoding="utf-8")
+    report: dict[str, Any] = {}
+
+    reduce._rename_inherited_outputs(tmp_path, report)
+    assert not inherited_summary.exists()
+    assert not inherited_evaluation.exists()
+    assert (tmp_path / "regime1_option_a_renewal_v2_summary.csv").is_file()
+    assert report["summary_csv"] == str(tmp_path / "regime1_option_a_renewal_v2_summary.csv")
+
+
+def test_v2_contract_is_declared_and_emitted_for_independent_realizations(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    validate = _load_v2_module("validate.py", "validate_contract_emission")
+    monkeypatch.setattr(validate, "validate_cell_payload", lambda *args, **kwargs: [])
+    cells = {
+        60: _synthetic_boarding_payload(60, 500008, sym_pax=1),
+        61: _synthetic_boarding_payload(61, 500011, sym_pax=2),
+    }
+
+    receipt = validate.validate_cells(
+        cells,
+        2,
+        expected_indexes=(60, 61),
+        operational_receipt=True,
+    )
+    assert receipt["valid"] is True
+    assert receipt["canary_nondegenerate"] is True
+    assert receipt["scientific_payload_contract"] == CONTRACT_V2
+
+    canonicalizer = validate._declared_scientific_payload_canonicalizer()
+    assert canonicalizer is validate._base.canonical_scientific_payload_realization_v2
+    assert canonicalizer(cells[60]) != canonicalizer(cells[61])
+
+
+def test_v2_copied_input_plus_outcome_realization_remains_fail_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    validate = _load_v2_module("validate.py", "validate_copied_realization")
+    monkeypatch.setattr(validate, "validate_cell_payload", lambda *args, **kwargs: [])
+    first = _synthetic_boarding_payload(60, 500008, sym_pax=1)
+    copied = _synthetic_boarding_payload(61, 500011, sym_pax=1)
+
+    receipt = validate.validate_cells(
+        {60: first, 61: copied},
+        2,
+        expected_indexes=(60, 61),
+        operational_receipt=True,
+    )
+    assert receipt["valid"] is False
+    assert "scientific payload hashes are duplicated across cells" in receipt["errors"]
+    assert receipt["scientific_payload_contract"] == CONTRACT_V2
+
+
+def test_unknown_successor_contract_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    validate = _load_v2_module("validate.py", "validate_unknown_contract")
+    monkeypatch.setattr(
+        validate,
+        "_load_this_campaign_spec",
+        lambda: {"scientific_payload_contract": "crusher/unregistered-contract/v0"},
+    )
+    with pytest.raises(RuntimeError, match="unsupported scientific_payload_contract"):
+        validate._declared_scientific_payload_canonicalizer()
+
+
+def test_v1_legacy_contract_remains_undeclared_and_unmodified() -> None:
+    v1_validate = _load_campaign_module(
+        V1_DIR,
+        "validate.py",
+        "test_noro_opt_a_v1_legacy_validate",
+    )
+    v1_spec = _load_json(V1_DIR / "campaign.json")
+    assert "scientific_payload_contract" not in v1_spec
+    assert v1_validate._declared_scientific_payload_canonicalizer() is None
+    assert v1_spec["lifecycle_status"] == "executed_matrix_complete_gate_failed"
+    assert v1_spec["s3_prefix"] == "campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/"
