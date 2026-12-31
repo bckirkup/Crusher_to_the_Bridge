@@ -1,6 +1,6 @@
 # `covid_iteration12_paired_exploratory_v1` — Iteration 1.2 Paired COVID Exploratory Campaign
 
-> **Lifecycle status:** `declared_pre_execution`. `image_digest`, `engine_git_sha`, and `engine_tree_sha256` are intentionally null in `campaign.json`; no Docker image, AWS Batch job, canary, or production array is authorized by this design. The campaign explicitly opts into submit-path source/tree pin enforcement, so a partially pinned manifest fails before consuming AWS. Pins must be written only from the clean post-merge container/source state in the separate rebuild/re-pin/canary path.
+> **Lifecycle status:** `canary_measured_preproduction`. PR #1655 pinned the immutable image/source/tree provenance in `campaign.json`; the bounded four-block operational canaries and 20-cell scientific canary have executed and passed canonical validation. Production fan-out remains unauthorized: `execution_lock.production_fanout_authorized` is `false`, and this design never self-authorizes production. Measured canary evidence is in `docs/covid/covid_iteration12_paired_exploratory_v1_canary_readout.md` and `docs/ledger/COVID-ITERATION12-PAIRED-CANARY-01.md`.
 
 ## 1. Purpose and governance boundary
 
@@ -101,19 +101,12 @@ Artifacts are per-cell canonical pretty-printed JSON objects, not zip archives. 
 
 The canonical scientific canary is the first 20 seeds of `c1sym_disembark_on_end34_empirical_t2320`. That block exercises the newest forward-looking schedule/disembarkation coupling and the strictest witness surface. Before any multi-child array for a block, a one-cell operational canary for that block is required. `execution_lock` machine-authorizes only index-0 single-child operational canaries for the four blocks and only the 20-child scientific array in the canonical block; `production_fanout_authorized` remains false.
 
-The exact pre-execution state is deliberate:
+The declaration-time pre-pin state was deliberate: null image/source/tree pins failed closed, Tier 1 static validation of the committed manifest failed closed only on those null pins, Tier 1.5 anti-cheat/provenance validation passed all four blocks, and the full Tier 1/1.5/2/3 Launch Gate chain passed all four blocks only on synthetically pinned in-memory copies with `dry_run_epochs=0`. PR #1655 then recorded the actual post-merge immutable digest/source/tree pins.
 
-- `campaign.json` pins are null;
-- null image/source/tree pins fail closed, including submit-path resolution;
-- Tier 1 static validation of the committed manifest fails closed only on null pins;
-- Tier 1.5 anti-cheat/provenance validation passes all four blocks now;
-- the full Tier 1/1.5/2/3 Launch Gate chain passes all four blocks only on synthetically pinned in-memory copies with `dry_run_epochs=0`, proving zero-epoch wiring/receipt compatibility without stepping any Iteration 1.2 simulation epoch;
-- no dry-run submission receipt exists because exact submit-path pin resolution correctly refuses null pins.
-
-Post-merge execution gate, in order: human merge; clean container rebuild at merged SHA; record actual immutable digest/source/tree pins; separate pinned-campaign revision; local/static smoke for clinical-only, disembarkation-off symmetric-end-day explicit-override, and disembarkation-on milestone modes; one-cell operational canaries for all four blocks; 20-seed scientific canary; stop after canary readout for explicit human production authorization. This design never self-authorizes production fan-out.
+The execution gate has proceeded only through the pre-production canary stage: one-cell operational canaries for all four blocks followed by the 20-seed scientific canary. Both stages passed canonical validation. The next gate is explicit human production authorization; no production array is licensed by this design or by the canary receipts.
 
 ## 9. Non-goals and limitations
 
-Non-goals: no AWS execution from this PR, no theta selection/lock, no confirmatory claim, no sealed/held-out validation access or scoring, no `crusher_labs/config.yaml` modification, no target fitting, no gate relaxation, no rewriting Iteration 1.1, no Pass-1 lever randomization, and no incubation-scaled presymptomatic arm.
+Non-goals: no production AWS execution or production authorization from this design, no theta selection/lock, no confirmatory claim, no sealed/held-out validation access or scoring, no `crusher_labs/config.yaml` modification, no target fitting, no gate relaxation, no rewriting Iteration 1.1, no Pass-1 lever randomization, and no incubation-scaled presymptomatic arm.
 
 Limitations: single reference theta means no slope/response-surface estimate; sign-test power is conditional on realized nonzero founder-pair denominators; continuous magnitudes are descriptive bootstrap evidence; subtle effects can be underpowered; empirical occupancy remains the frozen Grade C inverse-rounded structural approximation rather than a full measured marginal; Kagoshima realization remains stochastic conditional on seed-parity pre-stratification; and zero-inflation/founder scarcity can still make primary tests non-estimable even when execution is operationally clean.

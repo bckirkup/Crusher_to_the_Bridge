@@ -1,0 +1,1213 @@
+{
+  "schema": "crusher/covid-iteration12-paired-exploratory-v1/canary-execution-manifest/v1",
+  "recorded_at_utc": "2026-12-31T04:07:57.035059+00:00",
+  "campaign_id": "COVID-ITERATION12-PAIRED-EXPLORATORY-V1",
+  "campaign_name": "covid_iteration12_paired_exploratory_v1",
+  "live_origin_main_verified_before_submission": "e8eef20cb7ec04e70fa848d232f5361383a55eb6",
+  "worktree_verified_clean_before_submission": true,
+  "production_fanout_authorized_verified_false": true,
+  "design": {
+    "blocks": 4,
+    "production_cells": 640,
+    "epochs": 840,
+    "epoch_duration_hours": 1.0,
+    "platform_id": "diamond_princess",
+    "seed_range_inclusive": [
+      20610101,
+      20610260
+    ],
+    "s3_prefix": "campaign/covid_iteration12_paired_exploratory_v1/"
+  },
+  "pins": {
+    "image_tag": "iteration12-paired-covid-20261231",
+    "image_digest": "sha256:ff50a709357e28c4c095bf97f1a61de493997b381b0160473eada21a498ffce9",
+    "engine_git_sha": "a5a9e3063140be8d8ae49d8671769ff1c839a888",
+    "engine_tree_sha256": "ff958877a6e4749758e13c735b91285c24ebaeecdb7b3d499c603dbea084b6e0",
+    "design_sha256": "7c43de5154c840dfb4b2585a4fc50d9c9f3b8cef98e968480bdb8cb080274d9d",
+    "jobdef_rendering": "digest-only image reference; no bare tag"
+  },
+  "aws": {
+    "account": "994254241749",
+    "region": "us-east-1",
+    "queue": "picard-campaign-queue",
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "compute_environment": "picard-abm-campaign-spot",
+    "assumed_role": "picard-deploy-role"
+  },
+  "operational_canaries": [
+    {
+      "job_id": "313cfb72-e32f-42fe-889d-b8cd0ec17d70",
+      "job_name": "picard-covid-iteration12-paired-exploratory-v1-subclin_legacy_empirical_t2320-20261231-033514-canary",
+      "block": "subclin_legacy_empirical_t2320",
+      "array_index": null,
+      "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:1",
+      "job_definition_revision": 1,
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited",
+      "created_at_utc": "2026-12-31T03:35:19.978000+00:00",
+      "started_at_utc": "2026-12-31T03:37:25.122000+00:00",
+      "stopped_at_utc": "2026-12-31T03:44:11.561000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_number": 1,
+          "started_at_utc": "2026-12-31T03:37:25.122000+00:00",
+          "stopped_at_utc": "2026-12-31T03:44:11.561000+00:00",
+          "duration_seconds": 406.439,
+          "exit_code": 0,
+          "status_reason": "Essential container in task exited",
+          "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/0c1eabd48da747008dfc54fadb38d8da",
+          "log_flags": {
+            "has_run_echo": true,
+            "has_completion_marker_skip": false,
+            "has_wrote": true,
+            "has_uploaded": true
+          },
+          "skip_or_upload_log_lines": [
+            "UPLOADED out/covid/iteration12_paired_exploratory_v1/subclin_legacy_empirical_t2320/cell_subclin_legacy_empirical_t2320_20610101.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/subclin_legacy_empirical_t2320/cell_subclin_legacy_empirical_t2320_20610101.json"
+          ]
+        }
+      ]
+    },
+    {
+      "job_id": "f3125e9d-8155-4c2a-9342-a9ba47e7db39",
+      "job_name": "picard-covid-iteration12-paired-exploratory-v1-subclin_clinical_only_empirical_t2320-20261231-033525-canary",
+      "block": "subclin_clinical_only_empirical_t2320",
+      "array_index": null,
+      "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:2",
+      "job_definition_revision": 2,
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited",
+      "created_at_utc": "2026-12-31T03:35:26.008000+00:00",
+      "started_at_utc": "2026-12-31T03:37:25.117000+00:00",
+      "stopped_at_utc": "2026-12-31T03:44:16.538000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_number": 1,
+          "started_at_utc": "2026-12-31T03:37:25.117000+00:00",
+          "stopped_at_utc": "2026-12-31T03:44:16.538000+00:00",
+          "duration_seconds": 411.421,
+          "exit_code": 0,
+          "status_reason": "Essential container in task exited",
+          "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/40bbd1620d694d1c93d2dce83d4f4da2",
+          "log_flags": {
+            "has_run_echo": true,
+            "has_completion_marker_skip": false,
+            "has_wrote": true,
+            "has_uploaded": true
+          },
+          "skip_or_upload_log_lines": [
+            "UPLOADED out/covid/iteration12_paired_exploratory_v1/subclin_clinical_only_empirical_t2320/cell_subclin_clinical_only_empirical_t2320_20610101.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/subclin_clinical_only_empirical_t2320/cell_subclin_clinical_only_empirical_t2320_20610101.json"
+          ]
+        }
+      ]
+    },
+    {
+      "job_id": "347ecacf-6a5b-4bb2-afaa-a934d72b6621",
+      "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_off_end34_empirical_t2320-20261231-033531-canary",
+      "block": "c1sym_disembark_off_end34_empirical_t2320",
+      "array_index": null,
+      "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:3",
+      "job_definition_revision": 3,
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited",
+      "created_at_utc": "2026-12-31T03:35:32.015000+00:00",
+      "started_at_utc": "2026-12-31T03:37:25.124000+00:00",
+      "stopped_at_utc": "2026-12-31T03:44:26.316000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_number": 1,
+          "started_at_utc": "2026-12-31T03:37:25.124000+00:00",
+          "stopped_at_utc": "2026-12-31T03:44:26.316000+00:00",
+          "duration_seconds": 421.192,
+          "exit_code": 0,
+          "status_reason": "Essential container in task exited",
+          "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/385ecd4dc3424f8fb0cb81909c6ea488",
+          "log_flags": {
+            "has_run_echo": true,
+            "has_completion_marker_skip": false,
+            "has_wrote": true,
+            "has_uploaded": true
+          },
+          "skip_or_upload_log_lines": [
+            "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_off_end34_empirical_t2320/cell_c1sym_disembark_off_end34_empirical_t2320_20610101.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_off_end34_empirical_t2320/cell_c1sym_disembark_off_end34_empirical_t2320_20610101.json"
+          ]
+        }
+      ]
+    },
+    {
+      "job_id": "192157bd-a363-4295-9125-101cd6b3dede",
+      "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-033537-canary",
+      "block": "c1sym_disembark_on_end34_empirical_t2320",
+      "array_index": null,
+      "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:4",
+      "job_definition_revision": 4,
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited",
+      "created_at_utc": "2026-12-31T03:35:38.152000+00:00",
+      "started_at_utc": "2026-12-31T03:37:25.117000+00:00",
+      "stopped_at_utc": "2026-12-31T03:44:09.913000+00:00",
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "attempt_number": 1,
+          "started_at_utc": "2026-12-31T03:37:25.117000+00:00",
+          "stopped_at_utc": "2026-12-31T03:44:09.913000+00:00",
+          "duration_seconds": 404.796,
+          "exit_code": 0,
+          "status_reason": "Essential container in task exited",
+          "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/804e938f489e4d6783a20731112715ca",
+          "log_flags": {
+            "has_run_echo": true,
+            "has_completion_marker_skip": false,
+            "has_wrote": true,
+            "has_uploaded": true
+          },
+          "skip_or_upload_log_lines": [
+            "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610101.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610101.json"
+          ]
+        }
+      ]
+    }
+  ],
+  "scientific_canary": {
+    "parent_array_job_id": "4c26699e-04c2-462d-b660-1305a00a1216",
+    "parent_job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+    "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+    "job_definition_revision": 5,
+    "array_size": 20,
+    "canonical_block": "c1sym_disembark_on_end34_empirical_t2320",
+    "exact_child_job_ids": [
+      "4c26699e-04c2-462d-b660-1305a00a1216:0",
+      "4c26699e-04c2-462d-b660-1305a00a1216:1",
+      "4c26699e-04c2-462d-b660-1305a00a1216:2",
+      "4c26699e-04c2-462d-b660-1305a00a1216:3",
+      "4c26699e-04c2-462d-b660-1305a00a1216:4",
+      "4c26699e-04c2-462d-b660-1305a00a1216:5",
+      "4c26699e-04c2-462d-b660-1305a00a1216:6",
+      "4c26699e-04c2-462d-b660-1305a00a1216:7",
+      "4c26699e-04c2-462d-b660-1305a00a1216:8",
+      "4c26699e-04c2-462d-b660-1305a00a1216:9",
+      "4c26699e-04c2-462d-b660-1305a00a1216:10",
+      "4c26699e-04c2-462d-b660-1305a00a1216:11",
+      "4c26699e-04c2-462d-b660-1305a00a1216:12",
+      "4c26699e-04c2-462d-b660-1305a00a1216:13",
+      "4c26699e-04c2-462d-b660-1305a00a1216:14",
+      "4c26699e-04c2-462d-b660-1305a00a1216:15",
+      "4c26699e-04c2-462d-b660-1305a00a1216:16",
+      "4c26699e-04c2-462d-b660-1305a00a1216:17",
+      "4c26699e-04c2-462d-b660-1305a00a1216:18",
+      "4c26699e-04c2-462d-b660-1305a00a1216:19"
+    ],
+    "submitted_at_utc": "2026-12-31T03:48:42.318000+00:00",
+    "first_child_started_at_utc": "2026-12-31T03:48:52.711000+00:00",
+    "last_child_stopped_at_utc": "2026-12-31T03:57:34.443000+00:00",
+    "submit_to_last_child_stop_seconds": 532.125,
+    "child_rows": [
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:0",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 0,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.435000+00:00",
+        "started_at_utc": "2026-12-31T03:49:19.350000+00:00",
+        "stopped_at_utc": "2026-12-31T03:49:20.284000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:19.350000+00:00",
+            "stopped_at_utc": "2026-12-31T03:49:20.284000+00:00",
+            "duration_seconds": 0.934,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/ad425197f5af46328dcc7c3a162b6a96",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": true,
+              "has_wrote": false,
+              "has_uploaded": false
+            },
+            "skip_or_upload_log_lines": [
+              "SKIP campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610101.json already uploaded"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:1",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 1,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.436000+00:00",
+        "started_at_utc": "2026-12-31T03:49:22.491000+00:00",
+        "stopped_at_utc": "2026-12-31T03:57:08.871000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:22.491000+00:00",
+            "stopped_at_utc": "2026-12-31T03:57:08.871000+00:00",
+            "duration_seconds": 466.38,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/ce18240284144fb0ba6b0a04f1ebedf7",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610102.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610102.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:2",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 2,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.436000+00:00",
+        "started_at_utc": "2026-12-31T03:49:22.460000+00:00",
+        "stopped_at_utc": "2026-12-31T03:57:34.443000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:22.460000+00:00",
+            "stopped_at_utc": "2026-12-31T03:57:34.443000+00:00",
+            "duration_seconds": 491.983,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/09a23f8873584383b93a4b8834bec389",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610103.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610103.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:3",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 3,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.436000+00:00",
+        "started_at_utc": "2026-12-31T03:48:52.711000+00:00",
+        "stopped_at_utc": "2026-12-31T03:54:56.502000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:48:52.711000+00:00",
+            "stopped_at_utc": "2026-12-31T03:54:56.502000+00:00",
+            "duration_seconds": 363.791,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/b16a5b825c0f4cbcae2ad40062331266",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610104.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610104.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:4",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 4,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.437000+00:00",
+        "started_at_utc": "2026-12-31T03:49:20.164000+00:00",
+        "stopped_at_utc": "2026-12-31T03:57:07.669000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:20.164000+00:00",
+            "stopped_at_utc": "2026-12-31T03:57:07.669000+00:00",
+            "duration_seconds": 467.505,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/b6a4bffeb19b40828b6ccc98b1828759",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610105.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610105.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:5",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 5,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.437000+00:00",
+        "started_at_utc": "2026-12-31T03:49:20.102000+00:00",
+        "stopped_at_utc": "2026-12-31T03:56:17.249000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:20.102000+00:00",
+            "stopped_at_utc": "2026-12-31T03:56:17.249000+00:00",
+            "duration_seconds": 417.147,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/518c6bae144a4680a3b41fec1d87f1be",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610106.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610106.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:6",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 6,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.437000+00:00",
+        "started_at_utc": "2026-12-31T03:49:19.347000+00:00",
+        "stopped_at_utc": "2026-12-31T03:55:37.433000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:19.347000+00:00",
+            "stopped_at_utc": "2026-12-31T03:55:37.433000+00:00",
+            "duration_seconds": 378.086,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/116b5b08e7694d82a0fb24aa6244d1d4",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610107.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610107.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:7",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 7,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.438000+00:00",
+        "started_at_utc": "2026-12-31T03:49:22.141000+00:00",
+        "stopped_at_utc": "2026-12-31T03:55:11.714000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:22.141000+00:00",
+            "stopped_at_utc": "2026-12-31T03:55:11.714000+00:00",
+            "duration_seconds": 349.573,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/bbc278b886ba4fbbb8d4a573fbbd4e4f",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610108.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610108.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:8",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 8,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.438000+00:00",
+        "started_at_utc": "2026-12-31T03:49:20.165000+00:00",
+        "stopped_at_utc": "2026-12-31T03:57:06.301000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:20.165000+00:00",
+            "stopped_at_utc": "2026-12-31T03:57:06.301000+00:00",
+            "duration_seconds": 466.136,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/27fdb69ea75d4f8cadd8ed510056fba8",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610109.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610109.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:9",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 9,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.438000+00:00",
+        "started_at_utc": "2026-12-31T03:49:22.486000+00:00",
+        "stopped_at_utc": "2026-12-31T03:56:06.046000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:22.486000+00:00",
+            "stopped_at_utc": "2026-12-31T03:56:06.046000+00:00",
+            "duration_seconds": 403.56,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/33911859a091476c83cfcfaa8ff10ca9",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610110.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610110.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:10",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 10,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.441000+00:00",
+        "started_at_utc": "2026-12-31T03:49:20.079000+00:00",
+        "stopped_at_utc": "2026-12-31T03:56:48.731000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:20.079000+00:00",
+            "stopped_at_utc": "2026-12-31T03:56:48.731000+00:00",
+            "duration_seconds": 448.652,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/4c6812d04f964537aba9357980c58725",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610111.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610111.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:11",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 11,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.442000+00:00",
+        "started_at_utc": "2026-12-31T03:49:20.098000+00:00",
+        "stopped_at_utc": "2026-12-31T03:56:24.191000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:20.098000+00:00",
+            "stopped_at_utc": "2026-12-31T03:56:24.191000+00:00",
+            "duration_seconds": 424.093,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/8a8d7d7bfb324c54937edf08b1a5ca50",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610112.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610112.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:12",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 12,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.443000+00:00",
+        "started_at_utc": "2026-12-31T03:49:19.344000+00:00",
+        "stopped_at_utc": "2026-12-31T03:55:00.246000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:19.344000+00:00",
+            "stopped_at_utc": "2026-12-31T03:55:00.246000+00:00",
+            "duration_seconds": 340.902,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/493832bd6b1343999bd5e48811275bcf",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610113.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610113.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:13",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 13,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.444000+00:00",
+        "started_at_utc": "2026-12-31T03:49:20.085000+00:00",
+        "stopped_at_utc": "2026-12-31T03:56:33.398000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:20.085000+00:00",
+            "stopped_at_utc": "2026-12-31T03:56:33.398000+00:00",
+            "duration_seconds": 433.313,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/dd4a9edb87da46af8229e265a3acc9ac",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610114.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610114.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:14",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 14,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.444000+00:00",
+        "started_at_utc": "2026-12-31T03:49:22.481000+00:00",
+        "stopped_at_utc": "2026-12-31T03:56:41.643000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:22.481000+00:00",
+            "stopped_at_utc": "2026-12-31T03:56:41.643000+00:00",
+            "duration_seconds": 439.162,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/57ecff099bcd4480a7b64ed2fd1ff4fb",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610115.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610115.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:15",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 15,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.445000+00:00",
+        "started_at_utc": "2026-12-31T03:49:22.481000+00:00",
+        "stopped_at_utc": "2026-12-31T03:56:57.474000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:22.481000+00:00",
+            "stopped_at_utc": "2026-12-31T03:56:57.474000+00:00",
+            "duration_seconds": 454.993,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/66cf89c6ae164d90849f698536bd96ea",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610116.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610116.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:16",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 16,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.445000+00:00",
+        "started_at_utc": "2026-12-31T03:49:20.178000+00:00",
+        "stopped_at_utc": "2026-12-31T03:54:35.352000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:20.178000+00:00",
+            "stopped_at_utc": "2026-12-31T03:54:35.352000+00:00",
+            "duration_seconds": 315.174,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/e800c14dc4f847619240acf0b7b996a6",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610117.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610117.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:17",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 17,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.445000+00:00",
+        "started_at_utc": "2026-12-31T03:49:19.344000+00:00",
+        "stopped_at_utc": "2026-12-31T03:55:21.099000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:19.344000+00:00",
+            "stopped_at_utc": "2026-12-31T03:55:21.099000+00:00",
+            "duration_seconds": 361.755,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/e3a18950c0744e6ab4921215dce897a2",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610118.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610118.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:18",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 18,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.446000+00:00",
+        "started_at_utc": "2026-12-31T03:49:22.484000+00:00",
+        "stopped_at_utc": "2026-12-31T03:57:04.633000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:22.484000+00:00",
+            "stopped_at_utc": "2026-12-31T03:57:04.633000+00:00",
+            "duration_seconds": 462.149,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/a2c6d764457a480dbe02aec8b97c8d4f",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610119.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610119.json"
+            ]
+          }
+        ]
+      },
+      {
+        "job_id": "4c26699e-04c2-462d-b660-1305a00a1216:19",
+        "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-034841-first20-canary",
+        "block": "c1sym_disembark_on_end34_empirical_t2320",
+        "array_index": 19,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:5",
+        "job_definition_revision": 5,
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "created_at_utc": "2026-12-31T03:48:46.446000+00:00",
+        "started_at_utc": "2026-12-31T03:49:22.480000+00:00",
+        "stopped_at_utc": "2026-12-31T03:56:49.093000+00:00",
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_number": 1,
+            "started_at_utc": "2026-12-31T03:49:22.480000+00:00",
+            "stopped_at_utc": "2026-12-31T03:56:49.093000+00:00",
+            "duration_seconds": 446.613,
+            "exit_code": 0,
+            "status_reason": "Essential container in task exited",
+            "log_stream_name": "covid-iteration12-paired-exploratory-v1/default/7e6862669e744508bd7c588f3d2cc4f7",
+            "log_flags": {
+              "has_run_echo": true,
+              "has_completion_marker_skip": false,
+              "has_wrote": true,
+              "has_uploaded": true
+            },
+            "skip_or_upload_log_lines": [
+              "UPLOADED out/covid/iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610120.json -> s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610120.json"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "failure_classification": {
+    "operational": {
+      "jobs_total": 4,
+      "attempt_counts": {
+        "ok": 4,
+        "oom": 0,
+        "spot_reclaim": 0,
+        "timeout": 0,
+        "other": 0
+      },
+      "attempt_rates": {
+        "ok": 1.0,
+        "oom": 0.0,
+        "spot_reclaim": 0.0,
+        "timeout": 0.0,
+        "other": 0.0
+      },
+      "jobs_with_oom": 0,
+      "jobs_with_spot_reclaim": 0,
+      "retried_jobs": 0
+    },
+    "scientific": {
+      "jobs_total": 20,
+      "attempt_counts": {
+        "ok": 20,
+        "oom": 0,
+        "spot_reclaim": 0,
+        "timeout": 0,
+        "other": 0
+      },
+      "attempt_rates": {
+        "ok": 1.0,
+        "oom": 0.0,
+        "spot_reclaim": 0.0,
+        "timeout": 0.0,
+        "other": 0.0
+      },
+      "jobs_with_oom": 0,
+      "jobs_with_spot_reclaim": 0,
+      "retried_jobs": 0
+    }
+  },
+  "artifact_census": {
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "prefix": "campaign/covid_iteration12_paired_exploratory_v1/",
+    "total_objects": 23,
+    "total_bytes": 189187089,
+    "blocks": {
+      "subclin_legacy_empirical_t2320": {
+        "object_count": 1,
+        "total_bytes": 9238531,
+        "first_last_modified_utc": "2026-12-31T03:44:12+00:00",
+        "last_last_modified_utc": "2026-12-31T03:44:12+00:00",
+        "keys": [
+          "campaign/covid_iteration12_paired_exploratory_v1/subclin_legacy_empirical_t2320/cell_subclin_legacy_empirical_t2320_20610101.json"
+        ]
+      },
+      "subclin_clinical_only_empirical_t2320": {
+        "object_count": 1,
+        "total_bytes": 9469956,
+        "first_last_modified_utc": "2026-12-31T03:44:17+00:00",
+        "last_last_modified_utc": "2026-12-31T03:44:17+00:00",
+        "keys": [
+          "campaign/covid_iteration12_paired_exploratory_v1/subclin_clinical_only_empirical_t2320/cell_subclin_clinical_only_empirical_t2320_20610101.json"
+        ]
+      },
+      "c1sym_disembark_off_end34_empirical_t2320": {
+        "object_count": 1,
+        "total_bytes": 9230861,
+        "first_last_modified_utc": "2026-12-31T03:44:26+00:00",
+        "last_last_modified_utc": "2026-12-31T03:44:26+00:00",
+        "keys": [
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_off_end34_empirical_t2320/cell_c1sym_disembark_off_end34_empirical_t2320_20610101.json"
+        ]
+      },
+      "c1sym_disembark_on_end34_empirical_t2320": {
+        "object_count": 20,
+        "total_bytes": 161247741,
+        "first_last_modified_utc": "2026-12-31T03:44:10+00:00",
+        "last_last_modified_utc": "2026-12-31T03:57:34+00:00",
+        "keys": [
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610101.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610102.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610103.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610104.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610105.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610106.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610107.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610108.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610109.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610110.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610111.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610112.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610113.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610114.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610115.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610116.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610117.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610118.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610119.json",
+          "campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610120.json"
+        ]
+      }
+    }
+  },
+  "completion_marker_reuse": {
+    "verified": true,
+    "array_index": 0,
+    "seed": 20610101,
+    "scientific_child_job_id": "4c26699e-04c2-462d-b660-1305a00a1216:0",
+    "scientific_child_terminal_duration_seconds": 0.934,
+    "operational_evidence_job_id": "192157bd-a363-4295-9125-101cd6b3dede",
+    "artifact_evidence_batch_job_id": "192157bd-a363-4295-9125-101cd6b3dede",
+    "skip_log_line": "SKIP campaign/covid_iteration12_paired_exploratory_v1/c1sym_disembark_on_end34_empirical_t2320/cell_c1sym_disembark_on_end34_empirical_t2320_20610101.json already uploaded",
+    "scientific_child_log_flags": {
+      "has_run_echo": true,
+      "has_completion_marker_skip": true,
+      "has_wrote": false,
+      "has_uploaded": false
+    },
+    "sha256_matches_operational_artifact": true,
+    "s3_object_last_modified_utc": "2026-12-31T03:44:10+00:00",
+    "operational_completed_at_utc": "2026-12-31T03:44:09.913000+00:00",
+    "scientific_child_started_at_utc": "2026-12-31T03:49:19.350000+00:00",
+    "interpretation": "verified completion-marker reuse: the scientific array child performed no newly executed simulation compute; the evidence artifact is the index-0 operational execution under the same exact key and pins"
+  },
+  "cost_eta_estimate": {
+    "basis": "640 production cells; mean measured duration of the 19 newly executed scientific children; maximum effective concurrency 128 memory-binpacked cells because 1 vCPU/4096 MiB jobs memory-binpack eight per 16 vCPU/32 GiB instance-equivalent within maxvCpus=256",
+    "production_cells": 640,
+    "already_measured_canary_cells": 23,
+    "estimated_remaining_cells_after_completion_marker_reuse": 617,
+    "measured_mean_newly_executed_cell_seconds": 417.41931578947367,
+    "measured_median_newly_executed_cell_seconds": 433.313,
+    "measured_min_newly_executed_cell_seconds": 315.174,
+    "measured_max_newly_executed_cell_seconds": 491.983,
+    "newly_executed_scientific_cells_timed": 19,
+    "estimated_full_compute_cell_hours": 74.208,
+    "estimated_remaining_compute_cell_hours": 71.541,
+    "estimated_effective_concurrency_cells": 128,
+    "estimated_full_ideal_compute_floor_minutes": 34.8,
+    "estimated_remaining_ideal_compute_floor_minutes": 33.5,
+    "practical_planning_eta_minutes": [
+      35,
+      70
+    ],
+    "pricing_snapshot": {
+      "instances": {
+        "c6i.8xlarge": {
+          "memory_gib": 64,
+          "ondemand_usd_per_hour": 1.36,
+          "pct_interrupt": ">20%",
+          "spot_avg_usd_per_hour": 0.93906,
+          "spot_max_usd_per_hour": 1.0372,
+          "spot_min_usd_per_hour": 0.8638,
+          "vcpu": 32
+        },
+        "c7a.4xlarge": {
+          "memory_gib": 32,
+          "ondemand_usd_per_hour": 0.82112,
+          "pct_interrupt": "5-10%",
+          "spot_avg_usd_per_hour": 0.36522,
+          "spot_max_usd_per_hour": 0.433,
+          "spot_min_usd_per_hour": 0.3389,
+          "vcpu": 16
+        },
+        "c7a.8xlarge": {
+          "memory_gib": 64,
+          "ondemand_usd_per_hour": 1.64224,
+          "pct_interrupt": "15-20%",
+          "spot_avg_usd_per_hour": 0.6777,
+          "spot_max_usd_per_hour": 0.6948,
+          "spot_min_usd_per_hour": 0.6415,
+          "vcpu": 32
+        },
+        "c7i.12xlarge": {
+          "memory_gib": 96,
+          "ondemand_usd_per_hour": 2.142,
+          "pct_interrupt": ">20%",
+          "spot_avg_usd_per_hour": 0.8357,
+          "spot_max_usd_per_hour": 0.8936,
+          "spot_min_usd_per_hour": 0.7878,
+          "vcpu": 48
+        },
+        "c7i.4xlarge": {
+          "memory_gib": 32,
+          "ondemand_usd_per_hour": 0.714,
+          "pct_interrupt": ">20%",
+          "spot_avg_usd_per_hour": 0.3159,
+          "spot_max_usd_per_hour": 0.3474,
+          "spot_min_usd_per_hour": 0.291,
+          "vcpu": 16
+        },
+        "c7i.8xlarge": {
+          "memory_gib": 64,
+          "ondemand_usd_per_hour": 1.428,
+          "pct_interrupt": ">20%",
+          "spot_avg_usd_per_hour": 0.6395,
+          "spot_max_usd_per_hour": 0.6856,
+          "spot_min_usd_per_hour": 0.6038,
+          "vcpu": 32
+        }
+      },
+      "region": "us-east-1",
+      "retrieved_at_utc": "2026-12-31T04:03:20.430430+00:00",
+      "source": "https://instances.vantage.sh/instances.json"
+    },
+    "instance_cost_rows": [
+      {
+        "instance_type": "c7i.4xlarge",
+        "assumed_children_per_instance": 8,
+        "ondemand_usd_per_instance_hour": 0.714,
+        "spot_avg_usd_per_instance_hour": 0.3159,
+        "spot_avg_estimated_usd_full_640_cells": 2.93,
+        "ondemand_estimated_usd_full_640_cells": 6.62,
+        "spot_avg_estimated_usd_remaining_617_cells": 2.82,
+        "ondemand_estimated_usd_remaining_617_cells": 6.39
+      },
+      {
+        "instance_type": "c7i.8xlarge",
+        "assumed_children_per_instance": 16,
+        "ondemand_usd_per_instance_hour": 1.428,
+        "spot_avg_usd_per_instance_hour": 0.6395,
+        "spot_avg_estimated_usd_full_640_cells": 2.97,
+        "ondemand_estimated_usd_full_640_cells": 6.62,
+        "spot_avg_estimated_usd_remaining_617_cells": 2.86,
+        "ondemand_estimated_usd_remaining_617_cells": 6.39
+      },
+      {
+        "instance_type": "c7i.12xlarge",
+        "assumed_children_per_instance": 24,
+        "ondemand_usd_per_instance_hour": 2.142,
+        "spot_avg_usd_per_instance_hour": 0.8357,
+        "spot_avg_estimated_usd_full_640_cells": 2.58,
+        "ondemand_estimated_usd_full_640_cells": 6.62,
+        "spot_avg_estimated_usd_remaining_617_cells": 2.49,
+        "ondemand_estimated_usd_remaining_617_cells": 6.39
+      },
+      {
+        "instance_type": "c7a.4xlarge",
+        "assumed_children_per_instance": 8,
+        "ondemand_usd_per_instance_hour": 0.82112,
+        "spot_avg_usd_per_instance_hour": 0.36522,
+        "spot_avg_estimated_usd_full_640_cells": 3.39,
+        "ondemand_estimated_usd_full_640_cells": 7.62,
+        "spot_avg_estimated_usd_remaining_617_cells": 3.27,
+        "ondemand_estimated_usd_remaining_617_cells": 7.34
+      },
+      {
+        "instance_type": "c7a.8xlarge",
+        "assumed_children_per_instance": 16,
+        "ondemand_usd_per_instance_hour": 1.64224,
+        "spot_avg_usd_per_instance_hour": 0.6777,
+        "spot_avg_estimated_usd_full_640_cells": 3.14,
+        "ondemand_estimated_usd_full_640_cells": 7.62,
+        "spot_avg_estimated_usd_remaining_617_cells": 3.03,
+        "ondemand_estimated_usd_remaining_617_cells": 7.34
+      },
+      {
+        "instance_type": "c6i.8xlarge",
+        "assumed_children_per_instance": 16,
+        "ondemand_usd_per_instance_hour": 1.36,
+        "spot_avg_usd_per_instance_hour": 0.93906,
+        "spot_avg_estimated_usd_full_640_cells": 4.36,
+        "ondemand_estimated_usd_full_640_cells": 6.31,
+        "spot_avg_estimated_usd_remaining_617_cells": 4.2,
+        "ondemand_estimated_usd_remaining_617_cells": 6.08
+      }
+    ],
+    "estimated_full_spot_cost_usd_range": [
+      2.58,
+      4.36
+    ],
+    "estimated_full_ondemand_cost_usd_range": [
+      6.31,
+      7.62
+    ],
+    "estimated_remaining_spot_cost_usd_range": [
+      2.49,
+      4.2
+    ],
+    "estimated_remaining_ondemand_cost_usd_range": [
+      6.08,
+      7.34
+    ],
+    "measured_canary_artifact_bytes": 189187089,
+    "projected_total_artifact_bytes_after_640_cells": 5163679899,
+    "projected_total_artifact_gib_after_640_cells": 4.809,
+    "estimated_s3_standard_storage_usd_per_month_at_0_023_per_gib": 0.111,
+    "measured_metered_cost_available": false,
+    "caveats": [
+      "EC2 capacity is provisioned as whole instances, so arrays cost more per completed cell than the ideal binpacked estimate.",
+      "Spot price and interruption rate vary; retries can duplicate cell compute even though completion markers skip already uploaded cells.",
+      "The estimate excludes Batch control-plane operations, downstream reducer/readout compute, EBS, and data transfer.",
+      "The 23 measured canary artifacts are expected to be completion-marker reused if production is later authorized; they are counted in gross scope but excluded from the remaining-compute estimate."
+    ]
+  },
+  "receipt_files": {
+    "operational_validation": [
+      "campaigns/covid/iteration12_paired_exploratory_v1/receipts/subclin_legacy_empirical_t2320.validation.json",
+      "campaigns/covid/iteration12_paired_exploratory_v1/receipts/subclin_clinical_only_empirical_t2320.validation.json",
+      "campaigns/covid/iteration12_paired_exploratory_v1/receipts/c1sym_disembark_off_end34_empirical_t2320.validation.json",
+      "campaigns/covid/iteration12_paired_exploratory_v1/receipts/c1sym_disembark_on_end34_empirical_t2320.validation.json"
+    ],
+    "scientific_validation": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/scientific_canary_validation.json",
+    "operational_failure_classification": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/operational_failure_classification.json",
+    "scientific_failure_classification": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/scientific_canary_failure_classification.json",
+    "scientific_cohort_summary": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/scientific_cohort_summary.json"
+  },
+  "instance_type_counts_in_evidence_artifacts": {
+    "c7a.4xlarge": 7,
+    "c7i.4xlarge": 13
+  },
+  "nonexecution_boundaries": {
+    "production_array_submitted": false,
+    "full_640_cell_fanout_submitted": false,
+    "additional_exploratory_arrays_submitted": false,
+    "norovirus_submitted_or_modified": false,
+    "image_built_or_pushed": false,
+    "sealed_or_holdout_anchor_accessed": false,
+    "target_fitting_performed": false,
+    "crusher_labs_config_yaml_modified": false
+  }
+}
