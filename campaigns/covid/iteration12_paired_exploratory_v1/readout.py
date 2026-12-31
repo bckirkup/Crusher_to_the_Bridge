@@ -42,6 +42,7 @@ from campaigns.covid.iteration12_paired_exploratory_v1.validate import (  # noqa
     _forward_gt_consistency_issues,
     _forward_gt_contract_issues,
     _infection_truth_contract_issues,
+    _iteration12_cell_metadata_issues,
     _observation_provenance_contract_issues,
     _passive_transmission_tree_contract_issues,
 )
@@ -288,6 +289,10 @@ def _cell_evidence_issues(
     context: Mapping[str, Any] | None,
 ) -> list[str]:
     issues = _execution_evidence_issues(cell, block_id, context)
+    block_spec = BLOCK_SPECS.get(block_id)
+    seed = _cell_seed(cell)
+    if isinstance(block_spec, Mapping) and seed is not None:
+        issues.extend(_iteration12_cell_metadata_issues(cell, block_id, seed, block_spec))
     expected_platform = str((context or {}).get("platform_id") or "")
     issues.extend(_platform_witness_errors(cell, expected_platform))
     witness = cell.get("regime1_witness")

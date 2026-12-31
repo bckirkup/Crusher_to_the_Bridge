@@ -1726,6 +1726,41 @@ def test_loader_preserves_step1_allocation_before_memory_projection(tmp_path: Pa
     assert allocation["total"]["swabs"] == 3
 
 
+def test_loader_rejects_unknown_payload_block_inside_canonical_directory(tmp_path: Path) -> None:
+    victim_block = "subclin_clinical_only_empirical_t2320"
+    cells = [
+        _synthetic_iteration12_founder_cell(block_id, SEED_BASE)
+        for block_id in BLOCK_SPECS
+        if block_id != victim_block
+    ]
+    victim = _synthetic_iteration12_founder_cell(victim_block, SEED_BASE)
+    victim["block_id"] = "unfrozen_block"
+    victim["cell"]["block_id"] = "unfrozen_block"
+    cells_dir = tmp_path / "cells"
+    _write_cell_artifacts(cells, cells_dir)
+    victim_dir = cells_dir / victim_block
+    victim_dir.mkdir(parents=True, exist_ok=True)
+    (victim_dir / f"cell_{victim_block}_{SEED_BASE}.json").write_text(
+        json.dumps(victim, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(
+        json.dumps(_pinned_iteration12_campaign_spec(), indent=2) + "\n",
+        encoding="utf-8",
+    )
+    report = evaluate_iteration12_covid(
+        _load_cells_by_block(cells_dir, list(BLOCK_SPECS)),
+        campaign_path=pinned_path,
+        smoke_sample=True,
+    )
+
+    assert report["valid"] is False
+    assert any("top-level block_id does not match frozen block identity" in error for error in report["errors"])
+    assert any("cell metadata block_id does not match frozen block identity" in error for error in report["errors"])
+
+
 def test_loader_projected_smoke_readout_passes_end_to_end(tmp_path: Path) -> None:
     cells = []
     for block_id in BLOCK_SPECS:
