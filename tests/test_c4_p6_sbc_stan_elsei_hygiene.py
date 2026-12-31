@@ -909,7 +909,10 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
     assert active_count == 29
     assert archived_count == 17
     assert pinned_declared_pre_execution_count == 2
-    assert unpinned_declared_pre_execution_count == 0
+    # noro_regime1_option_a_renewal_v2 is the one intentionally unpinned
+    # declared-pre-execution successor; its null pins must fail closed until
+    # the post-merge image/source/tree pin revision.
+    assert unpinned_declared_pre_execution_count == 1
     assert len(non_covid) == (
         active_count
         + archived_count
