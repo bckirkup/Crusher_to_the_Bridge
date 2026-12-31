@@ -312,6 +312,24 @@ def _enforce_production_receipt_gate(receipt: dict, spec: dict, block: dict, blo
             f"{resolved_path!r} for block {block_name!r}",
         )
 
+
+def _validate_scientific_payload_contract(receipt: dict, spec: dict) -> None:
+    declared = spec.get("scientific_payload_contract")
+    emitted = receipt.get("scientific_payload_contract")
+    if declared is None:
+        if emitted is not None:
+            raise _die(
+                "--canary-receipt emits scientific_payload_contract without a "
+                "predeclared campaign scientific_payload_contract",
+            )
+        return
+    if emitted != declared:
+        raise _die(
+            "--canary-receipt scientific_payload_contract does not match the "
+            f"predeclared campaign contract (receipt {emitted!r}, spec {declared!r})",
+        )
+
+
 def _validate_canary_receipt(
     path: str,
     spec: dict,
@@ -344,6 +362,7 @@ def _validate_canary_receipt(
             )
     if require_nondegenerate and receipt.get("canary_nondegenerate") is not True:
         raise _die("--canary-receipt must report canary_nondegenerate=true")
+    _validate_scientific_payload_contract(receipt, spec)
     expected = {
         "campaign_image_digest": spec.get("image_digest"),
         "campaign_engine_git_sha": spec.get("engine_git_sha"),

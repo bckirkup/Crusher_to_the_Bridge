@@ -158,6 +158,53 @@ def test_execution_lock_blocks_real_production_but_not_dry_run_preview() -> None
     launcher._enforce_execution_lock(preview, spec, 10)
 
 
+def test_scientific_payload_contract_must_match_predeclared_spec(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    launcher = _load_campaign_launcher()
+    contract = "crusher/scientific-realization-nondegeneracy/v2"
+    spec = {"name": "contract_campaign", "scientific_payload_contract": contract}
+    receipt = {
+        "valid": True,
+        "errors": [],
+        "cells_present": 1,
+        "canary_nondegenerate": True,
+        "campaign_queue": "queue",
+        "campaign_s3_prefix": "campaign/contract_campaign/",
+        "scientific_payload_contract": contract,
+    }
+
+    def write_receipt(payload: dict[str, Any]) -> str:
+        path = tmp_path / "receipt.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return str(path)
+
+    launcher._validate_canary_receipt(
+        write_receipt(receipt),
+        spec,
+        "queue",
+        min_canary_cells=1,
+    )
+
+    missing_contract = dict(receipt)
+    missing_contract.pop("scientific_payload_contract")
+    with pytest.raises(SystemExit, match="scientific_payload_contract does not match"):
+        launcher._validate_canary_receipt(
+            write_receipt(missing_contract),
+            spec,
+            "queue",
+            min_canary_cells=1,
+        )
+
+    undeclared_spec = {"name": "contract_campaign"}
+    with pytest.raises(SystemExit, match="without a predeclared campaign"):
+        launcher._validate_canary_receipt(
+            write_receipt(receipt),
+            undeclared_spec,
+            "queue",
+            min_canary_cells=1,
+        )
+
+
 def test_no_bypass_flag_or_env_escape_hatch(monkeypatch: pytest.MonkeyPatch) -> None:
     """scripts/campaign submit and run_launch_gate expose zero bypass mechanisms."""
     launcher = _load_campaign_launcher()

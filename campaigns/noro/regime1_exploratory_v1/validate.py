@@ -16,6 +16,7 @@ import json
 import math
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -144,13 +145,140 @@ def _object_or_empty(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, dict) else {}
 
 
-def _canonical_scientific_payload(payload: dict[str, Any]) -> str:
+def _coordinate_stripped_scientific_payload(payload: dict[str, Any]) -> dict[str, Any]:
     row = _object_or_empty(payload.get("row"))
     for key in _IDENTITY_ROW_KEYS:
         row.pop(key, None)
     witness = _object_or_empty(payload.get("config_witness"))
     witness.pop("expected", None)
-    return _canonical_json({"row": row, "config_witness": witness})
+    return {"row": row, "config_witness": witness}
+
+
+def _canonical_scientific_payload(payload: dict[str, Any]) -> str:
+    return _canonical_json(_coordinate_stripped_scientific_payload(payload))
+
+
+_REALIZATION_NONDEGENERACY_CONTRACT = "crusher/scientific-realization-nondegeneracy/v2"
+_RECEIPT_INPUT_DIGEST_KEYS = (
+    "receipt_rows_sha256",
+    "positive_receipt_rows_sha256",
+    "negative_receipt_rows_sha256",
+    "planner_draws_sha256",
+)
+_BOARDING_COUNT_INPUT_KEYS = (
+    "sym_pax",
+    "asym_pax",
+    "sym_crew",
+    "asym_crew",
+    "sym_total",
+    "asym_total",
+    "total_boarded_drawn",
+)
+_PREBOARDING_TALLY_KEYS = (
+    "eligible",
+    "declared",
+    "screened_out",
+    "preboarding_reportable",
+)
+
+
+def _selected_keys(value: Any, keys: tuple[str, ...]) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    return {key: value[key] for key in keys if key in value}
+
+
+def _receipt_input_witnesses(diagnostics: dict[str, Any]) -> dict[str, Any]:
+    witnesses = diagnostics.get("common_source_receipt_planner_witness")
+    if not isinstance(witnesses, dict):
+        return {}
+    return {
+        pathogen_id: _selected_keys(witness, _RECEIPT_INPUT_DIGEST_KEYS)
+        for pathogen_id, witness in sorted(witnesses.items())
+        if isinstance(witness, dict)
+    }
+
+
+def _preboarding_input_witness(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    return {
+        role: _selected_keys(role_witness, _PREBOARDING_TALLY_KEYS)
+        for role, role_witness in sorted(value.items())
+        if role in {"passenger", "crew"} and isinstance(role_witness, dict)
+    }
+
+
+def _boarding_realization_witnesses(diagnostics: dict[str, Any]) -> dict[str, Any]:
+    manifest = diagnostics.get("initiation_manifest")
+    boarding = manifest.get("boarding") if isinstance(manifest, dict) else None
+    if not isinstance(boarding, dict):
+        return {}
+    realizations: dict[str, Any] = {}
+    for pathogen_id, entry in sorted(boarding.items()):
+        if not isinstance(entry, dict):
+            continue
+        realization = {
+            "drawn_by_role": _object_or_empty(entry.get("drawn_by_role")),
+            "composition": _object_or_empty(entry.get("composition")),
+        }
+        preboarding = _preboarding_input_witness(entry.get("preboarding_assessment"))
+        if preboarding:
+            realization["preboarding_assessment"] = preboarding
+        realizations[pathogen_id] = realization
+    return realizations
+
+
+def scientific_mechanism_input_witness(payload: dict[str, Any]) -> dict[str, Any]:
+    """Non-identity stochastic introduction inputs already attested by the artifact.
+
+    This witness deliberately excludes seed, run, hull, Batch, wall-clock, and
+    artifact identity.  It records the realized mechanism inputs instead:
+    receipt-planner draw digests for food introductions and count/composition
+    witnesses for renewal boarding introductions.  Two independent sparse
+    outcomes are therefore compared only after their attested inputs are also
+    compared; identical inputs plus identical outcomes remain fail-closed.
+    """
+    diagnostics = payload.get("diagnostics")
+    if not isinstance(diagnostics, dict):
+        return {}
+    witness: dict[str, Any] = {}
+    receipt = _receipt_input_witnesses(diagnostics)
+    if receipt:
+        witness["common_source_receipt_planner"] = receipt
+    boarding: dict[str, Any] = {}
+    count_stream = _selected_keys(
+        diagnostics.get("boarding_count_stream_witness"),
+        _BOARDING_COUNT_INPUT_KEYS,
+    )
+    if count_stream:
+        boarding["count_stream"] = count_stream
+    realization = _boarding_realization_witnesses(diagnostics)
+    if realization:
+        boarding["realization"] = realization
+    if boarding:
+        witness["renewal_boarding"] = boarding
+    return witness
+
+
+def canonical_scientific_payload_realization_v2(payload: dict[str, Any]) -> str:
+    """Canonicalize scientific outcome plus attested mechanism-input realization.
+
+    The v2 contract separates execution identity from stochastic realization
+    without relying on outcome-only equality.  It is intended for successor
+    campaigns; legacy v1 receipts remain measurements under the strict
+    outcome-only contract that produced them.
+    """
+    return _canonical_json({
+        "schema": _REALIZATION_NONDEGENERACY_CONTRACT,
+        "outcome": _coordinate_stripped_scientific_payload(payload),
+        "mechanism_input_witness": scientific_mechanism_input_witness(payload),
+    })
+
+
+canonical_scientific_payload_realization_v2.scientific_payload_contract = (
+    _REALIZATION_NONDEGENERACY_CONTRACT
+)
 
 
 def _parse_nonneg_int(value: Any) -> int | None:
@@ -527,9 +655,11 @@ def validate_cells(
     allow_short_epochs: bool = False,
     operational_receipt: bool = False,
     load_errors: list[str] | None = None,
+    scientific_payload_canonicalizer: Callable[[dict[str, Any]], str] | None = None,
 ) -> dict[str, Any]:
     """Validate an expected artifact cohort and return receipt-quality accounting."""
     errors: list[str] = list(load_errors or [])
+    canonicalizer = scientific_payload_canonicalizer or _canonical_scientific_payload
     warnings: list[str] = []
     indexes = (
         tuple(sorted(set(int(i) for i in expected_indexes)))
@@ -567,7 +697,7 @@ def validate_cells(
             valid_indexes.append(index)
         raw_hashes.add(_raw_artifact_sha256(payload))
         scientific_hashes.add(
-            hashlib.sha256(_canonical_scientific_payload(payload).encode("utf-8")).hexdigest(),
+            hashlib.sha256(canonicalizer(payload).encode("utf-8")).hexdigest(),
         )
 
     raw_unique = bool(present_indexes) and len(raw_hashes) == len(present_indexes)
@@ -592,7 +722,7 @@ def validate_cells(
         and nondegenerate
         and (operational_receipt or canary_cells_validated >= LAUNCHER_MIN_CANARY_CELLS)
     )
-    return {
+    result = {
         "valid": valid,
         "errors": errors,
         "warnings": warnings,
@@ -604,6 +734,13 @@ def validate_cells(
         "missing_indexes": missing,
         "extra_indexes": extra,
     }
+    if scientific_payload_canonicalizer is not None:
+        result["scientific_payload_contract"] = getattr(
+            canonicalizer,
+            "scientific_payload_contract",
+            getattr(canonicalizer, "__name__", "custom"),
+        )
+    return result
 
 
 def validate_directory(
@@ -724,6 +861,8 @@ def main(argv: list[str] | None = None) -> int:
         "missing_indexes": result["missing_indexes"],
         "extra_indexes": result["extra_indexes"],
     }
+    if result.get("scientific_payload_contract"):
+        payload["scientific_payload_contract"] = result["scientific_payload_contract"]
     if result["canary_parameter_cell"] is not None:
         cohort, arm_id, hull_label = result["canary_parameter_cell"]
         payload["canary_parameter_cell"] = {

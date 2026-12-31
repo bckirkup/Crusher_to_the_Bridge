@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import importlib.util
 import json
 import sys
@@ -262,7 +263,7 @@ def test_complete_food_stratum_reduction_resolves_option_a_unconditional_posting
     assert one_pooled["status"] == "incomplete_conditional_replicates"
 
 
-def test_null_only_scientific_receipt_rejected_while_operational_allowed(tmp_path: Path) -> None:
+def test_null_only_scientific_receipt_rejected_while_operational_allowed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell_null_receipt")
     val_mod = _load_campaign_module("validate.py", "test_noro_opt_a_val_null_receipt")
     out_dir = tmp_path / "null_receipts"
@@ -292,6 +293,204 @@ def test_null_only_scientific_receipt_rejected_while_operational_allowed(tmp_pat
         operational_receipt=True,
     )
     assert ops["valid"] is True, ops["errors"]
+    assert "scientific_payload_contract" not in ops
+
+    monkeypatch.setattr(
+        val_mod,
+        "_load_this_campaign_spec",
+        lambda: {"scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v2"},
+    )
+    ops_v2 = val_mod.validate_cells(
+        cells,
+        len(null_indexes),
+        expected_indexes=null_indexes,
+        allow_short_epochs=True,
+        operational_receipt=True,
+    )
+    assert ops_v2["valid"] is True, ops_v2["errors"]
+    assert ops_v2["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v2"
+
+
+def test_realization_witness_v2_separates_sparse_outcome_collision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell_realization_v2")
+    val_mod = _load_campaign_module("validate.py", "test_noro_opt_a_val_realization_v2")
+    out_dir = tmp_path / "realization_v2"
+    out_dir.mkdir()
+
+    cells: dict[int, dict[str, Any]] = {}
+    for idx in (83, 89):
+        json_path, _ = cell_mod.run_cell(idx, out_dir, epochs_override=2)
+        cells[idx] = json.loads(json_path.read_text(encoding="utf-8"))
+
+    # These two independent expedition asym-only seeds have the same two-epoch
+    # outcome row, matching the collision class measured in production.  The
+    # legacy outcome-only canonicalizer therefore collides, while v2 separates
+    # their distinct attested boarding-count realizations.
+    assert val_mod._base._canonical_scientific_payload(cells[83]) == val_mod._base._canonical_scientific_payload(cells[89])
+    assert val_mod._base.canonical_scientific_payload_realization_v2(cells[83]) != val_mod._base.canonical_scientific_payload_realization_v2(cells[89])
+
+    legacy_validation = val_mod.validate_cells(
+        cells,
+        2,
+        expected_indexes=(83, 89),
+        allow_short_epochs=True,
+        operational_receipt=True,
+    )
+    assert legacy_validation["valid"] is False
+    assert "scientific payload hashes are duplicated across cells" in legacy_validation["errors"]
+    assert "scientific_payload_contract" not in legacy_validation
+
+    monkeypatch.setattr(
+        val_mod,
+        "_load_this_campaign_spec",
+        lambda: {"scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v2"},
+    )
+    validation = val_mod.validate_cells(
+        cells,
+        2,
+        expected_indexes=(83, 89),
+        allow_short_epochs=True,
+        operational_receipt=True,
+    )
+    assert validation["valid"] is True, validation["errors"]
+    assert validation["canary_nondegenerate"] is True
+    assert validation["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v2"
+
+    receipt_path = out_dir / "receipt.json"
+    monkeypatch.chdir(tmp_path)
+    assert val_mod.main([
+        "--input-dir", str(out_dir),
+        "--expected-count", "2",
+        "--output", str(receipt_path),
+        "--campaign-queue", "queue",
+        "--campaign-s3-prefix", "campaign/test/",
+        "--matrix-indexes", "83,89",
+        "--operational-receipt",
+        "--allow-short-epochs",
+    ]) == 0
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert receipt["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v2"
+
+    replayed_identity = copy.deepcopy(cells[89])
+    replayed_identity["row"]["seed"] = cells[83]["row"]["seed"]
+    replayed_identity["row"]["run_id"] = cells[83]["row"]["run_id"]
+    replayed_identity["row"]["wall_clock_s"] = cells[83]["row"]["wall_clock_s"]
+    assert val_mod._base.canonical_scientific_payload_realization_v2(replayed_identity) == val_mod._base.canonical_scientific_payload_realization_v2(cells[89])
+
+    duplicate_a = copy.deepcopy(cells[89])
+    duplicate_b = copy.deepcopy(cells[89])
+    duplicate_b["row"]["seed"] = int(cells[89]["row"]["seed"]) + 1
+    duplicate_b["row"]["run_id"] = f"{cells[89]['row']['run_id']}-copy"
+    duplicate_b["row"]["wall_clock_s"] = float(cells[89]["row"]["wall_clock_s"]) + 1.0
+    monkeypatch.setattr(val_mod._base, "validate_cell_payload", lambda *args, **kwargs: [])
+    duplicate_validation = val_mod._base.validate_cells(
+        {83: duplicate_a, 89: duplicate_b},
+        2,
+        expected_indexes=(83, 89),
+        operational_receipt=True,
+        scientific_payload_canonicalizer=val_mod._base.canonical_scientific_payload_realization_v2,
+    )
+    assert duplicate_validation["valid"] is False
+    assert "scientific payload hashes are duplicated across cells" in duplicate_validation["errors"]
+    assert "raw artifact payloads are duplicated across cells" not in duplicate_validation["errors"]
+    assert duplicate_validation["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v2"
+
+
+def test_mechanism_input_witness_extracts_only_realization_fields() -> None:
+    val_mod = _load_campaign_module("validate.py", "test_noro_opt_a_val_witness_fields")
+    payload = {
+        "diagnostics": {
+            "common_source_receipt_planner_witness": {
+                "norwalk_gi": {
+                    "receipt_rows_sha256": "a" * 64,
+                    "positive_receipt_rows_sha256": "b" * 64,
+                    "negative_receipt_rows_sha256": "c" * 64,
+                    "planner_draws_sha256": "d" * 64,
+                    "positive_item_lines": ["shellfish"],
+                    "pathogen_id": "norwalk_gi",
+                },
+            },
+            "boarding_count_stream_witness": {
+                "rng_stream_key": "0xb0ad",
+                "day": 0,
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 0,
+                "asym_total": 2,
+                "total_boarded_drawn": 2,
+            },
+            "initiation_manifest": {
+                "boarding": {
+                    "norwalk_gi": {
+                        "drawn_by_role": {"passenger": 0, "crew": 1},
+                        "composition": {"cleared": 1, "never_symptomatic": 1},
+                        "preboarding_assessment": {
+                            "passenger": {
+                                "enabled": False,
+                                "eligible": 2,
+                                "declared": 1,
+                                "screened_out": 0,
+                                "preboarding_reportable": 1,
+                            },
+                            "crew": {
+                                "enabled": True,
+                                "eligible": 0,
+                                "declared": 0,
+                                "screened_out": 0,
+                                "preboarding_reportable": 0,
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+
+    witness = val_mod._base.scientific_mechanism_input_witness(payload)
+    receipt = witness["common_source_receipt_planner"]["norwalk_gi"]
+    assert receipt == {
+        "receipt_rows_sha256": "a" * 64,
+        "positive_receipt_rows_sha256": "b" * 64,
+        "negative_receipt_rows_sha256": "c" * 64,
+        "planner_draws_sha256": "d" * 64,
+    }
+    boarding = witness["renewal_boarding"]
+    assert boarding["count_stream"] == {
+        "sym_pax": 0,
+        "asym_pax": 1,
+        "sym_crew": 0,
+        "asym_crew": 1,
+        "sym_total": 0,
+        "asym_total": 2,
+        "total_boarded_drawn": 2,
+    }
+    realization = boarding["realization"]["norwalk_gi"]
+    assert realization["drawn_by_role"] == {"passenger": 0, "crew": 1}
+    assert realization["composition"] == {"cleared": 1, "never_symptomatic": 1}
+    assert realization["preboarding_assessment"]["passenger"] == {
+        "eligible": 2,
+        "declared": 1,
+        "screened_out": 0,
+        "preboarding_reportable": 1,
+    }
+    assert "enabled" not in realization["preboarding_assessment"]["passenger"]
+    assert "rng_stream_key" not in boarding["count_stream"]
+    assert "n_pax" not in boarding["count_stream"]
+
+
+def test_unknown_scientific_payload_contract_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    val_mod = _load_campaign_module("validate.py", "test_noro_opt_a_val_unknown_contract")
+    monkeypatch.setattr(
+        val_mod,
+        "_load_this_campaign_spec",
+        lambda: {"scientific_payload_contract": "crusher/unregistered-contract/v0"},
+    )
+    with pytest.raises(RuntimeError, match="unsupported scientific_payload_contract"):
+        val_mod._declared_scientific_payload_canonicalizer()
 
 
 def test_importance_weighted_renewal_a5_eliminates_2_to_1_stratification_bias() -> None:

@@ -7,9 +7,14 @@ Enforces:
 - Exact zero-epoch ``0xF00D`` food receipt planner witnesses on Block A cells.
 - Exact zero-epoch ``0xB0AD`` renewal boarding count-stream witnesses on Block B
   cells, matching ``BoardingStreamProbe`` counts bit-for-bit.
-- Strict nondegeneracy on active cells, with designed all-zero null-control
-  exemption strictly limited to ``food_only_receipt_null`` and
-  ``renewal_boarding_null``.
+- Contract-selected forward-only realization-witness nondegeneracy on active
+  cells. A successor campaign may declare
+  ``scientific_payload_contract: crusher/scientific-realization-nondegeneracy/v2``;
+  when the declaration is absent this validator preserves the legacy strict
+  outcome-only v1 contract. Legacy production receipts remain measurements
+  under the contract that produced them; v2 does not retroactively validate
+  them. The designed all-zero null-control exemption remains strictly limited
+  to ``food_only_receipt_null`` and ``renewal_boarding_null``.
 """
 
 from __future__ import annotations
@@ -258,6 +263,16 @@ def _validate_null_controls(
     }
 
 
+def _declared_scientific_payload_canonicalizer() -> Any:
+    contract = _load_this_campaign_spec().get("scientific_payload_contract")
+    if contract is None:
+        return None
+    canonicalizer = _base.canonical_scientific_payload_realization_v2
+    if contract == getattr(canonicalizer, "scientific_payload_contract", None):
+        return canonicalizer
+    raise RuntimeError(f"unsupported scientific_payload_contract: {contract}")
+
+
 def _base_validate_cells_bound(
     cells: dict[int, dict[str, Any]],
     expected_count: int,
@@ -266,6 +281,9 @@ def _base_validate_cells_bound(
     original = _base.validate_cell_payload
     try:
         _base.validate_cell_payload = validate_cell_payload
+        canonicalizer = _declared_scientific_payload_canonicalizer()
+        if canonicalizer is not None:
+            kwargs.setdefault("scientific_payload_canonicalizer", canonicalizer)
         return _base_validate_cells(cells, expected_count, **kwargs)
     finally:
         _base.validate_cell_payload = original
@@ -352,7 +370,7 @@ def validate_cells(
         if active_result
         else (null_result["canary_cells_validated"] if operational_receipt else 0)
     )
-    return {
+    result = {
         "valid": (
             not errors
             and active_valid
@@ -385,6 +403,14 @@ def validate_cells(
             "active_stratum_scientific_uniqueness_relaxed": False,
         },
     }
+    contract = active_result.get("scientific_payload_contract") if active_result else None
+    if contract is None:
+        canonicalizer = _declared_scientific_payload_canonicalizer()
+        if canonicalizer is not None:
+            contract = getattr(canonicalizer, "scientific_payload_contract", None)
+    if contract is not None:
+        result["scientific_payload_contract"] = contract
+    return result
 
 
 load_campaign_spec = _load_this_campaign_spec
