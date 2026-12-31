@@ -21,4 +21,4 @@ Owner adjudication on 2026-12-31 settled the forward semantics: boarding prevale
 
 ## Consequence
 
-The failed canary is evidence only of the denominator defect. It licenses no production fan-out, no parameter move, and no scientific conclusion about the renewal-boarding arm. The canary ladder must be rerun in a rebuilt immutable image before any production authorization is considered.
+The failed canary is evidence only of the denominator defect. It licenses no production fan-out, no parameter move, and no scientific conclusion about the renewal-boarding arm. The canary ladder must be rerun in a rebuilt immutable image before any production authorization is considered. Because the Batch entrypoint treats an existing completion marker as a completed deterministic cell, the rerun uses fresh S3 prefix `campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/`; the failed first-generation evidence remains under the original prefix and is not overwritten or reused.

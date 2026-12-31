@@ -6,7 +6,7 @@
   "pathogen_id": "norwalk_gi",
   "bundle": "norwalk_only",
   "epochs": 176,
-  "s3_prefix": "campaign/noro_regime1_option_a_renewal_v1/",
+  "s3_prefix": "campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/",
   "queue": "picard-campaign-queue",
   "resources": {
     "vcpu": "1",

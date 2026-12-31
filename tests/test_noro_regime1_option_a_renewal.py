@@ -438,6 +438,7 @@ def test_campaign_design_and_execution_pins() -> None:
     assert design.BOARDING_ACTIVE_CELL_COUNT == 150
     assert design.BOARDING_NULL_CELL_COUNT == 10
     assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["s3_prefix"] == "campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/"
     assert spec["image_digest"] == "sha256:19642e1f25c1861bca87f519c4d949021da55d82b28e5520ff3a6a049235d22f"
     assert spec["engine_git_sha"] == "1029dc435da8124ce186b8370cc5e13c4b2d6f47"
     assert spec["engine_tree_sha256"] == "831a08164e4790afef07bf92cddbb09c024ccac3f69c3fa3340e50cc9fb89751"
