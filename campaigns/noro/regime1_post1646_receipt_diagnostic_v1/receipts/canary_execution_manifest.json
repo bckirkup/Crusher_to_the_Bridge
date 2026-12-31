@@ -1,0 +1,1294 @@
+{
+  "schema": "crusher/noro-regime1-post1646-receipt-diagnostic-v1-canary-execution-manifest/v1",
+  "generated_at_utc": "2026-12-31T02:38:28.720423Z",
+  "execution_context": {
+    "live_origin_main_verified": "a5a9e3063140be8d8ae49d8671769ff1c839a888",
+    "campaign": "noro/regime1_post1646_receipt_diagnostic_v1",
+    "campaign_id": "noro_regime1_post1646_receipt_diagnostic_v1",
+    "design_cells": 185,
+    "design_block_cells": {
+      "food_receipt_positive": 160,
+      "food_receipt_null": 25
+    },
+    "epochs_argument": 176,
+    "queue": "picard-campaign-queue",
+    "compute_environment": "picard-abm-campaign-spot",
+    "aws_account": "994254241749",
+    "region": "us-east-1",
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_regime1_post1646_receipt_diagnostic_v1/",
+    "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+    "image_digest": "sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+    "engine_git_sha": "4f0e75e467bfa5d5ee07df6568bfe6a38033081c",
+    "engine_tree_sha256": "c9ad2e7d9edd599ae6180b2f63dd69a18791339af7d338121996f53893a51b56"
+  },
+  "post_pin_lineage_verdict": {
+    "invalidated": false,
+    "measured_basis": [
+      "live origin/main remained a5a9e3063140be8d8ae49d8671769ff1c839a888 before submissions",
+      "post-pin PR #1653 did not modify campaigns/noro/regime1_post1646_receipt_diagnostic_v1 or deploy/aws/campaign_entrypoint.py",
+      "post-pin scripts/campaign diff is additive/stricter source-pin validation only",
+      "post-pin engines/scenario_schedule.py diff is an additive explicit schedule helper not consumed by the pinned norovirus runtime",
+      "between the pinned source SHA and the pin merge, campaign executable design/cell/seed-bank files were unchanged; only pins and reducer CLI binding changed"
+    ]
+  },
+  "preflight": {
+    "design_matrix_cells": 185,
+    "positive_block_cells": 160,
+    "null_block_cells": 25,
+    "dry_run_digest_only_rendering": true,
+    "bare_tag_used": false,
+    "production_noncanary_without_receipt_rejected_before_registration": true,
+    "ecr_tag_digest": "sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+    "job_definition_revisions": [
+      {
+        "revision": 1,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:1",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      },
+      {
+        "revision": 2,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:2",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      },
+      {
+        "revision": 3,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:3",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      },
+      {
+        "revision": 4,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:4",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      },
+      {
+        "revision": 5,
+        "status": "ACTIVE",
+        "arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+        "resource_requirements": [
+          {
+            "value": "1",
+            "type": "VCPU"
+          },
+          {
+            "value": "4096",
+            "type": "MEMORY"
+          }
+        ],
+        "shared_memory_size_mb": 512
+      }
+    ]
+  },
+  "submissions": [
+    {
+      "stage": "operational_single",
+      "block": "food_receipt_positive",
+      "array_size": null,
+      "jobdef_revision": 1,
+      "aws_batch_job_id": "93f73992-aa7e-4029-bb1c-5fef49e15c0e",
+      "final_status": "SUCCEEDED",
+      "children_succeeded": 1,
+      "children_total": 1,
+      "created_at_utc": "2026-12-31T02:10:00.741000Z",
+      "first_child_started_utc": "2026-12-31T02:12:36.291000Z",
+      "last_child_stopped_utc": "2026-12-31T02:12:55.465000Z",
+      "matrix_indexes": [
+        0
+      ]
+    },
+    {
+      "stage": "operational_single",
+      "block": "food_receipt_null",
+      "array_size": null,
+      "jobdef_revision": 2,
+      "aws_batch_job_id": "b31d7574-7e69-428c-b40c-7f9bce6f9551",
+      "final_status": "SUCCEEDED",
+      "children_succeeded": 1,
+      "children_total": 1,
+      "created_at_utc": "2026-12-31T02:10:05.584000Z",
+      "first_child_started_utc": "2026-12-31T02:12:36.292000Z",
+      "last_child_stopped_utc": "2026-12-31T02:12:46.221000Z",
+      "matrix_indexes": [
+        160
+      ]
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_positive",
+      "array_size": 5,
+      "jobdef_revision": 3,
+      "aws_batch_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71",
+      "final_status": "SUCCEEDED",
+      "children_succeeded": 5,
+      "children_total": 5,
+      "created_at_utc": "2026-12-31T02:15:09.318000Z",
+      "first_child_started_utc": "2026-12-31T02:15:19.757000Z",
+      "last_child_stopped_utc": "2026-12-31T02:20:31.460000Z",
+      "matrix_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_null",
+      "array_size": 5,
+      "jobdef_revision": 4,
+      "aws_batch_job_id": "04447c5a-26b5-4689-8189-980b73b53662",
+      "final_status": "SUCCEEDED",
+      "children_succeeded": 5,
+      "children_total": 5,
+      "created_at_utc": "2026-12-31T02:15:13.787000Z",
+      "first_child_started_utc": "2026-12-31T02:15:19.899000Z",
+      "last_child_stopped_utc": "2026-12-31T02:16:58.469000Z",
+      "matrix_indexes": [
+        160,
+        161,
+        162,
+        163,
+        164
+      ]
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "array_size": 24,
+      "jobdef_revision": 5,
+      "aws_batch_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "final_status": "SUCCEEDED",
+      "children_succeeded": 24,
+      "children_total": 24,
+      "created_at_utc": "2026-12-31T02:22:43.690000Z",
+      "first_child_started_utc": "2026-12-31T02:25:29.974000Z",
+      "last_child_stopped_utc": "2026-12-31T02:26:16.770000Z",
+      "matrix_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95
+      ]
+    }
+  ],
+  "children": [
+    {
+      "stage": "operational_single",
+      "block": "food_receipt_positive",
+      "job_id": "93f73992-aa7e-4029-bb1c-5fef49e15c0e",
+      "parent_job_id": null,
+      "child_index": null,
+      "matrix_index": 0,
+      "artifact_origin_job_id": "93f73992-aa7e-4029-bb1c-5fef49e15c0e",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:10:00.741000Z",
+      "started_at_utc": "2026-12-31T02:12:36.291000Z",
+      "stopped_at_utc": "2026-12-31T02:12:55.465000Z",
+      "queue_wait_s": 155.55,
+      "batch_runtime_s": 19.174,
+      "inner_wall_clock_s": 14.6,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/87e2217f8403483db569d530d3174589",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:1"
+    },
+    {
+      "stage": "operational_single",
+      "block": "food_receipt_null",
+      "job_id": "b31d7574-7e69-428c-b40c-7f9bce6f9551",
+      "parent_job_id": null,
+      "child_index": null,
+      "matrix_index": 160,
+      "artifact_origin_job_id": "b31d7574-7e69-428c-b40c-7f9bce6f9551",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:10:05.584000Z",
+      "started_at_utc": "2026-12-31T02:12:36.292000Z",
+      "stopped_at_utc": "2026-12-31T02:12:46.221000Z",
+      "queue_wait_s": 150.708,
+      "batch_runtime_s": 9.929,
+      "inner_wall_clock_s": 5.4,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/cc7754f7a7234f2abd5b9d19d7b70296",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:2"
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_positive",
+      "job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:0",
+      "parent_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71",
+      "child_index": 0,
+      "matrix_index": 0,
+      "artifact_origin_job_id": "93f73992-aa7e-4029-bb1c-5fef49e15c0e",
+      "execution_credit": "reused_completion_marker",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:15:13.072000Z",
+      "started_at_utc": "2026-12-31T02:15:19.898000Z",
+      "stopped_at_utc": "2026-12-31T02:15:20.915000Z",
+      "queue_wait_s": 6.826,
+      "batch_runtime_s": 1.017,
+      "inner_wall_clock_s": 14.6,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/3a66e06c401648f7aa4b9c19675591a8",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:3"
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_positive",
+      "job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:1",
+      "parent_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71",
+      "child_index": 1,
+      "matrix_index": 1,
+      "artifact_origin_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:1",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:15:13.071000Z",
+      "started_at_utc": "2026-12-31T02:15:19.757000Z",
+      "stopped_at_utc": "2026-12-31T02:16:49.043000Z",
+      "queue_wait_s": 6.686,
+      "batch_runtime_s": 89.286,
+      "inner_wall_clock_s": 84.4,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/07998de8f84e4455a9547042f8b724cf",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:3"
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_positive",
+      "job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:2",
+      "parent_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71",
+      "child_index": 2,
+      "matrix_index": 2,
+      "artifact_origin_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:2",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:15:13.070000Z",
+      "started_at_utc": "2026-12-31T02:15:26.058000Z",
+      "stopped_at_utc": "2026-12-31T02:17:19.813000Z",
+      "queue_wait_s": 12.988,
+      "batch_runtime_s": 113.755,
+      "inner_wall_clock_s": 109.1,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/5cd112571cd946da995a502a1bb10b57",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:3"
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_positive",
+      "job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:3",
+      "parent_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71",
+      "child_index": 3,
+      "matrix_index": 3,
+      "artifact_origin_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:3",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:15:13.073000Z",
+      "started_at_utc": "2026-12-31T02:15:19.778000Z",
+      "stopped_at_utc": "2026-12-31T02:18:37.264000Z",
+      "queue_wait_s": 6.705,
+      "batch_runtime_s": 197.486,
+      "inner_wall_clock_s": 192.6,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/ae4763e160e74f00b06852a9c098110e",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:3"
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_positive",
+      "job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:4",
+      "parent_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71",
+      "child_index": 4,
+      "matrix_index": 4,
+      "artifact_origin_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:4",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:15:13.069000Z",
+      "started_at_utc": "2026-12-31T02:15:19.924000Z",
+      "stopped_at_utc": "2026-12-31T02:20:31.460000Z",
+      "queue_wait_s": 6.855,
+      "batch_runtime_s": 311.536,
+      "inner_wall_clock_s": 306.7,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/2b950092f94b4badb3c20317ee28c3bd",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:3"
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_null",
+      "job_id": "04447c5a-26b5-4689-8189-980b73b53662:0",
+      "parent_job_id": "04447c5a-26b5-4689-8189-980b73b53662",
+      "child_index": 0,
+      "matrix_index": 160,
+      "artifact_origin_job_id": "b31d7574-7e69-428c-b40c-7f9bce6f9551",
+      "execution_credit": "reused_completion_marker",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:15:14.280000Z",
+      "started_at_utc": "2026-12-31T02:15:19.899000Z",
+      "stopped_at_utc": "2026-12-31T02:15:20.915000Z",
+      "queue_wait_s": 5.619,
+      "batch_runtime_s": 1.016,
+      "inner_wall_clock_s": 5.4,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/295644b7614041d29e0a465690fbc164",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:4"
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_null",
+      "job_id": "04447c5a-26b5-4689-8189-980b73b53662:1",
+      "parent_job_id": "04447c5a-26b5-4689-8189-980b73b53662",
+      "child_index": 1,
+      "matrix_index": 161,
+      "artifact_origin_job_id": "04447c5a-26b5-4689-8189-980b73b53662:1",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:15:14.281000Z",
+      "started_at_utc": "2026-12-31T02:15:19.911000Z",
+      "stopped_at_utc": "2026-12-31T02:15:46.432000Z",
+      "queue_wait_s": 5.63,
+      "batch_runtime_s": 26.521,
+      "inner_wall_clock_s": 22.0,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/44050d60d3c1474a90c9e71780e2344c",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:4"
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_null",
+      "job_id": "04447c5a-26b5-4689-8189-980b73b53662:2",
+      "parent_job_id": "04447c5a-26b5-4689-8189-980b73b53662",
+      "child_index": 2,
+      "matrix_index": 162,
+      "artifact_origin_job_id": "04447c5a-26b5-4689-8189-980b73b53662:2",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:15:14.281000Z",
+      "started_at_utc": "2026-12-31T02:15:26.058000Z",
+      "stopped_at_utc": "2026-12-31T02:16:06.035000Z",
+      "queue_wait_s": 11.777,
+      "batch_runtime_s": 39.977,
+      "inner_wall_clock_s": 35.3,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/061c3bcda1114e72bfa334095aa08750",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:4"
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_null",
+      "job_id": "04447c5a-26b5-4689-8189-980b73b53662:3",
+      "parent_job_id": "04447c5a-26b5-4689-8189-980b73b53662",
+      "child_index": 3,
+      "matrix_index": 163,
+      "artifact_origin_job_id": "04447c5a-26b5-4689-8189-980b73b53662:3",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:15:14.282000Z",
+      "started_at_utc": "2026-12-31T02:15:51.675000Z",
+      "stopped_at_utc": "2026-12-31T02:16:51.747000Z",
+      "queue_wait_s": 37.393,
+      "batch_runtime_s": 60.072,
+      "inner_wall_clock_s": 55.4,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/7cf94b8183fc4e309889a75afa689956",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:4"
+    },
+    {
+      "stage": "operational_array5",
+      "block": "food_receipt_null",
+      "job_id": "04447c5a-26b5-4689-8189-980b73b53662:4",
+      "parent_job_id": "04447c5a-26b5-4689-8189-980b73b53662",
+      "child_index": 4,
+      "matrix_index": 164,
+      "artifact_origin_job_id": "04447c5a-26b5-4689-8189-980b73b53662:4",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:15:14.282000Z",
+      "started_at_utc": "2026-12-31T02:15:19.914000Z",
+      "stopped_at_utc": "2026-12-31T02:16:58.469000Z",
+      "queue_wait_s": 5.632,
+      "batch_runtime_s": 98.555,
+      "inner_wall_clock_s": 93.9,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/eccc820242824c87ab15f6fff085386d",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:4"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:0",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 0,
+      "matrix_index": 0,
+      "artifact_origin_job_id": "93f73992-aa7e-4029-bb1c-5fef49e15c0e",
+      "execution_credit": "reused_completion_marker",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.840000Z",
+      "started_at_utc": "2026-12-31T02:25:29.995000Z",
+      "stopped_at_utc": "2026-12-31T02:25:31.542000Z",
+      "queue_wait_s": 165.155,
+      "batch_runtime_s": 1.547,
+      "inner_wall_clock_s": 14.6,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/a72970c6b9e74d60934020ed3052767b",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:1",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 1,
+      "matrix_index": 1,
+      "artifact_origin_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:1",
+      "execution_credit": "reused_completion_marker",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.841000Z",
+      "started_at_utc": "2026-12-31T02:25:29.974000Z",
+      "stopped_at_utc": "2026-12-31T02:25:31.543000Z",
+      "queue_wait_s": 165.133,
+      "batch_runtime_s": 1.569,
+      "inner_wall_clock_s": 84.4,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/ad453665b0944ab891e9647b99da7dee",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:2",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 2,
+      "matrix_index": 2,
+      "artifact_origin_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:2",
+      "execution_credit": "reused_completion_marker",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.840000Z",
+      "started_at_utc": "2026-12-31T02:25:30.041000Z",
+      "stopped_at_utc": "2026-12-31T02:25:31.527000Z",
+      "queue_wait_s": 165.201,
+      "batch_runtime_s": 1.486,
+      "inner_wall_clock_s": 109.1,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/121b5d7ee1584fc58c19d06aec76e25d",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:3",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 3,
+      "matrix_index": 3,
+      "artifact_origin_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:3",
+      "execution_credit": "reused_completion_marker",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.842000Z",
+      "started_at_utc": "2026-12-31T02:25:29.978000Z",
+      "stopped_at_utc": "2026-12-31T02:25:31.528000Z",
+      "queue_wait_s": 165.136,
+      "batch_runtime_s": 1.55,
+      "inner_wall_clock_s": 192.6,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/f5498abc994b4971bebd4b148713b766",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:4",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 4,
+      "matrix_index": 4,
+      "artifact_origin_job_id": "cf27533a-6120-40a1-a162-71304a4a6e71:4",
+      "execution_credit": "reused_completion_marker",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.842000Z",
+      "started_at_utc": "2026-12-31T02:25:30.019000Z",
+      "stopped_at_utc": "2026-12-31T02:25:31.532000Z",
+      "queue_wait_s": 165.177,
+      "batch_runtime_s": 1.513,
+      "inner_wall_clock_s": 306.7,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/8ddf6cf68db645c18b79dd7603290524",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:5",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 5,
+      "matrix_index": 5,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:5",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.842000Z",
+      "started_at_utc": "2026-12-31T02:25:38.529000Z",
+      "stopped_at_utc": "2026-12-31T02:25:56.975000Z",
+      "queue_wait_s": 173.687,
+      "batch_runtime_s": 18.446,
+      "inner_wall_clock_s": 14.1,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/778aaae03018492bb46109348544b88c",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:6",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 6,
+      "matrix_index": 10,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:6",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.843000Z",
+      "started_at_utc": "2026-12-31T02:25:38.514000Z",
+      "stopped_at_utc": "2026-12-31T02:25:55.046000Z",
+      "queue_wait_s": 173.671,
+      "batch_runtime_s": 16.532,
+      "inner_wall_clock_s": 12.1,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/4f760aba9b7b443a95647817c7fd79f0",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:7",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 7,
+      "matrix_index": 15,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:7",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.843000Z",
+      "started_at_utc": "2026-12-31T02:25:30.055000Z",
+      "stopped_at_utc": "2026-12-31T02:25:50.644000Z",
+      "queue_wait_s": 165.212,
+      "batch_runtime_s": 20.589,
+      "inner_wall_clock_s": 16.0,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/cc3690ddeba24898a81c09d4ef209838",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:8",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 8,
+      "matrix_index": 20,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:8",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.844000Z",
+      "started_at_utc": "2026-12-31T02:25:38.516000Z",
+      "stopped_at_utc": "2026-12-31T02:25:50.149000Z",
+      "queue_wait_s": 173.672,
+      "batch_runtime_s": 11.633,
+      "inner_wall_clock_s": 6.9,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/f17a7ee4c5b44ae7bf28382c749871b9",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:9",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 9,
+      "matrix_index": 25,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:9",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.844000Z",
+      "started_at_utc": "2026-12-31T02:25:29.978000Z",
+      "stopped_at_utc": "2026-12-31T02:25:47.007000Z",
+      "queue_wait_s": 165.134,
+      "batch_runtime_s": 17.029,
+      "inner_wall_clock_s": 12.5,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/a5613dfafeeb428cab26199fa89cadf9",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:10",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 10,
+      "matrix_index": 30,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:10",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.847000Z",
+      "started_at_utc": "2026-12-31T02:25:38.547000Z",
+      "stopped_at_utc": "2026-12-31T02:25:49.821000Z",
+      "queue_wait_s": 173.7,
+      "batch_runtime_s": 11.274,
+      "inner_wall_clock_s": 6.9,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/2643bf94cc8a4a529e315942b009c502",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:11",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 11,
+      "matrix_index": 35,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:11",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.847000Z",
+      "started_at_utc": "2026-12-31T02:25:38.522000Z",
+      "stopped_at_utc": "2026-12-31T02:25:57.646000Z",
+      "queue_wait_s": 173.675,
+      "batch_runtime_s": 19.124,
+      "inner_wall_clock_s": 14.6,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/df60aa475dc14448ac81a30b08f5561e",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:12",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 12,
+      "matrix_index": 40,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:12",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.850000Z",
+      "started_at_utc": "2026-12-31T02:25:38.520000Z",
+      "stopped_at_utc": "2026-12-31T02:25:52.772000Z",
+      "queue_wait_s": 173.67,
+      "batch_runtime_s": 14.252,
+      "inner_wall_clock_s": 9.9,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/ee8d7ab277e04093bd2ec1ecf1bb5c8b",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:13",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 13,
+      "matrix_index": 45,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:13",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.851000Z",
+      "started_at_utc": "2026-12-31T02:25:49.734000Z",
+      "stopped_at_utc": "2026-12-31T02:26:07.171000Z",
+      "queue_wait_s": 184.883,
+      "batch_runtime_s": 17.437,
+      "inner_wall_clock_s": 12.8,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/c65e3c2d23604020abd7b4d5bb168d0f",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:14",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 14,
+      "matrix_index": 50,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:14",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.853000Z",
+      "started_at_utc": "2026-12-31T02:25:49.748000Z",
+      "stopped_at_utc": "2026-12-31T02:26:03.414000Z",
+      "queue_wait_s": 184.895,
+      "batch_runtime_s": 13.666,
+      "inner_wall_clock_s": 9.0,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/338d6d81d93f46a99090e6edf95911f0",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:15",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 15,
+      "matrix_index": 55,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:15",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.853000Z",
+      "started_at_utc": "2026-12-31T02:25:49.751000Z",
+      "stopped_at_utc": "2026-12-31T02:26:09.415000Z",
+      "queue_wait_s": 184.898,
+      "batch_runtime_s": 19.664,
+      "inner_wall_clock_s": 15.1,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/81455d7e642546e7aa239c26da51bc72",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:16",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 16,
+      "matrix_index": 60,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:16",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.856000Z",
+      "started_at_utc": "2026-12-31T02:25:38.510000Z",
+      "stopped_at_utc": "2026-12-31T02:25:53.022000Z",
+      "queue_wait_s": 173.654,
+      "batch_runtime_s": 14.512,
+      "inner_wall_clock_s": 10.0,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/11a49504e2b34442acf5ea59360d8751",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:17",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 17,
+      "matrix_index": 65,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:17",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.858000Z",
+      "started_at_utc": "2026-12-31T02:25:59.798000Z",
+      "stopped_at_utc": "2026-12-31T02:26:14.894000Z",
+      "queue_wait_s": 194.94,
+      "batch_runtime_s": 15.096,
+      "inner_wall_clock_s": 10.5,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/585874d211e344c0947f3d02a6ede389",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:18",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 18,
+      "matrix_index": 70,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:18",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.858000Z",
+      "started_at_utc": "2026-12-31T02:25:49.766000Z",
+      "stopped_at_utc": "2026-12-31T02:26:00.089000Z",
+      "queue_wait_s": 184.908,
+      "batch_runtime_s": 10.323,
+      "inner_wall_clock_s": 5.7,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/2f998b28ae444185a5742668c32f0dd6",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:19",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 19,
+      "matrix_index": 75,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:19",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.859000Z",
+      "started_at_utc": "2026-12-31T02:25:49.756000Z",
+      "stopped_at_utc": "2026-12-31T02:26:04.732000Z",
+      "queue_wait_s": 184.897,
+      "batch_runtime_s": 14.976,
+      "inner_wall_clock_s": 10.4,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/a2f843da60544e9d902fa78de008a2b2",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:20",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 20,
+      "matrix_index": 80,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:20",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.860000Z",
+      "started_at_utc": "2026-12-31T02:25:59.803000Z",
+      "stopped_at_utc": "2026-12-31T02:26:13.931000Z",
+      "queue_wait_s": 194.943,
+      "batch_runtime_s": 14.128,
+      "inner_wall_clock_s": 9.5,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/c18017027f2645adb0a2d24adad9cc65",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:21",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 21,
+      "matrix_index": 85,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:21",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.860000Z",
+      "started_at_utc": "2026-12-31T02:25:49.738000Z",
+      "stopped_at_utc": "2026-12-31T02:26:05.924000Z",
+      "queue_wait_s": 184.878,
+      "batch_runtime_s": 16.186,
+      "inner_wall_clock_s": 11.6,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/d4f9aacb41294eab81735fdb476e21fa",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:22",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 22,
+      "matrix_index": 90,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:22",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.861000Z",
+      "started_at_utc": "2026-12-31T02:25:49.751000Z",
+      "stopped_at_utc": "2026-12-31T02:26:10.342000Z",
+      "queue_wait_s": 184.89,
+      "batch_runtime_s": 20.591,
+      "inner_wall_clock_s": 15.9,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/0db22557ff3e4ff1a8ad0d0a65e164c1",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    },
+    {
+      "stage": "scientific_array24",
+      "block": "food_receipt_positive",
+      "job_id": "60241c07-4fab-43a1-8083-469e36754d19:23",
+      "parent_job_id": "60241c07-4fab-43a1-8083-469e36754d19",
+      "child_index": 23,
+      "matrix_index": 95,
+      "artifact_origin_job_id": "60241c07-4fab-43a1-8083-469e36754d19:23",
+      "execution_credit": "executed_this_child",
+      "status": "SUCCEEDED",
+      "created_at_utc": "2026-12-31T02:22:44.862000Z",
+      "started_at_utc": "2026-12-31T02:25:59.790000Z",
+      "stopped_at_utc": "2026-12-31T02:26:16.770000Z",
+      "queue_wait_s": 194.928,
+      "batch_runtime_s": 16.98,
+      "inner_wall_clock_s": 12.3,
+      "attempt_count": 1,
+      "exit_code": 0,
+      "log_stream": "noro-regime1-post1646-receipt-diagnostic-v1/default/79ffa911467e4cbf9193da2987dd0f73",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-post1646-receipt-diagnostic-v1:5"
+    }
+  ],
+  "s3_objects": [
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_null/r1noro_cell_160.json",
+      "size_bytes": 14726,
+      "last_modified": "2026-12-31T02:12:47Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_null/r1noro_cell_161.json",
+      "size_bytes": 14692,
+      "last_modified": "2026-12-31T02:15:47Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_null/r1noro_cell_162.json",
+      "size_bytes": 14691,
+      "last_modified": "2026-12-31T02:16:06Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_null/r1noro_cell_163.json",
+      "size_bytes": 14687,
+      "last_modified": "2026-12-31T02:16:52Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_null/r1noro_cell_164.json",
+      "size_bytes": 14682,
+      "last_modified": "2026-12-31T02:16:59Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_null/r1postdiag_food_only_receipt_null_null_classic_cruise_1900_s180001.zip",
+      "size_bytes": 37603,
+      "last_modified": "2026-12-31T02:15:47Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_null/r1postdiag_food_only_receipt_null_null_expedition_cruise_450_s180001.zip",
+      "size_bytes": 20914,
+      "last_modified": "2026-12-31T02:12:46Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_null/r1postdiag_food_only_receipt_null_null_explorer_seas_06_s180001.zip",
+      "size_bytes": 64147,
+      "last_modified": "2026-12-31T02:16:52Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_null/r1postdiag_food_only_receipt_null_null_mega_cruise_5000_s180001.zip",
+      "size_bytes": 91401,
+      "last_modified": "2026-12-31T02:16:59Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_null/r1postdiag_food_only_receipt_null_null_spirit_cruise_3000_s180001.zip",
+      "size_bytes": 49411,
+      "last_modified": "2026-12-31T02:16:06Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_000.json",
+      "size_bytes": 22813,
+      "last_modified": "2026-12-31T02:12:56Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_001.json",
+      "size_bytes": 28371,
+      "last_modified": "2026-12-31T02:16:49Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_002.json",
+      "size_bytes": 28488,
+      "last_modified": "2026-12-31T02:17:20Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_003.json",
+      "size_bytes": 31079,
+      "last_modified": "2026-12-31T02:18:37Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_004.json",
+      "size_bytes": 32354,
+      "last_modified": "2026-12-31T02:20:32Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_005.json",
+      "size_bytes": 22576,
+      "last_modified": "2026-12-31T02:25:57Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_010.json",
+      "size_bytes": 19833,
+      "last_modified": "2026-12-31T02:25:55Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_015.json",
+      "size_bytes": 21342,
+      "last_modified": "2026-12-31T02:25:51Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_020.json",
+      "size_bytes": 16166,
+      "last_modified": "2026-12-31T02:25:50Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_025.json",
+      "size_bytes": 21752,
+      "last_modified": "2026-12-31T02:25:47Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_030.json",
+      "size_bytes": 14934,
+      "last_modified": "2026-12-31T02:25:50Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_035.json",
+      "size_bytes": 22276,
+      "last_modified": "2026-12-31T02:25:58Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_040.json",
+      "size_bytes": 21883,
+      "last_modified": "2026-12-31T02:25:53Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_045.json",
+      "size_bytes": 23032,
+      "last_modified": "2026-12-31T02:26:07Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_050.json",
+      "size_bytes": 17731,
+      "last_modified": "2026-12-31T02:26:04Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_055.json",
+      "size_bytes": 22501,
+      "last_modified": "2026-12-31T02:26:10Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_060.json",
+      "size_bytes": 18107,
+      "last_modified": "2026-12-31T02:25:53Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_065.json",
+      "size_bytes": 21100,
+      "last_modified": "2026-12-31T02:26:15Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_070.json",
+      "size_bytes": 14858,
+      "last_modified": "2026-12-31T02:26:00Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_075.json",
+      "size_bytes": 19352,
+      "last_modified": "2026-12-31T02:26:05Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_080.json",
+      "size_bytes": 21498,
+      "last_modified": "2026-12-31T02:26:14Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_085.json",
+      "size_bytes": 20519,
+      "last_modified": "2026-12-31T02:26:06Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_090.json",
+      "size_bytes": 23025,
+      "last_modified": "2026-12-31T02:26:11Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1noro_cell_095.json",
+      "size_bytes": 20510,
+      "last_modified": "2026-12-31T02:26:17Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_fresh_produce_expedition_cruise_450_s132490.zip",
+      "size_bytes": 44238,
+      "last_modified": "2026-12-31T02:25:55Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_fresh_produce_expedition_cruise_450_s133322.zip",
+      "size_bytes": 44141,
+      "last_modified": "2026-12-31T02:25:47Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_fresh_produce_expedition_cruise_450_s134701.zip",
+      "size_bytes": 40391,
+      "last_modified": "2026-12-31T02:25:53Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_fresh_produce_expedition_cruise_450_s134959.zip",
+      "size_bytes": 50232,
+      "last_modified": "2026-12-31T02:26:10Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_fresh_produce_expedition_cruise_450_s143646.zip",
+      "size_bytes": 20777,
+      "last_modified": "2026-12-31T02:26:00Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_fresh_produce_expedition_cruise_450_s147010.zip",
+      "size_bytes": 38095,
+      "last_modified": "2026-12-31T02:26:06Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_salad_leaf_expedition_cruise_450_s80349.zip",
+      "size_bytes": 50372,
+      "last_modified": "2026-12-31T02:25:57Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_salad_leaf_expedition_cruise_450_s82005.zip",
+      "size_bytes": 29412,
+      "last_modified": "2026-12-31T02:25:50Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_salad_leaf_expedition_cruise_450_s83656.zip",
+      "size_bytes": 51275,
+      "last_modified": "2026-12-31T02:25:58Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_salad_leaf_expedition_cruise_450_s84363.zip",
+      "size_bytes": 32716,
+      "last_modified": "2026-12-31T02:26:04Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_salad_leaf_expedition_cruise_450_s90482.zip",
+      "size_bytes": 38120,
+      "last_modified": "2026-12-31T02:26:15Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_salad_leaf_expedition_cruise_450_s91727.zip",
+      "size_bytes": 35378,
+      "last_modified": "2026-12-31T02:26:14Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_salad_leaf_expedition_cruise_450_s94547.zip",
+      "size_bytes": 42524,
+      "last_modified": "2026-12-31T02:26:17Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_classic_cruise_1900_s30545.zip",
+      "size_bytes": 89082,
+      "last_modified": "2026-12-31T02:16:49Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_expedition_cruise_450_s30545.zip",
+      "size_bytes": 48070,
+      "last_modified": "2026-12-31T02:12:56Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_expedition_cruise_450_s31160.zip",
+      "size_bytes": 50918,
+      "last_modified": "2026-12-31T02:25:51Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_expedition_cruise_450_s32851.zip",
+      "size_bytes": 28251,
+      "last_modified": "2026-12-31T02:25:50Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_expedition_cruise_450_s32986.zip",
+      "size_bytes": 45584,
+      "last_modified": "2026-12-31T02:26:07Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_expedition_cruise_450_s33434.zip",
+      "size_bytes": 36768,
+      "last_modified": "2026-12-31T02:25:53Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_expedition_cruise_450_s33560.zip",
+      "size_bytes": 36725,
+      "last_modified": "2026-12-31T02:26:05Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_expedition_cruise_450_s34584.zip",
+      "size_bytes": 50291,
+      "last_modified": "2026-12-31T02:26:10Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_explorer_seas_06_s30545.zip",
+      "size_bytes": 125210,
+      "last_modified": "2026-12-31T02:18:37Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_mega_cruise_5000_s30545.zip",
+      "size_bytes": 143594,
+      "last_modified": "2026-12-31T02:20:31Z"
+    },
+    {
+      "key": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/food_receipt_positive/r1postdiag_food_only_receipt_conditioned_shellfish_spirit_cruise_3000_s30545.zip",
+      "size_bytes": 91198,
+      "last_modified": "2026-12-31T02:17:20Z"
+    }
+  ]
+}

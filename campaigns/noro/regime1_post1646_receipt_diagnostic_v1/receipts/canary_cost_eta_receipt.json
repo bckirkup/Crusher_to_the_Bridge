@@ -1,0 +1,172 @@
+{
+  "schema": "crusher/noro-regime1-post1646-receipt-diagnostic-v1-canary-cost-eta/v1",
+  "generated_at_utc": "2026-12-31T02:38:28.097421Z",
+  "measured": {
+    "sequence_first_created_utc": "2026-12-31T02:10:00.741000Z",
+    "sequence_last_child_stopped_utc": "2026-12-31T02:26:16.770000Z",
+    "sequence_elapsed_s": 976.029,
+    "final_child_jobs": 36,
+    "newly_executed_child_jobs": 29,
+    "completion_marker_reused_child_jobs": 7,
+    "unique_artifacts": 29,
+    "inner_cell_hours_newly_executed": 0.31533333333333335,
+    "batch_slot_hours_newly_executed": 0.3524247222222222,
+    "batch_slot_hours_reused_skip_children": 0.002693888888888889,
+    "batch_slot_hours_all_final_children": 0.3551186111111111,
+    "container_upload_overhead_ratio": 0.11762596899224786,
+    "spot_reclaim_lost_slot_hours": 0.0,
+    "per_hull_canary_wall_clock": [
+      {
+        "hull": "expedition_cruise_450",
+        "positive_canary_stats_s": {
+          "n": 20,
+          "min": 5.7,
+          "median": 11.85,
+          "mean": 11.52,
+          "max": 16.0,
+          "sum": 230.4
+        },
+        "null_canary_stats_s": {
+          "n": 1,
+          "min": 5.4,
+          "median": 5.4,
+          "mean": 5.4,
+          "max": 5.4,
+          "sum": 5.4
+        },
+        "production_positive_cells": 32,
+        "production_null_cells": 5,
+        "already_completed_positive_cells": 20,
+        "already_completed_null_cells": 1,
+        "fresh_matrix_estimated_inner_s": 395.64,
+        "remaining_after_canary_estimated_inner_s": 159.84
+      },
+      {
+        "hull": "classic_cruise_1900",
+        "positive_canary_stats_s": {
+          "n": 1,
+          "min": 84.4,
+          "median": 84.4,
+          "mean": 84.4,
+          "max": 84.4,
+          "sum": 84.4
+        },
+        "null_canary_stats_s": {
+          "n": 1,
+          "min": 22.0,
+          "median": 22.0,
+          "mean": 22.0,
+          "max": 22.0,
+          "sum": 22.0
+        },
+        "production_positive_cells": 32,
+        "production_null_cells": 5,
+        "already_completed_positive_cells": 1,
+        "already_completed_null_cells": 1,
+        "fresh_matrix_estimated_inner_s": 2810.8,
+        "remaining_after_canary_estimated_inner_s": 2704.4
+      },
+      {
+        "hull": "spirit_cruise_3000",
+        "positive_canary_stats_s": {
+          "n": 1,
+          "min": 109.1,
+          "median": 109.1,
+          "mean": 109.1,
+          "max": 109.1,
+          "sum": 109.1
+        },
+        "null_canary_stats_s": {
+          "n": 1,
+          "min": 35.3,
+          "median": 35.3,
+          "mean": 35.3,
+          "max": 35.3,
+          "sum": 35.3
+        },
+        "production_positive_cells": 32,
+        "production_null_cells": 5,
+        "already_completed_positive_cells": 1,
+        "already_completed_null_cells": 1,
+        "fresh_matrix_estimated_inner_s": 3667.7,
+        "remaining_after_canary_estimated_inner_s": 3523.2999999999997
+      },
+      {
+        "hull": "explorer_seas_06",
+        "positive_canary_stats_s": {
+          "n": 1,
+          "min": 192.6,
+          "median": 192.6,
+          "mean": 192.6,
+          "max": 192.6,
+          "sum": 192.6
+        },
+        "null_canary_stats_s": {
+          "n": 1,
+          "min": 55.4,
+          "median": 55.4,
+          "mean": 55.4,
+          "max": 55.4,
+          "sum": 55.4
+        },
+        "production_positive_cells": 32,
+        "production_null_cells": 5,
+        "already_completed_positive_cells": 1,
+        "already_completed_null_cells": 1,
+        "fresh_matrix_estimated_inner_s": 6440.2,
+        "remaining_after_canary_estimated_inner_s": 6192.2
+      },
+      {
+        "hull": "mega_cruise_5000",
+        "positive_canary_stats_s": {
+          "n": 1,
+          "min": 306.7,
+          "median": 306.7,
+          "mean": 306.7,
+          "max": 306.7,
+          "sum": 306.7
+        },
+        "null_canary_stats_s": {
+          "n": 1,
+          "min": 93.9,
+          "median": 93.9,
+          "mean": 93.9,
+          "max": 93.9,
+          "sum": 93.9
+        },
+        "production_positive_cells": 32,
+        "production_null_cells": 5,
+        "already_completed_positive_cells": 1,
+        "already_completed_null_cells": 1,
+        "fresh_matrix_estimated_inner_s": 10283.9,
+        "remaining_after_canary_estimated_inner_s": 9883.3
+      }
+    ]
+  },
+  "inference_for_full_185_cell_campaign": {
+    "basis": "per-hull positive/null means from the 29-cell canary; 20 positive expedition measurements but only one positive and one null measurement on each larger hull",
+    "production_design_cells": 185,
+    "already_completed_unique_canary_cells": 29,
+    "remaining_unique_cells_after_canary": 156,
+    "fresh_matrix_inner_cell_hours": 6.555066666666666,
+    "fresh_matrix_successful_slot_hours_estimated": 7.326112735142117,
+    "remaining_inner_cell_hours_after_canary": 6.239733333333334,
+    "remaining_successful_slot_hours_after_canary_estimated": 6.9736880129198955,
+    "assumed_effective_concurrency": 100,
+    "remaining_compute_limited_wall_minutes_at_assumed_concurrency": 4.184212807751938,
+    "fresh_compute_limited_wall_minutes_at_assumed_concurrency": 4.39566764108527,
+    "reference_spot_cost_assumption_usd_per_vcpu_hour": [
+      0.02,
+      0.04
+    ],
+    "remaining_direct_child_slot_cost_usd": [
+      0.13947376025839792,
+      0.27894752051679583
+    ],
+    "fresh_direct_child_slot_cost_usd": [
+      0.14652225470284236,
+      0.2930445094056847
+    ],
+    "memory_packing_caveat": "1 vCPU/4096 MiB children can under-pack mixed instance families; instance-hour cost may be up to roughly twice direct vCPU slot cost"
+  }
+}

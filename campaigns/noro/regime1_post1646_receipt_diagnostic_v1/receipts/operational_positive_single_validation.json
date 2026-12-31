@@ -1,0 +1,39 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/",
+  "campaign_id": "noro_regime1_post1646_receipt_diagnostic_v1",
+  "validation_mode": "operational",
+  "canary_layout": {
+    "operational_array_size": 5,
+    "scientific_block": "food_receipt_positive",
+    "scientific_array_size": 24,
+    "scientific_hull_label": "expedition_cruise_450",
+    "operational_hull_labels": [
+      "expedition_cruise_450",
+      "classic_cruise_1900",
+      "spirit_cruise_3000",
+      "explorer_seas_06",
+      "mega_cruise_5000"
+    ],
+    "launcher_min_cells_one_parameter_cell": 20
+  },
+  "expected_indexes": [
+    0
+  ],
+  "missing_indexes": [],
+  "extra_indexes": [],
+  "canary_parameter_cell": {
+    "cohort_type": "food_only_receipt_conditioned",
+    "arm_id": "N1_hand_wash",
+    "hull_label": "expedition_cruise_450"
+  },
+  "campaign_image_digest": "sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+  "campaign_engine_git_sha": "4f0e75e467bfa5d5ee07df6568bfe6a38033081c",
+  "campaign_engine_tree_sha256": "c9ad2e7d9edd599ae6180b2f63dd69a18791339af7d338121996f53893a51b56"
+}
