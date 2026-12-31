@@ -19,6 +19,10 @@ Owner adjudication on 2026-12-31 settled the forward semantics: boarding prevale
 - Local post-repair regression: `tests/test_initiation_engine.py::TestFullComplementPrevalence` proves immune status does not shrink passenger/crew count denominators and that infected boarders leave the initial immune compartment.
 - Local post-repair campaign check: index `75` / seed `400170` now produces witness `n_pax=300`, `n_crew=150`, `sym_pax=1`, `asym_pax=1`, `sym_crew=0`, `asym_crew=0`, matching the frozen zero-epoch seed bank; `tests/test_noro_regime1_option_a_renewal.py::test_option_a_renewal_end_to_end_local_smoke` passes.
 
+## Repaired Execution Pins
+
+The rebuilt immutable runtime is ECR image `994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign:regime1-option-a-renewal-20261231-r2` at digest `sha256:5e1954dcbdf0231372178f87d8396b9d4a80ad567dc5e2801b6afc59c82180b0`, source SHA `78ae5394ef604425af55a9c3637a90bc601786bf`, runtime tree `0147266168ff4fdea28cfda79be7b7fb58f6cc37777371df2570f638e6f0ad34`. In-container smoke of the prior failure cell (`75` / seed `400170`) reproduces the frozen full-complement witness exactly.
+
 ## Consequence
 
 The failed canary is evidence only of the denominator defect. It licenses no production fan-out, no parameter move, and no scientific conclusion about the renewal-boarding arm. The canary ladder must be rerun in a rebuilt immutable image before any production authorization is considered. Because the Batch entrypoint treats an existing completion marker as a completed deterministic cell, the rerun uses fresh S3 prefix `campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/`; the failed first-generation evidence remains under the original prefix and is not overwritten or reused.

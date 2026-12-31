@@ -439,9 +439,9 @@ def test_campaign_design_and_execution_pins() -> None:
     assert design.BOARDING_NULL_CELL_COUNT == 10
     assert spec["lifecycle_status"] == "declared_pre_execution"
     assert spec["s3_prefix"] == "campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/"
-    assert spec["image_digest"] == "sha256:19642e1f25c1861bca87f519c4d949021da55d82b28e5520ff3a6a049235d22f"
-    assert spec["engine_git_sha"] == "1029dc435da8124ce186b8370cc5e13c4b2d6f47"
-    assert spec["engine_tree_sha256"] == "831a08164e4790afef07bf92cddbb09c024ccac3f69c3fa3340e50cc9fb89751"
+    assert spec["image_digest"] == "sha256:5e1954dcbdf0231372178f87d8396b9d4a80ad567dc5e2801b6afc59c82180b0"
+    assert spec["engine_git_sha"] == "78ae5394ef604425af55a9c3637a90bc601786bf"
+    assert spec["engine_tree_sha256"] == "0147266168ff4fdea28cfda79be7b7fb58f6cc37777371df2570f638e6f0ad34"
     assert spec["require_image_digest"] is True
     assert spec["execution_lock"]["production_fanout_authorized"] is False
     assert design.HOLDOUT_PROTECTIONS["day5_cabinmate_or_scored"] is False
