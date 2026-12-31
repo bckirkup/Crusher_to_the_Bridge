@@ -21,7 +21,7 @@
   "lifecycle_status": "declared_pre_execution",
   "execution_lock": {
     "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
-    "production_fanout_authorized": false,
+    "production_fanout_authorized": true,
     "authorized_single_child_canaries": {
       "food_receipt_positive": [
         0
