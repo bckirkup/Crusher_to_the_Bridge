@@ -28,7 +28,9 @@ def _raw_spec(
     epoch_duration_hours: int = 1,
     clock: str = "hours",
     num_epochs: int = 4,
-    seed: int = 11,
+    # Keyed 0xB0AD count-first renewal boarding stream (NORO-REGIME1-OPTION-A-ACCOUNTING-BOARDING-01)
+    # re-dealt seed 11 to 0 boarders on 20-agent smoke_2epoch; seed 7 boards 1 founder.
+    seed: int = 7,
 ) -> dict[str, Any]:
     raw = copy.deepcopy(json.loads(SMOKE_SPEC.read_text(encoding="utf-8")))
     raw["run"]["num_epochs"] = num_epochs

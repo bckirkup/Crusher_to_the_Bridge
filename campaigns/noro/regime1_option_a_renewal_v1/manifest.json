@@ -1,0 +1,48 @@
+{
+  "campaign": "noro_regime1_option_a_renewal_v1",
+  "campaign_class": "exploratory_diagnostic",
+  "description": "Declared pre-execution 220-cell Norovirus Regime 1 closure campaign: (Block A, 60 cells) Option A food accounting parity + FOOD-1-OPTION-A verification over a fresh disjoint 0xF00D receipt seed bank (10 positive + 2 null x 5 hulls), and (Block B, 160 cells) complement-scaled renewal boarding primary evaluation over a fresh hull-indexed 0xB0AD BoardingStreamProbe seed bank (20 sym_founder_present + 10 asym_only_founder per hull + 5 null_no_founder controls on hulls where P(null) > 1e-4). Preserves norwalk_gi.route_efficiency_multipliers.hvac_airborne = 0.20 and leaves crusher_labs/config.yaml untouched. Intentionally unpinned until post-merge image rebuild.",
+  "schema": "crusher/noro-regime1-option-a-renewal-v1-manifest/v1",
+  "matrix_rows": 220,
+  "block_a_food_cells": 60,
+  "block_b_renewal_boarding_cells": 160,
+  "design_file": "campaigns/noro/regime1_option_a_renewal_v1/design.py",
+  "seed_bank_file": "campaigns/noro/regime1_option_a_renewal_v1/seed_bank.json",
+  "fixed_mechanism_arm": {
+    "arm_id": "N1_hand_wash",
+    "gi_specificity": 1.0,
+    "hvac_airborne_multiplier_preserved": 0.2,
+    "rationale": "Promoted Regime 1 baseline retained with gi_specificity=1.0 (unanchored 0.98 retired) and Grade-B hvac_airborne=0.20 preserved; no unsourced routine cleaning or SOP-VSP-GI-SYN overrides added."
+  },
+  "food_option_a_contract": {
+    "contract_id": "FOOD-1-OPTION-A",
+    "legacy_food_only_parity_untouched": true,
+    "primary_day0_2_share_floor": 0.65,
+    "unconditional_posting_ceiling": 0.01,
+    "route_accounting_parity_exact": true
+  },
+  "zero_epoch_seed_bank_contract": {
+    "food_stream_key": "0xf00d",
+    "boarding_stream_key": "0xb0ad",
+    "boarding_count_subkey": "0xc001",
+    "outcome_peeking": "impossible_by_contract",
+    "min_observable_null_prob": 0.0001
+  },
+  "launch_gate_contract": {
+    "pre_execution_status": "declared_pre_execution",
+    "intentional_fail_closed_pins": {
+      "image_digest": null,
+      "engine_git_sha": null,
+      "engine_tree_sha256": null
+    },
+    "not_directly_submittable": true
+  },
+  "governance": {
+    "holdout_protections": {
+      "day5_cabinmate_or_scored": false,
+      "c5_confirmatory_read_prohibited": true,
+      "greg_mortimer_sealed": true,
+      "production_config_untouched": true
+    }
+  }
+}

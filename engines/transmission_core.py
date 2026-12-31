@@ -4760,6 +4760,7 @@ class TransmissionCore:
             "objects_minted": 0,
             "exposures": 0,
             "infections": 0,
+            "handler_food_infections": 0,
             "lots_minted": 0,
             "servings_served": 0,
             "servings_served_provisioned_lot": 0,
@@ -4782,6 +4783,7 @@ class TransmissionCore:
             "by_spatial_hub": {},
             "by_zone": {},
             "by_cleaning_cadence": {},
+            "by_outbreak_disinfection_state": {},
         }
         self._cs_dining_zones = [
             z for z, t in (self.zone_types or {}).items() if t == "Dining"
@@ -9669,6 +9671,22 @@ class TransmissionCore:
             )
         return passive_src, generation, emitter_class
 
+    @staticmethod
+    def _canonical_dominant_route(
+        route_ledger: Mapping[str, float],
+        fallback_pathway: str,
+    ) -> str:
+        """Return dominant route on the cumulative acquired-dose ledger.
+
+        Matches ``orchestrator_init._accumulate_route_attribution_event`` so
+        ``common_source_telemetry``, ``secondary_fomite_cascade_telemetry``,
+        and ``infections_by_dominant_route`` share one canonical attribution
+        basis with zero single-epoch vs. cumulative divergence.
+        """
+        if route_ledger and sum(route_ledger.values()) > 0.0:
+            return str(max(route_ledger, key=route_ledger.get))
+        return str(fallback_pathway)
+
     def _record_infection_with_passive_tree(
         self,
         epoch: int,
@@ -9721,12 +9739,19 @@ class TransmissionCore:
             supply_dose, pw_doses, matrix, events,
             passive_edge=(passive_src, generation, emitter_class),
         )
-        if not resident and pathway_family_from_key(dominant) == "common_source_food":
-            self.common_source_telemetry["infections"] += 1
         if not resident:
-            self._record_secondary_fomite_cascade_event(
-                epoch, str(agent.current_location), str(dominant),
+            canonical_dominant = self._canonical_dominant_route(
+                route_ledger, dominant,
             )
+            canonical_family = pathway_family_from_key(canonical_dominant)
+            if canonical_family == "common_source_food":
+                self.common_source_telemetry["infections"] += 1
+            elif canonical_family in ("food", "food_contamination"):
+                self.common_source_telemetry["handler_food_infections"] += 1
+            else:
+                self._record_secondary_fomite_cascade_event(
+                    epoch, str(agent.current_location), canonical_dominant,
+                )
 
     @staticmethod
     def _record_transmission_event(
@@ -12553,6 +12578,33 @@ class TransmissionCore:
             return zf
         return self._fomite_zone_class(zone_name)
 
+    def _effective_cleaning_telemetry(self, zone_name: str) -> tuple[str, str]:
+        """Return ``(cadence_key, outbreak_state_key)`` reflecting active outbreak disinfection."""
+        if not self.surface_cleaning_enabled:
+            return "cleaning_disabled", "cleaning_disabled"
+        if self._outbreak_disinfection_in_force is not None:
+            outbreak_cov, outbreak_ev = self._outbreak_cleaning_schedule(zone_name)
+            red = float(self._outbreak_disinfection_in_force)
+            key = f"outbreak:{outbreak_ev:.2f}/day|cov={outbreak_cov:.2f}|log10={red:.2f}"
+            return key, key
+        cov, ev_per_day = self._routine_cleaning_schedule(zone_name)
+        return f"{ev_per_day:.2f}/day|cov={cov:.2f}", "routine_only"
+
+    @staticmethod
+    def _bump_cascade_bucket(
+        container: dict[str, dict[str, Any]],
+        key: str,
+        in_day3_6: bool,
+        defaults: dict[str, Any] | None = None,
+    ) -> None:
+        base = {"total": 0, "day3_6": 0}
+        if defaults:
+            base.update(defaults)
+        bucket = container.setdefault(key, base)
+        bucket["total"] += 1
+        if in_day3_6:
+            bucket["day3_6"] += 1
+
     def _record_secondary_fomite_cascade_event(
         self,
         epoch: int,
@@ -12569,18 +12621,8 @@ class TransmissionCore:
         tel["total_secondary_events"] += 1
         if in_day3_6:
             tel["day3_6_secondary_events"] += 1
-        pw_bucket = tel["by_pathway"].setdefault(
-            dominant_pathway, {"total": 0, "day3_6": 0},
-        )
-        pw_bucket["total"] += 1
-        if in_day3_6:
-            pw_bucket["day3_6"] += 1
-        family_bucket = tel["by_pathway_family"].setdefault(
-            pathway_family, {"total": 0, "day3_6": 0},
-        )
-        family_bucket["total"] += 1
-        if in_day3_6:
-            family_bucket["day3_6"] += 1
+        self._bump_cascade_bucket(tel["by_pathway"], dominant_pathway, in_day3_6)
+        self._bump_cascade_bucket(tel["by_pathway_family"], pathway_family, in_day3_6)
         if pathway_family not in SECONDARY_CASCADE_FOMITE_FLUSH_PATHWAY_FAMILIES:
             return
         tel["total_fomite_flush_events"] += 1
@@ -12588,36 +12630,26 @@ class TransmissionCore:
             tel["day3_6_fomite_flush_events"] += 1
         hub = self._spatial_hub_label(zone_name)
         cov, ev_per_day = self._routine_cleaning_schedule(zone_name)
-        hub_bucket = tel["by_spatial_hub"].setdefault(
+        self._bump_cascade_bucket(
+            tel["by_spatial_hub"],
             hub,
-            {
-                "total": 0,
-                "day3_6": 0,
+            in_day3_6,
+            defaults={
                 "fomite_zone_class": self._fomite_zone_class(zone_name),
                 "routine_events_per_day": float(ev_per_day),
                 "routine_coverage": float(cov),
             },
         )
-        hub_bucket["total"] += 1
-        if in_day3_6:
-            hub_bucket["day3_6"] += 1
-        z_bucket = tel["by_zone"].setdefault(
-            zone_name, {"total": 0, "day3_6": 0, "spatial_hub": hub},
+        self._bump_cascade_bucket(
+            tel["by_zone"], zone_name, in_day3_6, defaults={"spatial_hub": hub},
         )
-        z_bucket["total"] += 1
-        if in_day3_6:
-            z_bucket["day3_6"] += 1
-        cadence_key = (
-            f"{ev_per_day:.2f}/day|cov={cov:.2f}"
-            if self.surface_cleaning_enabled
-            else "cleaning_disabled"
+        cadence_key, outbreak_key = self._effective_cleaning_telemetry(zone_name)
+        self._bump_cascade_bucket(tel["by_cleaning_cadence"], cadence_key, in_day3_6)
+        self._bump_cascade_bucket(
+            tel.setdefault("by_outbreak_disinfection_state", {}),
+            outbreak_key,
+            in_day3_6,
         )
-        c_bucket = tel["by_cleaning_cadence"].setdefault(
-            cadence_key, {"total": 0, "day3_6": 0},
-        )
-        c_bucket["total"] += 1
-        if in_day3_6:
-            c_bucket["day3_6"] += 1
 
     def _fomite_surface_area(self, zone_name: str) -> float:
         pooled = self._fomite_surface_area_pooled(zone_name)

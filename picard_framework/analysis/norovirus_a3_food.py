@@ -409,6 +409,9 @@ def compute_food3_telemetry(
         "by_cleaning_cadence": dict(sf.get("by_cleaning_cadence") or {}),
         "by_pathway": dict(sf.get("by_pathway") or {}),
     }
+    sf_outbreak = sf.get("by_outbreak_disinfection_state")
+    if isinstance(sf_outbreak, Mapping):
+        cascade["by_outbreak_disinfection_state"] = dict(sf_outbreak)
     sf_pathway_family = sf.get("by_pathway_family")
     if isinstance(sf_pathway_family, Mapping):
         cascade["by_pathway_family"] = dict(sf_pathway_family)
@@ -423,6 +426,7 @@ def compute_food3_telemetry(
         "objects_provisioned_lot": _int_field(cs, "objects_provisioned_lot"),
         "exposures": _int_field(cs, "exposures"),
         "infections": _int_field(cs, "infections"),
+        "handler_food_infections": _int_field(cs, "handler_food_infections"),
         "primary_food_onsets": primary_food_onsets,
         "day0_2_food_onsets": day0_2_food_onsets,
         "day0_2_food_share": _safe_ratio(day0_2_food_onsets, primary_food_onsets),
@@ -873,6 +877,7 @@ def summarize_secondary_fomite_hubs_across_cells(
     day3_6_ff = 0
     hubs: dict[str, dict[str, Any]] = {}
     cadences: dict[str, dict[str, int]] = {}
+    outbreak_states: dict[str, dict[str, int]] = {}
     pathways: dict[str, dict[str, int]] = {}
     pathway_families: dict[str, dict[str, int]] = {}
     for tel in fomite_telemetries:
@@ -884,6 +889,7 @@ def summarize_secondary_fomite_hubs_across_cells(
         day3_6_ff += _int_field(tel, "day3_6_fomite_flush_events")
         _merge_spatial_hubs(hubs, tel.get("by_spatial_hub"))
         _merge_count_buckets(cadences, tel.get("by_cleaning_cadence"))
+        _merge_count_buckets(outbreak_states, tel.get("by_outbreak_disinfection_state"))
         _merge_count_buckets(pathways, tel.get("by_pathway"))
         family_buckets = tel.get("by_pathway_family")
         if not isinstance(family_buckets, Mapping):
@@ -900,8 +906,154 @@ def summarize_secondary_fomite_hubs_across_cells(
         "day3_6_fomite_flush_events": day3_6_ff,
         "ranked_spatial_hubs": _rank_hub_breakdown(hubs, day3_6_ff),
         "by_cleaning_cadence": cadences,
+        "by_outbreak_disinfection_state": outbreak_states,
         "by_pathway": pathways,
         "by_pathway_family": pathway_families,
+    }
+
+
+_PARITY_FAMILY_TO_ROW_COL: tuple[tuple[str, str], ...] = (
+    ("fomite", "route_count_fomite"),
+    ("direct_contact", "route_count_direct_contact"),
+    ("caregiver", "route_count_caregiver"),
+    ("emesis_aerosol", "route_count_emesis_aerosol"),
+    ("flush_aerosol", "route_count_flush_aerosol"),
+    ("hvac_airborne", "route_count_hvac_airborne"),
+    ("droplet", "route_count_droplet"),
+    ("aerosol", "route_count_aerosol"),
+    ("environmental_source", "route_count_environmental_source"),
+)
+
+_PARITY_FAMILY_ALIAS: dict[str, str] = {
+    "direct": "direct_contact",
+    "droplet_contact": "direct_contact",
+    "service_to_host": "caregiver",
+    "environmental": "environmental_source",
+}
+
+
+def _canonical_parity_family(raw_family: str) -> str:
+    return _PARITY_FAMILY_ALIAS.get(raw_family, raw_family)
+
+
+def check_route_accounting_parity(
+    row: Mapping[str, Any],
+    common_source_telemetry: Mapping[str, Any] | None,
+    secondary_fomite_telemetry: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    """Verify exact cross-channel parity between cumulative route counts and cascade/food telemetry.
+
+    Enforces zero dropped handler-food events and zero single-epoch vs.
+    cumulative drift across every route family.
+    """
+    cs = common_source_telemetry if isinstance(common_source_telemetry, Mapping) else {}
+    sf = secondary_fomite_telemetry if isinstance(secondary_fomite_telemetry, Mapping) else {}
+    cs_food = _int_field(cs, "infections")
+    handler_food = _int_field(cs, "handler_food_infections")
+    food_tel_total = cs_food + handler_food
+    food_row = _int_field(row, "route_count_food")
+
+    by_fam_raw = sf.get("by_pathway_family") if isinstance(sf.get("by_pathway_family"), Mapping) else {}
+    fam_totals: dict[str, int] = {}
+    for fam, entry in by_fam_raw.items():
+        if isinstance(entry, Mapping):
+            canon = _canonical_parity_family(str(fam))
+            fam_totals[canon] = fam_totals.get(canon, 0) + _int_field(entry, "total")
+
+    mismatches: dict[str, dict[str, int]] = {}
+    if food_tel_total != food_row:
+        mismatches["food"] = {"telemetry": food_tel_total, "row": food_row, "delta": food_row - food_tel_total}
+
+    row_total = food_row + _int_field(row, "route_count_other")
+    for fam, col in _PARITY_FAMILY_TO_ROW_COL:
+        r_val = _int_field(row, col)
+        t_val = fam_totals.get(fam, 0)
+        row_total += r_val
+        if t_val != r_val:
+            mismatches[fam] = {"telemetry": t_val, "row": r_val, "delta": r_val - t_val}
+
+    sec_total = _int_field(sf, "total_secondary_events")
+    tel_total = food_tel_total + sec_total
+    dropped_events = row_total - tel_total
+    return {
+        "parity_ok": (not mismatches) and dropped_events == 0,
+        "row_route_total": row_total,
+        "telemetry_total": tel_total,
+        "dropped_events": dropped_events,
+        "food_common_source": cs_food,
+        "food_handler": handler_food,
+        "food_row": food_row,
+        "secondary_total": sec_total,
+        "mismatches": mismatches,
+    }
+
+
+OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR = 0.65
+OPTION_A_UNCONDITIONAL_POSTING_CEILING = 0.01
+
+
+def evaluate_option_a_food_contract(
+    rows: Sequence[Mapping[str, Any]],
+    *,
+    unconditional_posting_estimate: Mapping[str, Any] | None,
+    parity_checks: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Option A FOOD-1 contract: primary-vehicle timing witness + unconditional posting + parity.
+
+    Separates unconditional food-driven VSP posting (estimated via exact
+    zero-epoch ``0xF00D`` analytic importance weighting) from primary-vehicle
+    onset attribution on receipt-positive voyages, while preserving the legacy
+    frozen ``food_only_parity`` readout alongside it unchanged.
+    """
+    pos_rows = [
+        r for r in rows
+        if str(r.get("cohort_type") or "") == "food_only_receipt_conditioned"
+    ]
+    prim_onsets = sum(_food3_row_field(r, "food3_primary_food_onsets", "primary_food_onsets") for r in pos_rows)
+    d02_onsets = sum(_food3_row_field(r, "food3_day0_2_food_onsets", "day0_2_food_onsets") for r in pos_rows)
+    d02_share = _safe_ratio(d02_onsets, prim_onsets)
+    age_inelig = sum(_int_field(r, "age_ineligible_reported_count") for r in pos_rows)
+    hvac_cum = sum(_int_field(r, "route_count_hvac_airborne") for r in pos_rows)
+
+    uncond_mean = (
+        _parse_float(unconditional_posting_estimate.get("mean"))
+        if isinstance(unconditional_posting_estimate, Mapping)
+        else None
+    )
+    parity_list = list(parity_checks or ())
+    parity_failures = sum(1 for item in parity_list if not bool(item.get("parity_ok")))
+    dropped_total = sum(int(item.get("dropped_events", 0)) for item in parity_list)
+
+    checks = {
+        "positive_rows_present": len(pos_rows) > 0,
+        "primary_day0_2_share_ge_floor": (
+            d02_share is not None and d02_share >= OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR
+        ),
+        "unconditional_posting_le_ceiling": (
+            uncond_mean is not None and uncond_mean <= OPTION_A_UNCONDITIONAL_POSTING_CEILING
+        ),
+        "age_ineligible_zero": age_inelig == 0,
+        "cumulative_hvac_zero": hvac_cum == 0,
+        "route_accounting_parity_exact": parity_failures == 0 and dropped_total == 0,
+    }
+    return {
+        "contract_id": "FOOD-1-OPTION-A",
+        "positive_rows": len(pos_rows),
+        "primary_food_onsets_total": prim_onsets,
+        "day0_2_food_onsets_total": d02_onsets,
+        "day0_2_food_share": d02_share,
+        "unconditional_posting_mean": uncond_mean,
+        "age_ineligible_reported_total": age_inelig,
+        "cumulative_hvac_food_total": hvac_cum,
+        "route_accounting_parity_checked_rows": len(parity_list),
+        "route_accounting_parity_failures": parity_failures,
+        "route_accounting_dropped_events": dropped_total,
+        "thresholds": {
+            "min_day0_2_primary_food_share": OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR,
+            "max_unconditional_posting_rate": OPTION_A_UNCONDITIONAL_POSTING_CEILING,
+        },
+        "checks": checks,
+        "pass": all(checks.values()),
     }
 
 

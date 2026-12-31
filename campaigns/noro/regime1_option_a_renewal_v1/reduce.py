@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""Reduce Norovirus Option A accounting + renewal boarding campaign artifacts.
+
+Produces:
+- Cross-channel route-accounting parity audit across all loaded cells.
+- Option A ``FOOD-1-OPTION-A`` evaluation (primary Day 0-2 share, exact
+  zero-epoch ``0xF00D`` analytic importance-weighted unconditional posting,
+  zero cumulative HVAC, zero AGE-ineligible, zero dropped events), alongside
+  the frozen legacy ``food_only_parity`` readout untouched.
+- Hull-indexed ``0xB0AD`` renewal boarding importance-weighted unconditional
+  voyage rates (ever_infected_share, ever_ill_share, vsp_posted), dual
+  ``A3-1``/``A3-2`` diagnostics, complement-weighted pooled ``A5_posted``,
+  and active outbreak disinfection cadence breakdown.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from collections import defaultdict
+from pathlib import Path
+from typing import Any, Callable
+
+_CAMPAIGN_DIR = Path(__file__).resolve().parent
+if str(_CAMPAIGN_DIR) not in sys.path:
+    sys.path.insert(0, str(_CAMPAIGN_DIR))
+
+from _runtime import load_local_design, load_regime1_module  # noqa: E402
+
+from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
+    check_route_accounting_parity,
+    complement_weighted_pooled_a5_with_bootstrap_ci,
+    evaluate_food_posting_by_conditioning,
+    evaluate_option_a_food_contract,
+    median_finite,
+    sanitize_json_value,
+    summarize_secondary_fomite_hubs_across_cells,
+)
+from picard_framework.analysis.pre_voyage_seed_bank import (  # noqa: E402
+    ConditionalStratumEstimate,
+    combine_conditional_estimates,
+)
+
+_design = load_local_design()
+_impl = load_regime1_module("reduce.py", "noro_regime1_option_a_renewal_reduce_impl")
+
+REDUCTION_SCHEMA = "crusher/noro-regime1-option-a-renewal-v1-reduction/v1"
+_EVALUATION_FILENAME = "regime1_noro_exploratory_evaluation.json"
+
+
+def _rate(row: dict[str, Any], count_key: str) -> float | None:
+    try:
+        denom = int(row["n_pax"]) + int(row["n_crew"])
+        num = int(row[count_key])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return (num / denom) if denom > 0 else None
+
+
+def _posted_indicator(row: dict[str, Any]) -> float:
+    return 1.0 if bool(row.get("vsp_posted")) else 0.0
+
+
+_WEIGHTED_METRICS: dict[str, Callable[[dict[str, Any]], float | None]] = {
+    "ever_infected_share": lambda row: _rate(row, "ever_infected"),
+    "ever_ill_share": lambda row: _rate(row, "ever_ill"),
+    "vsp_posted": _posted_indicator,
+}
+
+
+def _mean_estimate(stratum: str, values: list[float]) -> ConditionalStratumEstimate | None:
+    if len(values) < 2:
+        return None
+    mean = sum(values) / len(values)
+    sample_var = sum((v - mean) ** 2 for v in values) / (len(values) - 1)
+    var_mean = sample_var / len(values)
+    if not math.isfinite(mean) or not math.isfinite(var_mean):
+        return None
+    return ConditionalStratumEstimate(stratum=stratum, mean=mean, variance=var_mean)
+
+
+def _food_stratum(row: dict[str, Any]) -> str | None:
+    cohort = str(row.get("cohort_type") or "")
+    if cohort not in ("food_only_receipt_conditioned", "food_only_receipt_null"):
+        return None
+    try:
+        seed = int(row["seed"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if cohort == "food_only_receipt_null":
+        return "null" if seed in _design.NULL_SEED_SET else None
+    return _design.POSITIVE_SEED_TO_STRATUM.get(seed)
+
+
+def _combine_food_strata(
+    rows: list[dict[str, Any]],
+    metric: Callable[[dict[str, Any]], float | None],
+) -> dict[str, Any]:
+    analytic = {
+        str(k): float(v)
+        for k, v in _design.SEED_BANK["pooled"]["analytic_stratum_probabilities"].items()
+    }
+    strata = ("shellfish", "salad_leaf", "fresh_produce", "null")
+    by_hull: dict[tuple[str, str], list[float]] = defaultdict(list)
+    pooled_by_stratum: dict[str, list[float]] = defaultdict(list)
+    for row in rows:
+        stratum = _food_stratum(row)
+        hull = str(row.get("hull_label") or "")
+        val = metric(row)
+        if stratum is not None and hull and val is not None and math.isfinite(val):
+            by_hull[(hull, stratum)].append(val)
+            pooled_by_stratum[stratum].append(val)
+
+    per_hull: dict[str, Any] = {}
+    for hull in [str(h["hull_label"]) for h in _design.HULLS]:
+        per_hull[hull] = _combine_one_stratum_set(
+            {s: by_hull.get((hull, s), []) for s in strata},
+            analytic,
+        )
+    pooled = _combine_one_stratum_set(
+        {s: pooled_by_stratum.get(s, []) for s in strata},
+        analytic,
+    )
+    return {"pooled": pooled, "per_hull": per_hull}
+
+
+def _combine_one_stratum_set(
+    values_by_stratum: dict[str, list[float]],
+    analytic: dict[str, float],
+    *,
+    conservation_zero_strata: frozenset[str] = frozenset(),
+) -> dict[str, Any]:
+    estimates: list[ConditionalStratumEstimate] = []
+    counts: dict[str, int] = {}
+    missing: list[str] = []
+    for stratum, prob in sorted(analytic.items()):
+        vals = list(values_by_stratum.get(stratum, []))
+        counts[stratum] = len(vals)
+        if stratum in conservation_zero_strata and not vals:
+            estimates.append(ConditionalStratumEstimate(stratum=stratum, mean=0.0, variance=0.0))
+            continue
+        est = _mean_estimate(stratum, vals)
+        if est is None and prob > 0.0:
+            missing.append(stratum)
+        elif est is not None:
+            estimates.append(est)
+    if missing:
+        return {
+            "status": "incomplete_conditional_replicates",
+            "missing_or_under_replicated_strata": missing,
+            "replicate_counts": counts,
+        }
+    return {
+        "status": "complete",
+        "replicate_counts": counts,
+        "conservation_zero_strata": sorted(conservation_zero_strata),
+        "fixed_analytic_probability_combination": combine_conditional_estimates(
+            estimates, analytic,
+        ),
+    }
+
+
+def build_food_option_a_report(
+    rows: list[dict[str, Any]],
+    parity_checks: list[dict[str, Any]],
+) -> dict[str, Any]:
+    metrics = {
+        name: _combine_food_strata(rows, fn)
+        for name, fn in _WEIGHTED_METRICS.items()
+    }
+    pooled_post = metrics["vsp_posted"]["pooled"]
+    uncond_est = (
+        pooled_post.get("fixed_analytic_probability_combination")
+        if pooled_post.get("status") == "complete"
+        else None
+    )
+    food_parity = [
+        p for r, p in zip(rows, parity_checks)
+        if str(r.get("cohort_type") or "") in (
+            "food_only_receipt_conditioned", "food_only_receipt_null",
+        )
+    ]
+    contract = evaluate_option_a_food_contract(
+        rows,
+        unconditional_posting_estimate=uncond_est,
+        parity_checks=food_parity,
+    )
+    return {
+        "seed_bank_manifest_sha256": _design.SEED_BANK_SHA256,
+        "option_a_contract": contract,
+        "importance_weighted_metrics": metrics,
+    }
+
+
+def _boarding_hull_metrics(
+    hull_label: str,
+    hull_rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    bank = _design.RENEWAL_BOARDING_BANKS[hull_label]
+    analytic = {
+        str(k): float(v)
+        for k, v in bank["pooled"]["analytic_stratum_probabilities"].items()
+    }
+    window_strata = {str(w["stratum"]) for w in bank["windows"]}
+    conservation_zero = (
+        frozenset({"null_no_founder"})
+        if "null_no_founder" not in window_strata
+        else frozenset()
+    )
+    weighted: dict[str, Any] = {}
+    for metric_name, fn in _WEIGHTED_METRICS.items():
+        by_stratum: dict[str, list[float]] = defaultdict(list)
+        for row in hull_rows:
+            stratum = str(row.get("stratum") or "")
+            val = fn(row)
+            if stratum and val is not None and math.isfinite(val):
+                by_stratum[stratum].append(val)
+        weighted[metric_name] = _combine_one_stratum_set(
+            by_stratum,
+            analytic,
+            conservation_zero_strata=conservation_zero,
+        )
+    active = [r for r in hull_rows if str(r.get("cohort_type")) == "renewal_boarding_primary"]
+    return {
+        "rows_total": len(hull_rows),
+        "rows_active": len(active),
+        "analytic_stratum_probabilities": analytic,
+        "null_stratum_conservation_zero": bool(conservation_zero),
+        "importance_weighted_metrics": weighted,
+        "active_medians": {
+            "a3_1_pre_censoring_age_reportable": median_finite(
+                [r.get("a3_1_pre_censoring_age_reportable") for r in active],
+            ),
+            "a3_2_onboard_right_censored": median_finite(
+                [r.get("a3_2_onboard_right_censored") for r in active],
+            ),
+            "a5_posted": median_finite([r.get("a5_posted") for r in active]),
+        },
+    }
+
+
+def build_renewal_boarding_report(
+    rows: list[dict[str, Any]],
+    fomite_telemetries: list[dict[str, Any]],
+    *,
+    n_bootstrap: int = 2000,
+) -> dict[str, Any]:
+    boarding_rows = [
+        r for r in rows
+        if str(r.get("cohort_type") or "") in (
+            "renewal_boarding_primary", "renewal_boarding_null",
+        )
+    ]
+    active_rows = [
+        r for r in boarding_rows
+        if str(r.get("cohort_type") or "") == "renewal_boarding_primary"
+    ]
+    per_hull = {
+        str(h["hull_label"]): _boarding_hull_metrics(
+            str(h["hull_label"]),
+            [r for r in boarding_rows if str(r.get("hull_label")) == str(h["hull_label"])],
+        )
+        for h in _design.HULLS
+    }
+    return {
+        "seed_bank_bundle_sha256": _design.SEED_BANK_BUNDLE_SHA256,
+        "rows_total": len(boarding_rows),
+        "rows_active": len(active_rows),
+        "per_hull": per_hull,
+        "complement_weighted_a5_active": complement_weighted_pooled_a5_with_bootstrap_ci(
+            active_rows, n_bootstrap=n_bootstrap,
+        ),
+        "secondary_fomite_hubs_boarding": summarize_secondary_fomite_hubs_across_cells(
+            fomite_telemetries,
+        ),
+    }
+
+
+def reduce_directory(
+    input_dir: Path,
+    out_dir: Path,
+    *,
+    allow_partial: bool = False,
+    allow_short_epochs: bool = False,
+    n_bootstrap: int = 2000,
+) -> dict[str, Any]:
+    report = _impl.reduce_directory(
+        input_dir,
+        out_dir,
+        allow_partial=allow_partial,
+        allow_short_epochs=allow_short_epochs,
+        n_bootstrap=n_bootstrap,
+    )
+    cells = _impl.load_artifacts(input_dir)
+    ordered_indices = sorted(cells)
+    rows = [dict(cells[idx]["row"]) for idx in ordered_indices]
+    diags = [dict(cells[idx].get("diagnostics") or {}) for idx in ordered_indices]
+    parity_checks = [
+        check_route_accounting_parity(
+            row,
+            diag.get("common_source_telemetry"),
+            diag.get("secondary_fomite_cascade_telemetry"),
+        )
+        for row, diag in zip(rows, diags)
+    ]
+    parity_failures = [
+        {"matrix_index": idx, **parity}
+        for idx, parity in zip(ordered_indices, parity_checks)
+        if not parity["parity_ok"]
+    ]
+    active_food_rows = [
+        r for r in rows if str(r.get("cohort_type")) == "food_only_receipt_conditioned"
+    ]
+    boarding_fomite = [
+        diag.get("secondary_fomite_cascade_telemetry") or {}
+        for row, diag in zip(rows, diags)
+        if str(row.get("cohort_type") or "") in (
+            "renewal_boarding_primary", "renewal_boarding_null",
+        )
+    ]
+
+    report["schema"] = REDUCTION_SCHEMA
+    report["evaluation"]["route_accounting_parity_audit"] = {
+        "cells_checked": len(parity_checks),
+        "all_exact": not parity_failures,
+        "dropped_events_total": sum(int(p["dropped_events"]) for p in parity_checks),
+        "failures": parity_failures,
+    }
+    report["evaluation"]["food_posting_by_conditioning"] = (
+        evaluate_food_posting_by_conditioning(active_food_rows)
+    )
+    report["evaluation"]["food_option_a"] = build_food_option_a_report(rows, parity_checks)
+    report["evaluation"]["renewal_boarding"] = build_renewal_boarding_report(
+        rows, boarding_fomite, n_bootstrap=n_bootstrap,
+    )
+    eval_path = Path(out_dir) / _EVALUATION_FILENAME
+    eval_path.write_text(
+        json.dumps(sanitize_json_value(report), indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    return report
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input-dir", type=Path, required=True)
+    parser.add_argument("--out", "--output-dir", dest="out", type=Path, required=True)
+    parser.add_argument("--allow-partial", action="store_true")
+    parser.add_argument("--smoke-sample", action="store_true")
+    parser.add_argument("--bootstrap", type=int, default=2000)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    report = reduce_directory(
+        args.input_dir,
+        args.out,
+        allow_partial=args.allow_partial or args.smoke_sample,
+        allow_short_epochs=args.smoke_sample,
+        n_bootstrap=args.bootstrap,
+    )
+    print(json.dumps({
+        "campaign_id": _design.CAMPAIGN_ID,
+        "observed_cells": report["evaluation"]["observed_cells"],
+        "expected_cells": report["evaluation"]["expected_cells"],
+        "route_parity_all_exact": report["evaluation"]["route_accounting_parity_audit"]["all_exact"],
+    }))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

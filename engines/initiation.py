@@ -256,6 +256,7 @@ class BoardingReport:
     # a denied host was never aboard.
     preboarding: dict[str, Any] | None = None
     preboarding_reportable_ids: tuple[int, ...] = ()
+    count_stream_witness: dict[str, Any] | None = None
 
 
 # ── Configuration resolution ─────────────────────────────────────────────
@@ -1622,6 +1623,90 @@ def _stamp_symptomatic_history(
     # host sought ashore is unmodelled, so its drawn duration is untreated.
 
 
+BOARDING_STREAM_KEY = 0xB0AD
+BOARDING_COUNT_STREAM_SUBKEY = 0xC001
+
+
+def _pathogen_stream_token(pathogen_id: str) -> int:
+    import hashlib
+
+    return int.from_bytes(
+        hashlib.sha256(str(pathogen_id).encode("utf-8")).digest()[:4],
+        "big",
+    )
+
+
+def boarding_count_rng_for_seed(
+    seed: int,
+    pathogen_id: str,
+    *,
+    day: int = 0,
+) -> np.random.Generator:
+    """Derive the exact zero-epoch Binomial count RNG for ``(seed, pathogen_id, day)``."""
+    token = _pathogen_stream_token(pathogen_id)
+    spawn_key = (
+        (BOARDING_STREAM_KEY, BOARDING_COUNT_STREAM_SUBKEY, token)
+        if int(day) == 0
+        else (BOARDING_STREAM_KEY, BOARDING_COUNT_STREAM_SUBKEY, token, int(day))
+    )
+    return np.random.default_rng(
+        np.random.SeedSequence(int(seed), spawn_key=spawn_key),
+    )
+
+
+def _boarding_count_rng(
+    rng: np.random.Generator,
+    pathogen_id: str,
+    *,
+    day: int = 0,
+) -> np.random.Generator:
+    """Derive a dedicated count-draw sub-stream from ``rng`` without advancing it."""
+    seed_seq = getattr(rng.bit_generator, "seed_seq", None)
+    entropy = getattr(seed_seq, "entropy", None)
+    if entropy is None:
+        return rng
+    parent_key = tuple(getattr(seed_seq, "spawn_key", ()) or ())
+    token = _pathogen_stream_token(pathogen_id)
+    suffix = (
+        (BOARDING_COUNT_STREAM_SUBKEY, token)
+        if int(day) == 0
+        else (BOARDING_COUNT_STREAM_SUBKEY, token, int(day))
+    )
+    return np.random.default_rng(
+        np.random.SeedSequence(entropy, spawn_key=(*parent_key, *suffix)),
+    )
+
+
+def draw_boarding_role_counts(
+    count_rng: np.random.Generator,
+    *,
+    n_by_role: dict[str, int],
+    symptomatic_stream: bool,
+    sym_prevalence_by_role: dict[str, float],
+    asym_prevalence_by_role: dict[str, float],
+) -> dict[str, tuple[int, int]]:
+    """Draw ``(sym_count, asym_count)`` per role in canonical ``_ROLES`` order."""
+    counts: dict[str, tuple[int, int]] = {}
+    for role in _ROLES:
+        n_eligible = max(0, int(n_by_role.get(role, 0)))
+        if n_eligible <= 0:
+            counts[role] = (0, 0)
+            continue
+        sym_count = (
+            int(count_rng.binomial(n_eligible, float(sym_prevalence_by_role[role])))
+            if symptomatic_stream
+            else 0
+        )
+        asym_pool = max(0, n_eligible - sym_count)
+        asym_count = (
+            int(count_rng.binomial(asym_pool, float(asym_prevalence_by_role[role])))
+            if asym_pool > 0
+            else 0
+        )
+        counts[role] = (sym_count, asym_count)
+    return counts
+
+
 def _draw_symptomatic_role(
     spec: BoardingSpec,
     agents: list[Any],
@@ -1633,6 +1718,8 @@ def _draw_symptomatic_role(
     composition: dict[str, int],
     tallies: _PreboardingTallies | None = None,
     screen_rng: np.random.Generator | None = None,
+    *,
+    pre_drawn_count: int | None = None,
 ) -> None:
     """The ill-at-embarkation share of one role's renewal prevalence.
 
@@ -1647,12 +1734,15 @@ def _draw_symptomatic_role(
     ]
     if not pool:
         return
-    prevalence = (
-        spec.symptomatic_passenger_prevalence
-        if role == ROLE_PASSENGER
-        else spec.symptomatic_crew_prevalence
-    )
-    count = int(rng.binomial(len(pool), prevalence))
+    if pre_drawn_count is not None:
+        count = int(pre_drawn_count)
+    else:
+        prevalence = (
+            spec.symptomatic_passenger_prevalence
+            if role == ROLE_PASSENGER
+            else spec.symptomatic_crew_prevalence
+        )
+        count = int(rng.binomial(len(pool), prevalence))
     if count <= 0:
         return
     chosen = rng.choice(pool, size=min(count, len(pool)), replace=False)
@@ -1737,6 +1827,8 @@ def draw_boarding_cohort(
     profile: dict[str, Any],
     clock: Any,
     rng: np.random.Generator,
+    *,
+    day: int = 0,
 ) -> BoardingReport:
     """Draw one pathogen's boarding cohort over the eligible population.
 
@@ -1765,20 +1857,60 @@ def draw_boarding_cohort(
         ROLE_PASSENGER: spec.passenger_prevalence,
         ROLE_CREW: spec.crew_prevalence,
     }
+    sym_prevalence_by_role = {
+        ROLE_PASSENGER: spec.symptomatic_passenger_prevalence,
+        ROLE_CREW: spec.symptomatic_crew_prevalence,
+    }
+    eligible_counts = {
+        role: sum(1 for agent in agents if _eligible(agent, spec.pathogen_id, role))
+        for role in _ROLES
+    }
+    count_rng = _boarding_count_rng(rng, spec.pathogen_id, day=day)
+    role_counts = draw_boarding_role_counts(
+        count_rng,
+        n_by_role=eligible_counts,
+        symptomatic_stream=bool(spec.symptomatic_stream),
+        sym_prevalence_by_role=sym_prevalence_by_role,
+        asym_prevalence_by_role=prevalence_by_role,
+    )
+    sym_pax, asym_pax = role_counts[ROLE_PASSENGER]
+    sym_crew, asym_crew = role_counts[ROLE_CREW]
+    count_witness = {
+        "rng_stream_key": hex(BOARDING_STREAM_KEY),
+        "rng_count_subkey": hex(BOARDING_COUNT_STREAM_SUBKEY),
+        "day": int(day),
+        "n_pax": int(eligible_counts[ROLE_PASSENGER]),
+        "n_crew": int(eligible_counts[ROLE_CREW]),
+        "sym_pax": int(sym_pax),
+        "asym_pax": int(asym_pax),
+        "sym_crew": int(sym_crew),
+        "asym_crew": int(asym_crew),
+        "sym_total": int(sym_pax + sym_crew),
+        "asym_total": int(asym_pax + asym_crew),
+        "total_boarded_drawn": int(sym_pax + asym_pax + sym_crew + asym_crew),
+    }
     for role in _ROLES:
+        sym_count, asym_count = role_counts[role]
         _draw_prevalence_role(
             spec, agents, profile, clock, rng, role,
             prevalence_by_role[role], drawn_by_role, composition,
             tallies, screen_rng,
+            pre_drawn_counts=(sym_count, asym_count),
         )
     if spec.preboarding is None or tallies is None:
-        return BoardingReport(spec.pathogen_id, drawn_by_role, composition)
+        return BoardingReport(
+            spec.pathogen_id,
+            drawn_by_role,
+            composition,
+            count_stream_witness=count_witness,
+        )
     return BoardingReport(
         spec.pathogen_id, drawn_by_role, composition,
         preboarding=tallies.payload(spec.preboarding),
         preboarding_reportable_ids=tuple(sorted(
             tallies.reportable[ROLE_PASSENGER] | tallies.reportable[ROLE_CREW],
         )),
+        count_stream_witness=count_witness,
     )
 
 
@@ -1796,6 +1928,8 @@ def _draw_prevalence_role(
     composition: dict[str, int],
     tallies: Any,
     screen_rng: np.random.Generator | None,
+    *,
+    pre_drawn_counts: tuple[int, int] | None = None,
 ) -> None:
     """One role's prevalence draw: pool, Binomial count, without-replacement who."""
     if spec.symptomatic_stream:
@@ -1805,6 +1939,9 @@ def _draw_prevalence_role(
         _draw_symptomatic_role(
             spec, agents, profile, clock, rng,
             role, drawn_by_role, composition, tallies, screen_rng,
+            pre_drawn_count=(
+                pre_drawn_counts[0] if pre_drawn_counts is not None else None
+            ),
         )
     pool = [
         agent for agent in agents
@@ -1812,11 +1949,15 @@ def _draw_prevalence_role(
     ]
     if not pool:
         return
-    count = int(rng.binomial(len(pool), prevalence))
+    count = (
+        int(pre_drawn_counts[1])
+        if pre_drawn_counts is not None
+        else int(rng.binomial(len(pool), prevalence))
+    )
     if count <= 0:
         return
     chosen = _select_prevalent(
-        pool, count, spec.pathogen_id, profile, rng,
+        pool, min(count, len(pool)), spec.pathogen_id, profile, rng,
     )
     for agent in chosen:
         state = _board_one_host(
@@ -2099,6 +2240,7 @@ def draw_port_call(
         draw_boarding_cohort(
             spec, engine.agents, profiles[spec.pathogen_id],
             engine.clock, engine.boarding_rng,
+            day=int(epoch),
         )
         for spec in plan.boarding
         if spec.epoch == epoch
@@ -2136,6 +2278,8 @@ def record_boarding_reports(engine: Any, reports: list[BoardingReport]) -> None:
         }
         if report.preboarding is not None:
             entry["preboarding_assessment"] = report.preboarding
+        if report.count_stream_witness is not None:
+            entry["count_stream_witness"] = dict(report.count_stream_witness)
         boarding[report.pathogen_id] = entry
         ids.update(report.preboarding_reportable_ids)
 
@@ -2180,6 +2324,10 @@ def build_initiation_manifest(
                 **(
                     {"preboarding_assessment": report.preboarding}
                     if report.preboarding is not None else {}
+                ),
+                **(
+                    {"count_stream_witness": dict(report.count_stream_witness)}
+                    if report.count_stream_witness is not None else {}
                 ),
             }
             for report in reports
