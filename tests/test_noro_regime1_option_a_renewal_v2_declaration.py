@@ -307,13 +307,17 @@ def test_zero_epoch_probes_replay_selected_seeds_deterministically() -> None:
     food_probe = generator.production_food_probe()
     for window in bundle["food_receipt_bank"]["windows"]:
         seed = int(window["selected_seeds"][0])
-        assert food_probe.probe_seed(seed) == food_probe.probe_seed(seed)
+        observed = food_probe.probe_seed(seed)
+        replayed = food_probe.probe_seed(seed)
+        assert replayed == observed
 
     for hull, n_pax, n_crew in generator.HULL_COMPLEMENTS:
         boarding_probe = generator.production_boarding_probe(hull, n_pax, n_crew)
         first_window = bundle["renewal_boarding_banks"][hull]["windows"][0]
         seed = int(first_window["selected_seeds"][0])
-        assert boarding_probe.probe_seed(seed) == boarding_probe.probe_seed(seed)
+        observed = boarding_probe.probe_seed(seed)
+        replayed = boarding_probe.probe_seed(seed)
+        assert replayed == observed
 
 
 @pytest.mark.slow
