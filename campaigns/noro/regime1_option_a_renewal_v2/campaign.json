@@ -15,14 +15,14 @@
     "shm": 512
   },
   "image_tag": "regime1-option-a-renewal-v2-20261231",
-  "image_digest": null,
-  "engine_git_sha": null,
-  "engine_tree_sha256": null,
+  "image_digest": "sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+  "engine_git_sha": "c8be94500c2f3b858923a6641e5368c70195416c",
+  "engine_tree_sha256": "c9c0338603df3ab6922787a619fbb92b9223b9a63c4c2629f0808917b2b0e84a",
   "require_image_digest": true,
-  "lifecycle_status": "declared_pre_execution",
+  "lifecycle_status": "executed_matrix_complete_gate_failed",
   "execution_lock": {
     "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
-    "production_fanout_authorized": false,
+    "production_fanout_authorized": true,
     "authorized_single_child_canaries": {
       "food_receipt_positive": [
         0

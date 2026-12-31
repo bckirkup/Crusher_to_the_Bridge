@@ -130,13 +130,13 @@ def test_v2_campaign_declaration_shape_and_fail_closed_execution_boundary() -> N
     assert manifest["scientific_payload_contract"] == CONTRACT_V2
     assert design.SCIENTIFIC_PAYLOAD_CONTRACT == CONTRACT_V2
 
-    assert spec["lifecycle_status"] == "declared_pre_execution"
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["lifecycle_status"] == "executed_matrix_complete_gate_failed"
+    assert spec["image_digest"] == "sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc"
+    assert spec["engine_git_sha"] == "c8be94500c2f3b858923a6641e5368c70195416c"
+    assert spec["engine_tree_sha256"] == "c9c0338603df3ab6922787a619fbb92b9223b9a63c4c2629f0808917b2b0e84a"
     assert spec["require_image_digest"] is True
     assert spec["execution_lock"]["submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"] is True
-    assert spec["execution_lock"]["production_fanout_authorized"] is False
+    assert spec["execution_lock"]["production_fanout_authorized"] is True
     assert spec["governance"]["aws_submission_authorized_by_this_declaration"] is False
     assert spec["governance"]["production_fanout_authorized_by_this_declaration"] is False
     assert spec["s3_prefix"] == "campaign/noro_regime1_option_a_renewal_v2/"
@@ -165,7 +165,7 @@ def test_v2_campaign_declaration_shape_and_fail_closed_execution_boundary() -> N
     assert spec["governance"]["holdout_protections"] == design.HOLDOUT_PROTECTIONS
 
 
-def test_v2_launch_gate_and_execution_lock_remain_fail_closed() -> None:
+def test_v2_launch_gate_accepts_execution_pins_and_lock_copy_fails_closed() -> None:
     spec = _load_json(V2_DIR / "campaign.json")
     tier1 = run_tier1_manifest_gate(
         spec,
@@ -175,9 +175,7 @@ def test_v2_launch_gate_and_execution_lock_remain_fail_closed() -> None:
     )
     pin_checks = [check for check in tier1.checks if check.name == "manifest_pins"]
     assert len(pin_checks) == 1
-    assert pin_checks[0].passed is False
-    assert "image_digest" in pin_checks[0].detail
-    assert "engine_git_sha" in pin_checks[0].detail
+    assert pin_checks[0].passed is True
     non_pin_checks = [check for check in tier1.checks if check.name != "manifest_pins"]
     assert non_pin_checks
     assert all(check.passed for check in non_pin_checks)
@@ -199,8 +197,13 @@ def test_v2_launch_gate_and_execution_lock_remain_fail_closed() -> None:
         block="renewal_boarding_active",
         index=0,
     )
+    launcher._enforce_execution_lock(production_args, spec, None)
+    with pytest.raises(SystemExit, match="terminal lifecycle status"):
+        launcher._enforce_campaign_submittable(spec)
+    locked_spec = copy.deepcopy(spec)
+    locked_spec["execution_lock"]["production_fanout_authorized"] = False
     with pytest.raises(SystemExit, match="production fan-out is not authorized"):
-        launcher._enforce_execution_lock(production_args, spec, None)
+        launcher._enforce_execution_lock(production_args, locked_spec, None)
 
 
 def test_v2_seed_bank_shape_hash_integrity_and_zero_epoch_contract() -> None:

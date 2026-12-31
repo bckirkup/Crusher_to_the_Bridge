@@ -1,0 +1,112 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v2-execution-image-pins/v1",
+  "generated_at_utc": "2026-12-31T21:48:33.021244Z",
+  "source": {
+    "origin_main_sha": "c8be94500c2f3b858923a6641e5368c70195416c",
+    "merge_pr": 1671
+  },
+  "base_image": {
+    "local_tag": "picard-campaign:c8be9450",
+    "manifest_digest": "sha256:132a1baa317e73f42fe76549e132c56621e8078cabc93ab5549cd9c635e9fde1",
+    "tree_sha256": "b418e411460890712f20824d1c9ea96a304b414494a6509fd8c317174d5b32bf",
+    "python_base_digest": "sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534"
+  },
+  "campaign_image": {
+    "ecr_repository": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign",
+    "tag": "regime1-option-a-renewal-v2-20261231",
+    "digest": "sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+    "image_size_bytes": 734564560,
+    "pushed_at": "2026-12-31T21:30:16.874000+00:00",
+    "engine_git_sha": "c8be94500c2f3b858923a6641e5368c70195416c",
+    "engine_tree_sha256": "c9c0338603df3ab6922787a619fbb92b9223b9a63c4c2629f0808917b2b0e84a"
+  },
+  "job_definition_readback_revisions_1_through_8": [
+    {
+      "revision": 1,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+      "memory": "4096",
+      "vcpu": "1",
+      "shm": 512
+    },
+    {
+      "revision": 2,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+      "memory": "4096",
+      "vcpu": "1",
+      "shm": 512
+    },
+    {
+      "revision": 3,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+      "memory": "4096",
+      "vcpu": "1",
+      "shm": 512
+    },
+    {
+      "revision": 4,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+      "memory": "4096",
+      "vcpu": "1",
+      "shm": 512
+    },
+    {
+      "revision": 5,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+      "memory": "4096",
+      "vcpu": "1",
+      "shm": 512
+    },
+    {
+      "revision": 6,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+      "memory": "4096",
+      "vcpu": "1",
+      "shm": 512
+    },
+    {
+      "revision": 7,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+      "memory": "4096",
+      "vcpu": "1",
+      "shm": 512
+    },
+    {
+      "revision": 8,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+      "memory": "4096",
+      "vcpu": "1",
+      "shm": 512
+    }
+  ],
+  "all_readback_images_digest_pinned": true,
+  "job_definition_readback_revisions_9_through_12": [
+    {
+      "revision": 9,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc"
+    },
+    {
+      "revision": 10,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc"
+    },
+    {
+      "revision": 11,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc"
+    },
+    {
+      "revision": 12,
+      "status": "ACTIVE",
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc"
+    }
+  ]
+}
