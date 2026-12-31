@@ -136,11 +136,21 @@ maximum over seeds; maximum-valued fields are diagnostics or legacy
 fallbacks, and a one-cell cohort median is that cell's value. Missing,
 malformed, or non-finite numeric evidence remains fail-closed; campaign
 validators additionally fail closed when any required cohort cell lacks that
-evidence. Non-degeneracy
-hashes the scientific payloads after removing execution provenance and
+evidence. Legacy non-degeneracy
+hashes outcome-only scientific payloads after removing execution provenance and
 cell-coordinate identity echoes (including
 seed labels and the per-seed input-spec digest), so duplicated results cannot
-masquerade as independent seeds. The report must carry
+masquerade as independent seeds. The forward-only norovirus v2 realization
+contract keeps that identity stripping but hashes the outcome together with
+non-identity, already-attested mechanism-input witnesses (food receipt-planner
+draw digests and renewal boarding count/composition witnesses). Identical
+inputs plus identical outcomes therefore remain fail-closed, while independent
+sparse outcomes are not rejected merely because their downstream outcome rows
+collide. A successor campaign must predeclare the contract in its frozen campaign spec,
+and the validator receipt must emit `scientific_payload_contract`; legacy
+receipts remain measurements under the contract that produced them and are
+never retroactively revalidated. `scripts/campaign` refuses a missing,
+mismatched, or undeclared receipt contract before submission. The report must carry
 `campaign_queue` and `campaign_s3_prefix` matching the submission; when the
 campaign spec pins `image_digest` or `engine_git_sha`, the report must carry
 matching `campaign_image_digest` or `campaign_engine_git_sha` values. The

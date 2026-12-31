@@ -63,17 +63,16 @@ Image digest `sha256:5e1954dcbdf0231372178f87d8396b9d4a80ad567dc5e2801b6afc59c82
 - The repaired canary remains execution evidence only; it is not a substitute for the measured production readout.
 - No prior epidemiological measurement is newly withdrawn by this handoff.
 
-## 8. The single open decision
+## 8. Decision adjudicated after this handoff
 
-**Should the frozen strict active scientific-payload nondegeneracy contract continue to fail independent low-outcome replicate collisions, or should the owner explicitly adjudicate a forward-only contract amendment before any future campaign?**
+The open decision above was resolved by the owner with the verbatim selection: **“Redesign the nondegeneracy witness or payload canonicalization before any successor campaign.”** The forward-only adjudication and regression contract are recorded in `docs/ledger/NORO-REGIME1-NONDEGENERACY-REALIZATION-V2-01.md`.
 
-Options:
+Consequences for this handoff:
 
-1. Keep the contract exactly as-is; this production leg remains a measured gate-failed diagnostic and no closure witness exists.
-2. Adjudicate a forward-only amendment that distinguishes designed/stochastic low-outcome collisions using exact coordinates, raw artifact hashes, and witness evidence. This must be explicit and cannot be applied retroactively to declare the current leg valid without owner approval.
-3. Freeze a redesigned replicated-outcome nondegeneracy witness or different scientific-payload canonicalization before any successor campaign.
-
-Evidence that would settle it: owner decision plus, if amendment is desired, a pre-declared validator contract test matrix distinguishing independent sparse-outcome collisions from duplicated submissions or copied artifacts.
+- the production leg described here remains gate-failed under its strict outcome-only v1 receipt and is not retroactively revalidated;
+- successor campaigns may predeclare `crusher/scientific-realization-nondegeneracy/v2` before execution, causing scientific nondegeneracy to compare coordinate-stripped outcomes together with non-identity mechanism-input witnesses;
+- identical attested input realizations plus identical outcomes remain fail-closed;
+- no successor campaign, AWS submission, closure certification, or promotion is authorized by the adjudication itself.
 
 ## 9. Do not reopen
 
