@@ -1616,6 +1616,34 @@ def test_loader_pre_projection_marks_tampered_generation_time_summary(tmp_path: 
     )
 
 
+def test_loader_missing_generation_time_summaries_fail_closed(tmp_path: Path) -> None:
+    block_id = "subclin_clinical_only_empirical_t2320"
+    cell = _synthetic_iteration12_founder_cell(block_id, SEED_BASE)
+    del cell["realized_generation_time_d0_15"]
+    del cell["cohort_forward_generation_time"]
+    cells_dir = tmp_path / "cells"
+    _write_cell_artifacts([cell], cells_dir)
+
+    loaded = _load_cells_by_block(cells_dir, [block_id])[block_id][0]
+    marker_issues = loaded["generation_time_preprojection_contract_issues"]
+    assert "missing realized_generation_time_d0_15" in marker_issues
+    assert "missing cohort_forward_generation_time" in marker_issues
+
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(
+        json.dumps(_pinned_iteration12_campaign_spec(), indent=2) + "\n",
+        encoding="utf-8",
+    )
+    report = evaluate_iteration12_covid(
+        _load_cells_by_block(cells_dir, list(BLOCK_SPECS)),
+        campaign_path=pinned_path,
+        smoke_sample=True,
+    )
+    assert report["valid"] is False
+    assert any("missing realized_generation_time_d0_15" in error for error in report["errors"])
+    assert any("missing cohort_forward_generation_time" in error for error in report["errors"])
+
+
 def test_loader_pre_projection_marks_malformed_tree_and_observation_rows(tmp_path: Path) -> None:
     block_id = "subclin_clinical_only_empirical_t2320"
     cell = _synthetic_iteration12_founder_cell(block_id, SEED_BASE)

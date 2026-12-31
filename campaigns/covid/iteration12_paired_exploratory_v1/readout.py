@@ -79,7 +79,6 @@ from campaigns.covid.regime1_exploratory_v1.validate import (  # noqa: E402
 from crusher_labs.canonical_json import strict_json_loads  # noqa: E402
 from picard_framework.analysis.generation_time import (  # noqa: E402
     aggregate_cohort_forward_generation_time,
-    extract_cell_cohort_forward_generation_time,
 )
 
 DEFAULT_ITERATION12_CAMPAIGN_REL = "campaigns/covid/iteration12_paired_exploratory_v1/campaign.json"
@@ -219,8 +218,10 @@ def _execution_evidence_issues(
     return issues
 
 
-def _generation_time_lineage_consistency_issues(cell: Mapping[str, Any]) -> list[str]:
+def _generation_time_contract_and_lineage_issues(cell: Mapping[str, Any]) -> list[str]:
     return [
+        *_backward_gt_contract_issues(cell),
+        *_forward_gt_contract_issues(cell),
         *_backward_gt_consistency_issues(cell),
         *_forward_gt_consistency_issues(cell),
     ]
@@ -250,7 +251,7 @@ def _preprojection_evidence_issues(cell: Mapping[str, Any]) -> list[str]:
         ),
         (
             "generation_time_preprojection_contract_issues",
-            _generation_time_lineage_consistency_issues,
+            _generation_time_contract_and_lineage_issues,
             "generation-time pre-projection contract marker malformed",
         ),
         (
@@ -292,8 +293,6 @@ def _cell_evidence_issues(
     witness = cell.get("regime1_witness")
     if isinstance(witness, Mapping):
         issues.extend(_required_berthing_namespace_issues(witness))
-    issues.extend(_backward_gt_contract_issues(cell))
-    issues.extend(_forward_gt_contract_issues(cell))
     issues.extend(_preprojection_evidence_issues(cell))
     return issues
 
@@ -312,27 +311,18 @@ def _preserve_pre_projection_diagnostics(cell: dict[str, Any]) -> None:
         cell.pop(key, None)
     cell["step1_swab_allocation"] = extract_step1_swab_allocation(cell)
     cell["infection_truth_preprojection_contract_issues"] = _infection_truth_contract_issues(cell)
-    cell["generation_time_preprojection_contract_issues"] = [
-        *_backward_gt_consistency_issues(cell),
-        *_forward_gt_consistency_issues(cell),
-    ]
+    cell["generation_time_preprojection_contract_issues"] = _generation_time_contract_and_lineage_issues(cell)
     cell["transmission_tree_preprojection_contract_issues"] = _passive_transmission_tree_contract_issues(cell)
     cell["observation_provenance_preprojection_contract_issues"] = _observation_provenance_contract_issues(cell)
     cell["specimen_log_preprojection_contract_issues"] = _campaign_specimen_log_contract_issues(cell)
-    if "cohort_forward_generation_time" not in cell:
-        try:
-            cell["cohort_forward_generation_time"] = extract_cell_cohort_forward_generation_time(
-                cell,
-                include_samples=False,
-            )
-        except (AttributeError, TypeError, ValueError, OverflowError):
-            # Malformed raw lineage is reported through the pre-projection
-            # validation markers; absence of a summary is itself invalid.
-            pass
 
 
 def _load_iteration12_projected_cell(path: Path) -> dict[str, Any]:
-    return _load_projected_cell(path, before_projection=_preserve_pre_projection_diagnostics)
+    return _load_projected_cell(
+        path,
+        before_projection=_preserve_pre_projection_diagnostics,
+        derive_missing_summaries=False,
+    )
 
 
 def _load_cells_by_block(cells_dir: Path, block_ids: Sequence[str]) -> dict[str, list[dict[str, Any]]]:

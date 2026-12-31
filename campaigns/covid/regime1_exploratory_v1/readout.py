@@ -1796,18 +1796,23 @@ def _malformed_cell_marker(path: Path) -> dict[str, Any]:
     }
 
 
-def _load_projected_cell(path: Path, *, before_projection: Any = None) -> dict[str, Any]:
+def _load_projected_cell(
+    path: Path,
+    *,
+    before_projection: Any = None,
+    derive_missing_summaries: bool = True,
+) -> dict[str, Any]:
     try:
         cell = strict_json_loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return _malformed_cell_marker(path)
     if not isinstance(cell, dict):
         return _malformed_cell_marker(path)
-    if "role_stratified_day31" not in cell:
+    if derive_missing_summaries and "role_stratified_day31" not in cell:
         rs = _safe_role_summary(cell)
         if rs is not None:
             cell["role_stratified_day31"] = rs
-    if "realized_generation_time_d0_15" not in cell:
+    if derive_missing_summaries and "realized_generation_time_d0_15" not in cell:
         gt = _safe_gt_summary(cell)
         if gt is not None:
             cell["realized_generation_time_d0_15"] = gt
