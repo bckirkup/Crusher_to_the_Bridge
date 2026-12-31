@@ -1,0 +1,141 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v1-canary-execution/v1",
+  "date": "2026-12-31",
+  "campaign": "noro_regime1_option_a_renewal_v1",
+  "aws_account": "994254241749",
+  "aws_region": "us-east-1",
+  "queue": "picard-campaign-queue",
+  "s3_prefix": "campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/",
+  "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign:regime1-option-a-renewal-20261231-r2",
+  "image_digest": "sha256:5e1954dcbdf0231372178f87d8396b9d4a80ad567dc5e2801b6afc59c82180b0",
+  "engine_git_sha": "78ae5394ef604425af55a9c3637a90bc601786bf",
+  "engine_tree_sha256": "0147266168ff4fdea28cfda79be7b7fb58f6cc37777371df2570f638e6f0ad34",
+  "execution_lock": {
+    "production_fanout_authorized": false
+  },
+  "blocks": {
+    "food_receipt_positive": {
+      "operational_canary": {
+        "job_id": "d042018f-895c-425e-8665-c70331953907",
+        "job_name": "picard-noro-regime1-option-a-renewal-v1-food_receipt_positive-20261231-175950-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "picard-noro-regime1-option-a-renewal-v1:9",
+        "array_size": null,
+        "status_summary": null
+      },
+      "multi_child_canary_array": {
+        "job_id": "51dda648-1592-4852-a5b5-d5f5855789c2",
+        "job_name": "picard-noro-regime1-option-a-renewal-v1-food_receipt_positive-20261231-180549-first5-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "picard-noro-regime1-option-a-renewal-v1:13",
+        "array_size": 5,
+        "status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 5,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        }
+      },
+      "operational_receipt_file": "campaigns/noro/regime1_option_a_renewal_v1/receipts/operational_food_receipt_positive_validation.json"
+    },
+    "food_receipt_null": {
+      "operational_canary": {
+        "job_id": "854c2acd-bfb6-4687-a53f-d35bace9aeb9",
+        "job_name": "picard-noro-regime1-option-a-renewal-v1-food_receipt_null-20261231-175954-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "picard-noro-regime1-option-a-renewal-v1:10",
+        "array_size": null,
+        "status_summary": null
+      },
+      "multi_child_canary_array": {
+        "job_id": "40f0fc7d-6dcb-46f1-8004-4a48b8428e8d",
+        "job_name": "picard-noro-regime1-option-a-renewal-v1-food_receipt_null-20261231-180553-first5-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "picard-noro-regime1-option-a-renewal-v1:14",
+        "array_size": 5,
+        "status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 5,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        }
+      },
+      "operational_receipt_file": "campaigns/noro/regime1_option_a_renewal_v1/receipts/operational_food_receipt_null_validation.json"
+    },
+    "renewal_boarding_active": {
+      "operational_canary": {
+        "job_id": "21248452-5b1b-44db-8125-455ee37161f6",
+        "job_name": "picard-noro-regime1-option-a-renewal-v1-renewal_boarding_active-20261231-175959-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "picard-noro-regime1-option-a-renewal-v1:11",
+        "array_size": null,
+        "status_summary": null
+      },
+      "multi_child_canary_array": {
+        "job_id": "863b09f0-1182-4e09-85ad-c6a5d5c82313",
+        "job_name": "picard-noro-regime1-option-a-renewal-v1-renewal_boarding_active-20261231-180558-first24-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "picard-noro-regime1-option-a-renewal-v1:15",
+        "array_size": 24,
+        "status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 24,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        }
+      },
+      "operational_receipt_file": "campaigns/noro/regime1_option_a_renewal_v1/receipts/operational_renewal_boarding_active_validation.json"
+    },
+    "renewal_boarding_null": {
+      "operational_canary": {
+        "job_id": "1bf094a3-e288-4c9f-86cb-32ea55ff155b",
+        "job_name": "picard-noro-regime1-option-a-renewal-v1-renewal_boarding_null-20261231-180004-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "picard-noro-regime1-option-a-renewal-v1:12",
+        "array_size": null,
+        "status_summary": null
+      },
+      "multi_child_canary_array": {
+        "job_id": "3c4c367a-856d-401b-a965-b860de7522ae",
+        "job_name": "picard-noro-regime1-option-a-renewal-v1-renewal_boarding_null-20261231-180602-first5-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "picard-noro-regime1-option-a-renewal-v1:16",
+        "array_size": 5,
+        "status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 5,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        }
+      },
+      "operational_receipt_file": "campaigns/noro/regime1_option_a_renewal_v1/receipts/operational_renewal_boarding_null_validation.json"
+    }
+  },
+  "scientific_receipt": {
+    "valid": true,
+    "errors": [],
+    "cells_present": 39,
+    "canary_cells_validated": 20,
+    "canary_nondegenerate": true,
+    "canary_parameter_cell": {
+      "cohort_type": "renewal_boarding_primary",
+      "arm_id": "N1_hand_wash",
+      "hull_label": "expedition_cruise_450"
+    },
+    "missing_indexes": [],
+    "extra_indexes": [],
+    "receipt_file": "campaigns/noro/regime1_option_a_renewal_v1/receipts/scientific_canary_validation.json"
+  }
+}

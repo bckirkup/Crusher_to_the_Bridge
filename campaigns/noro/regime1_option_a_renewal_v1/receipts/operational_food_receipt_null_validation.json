@@ -1,0 +1,39 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/",
+  "campaign_id": "noro_regime1_option_a_renewal_v1",
+  "validation_mode": "operational",
+  "canary_layout": {
+    "operational_array_size": 5,
+    "scientific_block": "renewal_boarding_active",
+    "scientific_array_size": 24,
+    "scientific_hull_label": "expedition_cruise_450",
+    "operational_hull_labels": [
+      "expedition_cruise_450",
+      "classic_cruise_1900",
+      "spirit_cruise_3000",
+      "explorer_seas_06",
+      "mega_cruise_5000"
+    ],
+    "launcher_min_cells_one_parameter_cell": 20
+  },
+  "expected_indexes": [
+    50
+  ],
+  "missing_indexes": [],
+  "extra_indexes": [],
+  "canary_parameter_cell": {
+    "cohort_type": "food_only_receipt_null",
+    "arm_id": "N1_hand_wash",
+    "hull_label": "expedition_cruise_450"
+  },
+  "campaign_image_digest": "sha256:5e1954dcbdf0231372178f87d8396b9d4a80ad567dc5e2801b6afc59c82180b0",
+  "campaign_engine_git_sha": "78ae5394ef604425af55a9c3637a90bc601786bf",
+  "campaign_engine_tree_sha256": "0147266168ff4fdea28cfda79be7b7fb58f6cc37777371df2570f638e6f0ad34"
+}
