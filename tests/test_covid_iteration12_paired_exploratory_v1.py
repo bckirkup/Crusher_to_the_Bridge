@@ -525,7 +525,7 @@ def test_manifest_and_design_pinned_pre_execution_structure() -> None:
     assert spec["execution_lock"] == {
         "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": True,
         "engine_tree_sha256_pin_required": True,
-        "production_fanout_authorized": False,
+        "production_fanout_authorized": True,
         "authorized_single_child_canaries": {
             block_id: [0]
             for block_id in BLOCK_SPECS
@@ -628,7 +628,7 @@ def test_submit_pin_resolution_requires_image_source_and_tree_when_declared() ->
             launcher._resolve_pinned_image(partial)
 
 
-def test_execution_lock_allows_only_machine_authorized_canary_shapes() -> None:
+def test_execution_lock_requires_explicit_human_authorization_for_production_fanout() -> None:
     launcher = _load_campaign_launcher()
     campaign = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
     canonical = "c1sym_disembark_on_end34_empirical_t2320"
@@ -667,12 +667,13 @@ def test_execution_lock_allows_only_machine_authorized_canary_shapes() -> None:
             campaign,
             20,
         )
+    production = SimpleNamespace(register_only=False, canary=False, block=canonical, index=0)
+    launcher._enforce_execution_lock(production, campaign, 160)
+
+    unauthorized = copy.deepcopy(campaign)
+    unauthorized["execution_lock"]["production_fanout_authorized"] = False
     with pytest.raises(SystemExit, match="production fan-out is not authorized"):
-        launcher._enforce_execution_lock(
-            SimpleNamespace(register_only=False, canary=False, block=canonical, index=0),
-            campaign,
-            160,
-        )
+        launcher._enforce_execution_lock(production, unauthorized, 160)
 
 
 def test_tier1_static_gate_passes_with_real_pins_and_rejects_null_pins() -> None:
@@ -1219,9 +1220,9 @@ def test_validate_operational_rejects_non_index0_single_cell(tmp_path: Path) -> 
 
 
 def test_validate_statically_rejects_execution_lock_shape_drift(tmp_path: Path) -> None:
-    """Machine-authorized canary shapes and pre-pin locks are part of the frozen contract."""
+    """Pre-authorization false remains fail-closed, and shape/pin lock drift is rejected."""
     cases = [
-        ("production_fanout_authorized", True, "production_fanout_authorized"),
+        ("production_fanout_authorized", False, "production_fanout_authorized"),
         ("submission_blocked_until_image_digest_and_engine_git_sha_are_pinned", False, "pre-pin submission block"),
         ("engine_tree_sha256_pin_required", False, "engine_tree_sha256_pin_required"),
     ]

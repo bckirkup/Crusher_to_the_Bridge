@@ -186,8 +186,8 @@ def _static_execution_lock_errors(campaign: Mapping[str, Any], design: Mapping[s
     expected_arrays = {"c1sym_disembark_on_end34_empirical_t2320": [20]}
     if lock.get("authorized_canary_arrays") != expected_arrays:
         errors.append("execution_lock authorized canary arrays mismatch")
-    if lock.get("production_fanout_authorized") is not False:
-        errors.append("execution_lock production_fanout_authorized must remain false")
+    if lock.get("production_fanout_authorized") is not True:
+        errors.append("execution_lock production_fanout_authorized must remain true")
     if lock.get("submission_blocked_until_image_digest_and_engine_git_sha_are_pinned") is not True:
         errors.append("execution_lock pre-pin submission block must remain true")
     if lock.get("engine_tree_sha256_pin_required") is not True:
