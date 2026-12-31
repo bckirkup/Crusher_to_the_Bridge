@@ -1,0 +1,45 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v1-production-artifact-audit/v1",
+  "generated_at_utc": "2026-12-31T18:46:11Z",
+  "s3": {
+    "objects": 440,
+    "bytes": 21892854,
+    "cell_json_objects": 220,
+    "evidence_zip_objects": 220,
+    "missing_cell_keys": [],
+    "missing_evidence_keys": [],
+    "unexpected_keys": []
+  },
+  "compact_artifacts": {
+    "count": 220,
+    "sha256_unique": true,
+    "duplicate_hash_groups": {}
+  },
+  "evidence_zips": {
+    "count": 220,
+    "sha256_unique": true,
+    "duplicate_hash_groups": {},
+    "contract_errors": [],
+    "timeseries_epoch_mismatches": []
+  },
+  "provenance": {
+    "mismatch_count": 0,
+    "mismatches": []
+  },
+  "lineage": {
+    "error_count": 0,
+    "errors": []
+  },
+  "instance_types": {
+    "c7i.4xlarge": 96,
+    "c7a.4xlarge": 51,
+    "c7a.8xlarge": 20,
+    "c7i.12xlarge": 30,
+    "c6i.8xlarge": 23
+  },
+  "cpu_models": {
+    "Intel(R) Xeon(R) Platinum 8488C": 126,
+    "AMD EPYC 9R14": 71,
+    "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz": 23
+  }
+}

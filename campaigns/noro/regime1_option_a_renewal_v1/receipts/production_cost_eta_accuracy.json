@@ -1,0 +1,33 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v1-production-cost-eta-accuracy/v1",
+  "generated_at_utc": "2026-12-31T18:48:34Z",
+  "preflight_practical_planning_range_minutes": [
+    10,
+    30
+  ],
+  "measured_wall_clock_minutes_first_submission_created_to_last_child_stop": 10.21745,
+  "measured_wall_clock_minutes_first_child_start_to_last_child_stop": 9.58605,
+  "eta_within_preflight_range": true,
+  "lineage": {
+    "final_child_jobs": 220,
+    "newly_executed_unique_cells": 181,
+    "reused_completion_marker_cells": 39,
+    "successful_attempt_runtime_hours_newly_executed": 5.9825030555555525,
+    "all_attempt_runtime_hours_newly_executed_including_reclaimed": 6.095541111111107,
+    "production_noop_runtime_hours_reused": 0.01681527777777778
+  },
+  "reference_spot_cost_assumption_usd_per_vcpu_hour": [
+    0.02,
+    0.04
+  ],
+  "newly_executed_all_attempt_direct_child_slot_cost_usd": [
+    0.121911,
+    0.243822
+  ],
+  "all_production_child_direct_slot_cost_including_noops_usd": [
+    0.122247,
+    0.244494
+  ],
+  "memory_packing_caveat": "instance-hour cost may be higher than direct 1-vCPU child slot cost because 1 vCPU/4096 MiB children can under-pack mixed instance families",
+  "estimate_not_metered_cost": true
+}

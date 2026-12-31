@@ -1,0 +1,616 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v1-production-nondegeneracy-classification/v1",
+  "generated_at_utc": "2026-12-31T18:46:11Z",
+  "raw_artifact_sha256_unique": true,
+  "scientific_payloads_unique_count": 205,
+  "cells": 220,
+  "duplicate_groups": [
+    {
+      "scientific_payload_sha256": "e6a346ff7c4d7f12396874e0faa8e64656992134daf03a8091ff2972d593065b",
+      "size": 2,
+      "contains_active_cell": true,
+      "rows": [
+        {
+          "matrix_index": 83,
+          "cohort_type": "renewal_boarding_primary",
+          "hull_label": "expedition_cruise_450",
+          "seed": 402005,
+          "ever_infected": 1,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 1,
+            "sym_crew": 0,
+            "asym_crew": 1,
+            "total_boarded_drawn": 2
+          }
+        },
+        {
+          "matrix_index": 89,
+          "cohort_type": "renewal_boarding_primary",
+          "hull_label": "expedition_cruise_450",
+          "seed": 402013,
+          "ever_infected": 1,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 2,
+            "total_boarded_drawn": 2
+          }
+        }
+      ]
+    },
+    {
+      "scientific_payload_sha256": "871433923201194e22850782da62eb49186fa69ad6b16eb7842ed1ba521ab62b",
+      "size": 2,
+      "contains_active_cell": true,
+      "rows": [
+        {
+          "matrix_index": 113,
+          "cohort_type": "renewal_boarding_primary",
+          "hull_label": "classic_cruise_1900",
+          "seed": 412005,
+          "ever_infected": 3,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 2,
+            "sym_crew": 0,
+            "asym_crew": 3,
+            "total_boarded_drawn": 5
+          }
+        },
+        {
+          "matrix_index": 118,
+          "cohort_type": "renewal_boarding_primary",
+          "hull_label": "classic_cruise_1900",
+          "seed": 412019,
+          "ever_infected": 3,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 4,
+            "sym_crew": 0,
+            "asym_crew": 3,
+            "total_boarded_drawn": 7
+          }
+        }
+      ]
+    },
+    {
+      "scientific_payload_sha256": "5e07bfeb7e40ac6a96c14921270e2e8ddcfed690d497f175ef0621e98ee12f94",
+      "size": 5,
+      "contains_active_cell": false,
+      "rows": [
+        {
+          "matrix_index": 210,
+          "cohort_type": "renewal_boarding_null",
+          "hull_label": "expedition_cruise_450",
+          "seed": 404001,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 0,
+            "total_boarded_drawn": 0
+          }
+        },
+        {
+          "matrix_index": 211,
+          "cohort_type": "renewal_boarding_null",
+          "hull_label": "expedition_cruise_450",
+          "seed": 404005,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 0,
+            "total_boarded_drawn": 0
+          }
+        },
+        {
+          "matrix_index": 212,
+          "cohort_type": "renewal_boarding_null",
+          "hull_label": "expedition_cruise_450",
+          "seed": 404008,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 0,
+            "total_boarded_drawn": 0
+          }
+        },
+        {
+          "matrix_index": 213,
+          "cohort_type": "renewal_boarding_null",
+          "hull_label": "expedition_cruise_450",
+          "seed": 404016,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 0,
+            "total_boarded_drawn": 0
+          }
+        },
+        {
+          "matrix_index": 214,
+          "cohort_type": "renewal_boarding_null",
+          "hull_label": "expedition_cruise_450",
+          "seed": 404021,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 0,
+            "total_boarded_drawn": 0
+          }
+        }
+      ]
+    },
+    {
+      "scientific_payload_sha256": "890cb2c162f10a7bf7501c04f6a667a9fe2529fc3c04349988129219c5a673e5",
+      "size": 5,
+      "contains_active_cell": false,
+      "rows": [
+        {
+          "matrix_index": 215,
+          "cohort_type": "renewal_boarding_null",
+          "hull_label": "classic_cruise_1900",
+          "seed": 414947,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 0,
+            "total_boarded_drawn": 0
+          }
+        },
+        {
+          "matrix_index": 216,
+          "cohort_type": "renewal_boarding_null",
+          "hull_label": "classic_cruise_1900",
+          "seed": 416257,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 0,
+            "total_boarded_drawn": 0
+          }
+        },
+        {
+          "matrix_index": 217,
+          "cohort_type": "renewal_boarding_null",
+          "hull_label": "classic_cruise_1900",
+          "seed": 417832,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 0,
+            "total_boarded_drawn": 0
+          }
+        },
+        {
+          "matrix_index": 218,
+          "cohort_type": "renewal_boarding_null",
+          "hull_label": "classic_cruise_1900",
+          "seed": 418771,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 0,
+            "total_boarded_drawn": 0
+          }
+        },
+        {
+          "matrix_index": 219,
+          "cohort_type": "renewal_boarding_null",
+          "hull_label": "classic_cruise_1900",
+          "seed": 420576,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": {
+            "sym_pax": 0,
+            "asym_pax": 0,
+            "sym_crew": 0,
+            "asym_crew": 0,
+            "total_boarded_drawn": 0
+          }
+        }
+      ]
+    },
+    {
+      "scientific_payload_sha256": "3367948a25cb13704ede9db27af4c64a72634ab7e05621ba92ae667913457df4",
+      "size": 2,
+      "contains_active_cell": false,
+      "rows": [
+        {
+          "matrix_index": 50,
+          "cohort_type": "food_only_receipt_null",
+          "hull_label": "expedition_cruise_450",
+          "seed": 320001,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": null
+        },
+        {
+          "matrix_index": 55,
+          "cohort_type": "food_only_receipt_null",
+          "hull_label": "expedition_cruise_450",
+          "seed": 320002,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": null
+        }
+      ]
+    },
+    {
+      "scientific_payload_sha256": "0749855ee9af1dc5aa141f72c047a06c6cbc4a3215b8156eda5871a43057fad0",
+      "size": 2,
+      "contains_active_cell": false,
+      "rows": [
+        {
+          "matrix_index": 51,
+          "cohort_type": "food_only_receipt_null",
+          "hull_label": "classic_cruise_1900",
+          "seed": 320001,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": null
+        },
+        {
+          "matrix_index": 56,
+          "cohort_type": "food_only_receipt_null",
+          "hull_label": "classic_cruise_1900",
+          "seed": 320002,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": null
+        }
+      ]
+    },
+    {
+      "scientific_payload_sha256": "6642f69d8d63cd3dab55ef268a563657a43c88c912cbd1932ee55908cacc92d6",
+      "size": 2,
+      "contains_active_cell": false,
+      "rows": [
+        {
+          "matrix_index": 52,
+          "cohort_type": "food_only_receipt_null",
+          "hull_label": "spirit_cruise_3000",
+          "seed": 320001,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": null
+        },
+        {
+          "matrix_index": 57,
+          "cohort_type": "food_only_receipt_null",
+          "hull_label": "spirit_cruise_3000",
+          "seed": 320002,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": null
+        }
+      ]
+    },
+    {
+      "scientific_payload_sha256": "5a06764f48fe4eeb692be33be1024d8f1be01dafa64f7d87e0d2ec512265a34d",
+      "size": 2,
+      "contains_active_cell": false,
+      "rows": [
+        {
+          "matrix_index": 53,
+          "cohort_type": "food_only_receipt_null",
+          "hull_label": "explorer_seas_06",
+          "seed": 320001,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": null
+        },
+        {
+          "matrix_index": 58,
+          "cohort_type": "food_only_receipt_null",
+          "hull_label": "explorer_seas_06",
+          "seed": 320002,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": null
+        }
+      ]
+    },
+    {
+      "scientific_payload_sha256": "1cfdc9af199cab710b0ed51eefa634a61b829233dc2019a24ba7f6df9955c274",
+      "size": 2,
+      "contains_active_cell": false,
+      "rows": [
+        {
+          "matrix_index": 54,
+          "cohort_type": "food_only_receipt_null",
+          "hull_label": "mega_cruise_5000",
+          "seed": 320001,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": null
+        },
+        {
+          "matrix_index": 59,
+          "cohort_type": "food_only_receipt_null",
+          "hull_label": "mega_cruise_5000",
+          "seed": 320002,
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "vsp_posted": false,
+          "route_counts": {
+            "route_count_food": 0,
+            "route_count_fomite": 0,
+            "route_count_direct_contact": 0,
+            "route_count_caregiver": 0,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0
+          },
+          "boarding_witness": null
+        }
+      ]
+    }
+  ],
+  "active_duplicate_group_count": 2,
+  "active_duplicate_involved_cells": 4,
+  "null_duplicate_groups_are_designed_control_exemptions": true,
+  "classification": "two independent active replicate pairs collide on identical coordinate-stripped low-outcome scientific payloads; raw artifacts and exact coordinates remain unique, while designed all-zero null-control duplicates are exempt by the frozen validator"
+}
