@@ -65,6 +65,8 @@ _ANALYSIS_BINDING_OPTIONAL = {
     "timeout_seconds", "retry_attempts", "log_group", "log_prefix",
 }
 _DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+_HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _die(msg: str) -> "SystemExit":
@@ -118,6 +120,29 @@ def _enforce_campaign_submittable(spec: dict) -> None:
         )
 
 
+def _enforce_required_source_pins(spec: dict) -> None:
+    """Enforce optional campaign-declared source/tree pin requirements.
+
+    Legacy campaigns predate runtime-tree pinning, so these checks activate only
+    when a campaign explicitly opts in. Iteration-forward campaigns use this to
+    prevent a partially pinned manifest from consuming AWS before validation.
+    """
+    if spec.get("require_engine_git_sha") is True:
+        engine_sha = spec.get("engine_git_sha")
+        if not isinstance(engine_sha, str) or not _HEX40_RE.fullmatch(engine_sha):
+            raise _die(
+                "engine_git_sha is required when require_engine_git_sha=true "
+                "(null, missing, or malformed 40-hex source SHA rejected)",
+            )
+    if spec.get("require_engine_tree_sha256") is True:
+        tree_sha = spec.get("engine_tree_sha256")
+        if not isinstance(tree_sha, str) or not _HEX64_RE.fullmatch(tree_sha):
+            raise _die(
+                "engine_tree_sha256 is required when require_engine_tree_sha256=true "
+                "(null, missing, or malformed 64-hex tree hash rejected)",
+            )
+
+
 def _resolve_pinned_image(spec: dict) -> tuple[str, str]:
     """Resolve an immutable '@sha256:<64 hex>' image reference or fail closed (ADV-065/ADV-096)."""
     if "require_image_digest" in spec and spec.get("require_image_digest") is False:
@@ -133,20 +158,23 @@ def _resolve_pinned_image(spec: dict) -> tuple[str, str]:
                 "image_digest is required when require_image_digest=true "
                 "(null, missing, or malformed sha256 digest rejected; ADV-065/ADV-096)",
             )
-        return "@", digest
-    if digest:
+        resolved = ("@", digest)
+    elif digest:
         if not isinstance(digest, str) or not _DIGEST_RE.match(digest):
             raise _die("image_digest must be 'sha256:<64 hex>'")
-        return "@", digest
-    if "@" in image_ref:
+        resolved = ("@", digest)
+    elif "@" in image_ref:
         embedded = image_ref.rsplit("@", 1)[1]
         if not _DIGEST_RE.match(embedded):
             raise _die("image_tag digest must be 'sha256:<64 hex>'")
-        return ":", image_ref
-    raise _die(
-        "image_digest is required before rendering this campaign jobdef "
-        "(or embed '@sha256:<64 hex>' in image_tag)",
-    )
+        resolved = (":", image_ref)
+    else:
+        raise _die(
+            "image_digest is required before rendering this campaign jobdef "
+            "(or embed '@sha256:<64 hex>' in image_tag)",
+        )
+    _enforce_required_source_pins(spec)
+    return resolved
 
 
 def _cli_input_roots() -> tuple[str, ...]:
@@ -331,6 +359,7 @@ def _validate_canary_receipt(
         and (
             receipt.get("campaign_engine_tree_sha256") is not None
             or bool(lock.get("production_receipt_gate_path"))
+            or bool(lock.get("engine_tree_sha256_pin_required"))
         )
     )
     if require_tree:

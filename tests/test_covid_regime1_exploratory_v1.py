@@ -42,9 +42,12 @@ from campaigns.covid.regime1_exploratory_v1.readout import (  # noqa: E402
     EMPIRICAL_PASSENGER_CABIN_SIZE_RANGE,
     LEGACY_BERTHING_ENVELOPE,
     _cell_contract_issues,
+    _load_projected_cell,
+    _summarize_witnesses,
     evaluate_regime1_covid,
 )
 from campaigns.covid.regime1_exploratory_v1.runner import (  # noqa: E402
+    _covid_infection_truth,
     build_regime1_covid_run_spec,
     regime1_design_sha256,
     resolve_block_spec,
@@ -56,6 +59,7 @@ from campaigns.covid.regime1_exploratory_v1.validate import (  # noqa: E402
 from campaigns.covid.regime1_exploratory_v1.validate import (  # noqa: E402
     validate as validate_regime1_artifacts,
 )
+from engines.infection_dynamics_bridge import InfectionStatus  # noqa: E402
 from simulation_utils.launch_gate import run_launch_gate  # noqa: E402
 from simulation_utils.launch_gate.tier1_manifest import run_tier1_manifest_gate  # noqa: E402
 from simulation_utils.launch_gate.tier2_preflight import _resolve_platform_for_protocols  # noqa: E402
@@ -412,6 +416,30 @@ def test_canonical_runtime_scalar_args_fail_closed_on_mismatch() -> None:
         )
 
 
+def test_preprojection_callback_failure_marks_artifact_malformed(tmp_path: Path) -> None:
+    path = tmp_path / "cell_example_1.json"
+    path.write_text('{"cell": {"seed": 1}}\n', encoding="utf-8")
+
+    def _raise_key_error(cell: dict[str, Any]) -> None:
+        raise KeyError("malformed evidence")
+
+    loaded = _load_projected_cell(path, before_projection=_raise_key_error)
+    assert loaded["malformed_or_unreadable_artifact"] is True
+
+
+def test_witness_berthing_summary_prefers_initial_day0_allocation() -> None:
+    cell = {
+        "regime1_witness": {
+            "berthing": {"passenger_mean_cabin_size": 4.0, "crew_mean_cabin_size": 4.0},
+            "berthing_initial_day0": {"passenger_mean_cabin_size": 2.0, "crew_mean_cabin_size": 2.5},
+        },
+    }
+    summary = _summarize_witnesses([cell])
+    assert summary["passenger_mean_cabin_size_median"] == 2.0
+    assert summary["crew_mean_cabin_size_median"] == 2.5
+    assert summary["berthing_summary_semantics"] == "initial_day0_when_present_else_legacy_end_of_run"
+
+
 def test_zero_epoch_live_engine_witnesses_across_contrasts() -> None:
     """Execute 0-epoch cells through ShipSimulation and verify live realized witnesses."""
     p_dis = run_regime1_covid_cell("c1_disembark_on_t2320", SEED_BASE, num_epochs=0)
@@ -472,6 +500,65 @@ def test_zero_epoch_live_engine_witnesses_across_contrasts() -> None:
     assert p_emp["regime1_witness"]["caregiver_numeric_band_active"] is True
     assert p_emp["num_epochs"] == 0
     assert math.isclose(p_emp["epoch_duration_hours"], 1.0, abs_tol=1e-12)
+
+    w_emp = p_emp["regime1_witness"]
+    assert w_emp["berthing_initial_day0"] == w_emp["berthing_end_of_run"]
+    assert w_emp["berthing"] == w_emp["berthing_end_of_run"]
+    assert w_emp["berthing_capture"] == {
+        "schema": "crusher/cabin-berthing-capture/v1",
+        "legacy_berthing_field_semantics": "end_of_run",
+        "initial_day0_epoch": 0,
+        "end_of_run_epoch": 0,
+        "initial_day0_captured": True,
+    }
+    assert w_emp["quarantine_crew_berthing_end_state"]["active_at_end_of_run"] is False
+    assert p_emp["infection_truth"]["schema"] == "crusher/covid-infection-truth/v1"
+    assert p_emp["cohort_forward_generation_time"]["schema"] == "crusher/cohort-forward-generation-time/v1"
+
+
+def test_covid_infection_truth_omits_malformed_episode_metadata() -> None:
+    """Missing or non-integer episode metadata stays unknown instead of becoming episode 1."""
+    agents = [
+        SimpleNamespace(
+            agent_id=1,
+            infections={
+                "sars_cov2_resp": {
+                    "status": InfectionStatus.INFECTED,
+                    "episode": 2,
+                    "incubation_days": 3.0,
+                },
+            },
+        ),
+        SimpleNamespace(
+            agent_id=2,
+            infections={
+                "sars_cov2_resp": {
+                    "status": InfectionStatus.RECOVERED,
+                    "incubation_days": 4.0,
+                },
+            },
+        ),
+        SimpleNamespace(
+            agent_id=3,
+            infections={
+                "sars_cov2_resp": {
+                    "status": InfectionStatus.RECOVERED,
+                    "episode": 1.5,
+                    "incubation_days": 2.0,
+                },
+            },
+        ),
+    ]
+    sim = SimpleNamespace(engine=SimpleNamespace(agents=agents))
+
+    truth = _covid_infection_truth(sim)
+
+    assert truth["n_infection_records"] == 3
+    assert truth["episode_count_by_agent"] == {"1": 2}
+    assert truth["n_multi_episode_infection_records"] == 1
+    assert truth["n_infection_records_with_incubation"] == 3
+    assert truth["n_infection_records_missing_incubation"] == 0
+    assert truth["incubation_days_by_agent"] == {"1": 3.0, "2": 4.0, "3": 2.0}
 
 
 def _synthetic_founder_cell(

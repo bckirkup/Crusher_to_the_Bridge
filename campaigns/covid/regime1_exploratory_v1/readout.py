@@ -168,7 +168,7 @@ def exact_sign_test_p_value(n_positive: int, n_nonzero: int) -> float | None:
 
 
 def _holm_adjusted_p_values(rows: Sequence[Mapping[str, Any]]) -> dict[str, float | None]:
-    """Holm step-down adjusted p-values for the frozen seven-test family."""
+    """Holm step-down adjusted p-values for the frozen primary-test family."""
     m = len(rows)
     adjusted: dict[str, float | None] = {
         str(row["name"]): None for row in rows if row.get("p_value") is None
@@ -403,6 +403,7 @@ def _safe_gt_summary(cell: Mapping[str, Any]) -> dict[str, Any] | None:
         return None
 
 
+
 def _count_or_zero(value: Any) -> float:
     if _valid_count_value(value):
         return float(value)
@@ -538,6 +539,16 @@ def _day31_t4_scope_issues(cell: Mapping[str, Any]) -> list[str]:
     if isinstance(role, Mapping) and _valid_count_value(role.get("total_positives")) and _valid_count_value(positive):
         if not _positive_totals_match(role, positive):
             issues.append("mizumoto_day31_t4 positives do not match role-stratified total positives")
+    symptomatic = mizumoto.get("currently_symptomatic")
+    if isinstance(role, Mapping) and _valid_count_value(symptomatic):
+        role_symptomatic_values = [
+            (role.get(role_name) or {}).get("currently_symptomatic")
+            for role_name in ("passenger", "crew")
+        ]
+        if all(_valid_count_value(value) for value in role_symptomatic_values):
+            role_symptomatic_total = sum(float(value) for value in role_symptomatic_values)
+            if abs(role_symptomatic_total - float(symptomatic)) > 1e-9:
+                issues.append("mizumoto_day31_t4 symptomatic positives do not match role-stratified total")
     return issues
 
 
@@ -691,7 +702,9 @@ def _berthing_realization_issues(
     witness: Mapping[str, Any],
     occupancy_mode: str,
 ) -> list[str]:
-    berthing = witness.get("berthing")
+    berthing = witness.get("berthing_initial_day0")
+    if not isinstance(berthing, Mapping):
+        berthing = witness.get("berthing")
     if not isinstance(berthing, Mapping):
         return ["missing berthing realization witness"]
     issues = []
@@ -704,7 +717,51 @@ def _berthing_realization_issues(
     return issues
 
 
-def _arm_control_realization_issues(witness: Mapping[str, Any]) -> list[str]:
+def _berthing_capture_hygiene_issues(witness: Mapping[str, Any]) -> list[str]:
+    """Validate the namespaced capture when present; Iteration 1.1 artifacts predate it."""
+    initial = witness.get("berthing_initial_day0")
+    end = witness.get("berthing_end_of_run")
+    capture = witness.get("berthing_capture")
+    if initial is None and end is None and capture is None:
+        return []
+    issues = []
+    if not isinstance(initial, Mapping):
+        issues.append("missing initial Day-0 berthing witness")
+    if not isinstance(end, Mapping):
+        issues.append("missing end-of-run berthing witness")
+    if isinstance(end, Mapping) and end != witness.get("berthing"):
+        issues.append("legacy berthing field differs from end-of-run berthing")
+    if not isinstance(capture, Mapping):
+        issues.append("missing berthing capture metadata")
+    else:
+        if capture.get("legacy_berthing_field_semantics") != "end_of_run":
+            issues.append("legacy berthing field is not labelled end-of-run")
+        if capture.get("initial_day0_epoch") != 0:
+            issues.append("initial berthing capture epoch is not Day-0 epoch 0")
+        if capture.get("initial_day0_captured") is not True:
+            issues.append("initial Day-0 berthing was not captured before stepping")
+    return issues
+
+
+def _required_berthing_namespace_issues(witness: Mapping[str, Any]) -> list[str]:
+    """Require the post-repair berthing namespaces on newly generated artifacts."""
+    issues = []
+    for key in (
+        "berthing_initial_day0",
+        "berthing_end_of_run",
+        "berthing_capture",
+        "quarantine_crew_berthing_end_state",
+    ):
+        if not isinstance(witness.get(key), Mapping):
+            issues.append(f"missing required {key} witness namespace")
+    return issues
+
+
+def _arm_control_realization_issues(
+    witness: Mapping[str, Any],
+    *,
+    expected_subclinical_predicate_mode: str = "legacy",
+) -> list[str]:
     realized = witness.get("realized_arm_controls")
     if not isinstance(realized, Mapping):
         return ["missing realized arm-control witness"]
@@ -712,7 +769,7 @@ def _arm_control_realization_issues(witness: Mapping[str, Any]) -> list[str]:
     if not isinstance(emission, Mapping):
         return ["missing realized emission-control witness"]
     expected = {
-        "subclinical_predicate_mode": "legacy",
+        "subclinical_predicate_mode": str(expected_subclinical_predicate_mode),
         "pcr_sensitivity_mode": "ct_coupled_probit",
         "pcr_ct_coupled": True,
         "post_day21_rna_clearance_tail": True,
@@ -760,6 +817,7 @@ def _disembarkation_schedule_issues(
     schedule: Any,
     *,
     expected_disembarkation: bool,
+    expected_sop_end_day: int | None = None,
 ) -> list[str]:
     if not isinstance(schedule, Mapping):
         return ["missing disembarkation schedule witness"]
@@ -768,7 +826,12 @@ def _disembarkation_schedule_issues(
     issues = []
     if not isinstance(actual_days, list) or set(actual_days) != expected_days:
         issues.append(f"configured disembarkation milestone days != {sorted(expected_days)}")
-    expected_end_day = 34 if expected_disembarkation else 30
+    if expected_sop_end_day is not None:
+        expected_end_day = int(expected_sop_end_day)
+    elif expected_disembarkation:
+        expected_end_day = 34
+    else:
+        expected_end_day = 30
     if schedule.get("sop017_deddept_end_day") != expected_end_day:
         issues.append(f"SOP-017-DEDDEPT end day != {expected_end_day}")
     return issues
@@ -778,6 +841,7 @@ def _disembarkation_configuration_issues(
     witness: Mapping[str, Any],
     *,
     expected_disembarkation: bool,
+    expected_sop_end_day: int | None = None,
 ) -> list[str]:
     issues = []
     if witness.get("disembarkation_controller_present") is not True:
@@ -791,6 +855,7 @@ def _disembarkation_configuration_issues(
         _disembarkation_schedule_issues(
             witness.get("disembarkation_schedule"),
             expected_disembarkation=expected_disembarkation,
+            expected_sop_end_day=expected_sop_end_day,
         ),
     )
     return issues
@@ -861,9 +926,11 @@ def _witness_kagoshima_issues(
     cell: Mapping[str, Any],
     witness: Mapping[str, Any],
     block_spec: Mapping[str, Any],
+    *,
+    seed_base: int = SEED_BASE,
 ) -> list[str]:
     issues = []
-    expected_stratum = _expected_kagoshima_stratum(_cell_seed(cell))
+    expected_stratum = _expected_kagoshima_stratum(_cell_seed(cell), seed_base=seed_base)
     if witness.get("kagoshima_stratum_mode") != block_spec.get("kagoshima_stratum"):
         issues.append("witness Kagoshima stratification mode mismatch")
     if expected_stratum is not None and witness.get("resolved_kagoshima_stratum") != expected_stratum:
@@ -877,6 +944,7 @@ def _witness_disembarkation_request_issues(
     witness: Mapping[str, Any],
     *,
     expected_disembarkation: bool,
+    expected_sop_end_day: int | None = None,
 ) -> list[str]:
     issues = []
     if bool(witness.get("dp_feb19_21_disembarkation_requested")) is not expected_disembarkation:
@@ -889,6 +957,7 @@ def _witness_disembarkation_request_issues(
         _disembarkation_configuration_issues(
             witness,
             expected_disembarkation=expected_disembarkation,
+            expected_sop_end_day=expected_sop_end_day,
         ),
     )
     return issues
@@ -917,21 +986,36 @@ def _witness_coordinate_issues(
     block_spec: Mapping[str, Any],
     *,
     enforce_production_realization: bool = True,
+    kagoshima_seed_base: int = SEED_BASE,
 ) -> list[str]:
     witness = cell.get("regime1_witness")
     if not isinstance(witness, Mapping):
         return ["missing regime1_witness"]
     occupancy_mode = str(block_spec.get("occupancy_mode") or "legacy_fixed_berth")
     expected_disembarkation = bool(block_spec.get("dp_feb19_21_disembarkation"))
+    raw_sop_end_day = block_spec.get("sop017_deddept_end_day")
+    expected_sop_end_day = int(raw_sop_end_day) if raw_sop_end_day is not None else None
     issues = [
-        *_arm_control_realization_issues(witness),
+        *_arm_control_realization_issues(
+            witness,
+            expected_subclinical_predicate_mode=str(
+                block_spec.get("subclinical_predicate_mode", "legacy"),
+            ),
+        ),
         *_berthing_realization_issues(witness, occupancy_mode),
+        *_berthing_capture_hygiene_issues(witness),
         *_common_mode_structure_issues(witness),
         *_witness_basic_coordinate_issues(witness, block_id, block_spec),
-        *_witness_kagoshima_issues(cell, witness, block_spec),
+        *_witness_kagoshima_issues(
+            cell,
+            witness,
+            block_spec,
+            seed_base=kagoshima_seed_base,
+        ),
         *_witness_disembarkation_request_issues(
             witness,
             expected_disembarkation=expected_disembarkation,
+            expected_sop_end_day=expected_sop_end_day,
         ),
         *_witness_ventilation_issues(witness, block_spec),
     ]
@@ -974,10 +1058,10 @@ def _duration_contract_issues(
     return issues
 
 
-def _expected_kagoshima_stratum(seed: int | None) -> str | None:
+def _expected_kagoshima_stratum(seed: int | None, *, seed_base: int = SEED_BASE) -> str | None:
     if seed is None:
         return None
-    return "ashore" if (int(seed) - SEED_BASE) % 2 == 0 else "aboard"
+    return "ashore" if (int(seed) - int(seed_base)) % 2 == 0 else "aboard"
 
 
 def _kagoshima_contract_issues(
@@ -985,11 +1069,12 @@ def _kagoshima_contract_issues(
     block_spec: Mapping[str, Any],
     *,
     enforce_production: bool,
+    seed_base: int = SEED_BASE,
 ) -> list[str]:
     if not enforce_production:
         return []
     issues = []
-    expected = _expected_kagoshima_stratum(_cell_seed(cell))
+    expected = _expected_kagoshima_stratum(_cell_seed(cell), seed_base=seed_base)
     if str(block_spec.get("kagoshima_stratum") or "") != STRATUM:
         issues.append("frozen Kagoshima stratification mode mismatch")
     if expected is not None and cell.get("prestratified_kagoshima_stratum") != expected:
@@ -1021,10 +1106,44 @@ def _quarantine_protocol_contract_issues(
         issues.append("quarantine witness protocol_id is not SOP-017-DEDDEPT")
     if witness.get("activated") is not True:
         issues.append("SOP-017-DEDDEPT quarantine is not activated")
-    expected_end = 34 if bool(block_spec.get("dp_feb19_21_disembarkation")) else 30
+    configured_end = block_spec.get("sop017_deddept_end_day")
+    if configured_end is not None:
+        expected_end = int(configured_end)
+    elif bool(block_spec.get("dp_feb19_21_disembarkation")):
+        expected_end = 34
+    else:
+        expected_end = 30
     if witness.get("window_days") != [16, expected_end]:
         issues.append(f"SOP-017-DEDDEPT window_days != [16, {expected_end}]")
     return issues
+
+
+def _berthing_capture_epoch_contract_issues(cell: Mapping[str, Any]) -> list[str]:
+    """Cross-check namespaced capture timing when the new witness fields exist."""
+    witness = cell.get("regime1_witness")
+    if not isinstance(witness, Mapping):
+        return []
+    capture = witness.get("berthing_capture")
+    if capture is None:
+        return []
+    if not isinstance(capture, Mapping):
+        return ["berthing capture metadata is malformed"]
+    end_epoch = capture.get("end_of_run_epoch")
+    if isinstance(end_epoch, bool) or not isinstance(end_epoch, int) or end_epoch < 0:
+        return ["end-of-run berthing capture epoch is malformed"]
+    actual_epochs = cell.get("num_epochs")
+    if (
+        isinstance(actual_epochs, bool)
+        or not isinstance(actual_epochs, (int, float))
+        or not float(actual_epochs).is_integer()
+    ):
+        return []
+    expected_end = max(int(actual_epochs) - 1, 0)
+    if end_epoch != expected_end:
+        return [
+            f"end-of-run berthing capture epoch {end_epoch} != final stepped epoch {expected_end}",
+        ]
+    return []
 
 
 def _cell_contract_issues(
@@ -1035,6 +1154,7 @@ def _cell_contract_issues(
     production_num_epochs: int | None = 840,
     epoch_duration_hours: float | None = 1.0,
     enforce_production_duration: bool = True,
+    kagoshima_seed_base: int = SEED_BASE,
 ) -> list[str]:
     return [
         *_role_contract_issues(cell),
@@ -1044,6 +1164,7 @@ def _cell_contract_issues(
             cell,
             block_spec,
             enforce_production=enforce_production_duration,
+            seed_base=kagoshima_seed_base,
         ),
         *_quarantine_protocol_contract_issues(
             cell,
@@ -1055,6 +1176,7 @@ def _cell_contract_issues(
             block_id,
             block_spec,
             enforce_production_realization=enforce_production_duration,
+            kagoshima_seed_base=kagoshima_seed_base,
         ),
         *_duration_contract_issues(
             cell,
@@ -1062,6 +1184,7 @@ def _cell_contract_issues(
             epoch_duration_hours=epoch_duration_hours,
             enforce_production_duration=enforce_production_duration,
         ),
+        *_berthing_capture_epoch_contract_issues(cell),
     ]
 
 
@@ -1168,6 +1291,9 @@ def _audit_block_completeness(
     production_num_epochs: int | None = 840,
     epoch_duration_hours: float | None = 1.0,
     execution_context: Mapping[str, Any] | None = None,
+    kagoshima_seed_base: int = SEED_BASE,
+    execution_evidence_issues_fn: Any = _execution_evidence_issues,
+    founder_shortfall_is_error: bool = True,
 ) -> dict[str, Any]:
     expected_all = [int(seed) for seed in (block_spec.get("seeds") or [])]
     expected = expected_all[:1] if smoke_sample else expected_all
@@ -1190,8 +1316,9 @@ def _audit_block_completeness(
             production_num_epochs=production_num_epochs,
             epoch_duration_hours=epoch_duration_hours,
             enforce_production_duration=not smoke_sample,
+            kagoshima_seed_base=kagoshima_seed_base,
         )
-        cell_issues.extend(_execution_evidence_issues(cell, block_id, execution_context))
+        cell_issues.extend(execution_evidence_issues_fn(cell, block_id, execution_context))
         for issue in cell_issues:
             issue_counts[issue] += 1
     errors = []
@@ -1206,7 +1333,7 @@ def _audit_block_completeness(
     for issue, count in sorted(issue_counts.items()):
         errors.append(f"{count} cells failed contract: {issue}")
     n_founders = sum(1 for cell in cells if _safe_is_founder(cell))
-    if not smoke_sample and n_founders < founder_min_cells:
+    if not smoke_sample and founder_shortfall_is_error and n_founders < founder_min_cells:
         errors.append(f"founder cells {n_founders} < required {founder_min_cells}")
     return {
         "cells_expected": len(expected),
@@ -1295,14 +1422,30 @@ def _rhythm_is_active(witness: Mapping[str, Any]) -> bool:
     return isinstance(rhy, Mapping) and bool(rhy.get("rhythm_active"))
 
 
+def _berthing_for_allocation_interpretation(witness: Mapping[str, Any]) -> Any:
+    initial = witness.get("berthing_initial_day0")
+    if isinstance(initial, Mapping):
+        return initial
+    return witness.get("berthing")
+
+
 def _summarize_witnesses(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     witnesses = [
         w for c in cells if isinstance((w := c.get("regime1_witness")), Mapping)
     ]
+    berthings = [_berthing_for_allocation_interpretation(w) for w in witnesses]
     oa_vals = _finite([w.get("realized_oa_fraction_override") for w in witnesses])
     balc_vals = _finite([w.get("realized_balcony_ach") for w in witnesses])
-    pax_means = _finite([_nested_float(w, "berthing", "passenger_mean_cabin_size") for w in witnesses])
-    crew_means = _finite([_nested_float(w, "berthing", "crew_mean_cabin_size") for w in witnesses])
+    pax_means = _finite([
+        _finite_scalar(b.get("passenger_mean_cabin_size"))
+        for b in berthings
+        if isinstance(b, Mapping)
+    ])
+    crew_means = _finite([
+        _finite_scalar(b.get("crew_mean_cabin_size"))
+        for b in berthings
+        if isinstance(b, Mapping)
+    ])
     return {
         "n_cells_with_witness": len(witnesses),
         "oa_fraction_median": _optional_median(oa_vals),
@@ -1312,6 +1455,7 @@ def _summarize_witnesses(cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "crew_disembarked_max": max((_crew_disembarked_peak(w) for w in witnesses), default=0),
         "passenger_mean_cabin_size_median": _optional_median(pax_means),
         "crew_mean_cabin_size_median": _optional_median(crew_means),
+        "berthing_summary_semantics": "initial_day0_when_present_else_legacy_end_of_run",
         "rhythm_active_cells": sum(1 for w in witnesses if _rhythm_is_active(w)),
     }
 
@@ -1652,7 +1796,7 @@ def _malformed_cell_marker(path: Path) -> dict[str, Any]:
     }
 
 
-def _load_projected_cell(path: Path) -> dict[str, Any]:
+def _load_projected_cell(path: Path, *, before_projection: Any = None) -> dict[str, Any]:
     try:
         cell = strict_json_loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -1667,6 +1811,19 @@ def _load_projected_cell(path: Path) -> dict[str, Any]:
         gt = _safe_gt_summary(cell)
         if gt is not None:
             cell["realized_generation_time_d0_15"] = gt
+    if before_projection is not None:
+        try:
+            before_projection(cell)
+        except (
+            AttributeError,
+            KeyError,
+            IndexError,
+            TypeError,
+            ValueError,
+            OverflowError,
+            ZeroDivisionError,
+        ):
+            return _malformed_cell_marker(path)
     try:
         return project_cell_for_memory(cell)
     except (AttributeError, TypeError, ValueError, OverflowError):
