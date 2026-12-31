@@ -261,18 +261,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--allow-short-epochs", action="store_true")
     parser.add_argument("--no-require-pinned", action="store_true")
+    parser.add_argument("--smoke-sample", action="store_true")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    require_pinned = False if args.no_require_pinned else None
+    require_pinned = False if (args.no_require_pinned or args.smoke_sample) else None
     report = reduce_regime13_directory(
         args.input_dir,
         campaign_path=args.campaign,
         design_path=args.design,
-        validation_mode=args.mode,
-        allow_short_epochs=args.allow_short_epochs,
+        validation_mode="smoke" if args.smoke_sample else args.mode,
+        allow_short_epochs=args.allow_short_epochs or args.smoke_sample,
         require_pinned=require_pinned,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)

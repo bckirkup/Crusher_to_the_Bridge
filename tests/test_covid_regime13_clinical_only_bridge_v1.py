@@ -36,7 +36,12 @@ from campaigns.covid.regime13_clinical_only_bridge_v1 import (
     THETA_GRID,
 )
 from campaigns.covid.regime13_clinical_only_bridge_v1.entry import build_argv
-from campaigns.covid.regime13_clinical_only_bridge_v1.readout import reduce_regime13_directory
+from campaigns.covid.regime13_clinical_only_bridge_v1.readout import (
+    main as readout_main,
+)
+from campaigns.covid.regime13_clinical_only_bridge_v1.readout import (
+    reduce_regime13_directory,
+)
 from campaigns.covid.regime13_clinical_only_bridge_v1.runner import (
     DEFAULT_REGIME13_DESIGN_REL,
     load_regime13_design,
@@ -365,6 +370,36 @@ def test_regime13_smoke_flat_readout_and_crosswalk_pairings(tmp_path: Path) -> N
     assert crosswalk["paired_contrasts"]["low_to_mid"]["operational_mizumoto_day31_t4_delta"][
         "median"
     ] == pytest.approx(-0.1)
+
+    cli_out = tmp_path / "smoke_readout.json"
+    cli_rc = readout_main([
+        "--cells-dir",
+        str(out_root),
+        "--out",
+        str(cli_out),
+        "--smoke-sample",
+    ])
+    assert cli_rc == 0
+    cli_report = json.loads(cli_out.read_text(encoding="utf-8"))
+    assert cli_report["validation"]["validation_mode"] == "smoke"
+    assert cli_report["validation"]["valid"] is True
+
+
+def test_regime13_smoke_sample_cli_fails_closed_without_valid_cells(tmp_path: Path) -> None:
+    empty_dir = tmp_path / "empty_cells"
+    empty_dir.mkdir()
+    out = tmp_path / "empty_smoke_readout.json"
+    rc = readout_main([
+        "--cells-dir",
+        str(empty_dir),
+        "--out",
+        str(out),
+        "--smoke-sample",
+    ])
+    assert rc == 1
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["validation"]["valid"] is False
+    assert "no valid Regime 1.3 cell JSONs found" in report["validation"]["errors"]
 
 
 def test_regime13_validator_cli_omitted_mode_defers_pin_derivation(
