@@ -21,7 +21,7 @@ The owner-authorized `noro_regime1_option_a_renewal_v1` 220-cell production matr
 
 ## Validation outcome
 
-`full_production_validation.json` reports `valid: false`, `cells_present: 220`, zero missing/extra indexes, and exactly one error: `scientific payload hashes are duplicated across cells`. Raw artifacts and exact coordinates are unique, and all designed all-zero null-control duplicate groups are exempt. The active residue is two independent low-outcome replicate pairs whose coordinate-stripped payloads collide: expedition indexes `83/89` and classic indexes `113/118`. No post hoc exemption is applied; the frozen validation gate is treated as failed.
+`full_production_validation.json` reports `valid: false`, `cells_present: 220`, zero missing/extra indexes, and exactly one error: `scientific payload hashes are duplicated across cells`. Raw artifacts and exact coordinates are unique, and all designed all-zero null-control duplicate groups are exempt. The active residue is two independent low-outcome replicate pairs whose coordinate-stripped payloads collide: expedition `asym_only_founder` indexes `83/89` and classic `asym_only_founder` indexes `113/118`. No post hoc exemption is applied; the frozen validation gate is treated as failed.
 
 ## Scientific readout
 

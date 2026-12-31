@@ -30,7 +30,7 @@ Quoted from `docs/ledger/NORO-REGIME1-OPTION-A-PRODUCTION-01.md` and `docs/norov
 ## 4. Evidence against / unexplained
 
 - Canonical full-matrix validation is `valid: false` solely because `scientific payload hashes are duplicated across cells` (`full_production_validation.json`).
-- The nondegeneracy classification shows raw artifact SHA-256 values are unique `220/220` and exact coordinates/seeds are unique. The active residue is two independent low-outcome replicate pairs: expedition indexes `83/89` and classic indexes `113/118`. Designed all-zero null-control duplicates are exempt under the frozen validator.
+- The nondegeneracy classification shows raw artifact SHA-256 values are unique `220/220` and exact coordinates/seeds are unique. The active residue is two independent low-outcome replicate pairs: expedition `asym_only_founder` indexes `83/89` and classic `asym_only_founder` indexes `113/118`. Designed all-zero null-control duplicates are exempt under the frozen validator.
 - No evidence shows duplicate AWS submissions or duplicated raw artifacts; the collision is at the coordinate-stripped scientific-payload level. Whether that should remain fail-closed is a contract/scientific-design adjudication, not a currently proven execution defect.
 - The legacy receipt-conditioned food hard gate remains measured failure even though the frozen Option A estimator passes: posting `0.84`, max hull posting `1.0`, food-route share `0.1663140611`, secondary fomite+flush share `0.6903912343`, and `crew_only_leaks = 2`.
 - One active renewal boarding row has zero `ever_infected`; its zero-epoch witness matches the frozen contract, and no causal interpretation is made in this handoff. This is a scientific interpretation caveat, not an artifact-lineage error.

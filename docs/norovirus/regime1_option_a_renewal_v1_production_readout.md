@@ -14,7 +14,7 @@ AWS account `994254241749`, region `us-east-1`, queue `picard-campaign-queue`, c
 
 **AWS execution, artifact lineage, provenance, route accounting, and the frozen reducer complete cleanly; the canonical full-matrix validator fails the frozen strict scientific-payload nondegeneracy clause.** All `220/220` final Batch children succeeded. Canonical validation has exactly `220/220` cells present, zero missing/extra indexes, exact image/source/tree/queue/prefix provenance, exact route-accounting parity, exact food and boarding witnesses, and one error: `scientific payload hashes are duplicated across cells`.
 
-The duplication is classified, not unexplained: raw artifact SHA-256 values are unique `220/220`; exact coordinates and seeds are unique; designed all-zero null controls are exempt; and the active-cell residue is two independent low-outcome replicate pairs whose coordinate-stripped scientific payloads collide — expedition indexes `83/89` (`ever_infected=1`, zero illness/reports) and classic indexes `113/118` (`ever_infected=3`, zero illness/reports). Under the frozen contract this remains `valid: false` and `canary_nondegenerate: false`; it is not rewritten post hoc.
+The duplication is classified, not unexplained: raw artifact SHA-256 values are unique `220/220`; exact coordinates and seeds are unique; designed all-zero null controls are exempt; and the active-cell residue is two independent low-outcome replicate pairs whose coordinate-stripped scientific payloads collide — expedition `asym_only_founder` indexes `83/89` (`ever_infected=1`, zero illness/reports) and classic `asym_only_founder` indexes `113/118` (`ever_infected=3`, zero illness/reports). Under the frozen contract this remains `valid: false` and `canary_nondegenerate: false`; it is not rewritten post hoc.
 
 Accordingly, this is a **measured production diagnostic with a failed frozen validation clause**, not a closure certification or promotion. The reducer measurements below are complete `220/220` and are the scientific readout of the frozen design, caveated by that validation failure.
 
@@ -87,8 +87,8 @@ There are `205` unique coordinate-stripped scientific payloads across `220` cell
 
 | Pair | Cells | Shared low-outcome payload class | Witness distinction |
 |---|---|---|---|
-| expedition | `83` / `89` | `ever_infected=1`, `ever_ill=0`, `reported_total=0`, zero cumulative route counts | independent seeds `402005` / `402013`; distinct boarding draws and raw artifacts |
-| classic | `113` / `118` | `ever_infected=3`, `ever_ill=0`, `reported_total=0`, zero cumulative route counts | independent seeds `412005` / `412019`; distinct boarding draws and raw artifacts |
+| expedition `asym_only_founder` | `83` / `89` | `ever_infected=1`, `ever_ill=0`, `reported_total=0`, zero cumulative route counts | independent seeds `402005` / `402013`; distinct boarding draws and raw artifacts |
+| classic `asym_only_founder` | `113` / `118` | `ever_infected=3`, `ever_ill=0`, `reported_total=0`, zero cumulative route counts | independent seeds `412005` / `412019`; distinct boarding draws and raw artifacts |
 
 The remaining duplicate groups are designed all-zero food-null and renewal-null controls, exempt only because exact coordinates, raw artifacts, planner/witness digests, and zero outcomes are otherwise enforced. The active collisions are plausible sparse-outcome collisions, but the frozen validator does not exempt them; no post hoc exemption is applied here.
 
