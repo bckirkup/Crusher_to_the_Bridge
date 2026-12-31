@@ -1,0 +1,68 @@
+{
+  "schema": "crusher/covid-iteration12-paired-exploratory-v1/operational-failure-classification/v1",
+  "generated_at_utc": "2026-12-31T04:07:57.035059+00:00",
+  "campaign": "covid/iteration12_paired_exploratory_v1",
+  "scope": "four authorized index-0 single-child operational canaries",
+  "overall": {
+    "jobs_total": 4,
+    "attempt_counts": {
+      "ok": 4,
+      "oom": 0,
+      "spot_reclaim": 0,
+      "timeout": 0,
+      "other": 0
+    },
+    "attempt_rates": {
+      "ok": 1.0,
+      "oom": 0.0,
+      "spot_reclaim": 0.0,
+      "timeout": 0.0,
+      "other": 0.0
+    },
+    "jobs_with_oom": 0,
+    "jobs_with_spot_reclaim": 0,
+    "retried_jobs": 0
+  },
+  "jobs": [
+    {
+      "job_id": "313cfb72-e32f-42fe-889d-b8cd0ec17d70",
+      "block": "subclin_legacy_empirical_t2320",
+      "array_index": null,
+      "classification": "ok",
+      "attempt_count": 1,
+      "exit_code": 0,
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited"
+    },
+    {
+      "job_id": "f3125e9d-8155-4c2a-9342-a9ba47e7db39",
+      "block": "subclin_clinical_only_empirical_t2320",
+      "array_index": null,
+      "classification": "ok",
+      "attempt_count": 1,
+      "exit_code": 0,
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited"
+    },
+    {
+      "job_id": "347ecacf-6a5b-4bb2-afaa-a934d72b6621",
+      "block": "c1sym_disembark_off_end34_empirical_t2320",
+      "array_index": null,
+      "classification": "ok",
+      "attempt_count": 1,
+      "exit_code": 0,
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited"
+    },
+    {
+      "job_id": "192157bd-a363-4295-9125-101cd6b3dede",
+      "block": "c1sym_disembark_on_end34_empirical_t2320",
+      "array_index": null,
+      "classification": "ok",
+      "attempt_count": 1,
+      "exit_code": 0,
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited"
+    }
+  ]
+}

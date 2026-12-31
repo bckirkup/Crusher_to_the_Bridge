@@ -1,6 +1,6 @@
 # `covid_iteration12_paired_exploratory_v1` — campaign ledger
 
-**Status: declared pre-execution only; zero production/campaign cells executed.** The canonical declaration is `docs/ledger/COVID-ITERATION12-PAIRED-EXPLORATORY-V1.md`. This directory contains a fail-closed design/specification, not a submission receipt, canary result, production measurement, or authorization.
+**Status: measured pre-production canary; production unauthorized.** The canonical declaration is `docs/ledger/COVID-ITERATION12-PAIRED-EXPLORATORY-V1.md`; measured canary evidence is `docs/ledger/COVID-ITERATION12-PAIRED-CANARY-01.md` and `docs/covid/covid_iteration12_paired_exploratory_v1_canary_readout.md`. Zero production cells have executed, and `execution_lock.production_fanout_authorized` remains `false`.
 
 ## 2026-12-30 — initial declaration
 
@@ -28,3 +28,13 @@ Pre-PR validation evidence on the working tree:
 Pin state: `image_digest`, `engine_git_sha`, and `engine_tree_sha256` are intentionally null. Exact `scripts/campaign submit` resolution must reject this state; the campaign also opts into strict source/tree pin enforcement so a later partially pinned manifest fails before consuming AWS. The design is ready only for the separate post-merge rebuild/re-pin/canary path, not direct submission after merge.
 
 Next gate before any AWS execution: human merge; clean merged-SHA image rebuild; actual immutable digest/source/tree pins; separate pinned-campaign revision; local/static smoke; one-cell operational canaries for all four blocks; 20-seed scientific canary at `c1sym_disembark_on_end34_empirical_t2320`; stop after canary readout for explicit human production authorization. Machine execution locks permit only those index-0 single-child canaries and that one 20-child canary array.
+
+## 2026-12-31 — measured pre-production canary
+
+The pinned image/source/tree lineage was live-verified before submission at clean `origin/main` `e8eef20cb7ec04e70fa848d232f5361383a55eb6`; the runtime-relevant post-pin delta was only the intended `campaign.json` pin metadata. The exact pinned image was digest `sha256:ff50a709357e28c4c095bf97f1a61de493997b381b0160473eada21a498ffce9`, engine/source SHA `a5a9e3063140be8d8ae49d8671769ff1c839a888`, runtime tree SHA `ff958877a6e4749758e13c735b91285c24ebaeecdb7b3d499c603dbea084b6e0`.
+
+All four authorized index-0 operational canaries succeeded in one attempt each and emitted canonical operational receipts with `valid=true`, `errors=[]`, full 840-epoch/35-day evidence, exact scalar/provenance/witness contracts, and saturation pass. The declared 20-child scientific canary in `c1sym_disembark_on_end34_empirical_t2320` then completed `20/20 SUCCEEDED` with failure classification `20 ok`, zero retries, zero Spot reclaims, zero OOM, zero timeouts, and zero other failures. The canonical scientific receipt is `valid=true`, `errors=[]`, exactly the frozen first-20 cohort, `canary_nondegenerate=true`, `20/20` full-duration and saturation-evidence cells, cohort-median pre-Day-16 attack-rate proxy `0.143761789275128 <= 0.25`, diagnostic maximum `0.3185125303152789`, and one diagnostic upper-tail seed (`20610103`).
+
+Scientific child `:0` explicitly reused the already uploaded index-0 operational artifact through the same-key completion marker; CloudWatch, S3 object lineage, artifact Batch provenance, and exact SHA-256 equality verify that this was evidence reuse rather than newly executed compute. Children `:1`–`:19` newly executed. No unexplained skip occurred.
+
+Canonical machine evidence is committed under `campaigns/covid/iteration12_paired_exploratory_v1/receipts/`; the human-readable measurement is `docs/covid/covid_iteration12_paired_exploratory_v1_canary_readout.md`; the measured ledger entry is `docs/ledger/COVID-ITERATION12-PAIRED-CANARY-01.md`. No production/non-canary array, full fan-out, exploratory addition, image build/push, norovirus submission, target fitting, sealed/holdout access, `crusher_labs/config.yaml` modification, or engine/campaign-code repair occurred. The single next decision is explicit human authorization or non-authorization of the separately bounded production fan-out process.
