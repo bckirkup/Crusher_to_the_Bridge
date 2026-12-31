@@ -442,7 +442,7 @@ def _specimen_boolean_field_issues(values: Mapping[str, Any], label: str) -> lis
             "prior_negative_specimen",
             "counted_in_published_capacity",
         )
-        if values[key] not in (True, False)
+        if not isinstance(values[key], bool)
     ]
 
 

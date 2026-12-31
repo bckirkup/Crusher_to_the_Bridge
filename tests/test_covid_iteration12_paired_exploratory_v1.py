@@ -1516,6 +1516,30 @@ def test_validate_rejects_seed_outside_frozen_cohort(tmp_path: Path) -> None:
     assert any("seed outside frozen block cohort" in error for error in receipt["errors"])
 
 
+def test_validate_rejects_numeric_specimen_boolean_flags(tmp_path: Path) -> None:
+    block_id = "subclin_clinical_only_empirical_t2320"
+    cell = _synthetic_iteration12_founder_cell(block_id, SEED_BASE)
+    cell["observation_provenance"]["specimens"][0][13] = 1
+    cells_dir = tmp_path / "cells"
+    _write_cell_artifacts([cell], cells_dir)
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(
+        json.dumps(_pinned_iteration12_campaign_spec(), indent=2) + "\n",
+        encoding="utf-8",
+    )
+    receipt = validate_iteration12_artifacts(
+        cells_dir,
+        pinned_path,
+        DESIGN_PATH,
+        mode="operational",
+    )
+    assert receipt["valid"] is False
+    assert any(
+        "counted_in_published_capacity is not boolean" in error
+        for error in receipt["errors"]
+    )
+
+
 def test_validate_rejects_inconsistent_seed_identity_fields(tmp_path: Path) -> None:
     block_id = "subclin_clinical_only_empirical_t2320"
     cell = _synthetic_iteration12_founder_cell(block_id, SEED_BASE)
