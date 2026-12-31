@@ -738,7 +738,7 @@ def _enforce_execution_lock(
     lock = spec.get("execution_lock")
     if not isinstance(lock, dict):
         return
-    if args.register_only:
+    if args.register_only or getattr(args, "dry_run", False):
         return
     if not args.canary:
         if lock.get("production_fanout_authorized") is False:
