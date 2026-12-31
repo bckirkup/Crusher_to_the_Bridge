@@ -191,7 +191,13 @@ proportion to their length, because a host with a 218-day duration sits in the
 boarding population for about 14.5× as much calendar time as a 15-day one and
 is that much likelier to be caught mid-episode. The count still comes from the
 Binomial on the measured prevalence; only the identity of the boarders is
-weighted. The chronic share **among boarders** is therefore higher than the
+weighted. Because that prevalence is population-level, the Binomial denominator
+is the whole passenger or crew complement. The embarkation-immune compartment is
+not subtracted: immune status protects against subsequent acquisition, but a
+host already carrying the measured prevalent infection is infected rather than
+immune, so boarding selection may override that initial immune flag. Active
+infection or recovery for the same pathogen still excludes a host. The chronic
+share **among boarders** is therefore higher than the
 chronic share of the population, and it stays a *derived, checkable*
 quantity: with `immunocompromised_fraction` 0.05 and `chronic_shedder_fraction`
 0.228 the population's chronic share is about 1.1%, and weighting a 218-day
