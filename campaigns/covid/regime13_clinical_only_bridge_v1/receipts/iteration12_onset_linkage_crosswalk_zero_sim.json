@@ -1,0 +1,1015 @@
+{
+  "schema": "crusher/covid-iteration12-onset-linkage-crosswalk/v1",
+  "campaign_id": "COVID-ITERATION12-PAIRED-EXPLORATORY-V1",
+  "through_day": 31,
+  "measurement_class": "diagnostic_contract_crosswalk_not_objective_redefinition",
+  "zero_new_simulations": true,
+  "firewall": {
+    "theta_selection_performed": false,
+    "mizumoto_day31_t4_contract_unchanged": true,
+    "gm_blind_val_02_sealed": true,
+    "held_out_targets_excluded": true
+  },
+  "blocks": {
+    "c1sym_disembark_off_end34_empirical_t2320": {
+      "all_cells": {
+        "cells": 160,
+        "operational_mizumoto_day31_t4": {
+          "n": 152,
+          "mean": 0.43260044258514385,
+          "median": 0.42865697177074424,
+          "min": 0.0,
+          "max": 0.5420560747663551
+        },
+        "recorded_onset_variants": {
+          "ship_record_strict_pre_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            }
+          },
+          "ship_record_inclusive_through_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 0.6839451282858594,
+              "median": 0.6792388142717765,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 0.6839451282858594,
+              "median": 0.6792388142717765,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            }
+          },
+          "eventual_dated_onset_at_specimen_time": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 0.6839451282858594,
+              "median": 0.6792388142717765,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 0.6839451282858594,
+              "median": 0.6792388142717765,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            }
+          }
+        },
+        "role_distinct_host_variants": {
+          "passenger": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 152,
+              "mean": 0.6582308996457054,
+              "median": 0.6512592693072888,
+              "min": 0.5969465648854961,
+              "max": 1.0
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 152,
+              "mean": 0.6582308996457054,
+              "median": 0.6512592693072888,
+              "min": 0.5969465648854961,
+              "max": 1.0
+            }
+          },
+          "crew": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 150,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 150,
+              "mean": 0.7581665549422191,
+              "median": 0.7572254335260116,
+              "min": 0.6212121212121212,
+              "max": 0.8928571428571429
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 150,
+              "mean": 0.7581665549422191,
+              "median": 0.7572254335260116,
+              "min": 0.6212121212121212,
+              "max": 0.8928571428571429
+            }
+          }
+        }
+      },
+      "founders_only": {
+        "cells": 86,
+        "operational_mizumoto_day31_t4": {
+          "n": 86,
+          "mean": 0.4226352809125741,
+          "median": 0.4227953051724287,
+          "min": 0.3795518207282913,
+          "max": 0.4739413680781759
+        },
+        "recorded_onset_variants": {
+          "ship_record_strict_pre_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            }
+          },
+          "ship_record_inclusive_through_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 0.6722858548548608,
+              "median": 0.6705164631890492,
+              "min": 0.6239907727797002,
+              "max": 0.7242857142857143
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 0.6722858548548608,
+              "median": 0.6705164631890492,
+              "min": 0.6239907727797002,
+              "max": 0.7242857142857143
+            }
+          },
+          "eventual_dated_onset_at_specimen_time": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 0.6722858548548608,
+              "median": 0.6705164631890492,
+              "min": 0.6239907727797002,
+              "max": 0.7242857142857143
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 0.6722858548548608,
+              "median": 0.6705164631890492,
+              "min": 0.6239907727797002,
+              "max": 0.7242857142857143
+            }
+          }
+        },
+        "role_distinct_host_variants": {
+          "passenger": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 86,
+              "mean": 0.644725857918503,
+              "median": 0.6437512573485035,
+              "min": 0.5969465648854961,
+              "max": 0.7072599531615925
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 86,
+              "mean": 0.644725857918503,
+              "median": 0.6437512573485035,
+              "min": 0.5969465648854961,
+              "max": 0.7072599531615925
+            }
+          },
+          "crew": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 86,
+              "mean": 0.7549841976906824,
+              "median": 0.7513156818367737,
+              "min": 0.6989247311827957,
+              "max": 0.8277777777777777
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 86,
+              "mean": 0.7549841976906824,
+              "median": 0.7513156818367737,
+              "min": 0.6989247311827957,
+              "max": 0.8277777777777777
+            }
+          }
+        }
+      }
+    },
+    "c1sym_disembark_on_end34_empirical_t2320": {
+      "all_cells": {
+        "cells": 160,
+        "operational_mizumoto_day31_t4": {
+          "n": 152,
+          "mean": 0.4325087135422734,
+          "median": 0.42917655634672996,
+          "min": 0.0,
+          "max": 0.5412844036697247
+        },
+        "recorded_onset_variants": {
+          "ship_record_strict_pre_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            }
+          },
+          "ship_record_inclusive_through_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 0.6840897136759752,
+              "median": 0.6789803707742639,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 0.6840897136759752,
+              "median": 0.6789803707742639,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            }
+          },
+          "eventual_dated_onset_at_specimen_time": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 0.6840897136759752,
+              "median": 0.6789803707742639,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 0.6840897136759752,
+              "median": 0.6789803707742639,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            }
+          }
+        },
+        "role_distinct_host_variants": {
+          "passenger": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 152,
+              "mean": 0.6582788856246589,
+              "median": 0.6514873529987981,
+              "min": 0.5969465648854961,
+              "max": 1.0
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 152,
+              "mean": 0.6582788856246589,
+              "median": 0.6514873529987981,
+              "min": 0.5969465648854961,
+              "max": 1.0
+            }
+          },
+          "crew": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 150,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 150,
+              "mean": 0.7579693753870432,
+              "median": 0.7572254335260116,
+              "min": 0.6515151515151515,
+              "max": 0.8928571428571429
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 150,
+              "mean": 0.7579693753870432,
+              "median": 0.7572254335260116,
+              "min": 0.6515151515151515,
+              "max": 0.8928571428571429
+            }
+          }
+        }
+      },
+      "founders_only": {
+        "cells": 86,
+        "operational_mizumoto_day31_t4": {
+          "n": 86,
+          "mean": 0.42270897263213447,
+          "median": 0.42274137377723364,
+          "min": 0.37715803452855245,
+          "max": 0.4730831973898858
+        },
+        "recorded_onset_variants": {
+          "ship_record_strict_pre_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            }
+          },
+          "ship_record_inclusive_through_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 0.672319708456793,
+              "median": 0.6720145350770589,
+              "min": 0.6239907727797002,
+              "max": 0.7254623044096729
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 0.672319708456793,
+              "median": 0.6720145350770589,
+              "min": 0.6239907727797002,
+              "max": 0.7254623044096729
+            }
+          },
+          "eventual_dated_onset_at_specimen_time": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 0.672319708456793,
+              "median": 0.6720145350770589,
+              "min": 0.6239907727797002,
+              "max": 0.7254623044096729
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 0.672319708456793,
+              "median": 0.6720145350770589,
+              "min": 0.6239907727797002,
+              "max": 0.7254623044096729
+            }
+          }
+        },
+        "role_distinct_host_variants": {
+          "passenger": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 86,
+              "mean": 0.6446808881054378,
+              "median": 0.6445526922271108,
+              "min": 0.5969465648854961,
+              "max": 0.7049180327868853
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 86,
+              "mean": 0.6446808881054378,
+              "median": 0.6445526922271108,
+              "min": 0.5969465648854961,
+              "max": 0.7049180327868853
+            }
+          },
+          "crew": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 86,
+              "mean": 0.7551961411409011,
+              "median": 0.7526519823788547,
+              "min": 0.6989247311827957,
+              "max": 0.8277777777777777
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 86,
+              "mean": 0.7551961411409011,
+              "median": 0.7526519823788547,
+              "min": 0.6989247311827957,
+              "max": 0.8277777777777777
+            }
+          }
+        }
+      }
+    },
+    "subclin_clinical_only_empirical_t2320": {
+      "all_cells": {
+        "cells": 160,
+        "operational_mizumoto_day31_t4": {
+          "n": 152,
+          "mean": 0.322962611814232,
+          "median": 0.31927819394032997,
+          "min": 0.0,
+          "max": 0.4607329842931937
+        },
+        "recorded_onset_variants": {
+          "ship_record_strict_pre_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            }
+          },
+          "ship_record_inclusive_through_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 0.6232440289199104,
+              "median": 0.6180990767883014,
+              "min": 0.5555555555555556,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 0.6232440289199104,
+              "median": 0.6180990767883014,
+              "min": 0.5555555555555556,
+              "max": 1.0
+            }
+          },
+          "eventual_dated_onset_at_specimen_time": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 0.6232440289199104,
+              "median": 0.6180990767883014,
+              "min": 0.5555555555555556,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 0.6232440289199104,
+              "median": 0.6180990767883014,
+              "min": 0.5555555555555556,
+              "max": 1.0
+            }
+          }
+        },
+        "role_distinct_host_variants": {
+          "passenger": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 152,
+              "mean": 0.6289979242802133,
+              "median": 0.6276086145199886,
+              "min": 0.5192307692307693,
+              "max": 1.0
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 152,
+              "mean": 0.6289979242802133,
+              "median": 0.6276086145199886,
+              "min": 0.5192307692307693,
+              "max": 1.0
+            }
+          },
+          "crew": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 150,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 150,
+              "mean": 0.5834494315919917,
+              "median": 0.5739222829386763,
+              "min": 0.4057971014492754,
+              "max": 0.8636363636363636
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 150,
+              "mean": 0.5834494315919917,
+              "median": 0.5739222829386763,
+              "min": 0.4057971014492754,
+              "max": 0.8636363636363636
+            }
+          }
+        }
+      },
+      "founders_only": {
+        "cells": 86,
+        "operational_mizumoto_day31_t4": {
+          "n": 86,
+          "mean": 0.303315446992033,
+          "median": 0.3004747168890516,
+          "min": 0.24822695035460993,
+          "max": 0.37894736842105264
+        },
+        "recorded_onset_variants": {
+          "ship_record_strict_pre_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            }
+          },
+          "ship_record_inclusive_through_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 0.6070053837056594,
+              "median": 0.6058532106411476,
+              "min": 0.5555555555555556,
+              "max": 0.6596434359805511
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 0.6070053837056594,
+              "median": 0.6058532106411476,
+              "min": 0.5555555555555556,
+              "max": 0.6596434359805511
+            }
+          },
+          "eventual_dated_onset_at_specimen_time": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 0.6070053837056594,
+              "median": 0.6058532106411476,
+              "min": 0.5555555555555556,
+              "max": 0.6596434359805511
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 0.6070053837056594,
+              "median": 0.6058532106411476,
+              "min": 0.5555555555555556,
+              "max": 0.6596434359805511
+            }
+          }
+        },
+        "role_distinct_host_variants": {
+          "passenger": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 86,
+              "mean": 0.6140228167475665,
+              "median": 0.6137778630651047,
+              "min": 0.5588697017268446,
+              "max": 0.673469387755102
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 86,
+              "mean": 0.6140228167475665,
+              "median": 0.6137778630651047,
+              "min": 0.5588697017268446,
+              "max": 0.673469387755102
+            }
+          },
+          "crew": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 86,
+              "mean": 0.5722244460894002,
+              "median": 0.5714285714285714,
+              "min": 0.4765625,
+              "max": 0.7083333333333334
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 86,
+              "mean": 0.5722244460894002,
+              "median": 0.5714285714285714,
+              "min": 0.4765625,
+              "max": 0.7083333333333334
+            }
+          }
+        }
+      }
+    },
+    "subclin_legacy_empirical_t2320": {
+      "all_cells": {
+        "cells": 160,
+        "operational_mizumoto_day31_t4": {
+          "n": 152,
+          "mean": 0.43260044258514385,
+          "median": 0.42865697177074424,
+          "min": 0.0,
+          "max": 0.5420560747663551
+        },
+        "recorded_onset_variants": {
+          "ship_record_strict_pre_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            }
+          },
+          "ship_record_inclusive_through_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 0.6839451282858594,
+              "median": 0.6792388142717765,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 0.6839451282858594,
+              "median": 0.6792388142717765,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            }
+          },
+          "eventual_dated_onset_at_specimen_time": {
+            "specimen_weighted": {
+              "n": 152,
+              "mean": 0.6839451282858594,
+              "median": 0.6792388142717765,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 152,
+              "mean": 0.6839451282858594,
+              "median": 0.6792388142717765,
+              "min": 0.6239907727797002,
+              "max": 1.0
+            }
+          }
+        },
+        "role_distinct_host_variants": {
+          "passenger": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 152,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 152,
+              "mean": 0.6582308996457054,
+              "median": 0.6512592693072888,
+              "min": 0.5969465648854961,
+              "max": 1.0
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 152,
+              "mean": 0.6582308996457054,
+              "median": 0.6512592693072888,
+              "min": 0.5969465648854961,
+              "max": 1.0
+            }
+          },
+          "crew": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 150,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 150,
+              "mean": 0.7581665549422191,
+              "median": 0.7572254335260116,
+              "min": 0.6212121212121212,
+              "max": 0.8928571428571429
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 150,
+              "mean": 0.7581665549422191,
+              "median": 0.7572254335260116,
+              "min": 0.6212121212121212,
+              "max": 0.8928571428571429
+            }
+          }
+        }
+      },
+      "founders_only": {
+        "cells": 86,
+        "operational_mizumoto_day31_t4": {
+          "n": 86,
+          "mean": 0.4226352809125741,
+          "median": 0.4227953051724287,
+          "min": 0.3795518207282913,
+          "max": 0.4739413680781759
+        },
+        "recorded_onset_variants": {
+          "ship_record_strict_pre_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            }
+          },
+          "ship_record_inclusive_through_specimen_epoch": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 0.6722858548548608,
+              "median": 0.6705164631890492,
+              "min": 0.6239907727797002,
+              "max": 0.7242857142857143
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 0.6722858548548608,
+              "median": 0.6705164631890492,
+              "min": 0.6239907727797002,
+              "max": 0.7242857142857143
+            }
+          },
+          "eventual_dated_onset_at_specimen_time": {
+            "specimen_weighted": {
+              "n": 86,
+              "mean": 0.6722858548548608,
+              "median": 0.6705164631890492,
+              "min": 0.6239907727797002,
+              "max": 0.7242857142857143
+            },
+            "distinct_host_first_positive": {
+              "n": 86,
+              "mean": 0.6722858548548608,
+              "median": 0.6705164631890492,
+              "min": 0.6239907727797002,
+              "max": 0.7242857142857143
+            }
+          }
+        },
+        "role_distinct_host_variants": {
+          "passenger": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 86,
+              "mean": 0.644725857918503,
+              "median": 0.6437512573485035,
+              "min": 0.5969465648854961,
+              "max": 0.7072599531615925
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 86,
+              "mean": 0.644725857918503,
+              "median": 0.6437512573485035,
+              "min": 0.5969465648854961,
+              "max": 0.7072599531615925
+            }
+          },
+          "crew": {
+            "ship_record_strict_pre_specimen_epoch": {
+              "n": 86,
+              "mean": 1.0,
+              "median": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            },
+            "ship_record_inclusive_through_specimen_epoch": {
+              "n": 86,
+              "mean": 0.7549841976906824,
+              "median": 0.7513156818367737,
+              "min": 0.6989247311827957,
+              "max": 0.8277777777777777
+            },
+            "eventual_dated_onset_at_specimen_time": {
+              "n": 86,
+              "mean": 0.7549841976906824,
+              "median": 0.7513156818367737,
+              "min": 0.6989247311827957,
+              "max": 0.8277777777777777
+            }
+          }
+        }
+      }
+    }
+  },
+  "paired_contrasts": {
+    "subclinical_predicate_mode": {
+      "reference_block": "subclin_legacy_empirical_t2320",
+      "treatment_block": "subclin_clinical_only_empirical_t2320",
+      "direction": "clinical_only_minus_legacy",
+      "paired_founder_seeds": 86,
+      "operational_mizumoto_day31_t4_delta": {
+        "n": 86,
+        "mean": -0.11931983392054105,
+        "median": -0.12138485882538344,
+        "min": -0.18222868513699678,
+        "max": -0.042666025795081275
+      },
+      "recorded_onset_variant_deltas": {
+        "ship_record_strict_pre_specimen_epoch": {
+          "specimen_weighted": {
+            "n": 86,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "distinct_host_first_positive": {
+            "n": 86,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
+        },
+        "ship_record_inclusive_through_specimen_epoch": {
+          "specimen_weighted": {
+            "n": 86,
+            "mean": -0.06528047114920153,
+            "median": -0.06523533131378867,
+            "min": -0.1014694627276902,
+            "max": -0.018240807498197564
+          },
+          "distinct_host_first_positive": {
+            "n": 86,
+            "mean": -0.06528047114920153,
+            "median": -0.06523533131378867,
+            "min": -0.1014694627276902,
+            "max": -0.018240807498197564
+          }
+        },
+        "eventual_dated_onset_at_specimen_time": {
+          "specimen_weighted": {
+            "n": 86,
+            "mean": -0.06528047114920153,
+            "median": -0.06523533131378867,
+            "min": -0.1014694627276902,
+            "max": -0.018240807498197564
+          },
+          "distinct_host_first_positive": {
+            "n": 86,
+            "mean": -0.06528047114920153,
+            "median": -0.06523533131378867,
+            "min": -0.1014694627276902,
+            "max": -0.018240807498197564
+          }
+        }
+      }
+    },
+    "c1_symmetric_sop_end34": {
+      "reference_block": "c1sym_disembark_off_end34_empirical_t2320",
+      "treatment_block": "c1sym_disembark_on_end34_empirical_t2320",
+      "direction": "disembark_on_minus_off",
+      "paired_founder_seeds": 86,
+      "operational_mizumoto_day31_t4_delta": {
+        "n": 86,
+        "mean": 7.369171956035551e-05,
+        "median": 0.0,
+        "min": -0.005024485491432695,
+        "max": 0.004415305439589623
+      },
+      "recorded_onset_variant_deltas": {
+        "ship_record_strict_pre_specimen_epoch": {
+          "specimen_weighted": {
+            "n": 86,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "distinct_host_first_positive": {
+            "n": 86,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
+        },
+        "ship_record_inclusive_through_specimen_epoch": {
+          "specimen_weighted": {
+            "n": 86,
+            "mean": 3.3853601932105935e-05,
+            "median": 0.0,
+            "min": -0.0027941652483528534,
+            "max": 0.005629604776776209
+          },
+          "distinct_host_first_positive": {
+            "n": 86,
+            "mean": 3.3853601932105935e-05,
+            "median": 0.0,
+            "min": -0.0027941652483528534,
+            "max": 0.005629604776776209
+          }
+        },
+        "eventual_dated_onset_at_specimen_time": {
+          "specimen_weighted": {
+            "n": 86,
+            "mean": 3.3853601932105935e-05,
+            "median": 0.0,
+            "min": -0.0027941652483528534,
+            "max": 0.005629604776776209
+          },
+          "distinct_host_first_positive": {
+            "n": 86,
+            "mean": 3.3853601932105935e-05,
+            "median": 0.0,
+            "min": -0.0027941652483528534,
+            "max": 0.005629604776776209
+          }
+        }
+      }
+    }
+  }
+}

@@ -10,17 +10,17 @@
     "memory": "4096",
     "shm": 512
   },
-  "image_tag": "regime13-clinical-only-bridge-20261231",
-  "image_digest": null,
-  "engine_git_sha": null,
-  "engine_tree_sha256": null,
+  "image_tag": "regime13-clinical-only-bridge-20261231-r2",
+  "image_digest": "sha256:ae92f424a46edd2c9b9d2e0140904ad1c25d005a63c320624273d2b370e6b225",
+  "engine_git_sha": "92f53a8062f5819b826b91500b445ff56bff1b84",
+  "engine_tree_sha256": "fe2ff6428ceb6b487b82441cd53b69fb6ef44ac47b0687c74109d254a4b57e81",
   "require_image_digest": true,
   "require_engine_git_sha": true,
   "require_engine_tree_sha256": true,
   "lifecycle_status": "declared_pre_execution",
   "execution_lock": {
     "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
-    "production_fanout_authorized": false,
+    "production_fanout_authorized": true,
     "engine_tree_sha256_pin_required": true,
     "authorized_single_child_canaries": {
       "clinical_only_end34_disembark_t1944": [

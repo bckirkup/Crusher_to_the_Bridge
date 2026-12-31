@@ -22,7 +22,10 @@ from campaigns.covid.iteration12_paired_exploratory_v1.onset_linkage_crosswalk i
     score_cell_onset_linkage,
     score_directory_onset_crosswalk,
 )
-from campaigns.covid.regime1_exploratory_v1.execution_audit import canonical_args_sha256
+from campaigns.covid.regime1_exploratory_v1.execution_audit import (
+    campaign_execution_pin_errors,
+    canonical_args_sha256,
+)
 from campaigns.covid.regime13_clinical_only_bridge_v1 import (
     BLOCK_SPECS,
     CAMPAIGN_ID,
@@ -267,18 +270,23 @@ def test_regime13_design_and_campaign_contracts_and_fail_closed_locks() -> None:
     validate_regime13_design_constants(design)
     assert validate_static_campaign_contract(campaign, design, require_pinned=False) == []
 
-    # Fail closed when pins are required (intentionally unpinned pre-execution).
-    pin_errors = validate_static_campaign_contract(campaign, design, require_pinned=True)
-    assert pin_errors
+    assert validate_static_campaign_contract(campaign, design, require_pinned=True) == []
+    assert campaign_execution_pin_errors(campaign) == []
+
+    unpinned_campaign = copy.deepcopy(campaign)
+    unpinned_campaign["image_digest"] = None
+    unpinned_campaign["engine_git_sha"] = None
+    unpinned_campaign["engine_tree_sha256"] = None
+    assert validate_static_campaign_contract(unpinned_campaign, design, require_pinned=True)
 
     assert tuple(design["theta_grid"]) == THETA_GRID
     assert len(BLOCK_SPECS) == 3
     total_cells = sum(len(b["seeds"]) for b in campaign["blocks"].values())
     assert total_cells == 3 * N_PAIRED_SEEDS == 480
     assert campaign["lifecycle_status"] == "declared_pre_execution"
-    assert campaign["image_digest"] is None
-    assert campaign["engine_git_sha"] is None
-    assert campaign["engine_tree_sha256"] is None
+    assert campaign["image_digest"] is not None
+    assert campaign["engine_git_sha"] is not None
+    assert campaign["engine_tree_sha256"] is not None
     assert campaign["firewall"]["gm_blind_val_02_sealed"] is True
     assert campaign["firewall"]["theta_selection_performed"] is False
     assert campaign["firewall"]["held_out_targets_excluded"] is True

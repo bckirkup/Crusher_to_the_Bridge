@@ -4,7 +4,7 @@
 - **Class:** `exploratory_diagnostic` (Regime 1.3 response-surface bridge; pre-execution)
 - **Platform / Scenario:** `diamond_princess` / `diamond_princess_2020` (`840` hourly epochs)
 - **Total Matrix:** `480` cells (`3` CRN-paired `theta` blocks `{1944, 2320, 2768}` × `N = 160` fresh seeds `20620101..20620260`, exact `80 ashore / 80 aboard` Kagoshima parity balance)
-- **Status:** `declared_pre_execution` (`image_digest: null`, `engine_git_sha: null`, `engine_tree_sha256: null`; fail-closed until post-merge ECR build, pin, canary receipt, and human authorization)
+- **Status:** `declared_pre_execution` (post-merge image/source/tree pins recorded; zero-simulation prerequisite complete; zero Regime 1.3 AWS Batch jobs or cells executed; scientific canary receipt still required before full fan-out)
 
 ## Locked Controls & Dispositions from Iteration 1.2
 
@@ -24,7 +24,7 @@
 
 ## Zero-Simulation Step Before Running Regime 1.3
 
-Run [`campaigns/covid/iteration12_paired_exploratory_v1/onset_linkage_crosswalk.py`](../iteration12_paired_exploratory_v1/onset_linkage_crosswalk.py) over the already-archived 640 Iteration 1.2 S3 cell JSONs to measure the additive diagnostic `onset_record_linkage` crosswalk under `"clinical_only"` vs. `"legacy"` at `theta = 2320` at zero compute cost.
+Complete before any Regime 1.3 simulation: [`campaigns/covid/iteration12_paired_exploratory_v1/onset_linkage_crosswalk.py`](../iteration12_paired_exploratory_v1/onset_linkage_crosswalk.py) was run over the already-archived 640 Iteration 1.2 S3 cell JSONs to measure the additive diagnostic `onset_record_linkage` crosswalk under `"clinical_only"` vs. `"legacy"` at `theta = 2320` at zero compute cost. Canonical receipt: `receipts/iteration12_onset_linkage_crosswalk_zero_sim.json`; measurement ledger: `docs/ledger/COVID-ITERATION12-ONSET-LINKAGE-CROSSWALK-01.md`.
 
 ## Playbook §2 Three-Way Triage & Irreducible Model-Limits Register (T4 Decision)
 
