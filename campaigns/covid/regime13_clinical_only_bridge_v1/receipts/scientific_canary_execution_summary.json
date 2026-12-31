@@ -1,0 +1,43 @@
+{
+  "schema": "crusher/covid-regime13-clinical-only-bridge/scientific-canary-execution-summary/v1",
+  "generated_at_utc": "2026-12-31T18:41:41.843581+00:00",
+  "parent_job_id": "8bb37549-e406-412b-ba9b-150afa8d227e",
+  "array_size": 20,
+  "job_definition_revision": 4,
+  "block": "clinical_only_end34_disembark_t2320",
+  "batch_child_status_counts": {
+    "SUCCEEDED": 20
+  },
+  "batch_span_seconds": 562.607,
+  "runtime_seconds_total": 7636.727,
+  "runtime_seconds_mean": 381.836,
+  "failure_classification_overall": {
+    "ok": 20,
+    "spot_reclaim": 5
+  },
+  "jobs_with_spot_reclaim": 5,
+  "jobs_with_oom": 0,
+  "validation": {
+    "valid": true,
+    "errors": [],
+    "cells_present": 20,
+    "canary_cells_validated": 20,
+    "canary_nondegenerate": true,
+    "canary_epochs": 840,
+    "canary_duration_days": 35.0,
+    "pre_day16_attack_rate_median": 0.15642683912691996,
+    "max_pre_day16_attack_rate": 0.30665588790083537,
+    "pre_day16_attack_rate_upper_tail_count": 3,
+    "pre_day16_attack_rate_upper_tail_seeds": [
+      20620108,
+      20620109,
+      20620114
+    ],
+    "saturation_passed": true
+  },
+  "index0_completion_marker_reuse": {
+    "child_job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:0",
+    "log_receipt": "/home/ubuntu/work/regime13_execution/receipts/scientific_child0_log.json",
+    "skip_line": "SKIP campaign/covid_regime13_clinical_only_bridge_v1/clinical_only_end34_disembark_t2320/cell_clinical_only_end34_disembark_t2320_20620101.json already uploaded"
+  }
+}

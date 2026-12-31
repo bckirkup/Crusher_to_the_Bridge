@@ -1,0 +1,107 @@
+{
+  "schema": "crusher/covid-regime13-clinical-only-bridge/production-preflight-authorization/v1",
+  "generated_at_utc": "2026-12-31T19:02:55.523764+00:00",
+  "campaign": "covid/regime13_clinical_only_bridge_v1",
+  "campaign_name": "covid_regime13_clinical_only_bridge_v1",
+  "owner_authorization_verbatim": "@bckirkup/Crusher_to_the_Bridge time to run COVID (480 cells): single-child operational canaries + 20-cell clinical_only_end34_disembark_t2320 scientific canary \u2192 full 3-block array",
+  "production_authorization_ledger": "docs/ledger/COVID-REGIME13-PRODUCTION-AUTHORIZATION-01.md",
+  "zero_simulation_prerequisite": {
+    "receipt": "campaigns/covid/regime13_clinical_only_bridge_v1/receipts/iteration12_onset_linkage_crosswalk_zero_sim.json",
+    "sha256": "f4e72db32a3b3cf6e7d350291ee700c6ff7a5408b5551ef5ab4184fb42d75fb3",
+    "measurement_ledger": "docs/ledger/COVID-ITERATION12-ONSET-LINKAGE-CROSSWALK-01.md"
+  },
+  "measured_facts": {
+    "submitted_from_origin_main_merge": "d69fcbd2075c1841b80676e6757eb60f90824a6f",
+    "production_fanout_authorized": true,
+    "campaign_epochs": 840,
+    "campaign_s3_prefix": "campaign/covid_regime13_clinical_only_bridge_v1/",
+    "planned_blocks": 3,
+    "planned_cells_total": 480,
+    "planned_cells_per_block": 160,
+    "seed_range": "20620101..20620260",
+    "kagoshima_balance_per_block": "80 ashore / 80 aboard",
+    "aws": {
+      "account": "994254241749",
+      "region": "us-east-1",
+      "queue": "picard-campaign-queue",
+      "bucket": "crusherbucket-994254241749-us-east-1-an"
+    },
+    "pins": {
+      "image_tag": "regime13-clinical-only-bridge-20261231-r2",
+      "image_digest": "sha256:ae92f424a46edd2c9b9d2e0140904ad1c25d005a63c320624273d2b370e6b225",
+      "engine_git_sha": "92f53a8062f5819b826b91500b445ff56bff1b84",
+      "engine_tree_sha256": "fe2ff6428ceb6b487b82441cd53b69fb6ef44ac47b0687c74109d254a4b57e81",
+      "design_sha256": "798866d1f7047d317f94e7edae37ddccea2547cc06da7bbc289a3aec57597cf2"
+    },
+    "operational_canaries": {
+      "clinical_only_end34_disembark_t1944": {
+        "job_id": "64c0ba08-0af9-4f5c-9654-97202b800f6f",
+        "job_definition_revision": 1,
+        "validation_receipt": "campaigns/covid/regime13_clinical_only_bridge_v1/receipts/clinical_only_end34_disembark_t1944.validation.json",
+        "validation_valid": true
+      },
+      "clinical_only_end34_disembark_t2320": {
+        "job_id": "65fe1623-f075-4ff8-b740-4bcbece42e35",
+        "job_definition_revision": 2,
+        "validation_receipt": "campaigns/covid/regime13_clinical_only_bridge_v1/receipts/clinical_only_end34_disembark_t2320.validation.json",
+        "validation_valid": true
+      },
+      "clinical_only_end34_disembark_t2768": {
+        "job_id": "9b239a0c-090f-4e7b-a2e2-a4feb31e579f",
+        "job_definition_revision": 3,
+        "validation_receipt": "campaigns/covid/regime13_clinical_only_bridge_v1/receipts/clinical_only_end34_disembark_t2768.validation.json",
+        "validation_valid": true
+      }
+    },
+    "scientific_canary": {
+      "block": "clinical_only_end34_disembark_t2320",
+      "parent_job_id": "8bb37549-e406-412b-ba9b-150afa8d227e",
+      "array_size": 20,
+      "job_definition_revision": 4,
+      "submitted_at_utc": "2026-12-31T18:28:13Z",
+      "validation_receipt": "campaigns/covid/regime13_clinical_only_bridge_v1/receipts/scientific_canary_validation.json",
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "canary_cells_validated": 20,
+        "canary_nondegenerate": true,
+        "canary_epochs": 840,
+        "canary_duration_days": 35.0,
+        "pre_day16_attack_rate_median": 0.15642683912691996,
+        "saturation_passed": true
+      }
+    },
+    "production_arrays": {
+      "clinical_only_end34_disembark_t1944": {
+        "parent_job_id": "4021701b-0d66-47bc-8d12-a14dd434bb4f",
+        "array_size": 160,
+        "job_definition_revision": 5,
+        "submitted_at_utc": "2026-12-31T18:39:18Z",
+        "launch_gate": "launch gate PASS (covid/regime13_clinical_only_bridge_v1:clinical_only_end34_disembark_t1944; T1=0.00s T1.5=0.11s T2=2.60s T3=1.13s)",
+        "submit_log": "campaigns/covid/regime13_clinical_only_bridge_v1/receipts/production_submit_clinical_only_end34_disembark_t1944.log"
+      },
+      "clinical_only_end34_disembark_t2320": {
+        "parent_job_id": "e5bb62cc-ea4d-4783-88c4-fac2f4beaaa7",
+        "array_size": 160,
+        "job_definition_revision": 6,
+        "submitted_at_utc": "2026-12-31T18:39:24Z",
+        "launch_gate": "launch gate PASS (covid/regime13_clinical_only_bridge_v1:clinical_only_end34_disembark_t2320; T1=0.00s T1.5=0.11s T2=2.28s T3=1.10s)",
+        "submit_log": "campaigns/covid/regime13_clinical_only_bridge_v1/receipts/production_submit_clinical_only_end34_disembark_t2320.log"
+      },
+      "clinical_only_end34_disembark_t2768": {
+        "parent_job_id": "0a61b692-fc98-4762-8cdb-d2e26ec4c53e",
+        "array_size": 160,
+        "job_definition_revision": 7,
+        "submitted_at_utc": "2026-12-31T18:39:30Z",
+        "launch_gate": "launch gate PASS (covid/regime13_clinical_only_bridge_v1:clinical_only_end34_disembark_t2768; T1=0.00s T1.5=0.12s T2=2.26s T3=1.05s)",
+        "submit_log": "campaigns/covid/regime13_clinical_only_bridge_v1/receipts/production_submit_clinical_only_end34_disembark_t2768.log"
+      }
+    },
+    "firewall": {
+      "theta_selection_performed": false,
+      "mizumoto_day31_t4_contract_unchanged": true,
+      "gm_blind_val_02_sealed": true,
+      "held_out_targets_excluded": true
+    }
+  }
+}
