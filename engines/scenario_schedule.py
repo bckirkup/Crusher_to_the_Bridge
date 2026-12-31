@@ -259,6 +259,47 @@ def _extend_scheduled_protocol_window(
             entry["end_day"] = target_end
 
 
+def apply_scheduled_protocol_end_day(
+    cfg: Mapping[str, Any],
+    *,
+    protocol_id: str,
+    end_day: int,
+) -> dict[str, Any]:
+    """Return a copy of *cfg* with exactly one scheduled protocol end day replaced.
+
+    Unlike the historical Feb 19-21 continuity helper, this performs no voyage
+    milestone merge and does not infer intent from a campaign flag. It exists
+    for explicitly pre-registered symmetric schedule contrasts. Missing,
+    malformed, or duplicate protocol entries fail closed rather than silently
+    selecting one of several possible windows.
+    """
+    out = copy.deepcopy(dict(cfg))
+    sched = out.get(CONFIG_KEY)
+    if not isinstance(sched, dict):
+        raise ValueError(f"{CONFIG_KEY} must be a mapping for an explicit end-day override")
+    entries = sched.get("protocols")
+    if not isinstance(entries, list):
+        raise ValueError(f"{CONFIG_KEY}.protocols must be a list for an explicit end-day override")
+    target_id = str(protocol_id)
+    matches = [
+        entry for entry in entries
+        if isinstance(entry, dict) and str(entry.get("protocol_id") or "") == target_id
+    ]
+    if len(matches) != 1:
+        raise ValueError(
+            f"explicit end-day override requires exactly one {target_id!r} schedule entry; "
+            f"found {len(matches)}",
+        )
+    entry = matches[0]
+    start_day = int(entry.get("start_day", 0))
+    if int(end_day) < start_day:
+        raise ValueError(
+            f"explicit end-day override for {target_id!r} precedes start_day {start_day}",
+        )
+    entry["end_day"] = int(end_day)
+    return out
+
+
 def apply_dp_feb19_21_disembarkation_schedule(
     cfg: Mapping[str, Any],
     *,

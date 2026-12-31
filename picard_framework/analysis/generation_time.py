@@ -10,11 +10,17 @@ from __future__ import annotations
 import math
 import statistics
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from engines.sim_clock import SimClock
 
 DEFAULT_REALIZED_GT_MAX_DAY: int = 15
+DEFAULT_FORWARD_GT_FOLLOW_THROUGH_DAY: int = 25
+DEFAULT_SHORT_INCUBATION_THRESHOLD_DAYS: float = 3.5
+COHORT_FORWARD_GT_SCHEMA: str = "crusher/cohort-forward-generation-time/v1"
+COHORT_FORWARD_GT_AGGREGATE_SCHEMA: str = "crusher/cohort-forward-generation-time-aggregate/v1"
+COHORT_FORWARD_SOURCE_COHORTS: tuple[str, ...] = ("imported_seed", "d0_5", "d6_10")
 MIZUMOTO_DAY31_MAX_DAY: int = 31
 FOUNDER_MIN_ACQUISITIONS: int = 10
 
@@ -195,54 +201,35 @@ def _parse_valid_edge(edge: Any) -> tuple[int, int, int | None, int | None] | No
     return ep, tgt, src, edge_gen
 
 
-def extract_cell_realized_generation_time(
+@dataclass
+class _InfectionLineage:
+    rows: list[dict[str, Any]]
+    acquisition_epoch_by_agent: dict[int, int]
+    generation_by_agent: dict[int, int]
+    seed_agent_ids: set[int]
+    default_seed_acquisition_epoch: int
+
+
+def _build_infection_lineage(
+    tree: Sequence[Any],
     cell: Mapping[str, Any],
-    *,
-    max_day: int = DEFAULT_REALIZED_GT_MAX_DAY,
-    epoch_duration_hours: float | None = None,
-    include_samples: bool = False,
-) -> dict[str, Any]:
-    """Extract realized D0-15 generation time (overall, Gen-1, Gen-2+) from one cell."""
-    precomputed = cell.get("realized_generation_time_d0_15")
-    if (
-        isinstance(precomputed, Mapping)
-        and int(precomputed.get("max_day", -1)) == int(max_day)
-        and (not include_samples or "samples_days" in precomputed)
-    ):
-        return dict(precomputed)
-
-    tree = _extract_tree_edges(cell)
-    if tree is None:
-        return {
-            "max_day": int(max_day),
-            "tree_present": False,
-            "n_total_tree_edges": 0,
-            "n_window_edges": 0,
-            "n_resolved_edges": 0,
-            "overall": _summarize_gt_samples(()),
-            "gen_1": _summarize_gt_samples(()),
-            "gen_2_plus": _summarize_gt_samples(()),
-        }
-
-    clock = _resolve_cell_clock(cell, epoch_duration_hours=epoch_duration_hours)
+    clock: SimClock,
+) -> _InfectionLineage:
+    """Reconstruct first non-superinfection acquisition order exactly as ADV-138 does."""
     acq_epoch, gen_map, default_seed_acq = _seed_acquisition_maps(cell, clock)
+    seed_agent_ids = set(acq_epoch)
     parsed = [
         item for edge in tree if (item := _parse_valid_edge(edge)) is not None
     ]
     parsed.sort(key=lambda row: (row[0], row[1]))
-
-    overall: list[float] = []
-    gen_1: list[float] = []
-    gen_2_plus: list[float] = []
-    n_window_edges = 0
-
+    rows: list[dict[str, Any]] = []
     for ep, tgt, src, edge_gen in parsed:
         if tgt in acq_epoch:
             continue
-        day_val = float(clock.days_elapsed(ep))
         if src is not None and src not in acq_epoch and edge_gen == 1:
             acq_epoch[src] = default_seed_acq
             gen_map[src] = 0
+            seed_agent_ids.add(src)
         acq_epoch[tgt] = ep
         if edge_gen is not None:
             resolved_gen = edge_gen
@@ -252,21 +239,578 @@ def extract_cell_realized_generation_time(
             resolved_gen = 0
         if resolved_gen > 0:
             gen_map[tgt] = resolved_gen
+        rows.append({
+            "epoch": ep,
+            "target_agent_id": tgt,
+            "source_agent_id": src,
+            "source_acquisition_epoch": acq_epoch.get(src) if src is not None else None,
+            "target_generation": resolved_gen,
+        })
+    return _InfectionLineage(
+        rows=rows,
+        acquisition_epoch_by_agent=acq_epoch,
+        generation_by_agent=gen_map,
+        seed_agent_ids=seed_agent_ids,
+        default_seed_acquisition_epoch=default_seed_acq,
+    )
+
+
+def _voyage_day_floor(clock: SimClock, epoch: int) -> int:
+    """Unclamped calendar-day index; negative for pre-boarding seed acquisition."""
+    return int(math.floor(float(clock.days_elapsed(epoch))))
+
+
+def _forward_source_cohort(
+    source_agent_id: int,
+    source_acquisition_epoch: int,
+    lineage: _InfectionLineage,
+    clock: SimClock,
+) -> str | None:
+    """Classify a forward source by the declared infection-time cohorts."""
+    if source_agent_id in lineage.seed_agent_ids:
+        return "imported_seed"
+    day_index = _voyage_day_floor(clock, source_acquisition_epoch)
+    if 0 <= day_index <= 5:
+        return "d0_5"
+    if 6 <= day_index <= 10:
+        return "d6_10"
+    return None
+
+
+def _target_generation_bucket(target_generation: int) -> str | None:
+    if int(target_generation) == 1:
+        return "gen_1"
+    if int(target_generation) >= 2:
+        return "gen_2_plus"
+    return None
+
+
+def _parse_incubation_item(key: Any, value: Any) -> tuple[int, float] | None:
+    try:
+        aid = int(key)
+        days = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(days) or days < 0.0:
+        return None
+    return aid, days
+
+
+def _is_single_episode_or_legacy(episode_counts: Any, aid: int) -> bool:
+    """Return whether surviving incubation truth can represent the first infection.
+
+    A surviving record is overwritten on a later episode. When episode metadata
+    is available, multi-episode or missing/malformed episode metadata is unknown
+    rather than evidence for the first-infection edge estimand. Legacy archived
+    truth without episode metadata keeps its prior availability semantics.
+    """
+    if not isinstance(episode_counts, Mapping):
+        return True
+    raw = episode_counts.get(str(aid), episode_counts.get(aid))
+    try:
+        return int(raw) == 1
+    except (TypeError, ValueError):
+        return False
+
+
+def _incubation_days_by_agent(cell: Mapping[str, Any]) -> dict[int, float]:
+    """Read optional latent-truth incubation periods without inventing missing values."""
+    truth = cell.get("infection_truth")
+    raw: Any = None
+    if isinstance(truth, Mapping):
+        raw = truth.get("incubation_days_by_agent")
+    if raw is None:
+        raw = cell.get("incubation_days_by_agent")
+    if not isinstance(raw, Mapping):
+        return {}
+    episode_counts = truth.get("episode_count_by_agent") if isinstance(truth, Mapping) else None
+    out: dict[int, float] = {}
+    for key, value in raw.items():
+        parsed = _parse_incubation_item(key, value)
+        if parsed is None:
+            continue
+        aid, days = parsed
+        if _is_single_episode_or_legacy(episode_counts, aid):
+            out[aid] = days
+    return out
+
+
+def _short_incubation_summary(
+    records: Sequence[Mapping[str, Any]],
+    *,
+    threshold_days: float,
+) -> dict[str, Any]:
+    n_edges = len(records)
+    known = [
+        float(row["source_incubation_days"])
+        for row in records
+        if row.get("source_incubation_days") is not None
+    ]
+    n_known = len(known)
+    n_missing = n_edges - n_known
+    n_short = sum(1 for days in known if days < float(threshold_days))
+    if n_edges == 0:
+        coverage = "no_edges"
+    elif n_known == 0:
+        coverage = "unavailable"
+    elif n_missing:
+        coverage = "partial"
+    else:
+        coverage = "complete"
+    return {
+        "threshold_days": float(threshold_days),
+        "estimand": "share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+        "coverage": coverage,
+        "n_edges": n_edges,
+        "n_edges_with_known_source_incubation": n_known,
+        "n_edges_missing_source_incubation": n_missing,
+        "n_short_incubation_source_edges": n_short,
+        "contributor_share": (float(n_short / n_known) if n_known else None),
+    }
+
+
+def _generation_summaries(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    return {
+        bucket: _summarize_gt_samples([
+            float(row["gt_days"])
+            for row in records
+            if row.get("target_generation_bucket") == bucket
+        ])
+        for bucket in ("gen_1", "gen_2_plus")
+    }
+
+
+def _generation_short_incubation_summaries(
+    records: Sequence[Mapping[str, Any]],
+    *,
+    threshold_days: float,
+) -> dict[str, Any]:
+    return {
+        bucket: _short_incubation_summary(
+            [
+                row for row in records
+                if row.get("target_generation_bucket") == bucket
+            ],
+            threshold_days=threshold_days,
+        )
+        for bucket in ("gen_1", "gen_2_plus")
+    }
+
+
+def _finalize_forward_cohort(
+    records: Sequence[Mapping[str, Any]],
+    *,
+    n_sources: int,
+    n_post_cutoff_edges_excluded: int,
+    threshold_days: float,
+) -> dict[str, Any]:
+    sources_with_edges = {int(row["source_agent_id"]) for row in records}
+    return {
+        "n_sources": int(n_sources),
+        "n_sources_with_edges": len(sources_with_edges),
+        "n_sources_with_zero_edges": max(0, int(n_sources) - len(sources_with_edges)),
+        "mean_secondary_edges_per_source": (
+            float(len(records) / n_sources) if n_sources else None
+        ),
+        "n_post_cutoff_edges_excluded": int(n_post_cutoff_edges_excluded),
+        "overall": _summarize_gt_samples([float(row["gt_days"]) for row in records]),
+        "by_target_generation": _generation_summaries(records),
+        "short_incubation_source": _short_incubation_summary(
+            records,
+            threshold_days=threshold_days,
+        ),
+        "short_incubation_source_by_target_generation": _generation_short_incubation_summaries(
+            records,
+            threshold_days=threshold_days,
+        ),
+    }
+
+
+def _forward_cohort_metadata(follow_through_day: int) -> dict[str, Any]:
+    return {
+        "imported_seed": {
+            "definition": "agents seeded as imported infections before/except onboard acquisition, regardless of negative pre-boarding acquisition epoch",
+        },
+        "d0_5": {
+            "definition": "non-seed source hosts whose first onboard acquisition calendar-day floor is in integer days 0 through 5",
+            "voyage_day_min_inclusive": 0,
+            "voyage_day_max_inclusive": 5,
+        },
+        "d6_10": {
+            "definition": "non-seed source hosts whose first onboard acquisition calendar-day floor is in integer days 6 through 10",
+            "voyage_day_min_inclusive": 6,
+            "voyage_day_max_inclusive": 10,
+        },
+        "follow_through": {
+            "definition": "secondary target acquisitions are included when their calendar-day floor is <= follow_through_day; later acquisitions are administratively censored and no inverse-censoring weighting is applied",
+            "follow_through_day_inclusive": int(follow_through_day),
+        },
+        "generation_labels": "target/edge generation labels match backward ADV-138: gen_1 is a direct seeded-source infection and gen_2_plus is any later target generation",
+        "infection_order_attribution": "first non-superinfection transmission-tree edge per target in epoch order; later superinfection or duplicate acquisition edges are excluded",
+        "zero_edge_behavior": "sources with zero secondary edges remain in n_sources and mean_secondary_edges_per_source; GT means are null rather than zero when a bucket has no edges",
+    }
+
+
+def _empty_cohort_forward_result(
+    *,
+    follow_through_day: int,
+    threshold_days: float,
+) -> dict[str, Any]:
+    cohorts = {
+        cohort: _finalize_forward_cohort(
+            (), n_sources=0, n_post_cutoff_edges_excluded=0, threshold_days=threshold_days,
+        )
+        for cohort in COHORT_FORWARD_SOURCE_COHORTS
+    }
+    return {
+        "schema": COHORT_FORWARD_GT_SCHEMA,
+        "tree_present": False,
+        "n_total_tree_edges": 0,
+        "n_first_infection_edges": 0,
+        "n_selected_sources": 0,
+        "n_selected_edges": 0,
+        "n_selected_sources_with_zero_edges": 0,
+        "mean_secondary_edges_per_source": None,
+        "n_post_cutoff_edges_excluded": 0,
+        "n_unselected_source_edges": 0,
+        "n_unresolved_source_edges": 0,
+        "follow_through_day": int(follow_through_day),
+        "source_cohorts": _forward_cohort_metadata(follow_through_day),
+        "overall": _summarize_gt_samples(()),
+        "by_target_generation": _generation_summaries(()),
+        "short_incubation_source": _short_incubation_summary((), threshold_days=threshold_days),
+        "short_incubation_source_by_target_generation": _generation_short_incubation_summaries(
+            (), threshold_days=threshold_days,
+        ),
+        "by_source_cohort": cohorts,
+    }
+
+
+def _precomputed_forward_result(
+    cell: Mapping[str, Any],
+    *,
+    follow_through_day: int,
+    short_incubation_threshold_days: float,
+    include_samples: bool,
+) -> dict[str, Any] | None:
+    precomputed = cell.get("cohort_forward_generation_time")
+    if not isinstance(precomputed, Mapping):
+        return None
+    precomputed_short = precomputed.get("short_incubation_source")
+    if not isinstance(precomputed_short, Mapping):
+        return None
+    try:
+        same_estimand = (
+            int(precomputed.get("follow_through_day", -1)) == int(follow_through_day)
+            and math.isclose(
+                float(precomputed_short.get("threshold_days", -1.0)),
+                float(short_incubation_threshold_days),
+                rel_tol=0.0,
+                abs_tol=1e-12,
+            )
+        )
+    except (TypeError, ValueError):
+        return None
+    if same_estimand and (not include_samples or "samples_days" in precomputed):
+        return dict(precomputed)
+    return None
+
+
+@dataclass
+class _ForwardAccumulation:
+    records_by_cohort: dict[str, list[dict[str, Any]]] = field(
+        default_factory=lambda: {cohort: [] for cohort in COHORT_FORWARD_SOURCE_COHORTS},
+    )
+    post_cutoff_by_cohort: dict[str, int] = field(
+        default_factory=lambda: dict.fromkeys(COHORT_FORWARD_SOURCE_COHORTS, 0),
+    )
+    n_unselected_source_edges: int = 0
+    n_unresolved_source_edges: int = 0
+
+
+def _forward_source_cohort_map(
+    lineage: _InfectionLineage,
+    clock: SimClock,
+) -> dict[int, str]:
+    source_cohorts: dict[int, str] = {}
+    for aid, acq_ep in lineage.acquisition_epoch_by_agent.items():
+        cohort = _forward_source_cohort(aid, acq_ep, lineage, clock)
+        if cohort is not None:
+            source_cohorts[aid] = cohort
+    return source_cohorts
+
+
+def _accumulate_forward_row(
+    row: Mapping[str, Any],
+    accumulation: _ForwardAccumulation,
+    source_cohorts: Mapping[int, str],
+    clock: SimClock,
+    follow_through_day: int,
+    incubation_by_agent: Mapping[int, float],
+) -> None:
+    src = row.get("source_agent_id")
+    src_acq = row.get("source_acquisition_epoch")
+    if src is None or src_acq is None:
+        accumulation.n_unresolved_source_edges += 1
+        return
+    cohort = source_cohorts.get(int(src))
+    if cohort is None:
+        accumulation.n_unselected_source_edges += 1
+        return
+    if _voyage_day_floor(clock, int(row["epoch"])) > int(follow_through_day):
+        accumulation.post_cutoff_by_cohort[cohort] += 1
+        return
+    gt_days = float(clock.days_elapsed(int(row["epoch"]) - int(src_acq)))
+    if not math.isfinite(gt_days) or gt_days < 0.0:
+        accumulation.n_unresolved_source_edges += 1
+        return
+    accumulation.records_by_cohort[cohort].append({
+        "gt_days": gt_days,
+        "source_agent_id": int(src),
+        "target_agent_id": int(row["target_agent_id"]),
+        "target_generation_bucket": _target_generation_bucket(
+            int(row.get("target_generation") or 0),
+        ),
+        "source_incubation_days": incubation_by_agent.get(int(src)),
+    })
+
+
+def _accumulate_forward_rows(
+    rows: Sequence[Mapping[str, Any]],
+    source_cohorts: Mapping[int, str],
+    clock: SimClock,
+    follow_through_day: int,
+    incubation_by_agent: Mapping[int, float],
+) -> _ForwardAccumulation:
+    accumulation = _ForwardAccumulation()
+    for row in rows:
+        _accumulate_forward_row(
+            row,
+            accumulation,
+            source_cohorts,
+            clock,
+            follow_through_day,
+            incubation_by_agent,
+        )
+    return accumulation
+
+
+def _all_forward_records(records_by_cohort: Mapping[str, Sequence[dict[str, Any]]]) -> list[dict[str, Any]]:
+    return [
+        row
+        for cohort in COHORT_FORWARD_SOURCE_COHORTS
+        for row in records_by_cohort[cohort]
+    ]
+
+
+def _forward_result_samples(
+    all_records: Sequence[Mapping[str, Any]],
+    records_by_cohort: Mapping[str, Sequence[dict[str, Any]]],
+) -> dict[str, Any]:
+    return {
+        "overall": [float(row["gt_days"]) for row in all_records],
+        "gen_1": [
+            float(row["gt_days"])
+            for row in all_records
+            if row.get("target_generation_bucket") == "gen_1"
+        ],
+        "gen_2_plus": [
+            float(row["gt_days"])
+            for row in all_records
+            if row.get("target_generation_bucket") == "gen_2_plus"
+        ],
+        "by_source_cohort": {
+            cohort: [float(row["gt_days"]) for row in records_by_cohort[cohort]]
+            for cohort in COHORT_FORWARD_SOURCE_COHORTS
+        },
+    }
+
+
+def _forward_result(
+    tree: Sequence[Any],
+    lineage: _InfectionLineage,
+    accumulation: _ForwardAccumulation,
+    source_cohorts: Mapping[int, str],
+    follow_through_day: int,
+    short_incubation_threshold_days: float,
+) -> dict[str, Any]:
+    records_by_cohort = accumulation.records_by_cohort
+    all_records = _all_forward_records(records_by_cohort)
+    n_sources_by_cohort = {
+        cohort: sum(1 for c in source_cohorts.values() if c == cohort)
+        for cohort in COHORT_FORWARD_SOURCE_COHORTS
+    }
+    by_cohort = {
+        cohort: _finalize_forward_cohort(
+            records_by_cohort[cohort],
+            n_sources=n_sources_by_cohort[cohort],
+            n_post_cutoff_edges_excluded=accumulation.post_cutoff_by_cohort[cohort],
+            threshold_days=short_incubation_threshold_days,
+        )
+        for cohort in COHORT_FORWARD_SOURCE_COHORTS
+    }
+    n_selected_sources = sum(n_sources_by_cohort.values())
+    sources_with_edges = {int(row["source_agent_id"]) for row in all_records}
+    return {
+        "schema": COHORT_FORWARD_GT_SCHEMA,
+        "tree_present": True,
+        "n_total_tree_edges": len(tree),
+        "n_first_infection_edges": len(lineage.rows),
+        "n_selected_sources": int(n_selected_sources),
+        "n_selected_edges": len(all_records),
+        "n_selected_sources_with_zero_edges": max(0, n_selected_sources - len(sources_with_edges)),
+        "mean_secondary_edges_per_source": (
+            float(len(all_records) / n_selected_sources) if n_selected_sources else None
+        ),
+        "n_post_cutoff_edges_excluded": sum(accumulation.post_cutoff_by_cohort.values()),
+        "n_unselected_source_edges": int(accumulation.n_unselected_source_edges),
+        "n_unresolved_source_edges": int(accumulation.n_unresolved_source_edges),
+        "follow_through_day": int(follow_through_day),
+        "source_cohorts": _forward_cohort_metadata(follow_through_day),
+        "overall": _summarize_gt_samples([float(row["gt_days"]) for row in all_records]),
+        "by_target_generation": _generation_summaries(all_records),
+        "short_incubation_source": _short_incubation_summary(
+            all_records,
+            threshold_days=short_incubation_threshold_days,
+        ),
+        "short_incubation_source_by_target_generation": _generation_short_incubation_summaries(
+            all_records,
+            threshold_days=short_incubation_threshold_days,
+        ),
+        "by_source_cohort": by_cohort,
+    }
+
+
+def extract_cell_cohort_forward_generation_time(
+    cell: Mapping[str, Any],
+    *,
+    follow_through_day: int = DEFAULT_FORWARD_GT_FOLLOW_THROUGH_DAY,
+    short_incubation_threshold_days: float = DEFAULT_SHORT_INCUBATION_THRESHOLD_DAYS,
+    epoch_duration_hours: float | None = None,
+    include_samples: bool = False,
+) -> dict[str, Any]:
+    """Extract the explicitly named cohort-forward realized GT diagnostic.
+
+    This is separate from backward ADV-138: sources are cohort-selected first,
+    then all of their first non-superinfection secondary acquisitions are
+    followed through the declared day. Imported seeds are their own cohort
+    rather than being silently forced into the onboard D0-5 acquisition window.
+    """
+    precomputed = _precomputed_forward_result(
+        cell,
+        follow_through_day=follow_through_day,
+        short_incubation_threshold_days=short_incubation_threshold_days,
+        include_samples=include_samples,
+    )
+    if precomputed is not None:
+        return precomputed
+
+    tree = _extract_tree_edges(cell)
+    if tree is None:
+        return _empty_cohort_forward_result(
+            follow_through_day=follow_through_day,
+            threshold_days=short_incubation_threshold_days,
+        )
+
+    clock = _resolve_cell_clock(cell, epoch_duration_hours=epoch_duration_hours)
+    lineage = _build_infection_lineage(tree, cell, clock)
+    source_cohorts = _forward_source_cohort_map(lineage, clock)
+    accumulation = _accumulate_forward_rows(
+        lineage.rows,
+        source_cohorts,
+        clock,
+        int(follow_through_day),
+        _incubation_days_by_agent(cell),
+    )
+    result = _forward_result(
+        tree,
+        lineage,
+        accumulation,
+        source_cohorts,
+        int(follow_through_day),
+        float(short_incubation_threshold_days),
+    )
+    if include_samples:
+        result["samples_days"] = _forward_result_samples(
+            _all_forward_records(accumulation.records_by_cohort),
+            accumulation.records_by_cohort,
+        )
+    return result
+
+
+def _empty_backward_gt_result(max_day: int) -> dict[str, Any]:
+    return {
+        "max_day": int(max_day),
+        "tree_present": False,
+        "n_total_tree_edges": 0,
+        "n_window_edges": 0,
+        "n_resolved_edges": 0,
+        "overall": _summarize_gt_samples(()),
+        "gen_1": _summarize_gt_samples(()),
+        "gen_2_plus": _summarize_gt_samples(()),
+    }
+
+
+def _precomputed_backward_gt_result(
+    cell: Mapping[str, Any],
+    *,
+    max_day: int,
+    include_samples: bool,
+) -> dict[str, Any] | None:
+    precomputed = cell.get("realized_generation_time_d0_15")
+    if (
+        isinstance(precomputed, Mapping)
+        and int(precomputed.get("max_day", -1)) == int(max_day)
+        and (not include_samples or "samples_days" in precomputed)
+    ):
+        return dict(precomputed)
+    return None
+
+
+def _accumulate_backward_gt_rows(
+    rows: Sequence[Mapping[str, Any]],
+    clock: SimClock,
+    max_day: int,
+) -> tuple[list[float], list[float], list[float], int]:
+    overall: list[float] = []
+    gen_1: list[float] = []
+    gen_2_plus: list[float] = []
+    n_window_edges = 0
+    for row in rows:
+        epoch = int(row["epoch"])
+        day_val = float(clock.days_elapsed(epoch))
         if day_val < 0.0 or day_val > float(max_day):
             continue
         n_window_edges += 1
-        if src is None or src not in acq_epoch:
+        source_acquisition_epoch = row.get("source_acquisition_epoch")
+        if source_acquisition_epoch is None:
             continue
-        gt_days = float(clock.days_elapsed(ep - acq_epoch[src]))
+        gt_days = float(clock.days_elapsed(epoch - int(source_acquisition_epoch)))
         if not math.isfinite(gt_days) or gt_days < 0.0:
             continue
         overall.append(gt_days)
-        if resolved_gen == 1:
+        target_generation = int(row.get("target_generation") or 0)
+        if target_generation == 1:
             gen_1.append(gt_days)
-        elif resolved_gen >= 2:
+        elif target_generation >= 2:
             gen_2_plus.append(gt_days)
+    return overall, gen_1, gen_2_plus, n_window_edges
 
-    result: dict[str, Any] = {
+
+def _backward_gt_result(
+    tree: Sequence[Any],
+    lineage: _InfectionLineage,
+    clock: SimClock,
+    max_day: int,
+    *,
+    include_samples: bool,
+) -> dict[str, Any]:
+    overall, gen_1, gen_2_plus, n_window_edges = _accumulate_backward_gt_rows(
+        lineage.rows,
+        clock,
+        int(max_day),
+    )
+    result = {
         "max_day": int(max_day),
         "tree_present": True,
         "n_total_tree_edges": len(tree),
@@ -285,17 +829,57 @@ def extract_cell_realized_generation_time(
     return result
 
 
-def _aggregate_gt_bucket(
+def extract_cell_realized_generation_time(
+    cell: Mapping[str, Any],
+    *,
+    max_day: int = DEFAULT_REALIZED_GT_MAX_DAY,
+    epoch_duration_hours: float | None = None,
+    include_samples: bool = False,
+) -> dict[str, Any]:
+    """Extract realized D0-15 generation time (overall, Gen-1, Gen-2+) from one cell."""
+    precomputed = _precomputed_backward_gt_result(
+        cell,
+        max_day=max_day,
+        include_samples=include_samples,
+    )
+    if precomputed is not None:
+        return precomputed
+
+    tree = _extract_tree_edges(cell)
+    if tree is None:
+        return _empty_backward_gt_result(int(max_day))
+
+    clock = _resolve_cell_clock(cell, epoch_duration_hours=epoch_duration_hours)
+    lineage = _build_infection_lineage(tree, cell, clock)
+    return _backward_gt_result(
+        tree,
+        lineage,
+        clock,
+        int(max_day),
+        include_samples=include_samples,
+    )
+
+
+def _mapping_at_path(block: Mapping[str, Any], path: Sequence[str]) -> Mapping[str, Any] | None:
+    current: Any = block
+    for key in path:
+        if not isinstance(current, Mapping):
+            return None
+        current = current.get(key)
+    return current if isinstance(current, Mapping) else None
+
+
+def _aggregate_gt_bucket_path(
     per_cell_blocks: Sequence[Mapping[str, Any]],
-    bucket_key: str,
+    bucket_path: Sequence[str],
 ) -> dict[str, Any]:
     cell_means: list[float] = []
     cell_medians: list[float] = []
     total_edges = 0
     weighted_sum = 0.0
     for block in per_cell_blocks:
-        bucket = block.get(bucket_key)
-        if not isinstance(bucket, Mapping):
+        bucket = _mapping_at_path(block, bucket_path)
+        if bucket is None:
             continue
         n_edges = int(bucket.get("n_edges") or 0)
         mean_val = bucket.get("mean_days")
@@ -321,6 +905,13 @@ def _aggregate_gt_bucket(
     }
 
 
+def _aggregate_gt_bucket(
+    per_cell_blocks: Sequence[Mapping[str, Any]],
+    bucket_key: str,
+) -> dict[str, Any]:
+    return _aggregate_gt_bucket_path(per_cell_blocks, (bucket_key,))
+
+
 def aggregate_realized_generation_time(
     cells: Sequence[Mapping[str, Any]],
     *,
@@ -341,6 +932,167 @@ def aggregate_realized_generation_time(
         "overall": _aggregate_gt_bucket(with_tree, "overall"),
         "gen_1": _aggregate_gt_bucket(with_tree, "gen_1"),
         "gen_2_plus": _aggregate_gt_bucket(with_tree, "gen_2_plus"),
+    }
+
+
+def _sum_int_at_path(blocks: Sequence[Mapping[str, Any]], path: Sequence[str], key: str) -> int:
+    total = 0
+    for block in blocks:
+        section = _mapping_at_path(block, path)
+        if isinstance(section, Mapping):
+            total += int(section.get(key) or 0)
+    return total
+
+
+def _aggregate_short_incubation_path(
+    blocks: Sequence[Mapping[str, Any]],
+    path: Sequence[str],
+    *,
+    threshold_days: float,
+) -> dict[str, Any]:
+    n_edges = _sum_int_at_path(blocks, path, "n_edges")
+    n_known = _sum_int_at_path(blocks, path, "n_edges_with_known_source_incubation")
+    n_missing = _sum_int_at_path(blocks, path, "n_edges_missing_source_incubation")
+    n_short = _sum_int_at_path(blocks, path, "n_short_incubation_source_edges")
+    if n_edges == 0:
+        coverage = "no_edges"
+    elif n_known == 0:
+        coverage = "unavailable"
+    elif n_missing:
+        coverage = "partial"
+    else:
+        coverage = "complete"
+    return {
+        "threshold_days": float(threshold_days),
+        "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+        "coverage": coverage,
+        "n_edges": n_edges,
+        "n_edges_with_known_source_incubation": n_known,
+        "n_edges_missing_source_incubation": n_missing,
+        "n_short_incubation_source_edges": n_short,
+        "contributor_share": (float(n_short / n_known) if n_known else None),
+    }
+
+
+def _aggregate_generation_buckets(
+    blocks: Sequence[Mapping[str, Any]],
+    prefix_path: Sequence[str],
+) -> dict[str, Any]:
+    return {
+        bucket: _aggregate_gt_bucket_path(blocks, (*prefix_path, bucket))
+        for bucket in ("gen_1", "gen_2_plus")
+    }
+
+
+def _aggregate_generation_short_incubation(
+    blocks: Sequence[Mapping[str, Any]],
+    prefix_path: Sequence[str],
+    *,
+    threshold_days: float,
+) -> dict[str, Any]:
+    return {
+        bucket: _aggregate_short_incubation_path(
+            blocks,
+            (*prefix_path, bucket),
+            threshold_days=threshold_days,
+        )
+        for bucket in ("gen_1", "gen_2_plus")
+    }
+
+
+def _aggregate_forward_source_cohort(
+    blocks: Sequence[Mapping[str, Any]],
+    cohort: str,
+    *,
+    threshold_days: float,
+) -> dict[str, Any]:
+    prefix = ("by_source_cohort", cohort)
+    n_sources = _sum_int_at_path(blocks, prefix, "n_sources")
+    n_edges = _sum_int_at_path(blocks, prefix + ("overall",), "n_edges")
+    return {
+        "n_sources_total": n_sources,
+        "n_sources_with_edges_total": _sum_int_at_path(blocks, prefix, "n_sources_with_edges"),
+        "n_sources_with_zero_edges_total": _sum_int_at_path(blocks, prefix, "n_sources_with_zero_edges"),
+        "mean_secondary_edges_per_source_pooled": (
+            float(n_edges / n_sources) if n_sources else None
+        ),
+        "n_post_cutoff_edges_excluded_total": _sum_int_at_path(blocks, prefix, "n_post_cutoff_edges_excluded"),
+        "overall": _aggregate_gt_bucket_path(blocks, (*prefix, "overall")),
+        "by_target_generation": _aggregate_generation_buckets(blocks, (*prefix, "by_target_generation")),
+        "short_incubation_source": _aggregate_short_incubation_path(
+            blocks,
+            (*prefix, "short_incubation_source"),
+            threshold_days=threshold_days,
+        ),
+        "short_incubation_source_by_target_generation": _aggregate_generation_short_incubation(
+            blocks,
+            (*prefix, "short_incubation_source_by_target_generation"),
+            threshold_days=threshold_days,
+        ),
+    }
+
+
+def aggregate_cohort_forward_generation_time(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    follow_through_day: int = DEFAULT_FORWARD_GT_FOLLOW_THROUGH_DAY,
+    short_incubation_threshold_days: float = DEFAULT_SHORT_INCUBATION_THRESHOLD_DAYS,
+) -> dict[str, Any]:
+    """Aggregate the cohort-forward diagnostic across cells without pooling away zero-edge sources."""
+    per_cell = [
+        extract_cell_cohort_forward_generation_time(
+            cell,
+            follow_through_day=follow_through_day,
+            short_incubation_threshold_days=short_incubation_threshold_days,
+            include_samples=False,
+        )
+        for cell in cells
+    ]
+    with_tree = [block for block in per_cell if block.get("tree_present")]
+    n_selected_sources = sum(int(block.get("n_selected_sources") or 0) for block in with_tree)
+    n_selected_edges = sum(int(block.get("n_selected_edges") or 0) for block in with_tree)
+    return {
+        "schema": COHORT_FORWARD_GT_AGGREGATE_SCHEMA,
+        "n_cells": len(cells),
+        "n_cells_with_tree": len(with_tree),
+        "n_selected_sources_total": n_selected_sources,
+        "n_selected_edges_total": n_selected_edges,
+        "n_selected_sources_with_zero_edges_total": sum(
+            int(block.get("n_selected_sources_with_zero_edges") or 0) for block in with_tree
+        ),
+        "mean_secondary_edges_per_source_pooled": (
+            float(n_selected_edges / n_selected_sources) if n_selected_sources else None
+        ),
+        "n_post_cutoff_edges_excluded_total": sum(
+            int(block.get("n_post_cutoff_edges_excluded") or 0) for block in with_tree
+        ),
+        "n_unselected_source_edges_total": sum(
+            int(block.get("n_unselected_source_edges") or 0) for block in with_tree
+        ),
+        "n_unresolved_source_edges_total": sum(
+            int(block.get("n_unresolved_source_edges") or 0) for block in with_tree
+        ),
+        "follow_through_day": int(follow_through_day),
+        "overall": _aggregate_gt_bucket(with_tree, "overall"),
+        "by_target_generation": _aggregate_generation_buckets(with_tree, ("by_target_generation",)),
+        "short_incubation_source": _aggregate_short_incubation_path(
+            with_tree,
+            ("short_incubation_source",),
+            threshold_days=short_incubation_threshold_days,
+        ),
+        "short_incubation_source_by_target_generation": _aggregate_generation_short_incubation(
+            with_tree,
+            ("short_incubation_source_by_target_generation",),
+            threshold_days=short_incubation_threshold_days,
+        ),
+        "by_source_cohort": {
+            cohort: _aggregate_forward_source_cohort(
+                with_tree,
+                cohort,
+                threshold_days=short_incubation_threshold_days,
+            )
+            for cohort in COHORT_FORWARD_SOURCE_COHORTS
+        },
     }
 
 

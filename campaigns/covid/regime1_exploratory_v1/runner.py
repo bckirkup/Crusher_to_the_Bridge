@@ -53,7 +53,9 @@ from campaigns.covid.regime1_exploratory_v1 import (  # noqa: E402
     STRATUM,
 )
 from crusher_labs.canonical_json import strict_json_loads  # noqa: E402
+from engines.infection_dynamics_bridge import InfectionStatus  # noqa: E402
 from picard_framework.analysis.generation_time import (  # noqa: E402
+    extract_cell_cohort_forward_generation_time,
     extract_cell_realized_generation_time,
     extract_cell_role_stratified_day31,
 )
@@ -469,6 +471,21 @@ def _summarize_cabin_berthing(sim: Any) -> dict[str, Any]:
     }
 
 
+def _crew_berthing_end_state(sim: Any) -> dict[str, Any]:
+    """End-of-run quarantine crew-berthing state, separate from cabin allocation."""
+    witness_fn = getattr(getattr(sim, "engine", None), "crew_berthing_witness", None)
+    witness = witness_fn() if callable(witness_fn) else {}
+    berths_held = int(witness.get("berths_held") or 0)
+    restored_epoch = witness.get("restored_epoch")
+    return {
+        "schema": "crusher/crew-berthing-end-state/v1",
+        "witness": dict(witness),
+        "berths_held": berths_held,
+        "restored_epoch": restored_epoch,
+        "active_at_end_of_run": bool(berths_held > 0 and restored_epoch is None),
+    }
+
+
 def _age_gated_event_id(ev: Any) -> str | None:
     if not isinstance(ev, Mapping):
         return None
@@ -630,6 +647,67 @@ def _emission_arm_control_witness(payload: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _valid_episode_count(value: Any) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
+        return int(value)
+    return None
+
+
+def _finite_nonnegative_float(value: Any) -> float | None:
+    if value is None:
+        return None
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if math.isfinite(parsed) and parsed >= 0.0 else None
+
+
+def _covid_infection_record_parts(agent: Any) -> tuple[int | None, float | None] | None:
+    inf = getattr(agent, "infections", {}).get(PATHOGEN_ID)
+    if not isinstance(inf, Mapping):
+        return None
+    if inf.get("status") in (None, InfectionStatus.SUSCEPTIBLE, InfectionStatus.IMMUNE):
+        return None
+    return (
+        _valid_episode_count(inf.get("episode")),
+        _finite_nonnegative_float(inf.get("incubation_days")),
+    )
+
+
+def _covid_infection_truth(sim: Any) -> dict[str, Any]:
+    """Compact latent-truth fields needed by forward GT diagnostics.
+
+    Only the drawn incubation period is exported. Missing values are left absent
+    rather than inferred from onset observations, so downstream coverage remains
+    honest for final-epoch infections whose natural history never advanced.
+    """
+    incubation: dict[str, float] = {}
+    episode_count: dict[str, int] = {}
+    n_records = 0
+    for agent in getattr(sim.engine, "agents", ()) or ():
+        parts = _covid_infection_record_parts(agent)
+        if parts is None:
+            continue
+        episode, days = parts
+        n_records += 1
+        agent_key = str(int(agent.agent_id))
+        if episode is not None:
+            episode_count[agent_key] = episode
+        if days is not None:
+            incubation[agent_key] = days
+    return {
+        "schema": "crusher/covid-infection-truth/v1",
+        "pathogen_id": PATHOGEN_ID,
+        "incubation_days_by_agent": incubation,
+        "episode_count_by_agent": episode_count,
+        "n_multi_episode_infection_records": sum(1 for count in episode_count.values() if count > 1),
+        "n_infection_records": int(n_records),
+        "n_infection_records_with_incubation": len(incubation),
+        "n_infection_records_missing_incubation": int(n_records - len(incubation)),
+    }
+
+
 def _kagoshima_configuration_witness(
     sim: Any,
     *,
@@ -664,6 +742,7 @@ def _collect_regime1_witness(
     raw: Mapping[str, Any],
     *,
     kagoshima_day: int,
+    initial_berthing: Mapping[str, Any],
 ) -> dict[str, Any]:
     rar = getattr(sim.tx_core, "room_air_removal", None)
     dis = getattr(sim, "disembarkation_controller", None)
@@ -671,6 +750,8 @@ def _collect_regime1_witness(
     schedule_witness = _disembarkation_schedule_witness(raw)
     caregiver = _caregiver_numeric_band_witness(sim)
     realized_arm_controls = _syndromic_arm_control_witness(sim)
+    end_of_run_berthing = _summarize_cabin_berthing(sim)
+    initial_day0_berthing = copy.deepcopy(initial_berthing)
     return {
         "contrast_id": block_spec["contrast_id"],
         "block_id": block_spec["block_id"],
@@ -706,7 +787,17 @@ def _collect_regime1_witness(
             bool(getattr(dis, "allow_crew_disembarkation", False)) if dis is not None else None
         ),
         "realized_disembarkation_telemetry": dis_tel,
-        "berthing": _summarize_cabin_berthing(sim),
+        "berthing": end_of_run_berthing,
+        "berthing_initial_day0": initial_day0_berthing,
+        "berthing_end_of_run": copy.deepcopy(end_of_run_berthing),
+        "berthing_capture": {
+            "schema": "crusher/cabin-berthing-capture/v1",
+            "legacy_berthing_field_semantics": "end_of_run",
+            "initial_day0_epoch": 0,
+            "end_of_run_epoch": int(getattr(sim.engine, "epoch", getattr(sim, "epoch", 0)) or 0),
+            "initial_day0_captured": bool(initial_day0_berthing),
+        },
+        "quarantine_crew_berthing_end_state": _crew_berthing_end_state(sim),
         "rhythm": _rhythm_age_gating_witness(sim),
         "caregiver_numeric_band_active": bool(caregiver["active"]),
         "caregiver": caregiver,
@@ -751,6 +842,12 @@ def run_regime1_covid_cell(
     )
     profile = load_covid_profile(repo_root=str(repo_root))
     controls = _arm_controls_for_block(block_spec)
+    initial_berthing_holder: dict[str, Any] = {}
+
+    def _capture_initial_berthing_before_run(s: Any) -> None:
+        initial_berthing_holder.clear()
+        initial_berthing_holder.update(_summarize_cabin_berthing(s))
+        _configure_kagoshima_before_run(s, stratum, kagoshima_day)
 
     def _runner(des: Any, scell: ScreenCell) -> dict[str, Any]:
         raw = prepare_cell_run_spec(
@@ -764,7 +861,7 @@ def run_regime1_covid_cell(
             raw,
             repo_root=str(repo_root),
             epoch_observer=observer.observe,
-            before_run=lambda s: _configure_kagoshima_before_run(s, stratum, kagoshima_day),
+            before_run=_capture_initial_berthing_before_run,
         )
         out = cell_payload(des, scell, sim, ledger, raw)
         finalized = _finalize_cell_payload(
@@ -782,11 +879,13 @@ def run_regime1_covid_cell(
             getattr(sim, "num_epochs", (raw.get("run") or {}).get("num_epochs")),
         )
         finalized["epoch_duration_hours"] = float(sim.clock.hours_per_epoch)
+        finalized["infection_truth"] = _covid_infection_truth(sim)
         witness = _collect_regime1_witness(
             sim,
             block_spec,
             raw,
             kagoshima_day=kagoshima_day,
+            initial_berthing=initial_berthing_holder,
         )
         witness["realized_emission_controls"] = _emission_arm_control_witness(finalized)
         finalized["regime1_witness"] = witness
@@ -815,6 +914,7 @@ def run_regime1_covid_cell(
     if role_day31 is not None:
         payload["role_stratified_day31"] = role_day31
     payload["realized_generation_time_d0_15"] = extract_cell_realized_generation_time(payload)
+    payload["cohort_forward_generation_time"] = extract_cell_cohort_forward_generation_time(payload)
     return payload
 
 

@@ -65,6 +65,7 @@ ALLOWED_EPOCH_KEYS = (
     ("campaigns/*/*/manifest.json", "default_epochs"),  # campaign manifest run-length fallback
     ("campaigns/covid/dp_theta_pilot_01/campaign.json", "num_epochs"),  # declared cell horizon (120 epochs), block args → worker --num-epochs
     ("campaigns/covid/regime1_exploratory_v1/design.json", "production_num_epochs"),  # frozen campaign run-length bookkeeping (840 one-hour epochs)
+    ("campaigns/covid/iteration12_paired_exploratory_v1/design.json", "production_num_epochs"),  # frozen campaign run-length bookkeeping (840 one-hour epochs)
     ("campaigns/covid/regime1_exploratory_v1/receipts/*.json", "canary_epochs"),  # exact canonical validator receipt echoes run-length bookkeeping
     ("campaigns/covid/regime1_exploratory_v1/receipts/*.json", "num_epochs"),  # exact per-cell artifact witness echoes run-length bookkeeping
     ("docs/covid/dp_theta_pilot_01_canary_readout.json", "num_epochs"),  # canary readout: echoed declared cell horizon bookkeeping
