@@ -533,3 +533,146 @@ def test_v1_legacy_contract_remains_undeclared_and_unmodified() -> None:
     assert v1_validate._declared_scientific_payload_canonicalizer() is None
     assert v1_spec["lifecycle_status"] == "executed_matrix_complete_gate_failed"
     assert v1_spec["s3_prefix"] == "campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/"
+
+
+def _minimal_lineage_inputs(tmp_path: Path, artifact_job_id: str) -> tuple[Path, Path]:
+    block = "food_receipt_positive"
+    artifact_root = tmp_path / "artifacts"
+    artifact_dir = artifact_root / block
+    artifact_dir.mkdir(parents=True)
+    (artifact_dir / "r1norov2_cell_000.json").write_text(
+        json.dumps({"execution_provenance": {"batch": {"job_id": artifact_job_id, "job_attempt": 1}}}),
+        encoding="utf-8",
+    )
+    batch_report = {
+        "submissions": [
+            {
+                "stage": "production",
+                "block": block,
+                "job_id": "prod-job",
+                "array_size": 50,
+                "children": [
+                    {
+                        "job_id": "prod-child",
+                        "array_index": 0,
+                        "matrix_index": 0,
+                        "status": "SUCCEEDED",
+                        "attempts": [{"log_stream": "prod-stream"}],
+                    },
+                ],
+            },
+            {
+                "stage": "canary",
+                "block": block,
+                "job_id": "canary-job",
+                "array_size": 5,
+                "children": [
+                    {
+                        "job_id": "canary-child",
+                        "array_index": 0,
+                        "matrix_index": 0,
+                        "status": "SUCCEEDED",
+                        "attempts": [{"log_stream": "canary-stream"}],
+                    },
+                ],
+            },
+        ],
+    }
+    batch_path = tmp_path / "batch_report.json"
+    batch_path.write_text(json.dumps(batch_report), encoding="utf-8")
+    return batch_path, artifact_root
+
+
+def _run_minimal_lineage_report(
+    evidence: Any,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    artifact_job_id: str,
+    fetch_logs: bool,
+) -> dict[str, Any]:
+    batch_path, artifact_root = _minimal_lineage_inputs(tmp_path, artifact_job_id)
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(evidence, "write_json", lambda path, payload: captured.setdefault("report", payload))
+    args = SimpleNamespace(
+        batch_report=batch_path,
+        artifact_root=artifact_root,
+        target_stage="production",
+        fetch_logs=fetch_logs,
+        output=tmp_path / "lineage.json",
+        profile="picard",
+        region="us-east-1",
+    )
+    assert evidence.lineage_report(args) == 2
+    return captured["report"]
+
+
+def test_v2_lineage_report_fails_closed_when_production_children_are_missing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_v2_module("execution_evidence.py", "execution_evidence_missing_targets")
+    report = _run_minimal_lineage_report(
+        evidence,
+        tmp_path,
+        monkeypatch,
+        artifact_job_id="prod-job:0",
+        fetch_logs=False,
+    )
+
+    assert len(report["rows"]) == 220
+    assert report["rows"][0]["execution_credit"] == "newly_executed"
+    missing = [row for row in report["rows"] if row["execution_credit"] == "missing_production_target"]
+    assert len(missing) == 219
+    assert all(row["lineage_exception"] == "missing production child target" for row in missing)
+    assert report["summary"]["lineage_exception_count"] == 219
+
+
+def test_v2_lineage_report_does_not_count_unverified_completion_skip_as_reuse(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_v2_module("execution_evidence.py", "execution_evidence_unverified_skip")
+    report = _run_minimal_lineage_report(
+        evidence,
+        tmp_path,
+        monkeypatch,
+        artifact_job_id="canary-job:0",
+        fetch_logs=False,
+    )
+
+    row = report["rows"][0]
+    assert row["execution_credit"] == "unverified_completion_marker_reuse"
+    assert row["completion_marker_skip"] is True
+    assert row["completion_marker_skip_verified"] is False
+    assert row["completion_marker_skip_line"] is None
+    assert row["lineage_exception"] == "completion-marker reuse was not verified in the production child log"
+    assert report["summary"]["execution_credit_counts"]["unverified_completion_marker_reuse"] == 1
+    assert report["summary"]["reused_completion_marker_count"] == 0
+
+
+def test_v2_lineage_report_counts_logged_completion_skip_as_reuse(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_v2_module("execution_evidence.py", "execution_evidence_verified_skip")
+
+    class FakeLogs:
+        def get_log_events(self, **kwargs: Any) -> dict[str, Any]:
+            del kwargs
+            return {"events": [{"message": "SKIP r1norov2_cell_000.json already uploaded"}]}
+
+    monkeypatch.setattr(evidence, "aws_client", lambda *args, **kwargs: FakeLogs())
+    report = _run_minimal_lineage_report(
+        evidence,
+        tmp_path,
+        monkeypatch,
+        artifact_job_id="canary-job:0",
+        fetch_logs=True,
+    )
+
+    row = report["rows"][0]
+    assert row["execution_credit"] == "reused_completion_marker"
+    assert row["completion_marker_skip_verified"] is True
+    assert "already uploaded" in row["completion_marker_skip_line"]
+    assert report["summary"]["execution_credit_counts"]["reused_completion_marker"] == 1

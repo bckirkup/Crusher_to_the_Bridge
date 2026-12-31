@@ -414,28 +414,56 @@ def lineage_for_cell(
             "completion_marker_skip": (not same_identity) or same_child_retry,
         },
     )
-    if row["completion_marker_skip"] and fetch_logs:
+    if row["completion_marker_skip"]:
         stream = None
         attempts = child.get("attempts") or []
         if attempts:
             stream = attempts[-1].get("log_stream")
-        row["completion_marker_skip_line"] = load_skip_line(logs, stream)
+        skip_line = load_skip_line(logs, stream) if fetch_logs else None
+        row["completion_marker_skip_line"] = skip_line
+        row["completion_marker_skip_verified"] = skip_line is not None
+        if skip_line is None:
+            row["execution_credit"] = "unverified_completion_marker_reuse"
+            row["lineage_exception"] = "completion-marker reuse was not verified in the production child log"
     return row
 
 
+def missing_target_row(spec: dict[str, Any], matrix_index: int) -> dict[str, Any]:
+    return {
+        "matrix_index": matrix_index,
+        "block": block_for_index(spec, matrix_index),
+        "production_job_id": None,
+        "production_parent_job_id": None,
+        "production_array_index": None,
+        "expected_batch_identity": None,
+        "production_status": None,
+        "execution_credit": "missing_production_target",
+        "completion_marker_skip": False,
+        "lineage_exception": "missing production child target",
+    }
+
+
 def lineage_report(args: argparse.Namespace) -> int:
+    spec = load_spec()
     batch_data = read_json(args.batch_report)
     lookup = origin_lookup(batch_data["submissions"])
     targets = production_targets(batch_data, args.target_stage)
     logs = aws_client("logs", args.profile, args.region) if args.fetch_logs else None
     rows = []
     exceptions = []
-    for matrix_index in sorted(targets):
-        target = targets[matrix_index]
-        block = target["submission"]["block"]
-        path = args.artifact_root / block / f"{ARTIFACT_PREFIX}_{matrix_index:03d}.json"
-        artifact = read_json(path) if path.is_file() else None
-        row = lineage_for_cell(matrix_index, target, artifact, lookup, logs, args.fetch_logs)
+    if args.target_stage in {"canary", "production"}:
+        matrix_indexes = expected_indexes(spec, args.target_stage)
+    else:
+        matrix_indexes = sorted(targets)
+    for matrix_index in matrix_indexes:
+        target = targets.get(matrix_index)
+        if target is None:
+            row = missing_target_row(spec, matrix_index)
+        else:
+            block = target["submission"]["block"]
+            path = args.artifact_root / block / f"{ARTIFACT_PREFIX}_{matrix_index:03d}.json"
+            artifact = read_json(path) if path.is_file() else None
+            row = lineage_for_cell(matrix_index, target, artifact, lookup, logs, args.fetch_logs)
         rows.append(row)
         if row.get("lineage_exception") or row.get("origin_is_not_production_child") and not row.get("artifact_origin_stage"):
             exceptions.append(row)
@@ -616,6 +644,7 @@ def cost_report(args: argparse.Namespace) -> int:
     newly_successful_hours = 0.0
     newly_all_attempt_hours = 0.0
     noop_hours = 0.0
+    unverified_reuse_hours = 0.0
     first_created = None
     first_started = None
     last_stopped = None
@@ -630,8 +659,10 @@ def cost_report(args: argparse.Namespace) -> int:
             executing_position = int(raw_attempt) if raw_attempt is not None else len(attempts)
             if 1 <= executing_position <= len(attempts):
                 newly_successful_hours += _attempt_runtime_hours(attempts[executing_position - 1])
-        else:
+        elif credit == "reused_completion_marker":
             noop_hours += all_hours
+        elif credit == "unverified_completion_marker_reuse":
+            unverified_reuse_hours += all_hours
         created = target["submission"].get("created_at_ms")
         started = child.get("started_at_ms")
         stopped = child.get("stopped_at_ms")
@@ -644,7 +675,7 @@ def cost_report(args: argparse.Namespace) -> int:
     wall_started = (last_stopped - first_started) / 60_000.0 if first_started is not None and last_stopped is not None else None
     newly_cost_low = newly_all_attempt_hours * 0.02
     newly_cost_high = newly_all_attempt_hours * 0.04
-    all_child_hours = newly_all_attempt_hours + noop_hours
+    all_child_hours = newly_all_attempt_hours + noop_hours + unverified_reuse_hours
     report = {
         "schema": "crusher/noro-regime1-option-a-renewal-v2-production-cost-eta-accuracy/v1",
         "generated_at_utc": utc_now(),
@@ -659,6 +690,7 @@ def cost_report(args: argparse.Namespace) -> int:
             "successful_attempt_runtime_hours_newly_executed": newly_successful_hours,
             "all_attempt_runtime_hours_newly_executed_including_reclaimed": newly_all_attempt_hours,
             "production_noop_runtime_hours_reused": noop_hours,
+            "unverified_completion_marker_reuse_runtime_hours": unverified_reuse_hours,
         },
         "reference_spot_cost_assumption_usd_per_vcpu_hour": [0.02, 0.04],
         "newly_executed_all_attempt_direct_child_slot_cost_usd": [newly_cost_low, newly_cost_high],
