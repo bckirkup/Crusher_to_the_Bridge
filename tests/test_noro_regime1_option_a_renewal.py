@@ -263,7 +263,7 @@ def test_complete_food_stratum_reduction_resolves_option_a_unconditional_posting
     assert one_pooled["status"] == "incomplete_conditional_replicates"
 
 
-def test_null_only_scientific_receipt_rejected_while_operational_allowed(tmp_path: Path) -> None:
+def test_null_only_scientific_receipt_rejected_while_operational_allowed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell_null_receipt")
     val_mod = _load_campaign_module("validate.py", "test_noro_opt_a_val_null_receipt")
     out_dir = tmp_path / "null_receipts"
@@ -293,6 +293,22 @@ def test_null_only_scientific_receipt_rejected_while_operational_allowed(tmp_pat
         operational_receipt=True,
     )
     assert ops["valid"] is True, ops["errors"]
+    assert "scientific_payload_contract" not in ops
+
+    monkeypatch.setattr(
+        val_mod,
+        "_load_this_campaign_spec",
+        lambda: {"scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v2"},
+    )
+    ops_v2 = val_mod.validate_cells(
+        cells,
+        len(null_indexes),
+        expected_indexes=null_indexes,
+        allow_short_epochs=True,
+        operational_receipt=True,
+    )
+    assert ops_v2["valid"] is True, ops_v2["errors"]
+    assert ops_v2["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v2"
 
 
 def test_realization_witness_v2_separates_sparse_outcome_collision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

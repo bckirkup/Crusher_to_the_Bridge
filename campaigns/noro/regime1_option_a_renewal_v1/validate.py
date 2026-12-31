@@ -403,8 +403,13 @@ def validate_cells(
             "active_stratum_scientific_uniqueness_relaxed": False,
         },
     }
-    if active_result and active_result.get("scientific_payload_contract"):
-        result["scientific_payload_contract"] = active_result["scientific_payload_contract"]
+    contract = active_result.get("scientific_payload_contract") if active_result else None
+    if contract is None:
+        canonicalizer = _declared_scientific_payload_canonicalizer()
+        if canonicalizer is not None:
+            contract = getattr(canonicalizer, "scientific_payload_contract", None)
+    if contract is not None:
+        result["scientific_payload_contract"] = contract
     return result
 
 
