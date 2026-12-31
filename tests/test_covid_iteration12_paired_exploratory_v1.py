@@ -1644,6 +1644,53 @@ def test_loader_missing_generation_time_summaries_fail_closed(tmp_path: Path) ->
     assert any("missing cohort_forward_generation_time" in error for error in report["errors"])
 
 
+def _hide_role_summary_behind_contradictory_nested_mizumoto(cell: dict[str, Any]) -> None:
+    original = copy.deepcopy(cell.pop("role_stratified_day31"))
+    nested = {
+        role: copy.deepcopy(original[role])
+        for role in ("passenger", "crew")
+    }
+    for role, asymptomatic in (("passenger", 10), ("crew", 45)):
+        positives = int(nested[role]["positive_specimens"])
+        nested[role]["currently_asymptomatic"] = asymptomatic
+        nested[role]["currently_symptomatic"] = positives - asymptomatic
+        nested[role]["t4_asymptomatic_share"] = asymptomatic / positives
+    cell["mizumoto_day31_t4"]["role_stratified"] = nested
+    cell["mizumoto_day31_t4"]["currently_symptomatic"] = int(original["total_positives"]) - 10 - 45
+
+
+def test_loader_rejects_missing_day31_role_summary_before_nested_projection(tmp_path: Path) -> None:
+    victim_block = "subclin_clinical_only_empirical_t2320"
+    cells = []
+    victim = None
+    for block_id in BLOCK_SPECS:
+        cell = _synthetic_iteration12_founder_cell(block_id, SEED_BASE)
+        if block_id == victim_block:
+            victim = cell
+        cells.append(cell)
+    assert victim is not None
+    _hide_role_summary_behind_contradictory_nested_mizumoto(victim)
+    cells_dir = tmp_path / "cells"
+    _write_cell_artifacts(cells, cells_dir)
+
+    loaded = _load_cells_by_block(cells_dir, [victim_block])[victim_block][0]
+    assert loaded["role_stratified_day31"]["passenger"]["t4_asymptomatic_share"] == pytest.approx(0.1)
+    assert "missing or malformed role_stratified_day31" in loaded["specimen_log_preprojection_contract_issues"]
+
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(
+        json.dumps(_pinned_iteration12_campaign_spec(), indent=2) + "\n",
+        encoding="utf-8",
+    )
+    report = evaluate_iteration12_covid(
+        _load_cells_by_block(cells_dir, list(BLOCK_SPECS)),
+        campaign_path=pinned_path,
+        smoke_sample=True,
+    )
+    assert report["valid"] is False
+    assert any("missing or malformed role_stratified_day31" in error for error in report["errors"])
+
+
 def test_loader_pre_projection_marks_malformed_tree_and_observation_rows(tmp_path: Path) -> None:
     block_id = "subclin_clinical_only_empirical_t2320"
     cell = _synthetic_iteration12_founder_cell(block_id, SEED_BASE)

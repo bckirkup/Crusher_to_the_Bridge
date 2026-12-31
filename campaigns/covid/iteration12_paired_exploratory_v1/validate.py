@@ -813,7 +813,7 @@ def _specimen_log_observation_census_issues(cell: Mapping[str, Any], log: Sequen
 def _role_summary_consistency_issues(cell: Mapping[str, Any]) -> list[str]:
     actual = cell.get("role_stratified_day31")
     if not isinstance(actual, Mapping):
-        return []
+        return ["missing or malformed role_stratified_day31"]
     log = cell.get("campaign_specimen_log")
     if not isinstance(log, list):
         return []
