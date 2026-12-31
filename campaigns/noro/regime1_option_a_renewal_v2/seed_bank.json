@@ -1,0 +1,4605 @@
+{
+  "schema_version": "crusher/noro-regime1-option-a-renewal-v2-seed-bank-bundle/v1",
+  "bank_id": "noro-regime1-option-a-renewal-v2",
+  "bank_version": "v2",
+  "min_observable_null_prob": 0.0001,
+  "food_receipt_bank": {
+    "schema_version": "crusher/pre-voyage-conditional-seed-bank/v1",
+    "bank_id": "noro-regime1-option-a-renewal-v2-food",
+    "bank_version": "v2",
+    "zero_epoch_contract": {
+      "meaning": "pre-voyage stream replay only: no agents, no epoch loop, no movement/contact/infection process, and no outcome fields",
+      "outcome_peeking": "impossible_by_contract",
+      "windows": "inclusive, fixed, disjoint; every candidate evaluated",
+      "negative_witness": "per-seed negative/non-qualifying draw SHA-256 digests rolled into per-window scan_draws_sha256 and negative_draws_sha256"
+    },
+    "probe": {
+      "probe_type": "norovirus_provisioned_receipt_stream",
+      "pathogen_id": "norwalk_gi",
+      "source_id": "generic_cruise_port",
+      "stream_key": "0xf00d",
+      "lot_layer_mode": "single_line_receipt",
+      "preparation_survival_mode": "raw_rte_only",
+      "service_venues_present": true,
+      "prevalence_scale_spec": 0.1,
+      "receipts_per_item_line_spec": null,
+      "q_source_by_item_line": {
+        "shellfish": {
+          "prevalence": [
+            0.039,
+            0.144
+          ],
+          "implicated_share": 0.141
+        },
+        "salad_leaf": {
+          "prevalence": [
+            0.0,
+            0.053
+          ],
+          "implicated_share": 0.141
+        },
+        "fresh_produce": {
+          "prevalence": [
+            0.0036,
+            0.036
+          ],
+          "implicated_share": 0.141
+        }
+      },
+      "rate_names": [
+        "q_source",
+        "handler_span_contamination_probability",
+        "diner_course_contamination_probability"
+      ],
+      "rate_specs": {
+        "q_source": [
+          0.00086,
+          0.0047
+        ],
+        "handler_span_contamination_probability": [
+          0.01,
+          0.3
+        ],
+        "diner_course_contamination_probability": [
+          0.005,
+          0.15
+        ]
+      },
+      "stratum_assignment": "first canonical positive item line; null otherwise",
+      "analytic_method": "independent per-line prevalence uniforms with exact shared prevalence-scale moments; canonical-first partition",
+      "config_sha256": "81a535f6d35866d56650d97afa97577953c9f5821c77b7ede6838b59249fe1b6"
+    },
+    "windows": [
+      {
+        "stratum": "shellfish",
+        "start_seed": 325001,
+        "end_seed": 365000,
+        "candidates_evaluated": 40000,
+        "quota": 4,
+        "selected_count": 4,
+        "selected_seeds": [
+          325023,
+          325286,
+          325694,
+          328065
+        ],
+        "selected": [
+          {
+            "seed": 325023,
+            "stratum": "shellfish",
+            "draw_count": 7,
+            "negative_draw_count": 6,
+            "draw_sha256": "29ebd893cd4a9fd789800a0b51ea617c3b61e1d6b9780da834a46fb47b155df2",
+            "negative_draw_sha256": "abe8dbf1ac40c5aead847595901048e5100fe948e1c5167817d7485c217ec54e",
+            "positive_draw_sha256": "74ed51146fe986015e46e786187ceea41a7dff462eeded02a34235eac2a43359",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [
+                "shellfish"
+              ],
+              "canonical_first_assignment": "shellfish"
+            }
+          },
+          {
+            "seed": 325286,
+            "stratum": "shellfish",
+            "draw_count": 7,
+            "negative_draw_count": 6,
+            "draw_sha256": "7c540f2a8236df659085712f990fe2283fab524f3c6e25fed227c54792c6c1a9",
+            "negative_draw_sha256": "ba28bc53160a24f4369f2c774cbf6e4e22ab210baf9dad81d3897e036ae742f8",
+            "positive_draw_sha256": "79938f488ca3e4a6119d5776ec7d40f9a114e8fe2865ff6846131cf0a0537d5c",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [
+                "shellfish"
+              ],
+              "canonical_first_assignment": "shellfish"
+            }
+          },
+          {
+            "seed": 325694,
+            "stratum": "shellfish",
+            "draw_count": 7,
+            "negative_draw_count": 6,
+            "draw_sha256": "ee31624ef8593623a79424bd9d4235c35b88917092a7b604e4ad1120fc3f9f65",
+            "negative_draw_sha256": "7f6e36d00bb66e07367089d258592c0abe5124aa3d00ade738bd6fd305554e3d",
+            "positive_draw_sha256": "a39ab9a209b79fa639ab4fc513940b3b9bec93fbef71242f61435848357b2f89",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [
+                "shellfish"
+              ],
+              "canonical_first_assignment": "shellfish"
+            }
+          },
+          {
+            "seed": 328065,
+            "stratum": "shellfish",
+            "draw_count": 7,
+            "negative_draw_count": 6,
+            "draw_sha256": "3501a9e5397054714285a1d828dfc14409474066bf624fe318d325b89d7e18db",
+            "negative_draw_sha256": "50a74e7b20caf4cf834e112169c8f6f17199b1c970c7f08cc77da99be9049971",
+            "positive_draw_sha256": "a8d5a47ea657c8f844f6cc3b6b4efd9f59fbbe66374efe694e32e8ee417b0976",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [
+                "shellfish"
+              ],
+              "canonical_first_assignment": "shellfish"
+            }
+          }
+        ],
+        "stratum_counts": {
+          "fresh_produce": 19,
+          "null": 39913,
+          "salad_leaf": 13,
+          "shellfish": 55
+        },
+        "empirical_stratum_rates": {
+          "fresh_produce": 0.000475,
+          "null": 0.997825,
+          "salad_leaf": 0.000325,
+          "shellfish": 0.001375
+        },
+        "scan_draws_sha256": "5453c310c7acad5625b1a0fc2a843b02a04ae56371737dcb06cc1fa1b31aecfe",
+        "negative_draws_sha256": "55ed0483f2c41665a57b947b5c8ba7edc9250868dda99e3158ce196331895507"
+      },
+      {
+        "stratum": "salad_leaf",
+        "start_seed": 365001,
+        "end_seed": 405000,
+        "candidates_evaluated": 40000,
+        "quota": 3,
+        "selected_count": 3,
+        "selected_seeds": [
+          365430,
+          366284,
+          367761
+        ],
+        "selected": [
+          {
+            "seed": 365430,
+            "stratum": "salad_leaf",
+            "draw_count": 7,
+            "negative_draw_count": 6,
+            "draw_sha256": "c6cfeafa065245eafb3ad81b3a6cb7668afd7351763b1eb1c6c729791a8211c4",
+            "negative_draw_sha256": "18425db2ac300279b0220f8a3921cce513b693eb517dc33a62535d010c506ecb",
+            "positive_draw_sha256": "fb247821c1e3e7479d75515d40a8a2e66ea739b82e9ad95b37b45861960858b1",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [
+                "salad_leaf"
+              ],
+              "canonical_first_assignment": "salad_leaf"
+            }
+          },
+          {
+            "seed": 366284,
+            "stratum": "salad_leaf",
+            "draw_count": 7,
+            "negative_draw_count": 6,
+            "draw_sha256": "07f91852b3f338b66c624aa208c76227c32cf527302918d3313a621a339cf653",
+            "negative_draw_sha256": "453a20a064a16e65375245b6b244d44c1cc29c580e117d0683e6b150be8cdc93",
+            "positive_draw_sha256": "5358f2edad5a1ee5eed3b591246fc11726a52ddef3dc5d28aca14ef8e327210f",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [
+                "salad_leaf"
+              ],
+              "canonical_first_assignment": "salad_leaf"
+            }
+          },
+          {
+            "seed": 367761,
+            "stratum": "salad_leaf",
+            "draw_count": 7,
+            "negative_draw_count": 6,
+            "draw_sha256": "55b0b71d3c2237050dc537528a14a106d986942a111eaa066e25371a91bc6a59",
+            "negative_draw_sha256": "c9cad0738ff36f31a0ab4d262360f7bd463f11d24cd37365afdd03698953ffb4",
+            "positive_draw_sha256": "e465945fe9fcc2b593b425c0f851b00a495fa7b48f724e01b5164537d3c8d541",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [
+                "salad_leaf"
+              ],
+              "canonical_first_assignment": "salad_leaf"
+            }
+          }
+        ],
+        "stratum_counts": {
+          "fresh_produce": 12,
+          "null": 39919,
+          "salad_leaf": 18,
+          "shellfish": 51
+        },
+        "empirical_stratum_rates": {
+          "fresh_produce": 0.0003,
+          "null": 0.997975,
+          "salad_leaf": 0.00045,
+          "shellfish": 0.001275
+        },
+        "scan_draws_sha256": "824e26cb4c702665e5579693d57647623514dea247ecf73159f0639eabcc05ee",
+        "negative_draws_sha256": "cd14871b3119f3527a54a9480f55dac86e7225787dfc49f0c13de2e4e71c18af"
+      },
+      {
+        "stratum": "fresh_produce",
+        "start_seed": 405001,
+        "end_seed": 445000,
+        "candidates_evaluated": 40000,
+        "quota": 3,
+        "selected_count": 3,
+        "selected_seeds": [
+          407529,
+          413821,
+          419556
+        ],
+        "selected": [
+          {
+            "seed": 407529,
+            "stratum": "fresh_produce",
+            "draw_count": 7,
+            "negative_draw_count": 6,
+            "draw_sha256": "42c6e42ac555e6fe5d4c29fc4ba330e63b92e1b81bafadbc694e6e6d8d8d62df",
+            "negative_draw_sha256": "720e4e66308e82203dceb12dc34dfce97843df5c4c3841292273c58101d7eb46",
+            "positive_draw_sha256": "996ddb4e9d91b854a10423a23e04c1dfcff2709db281376357100137c25cd707",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [
+                "fresh_produce"
+              ],
+              "canonical_first_assignment": "fresh_produce"
+            }
+          },
+          {
+            "seed": 413821,
+            "stratum": "fresh_produce",
+            "draw_count": 7,
+            "negative_draw_count": 6,
+            "draw_sha256": "e7422ac73f07355778392c6f58f98bf84046f95773abe859f315ea1a4ae16159",
+            "negative_draw_sha256": "25a4ccad43f88803db7dc6c28d2434e5c92bc63a2e9581c3f99987bc2bf2c945",
+            "positive_draw_sha256": "a8e01528b0d0b603e1214efbf62f739b19f18844f5bc7ad42c94b937e4329219",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [
+                "fresh_produce"
+              ],
+              "canonical_first_assignment": "fresh_produce"
+            }
+          },
+          {
+            "seed": 419556,
+            "stratum": "fresh_produce",
+            "draw_count": 7,
+            "negative_draw_count": 6,
+            "draw_sha256": "449f308889a40f1df271e9fc31a8ecfb293a6bc07fdee7bfb9b416727e96149e",
+            "negative_draw_sha256": "c711667cb23bfaa49f5abbbe79be5af5c2a32f607e76b19cae5885736cd8d600",
+            "positive_draw_sha256": "cea3c84fd3955568e9155f7149439e1672f48bd4e07bcf01fd2cd39263c6e555",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [
+                "fresh_produce"
+              ],
+              "canonical_first_assignment": "fresh_produce"
+            }
+          }
+        ],
+        "stratum_counts": {
+          "fresh_produce": 9,
+          "null": 39928,
+          "salad_leaf": 15,
+          "shellfish": 48
+        },
+        "empirical_stratum_rates": {
+          "fresh_produce": 0.000225,
+          "null": 0.9982,
+          "salad_leaf": 0.000375,
+          "shellfish": 0.0012
+        },
+        "scan_draws_sha256": "fa73779ba82e43de08ce660e5e8048d8301d721dcb30bbbc9fba2c51cafaf2fa",
+        "negative_draws_sha256": "bb3823353bf1bcc12180df00307f2a68836048d6ca9116cbd14d34f1ef44df0a"
+      },
+      {
+        "stratum": "null",
+        "start_seed": 445001,
+        "end_seed": 450000,
+        "candidates_evaluated": 5000,
+        "quota": 2,
+        "selected_count": 2,
+        "selected_seeds": [
+          445001,
+          445002
+        ],
+        "selected": [
+          {
+            "seed": 445001,
+            "stratum": "null",
+            "draw_count": 7,
+            "negative_draw_count": 7,
+            "draw_sha256": "1d578e6012c245d884434ce38321e9ab03fe721a44b576ee69347db82a9669fe",
+            "negative_draw_sha256": "1d578e6012c245d884434ce38321e9ab03fe721a44b576ee69347db82a9669fe",
+            "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [],
+              "canonical_first_assignment": null
+            }
+          },
+          {
+            "seed": 445002,
+            "stratum": "null",
+            "draw_count": 7,
+            "negative_draw_count": 7,
+            "draw_sha256": "d2728dc52c976e6011b4eda3a34bf9b855b70bf939d0b3ff7ee383e958a3c740",
+            "negative_draw_sha256": "d2728dc52c976e6011b4eda3a34bf9b855b70bf939d0b3ff7ee383e958a3c740",
+            "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "detail": {
+              "pathogen_id": "norwalk_gi",
+              "positive_item_lines": [],
+              "canonical_first_assignment": null
+            }
+          }
+        ],
+        "stratum_counts": {
+          "fresh_produce": 1,
+          "null": 4993,
+          "salad_leaf": 3,
+          "shellfish": 3
+        },
+        "empirical_stratum_rates": {
+          "fresh_produce": 0.0002,
+          "null": 0.9986,
+          "salad_leaf": 0.0006,
+          "shellfish": 0.0006
+        },
+        "scan_draws_sha256": "ca80c2d6da793435d295e3a4a5ecd9c3666b374bb91577aa977ba7af6bd0d8ec",
+        "negative_draws_sha256": "7080fdbcbfb9bc03a998c075897d6c0408aa2ab5b7d4a5c6ca694d5729897fb4"
+      }
+    ],
+    "pooled": {
+      "candidates_evaluated": 125000,
+      "stratum_counts": {
+        "fresh_produce": 41,
+        "null": 124753,
+        "salad_leaf": 49,
+        "shellfish": 157
+      },
+      "empirical_stratum_rates": {
+        "fresh_produce": 0.000328,
+        "null": 0.998024,
+        "salad_leaf": 0.000392,
+        "shellfish": 0.001256
+      },
+      "analytic_stratum_probabilities": {
+        "shellfish": 0.0012901499999999999,
+        "salad_leaf": 0.00037316793545249995,
+        "fresh_produce": 0.0002787156348987803,
+        "null": 0.9980579664296487
+      }
+    },
+    "manifest_sha256": "a2a819295edf1333a3251985320409d19e65e1fc461d0febddc486dca0462ff3"
+  },
+  "renewal_boarding_banks": {
+    "expedition_cruise_450": {
+      "schema_version": "crusher/pre-voyage-conditional-seed-bank/v1",
+      "bank_id": "noro-regime1-option-a-renewal-v2-boarding-expedition_cruise_450",
+      "bank_version": "v2",
+      "zero_epoch_contract": {
+        "meaning": "pre-voyage stream replay only: no agents, no epoch loop, no movement/contact/infection process, and no outcome fields",
+        "outcome_peeking": "impossible_by_contract",
+        "windows": "inclusive, fixed, disjoint; every candidate evaluated",
+        "negative_witness": "per-seed negative/non-qualifying draw SHA-256 digests rolled into per-window scan_draws_sha256 and negative_draws_sha256"
+      },
+      "probe": {
+        "probe_type": "renewal_boarding_count_stream",
+        "hull_label": "expedition_cruise_450",
+        "pathogen_id": "norwalk_gi",
+        "n_pax": 300,
+        "n_crew": 150,
+        "symptomatic_stream": true,
+        "p_sym_pax": 0.0002745749486652977,
+        "p_sym_crew": 0.0002745749486652977,
+        "p_asym_pax": 0.003936316684501258,
+        "p_asym_crew": 0.003936316684501258,
+        "rng_stream_key": "0xb0ad",
+        "rng_count_subkey": "0xc001",
+        "day": 0,
+        "expected_sym_pax": 0.08237248459958932,
+        "expected_asym_pax": 1.1808950053503775,
+        "expected_sym_crew": 0.04118624229979466,
+        "expected_asym_crew": 0.5904475026751888
+      },
+      "windows": [
+        {
+          "stratum": "sym_founder_present",
+          "start_seed": 500001,
+          "end_seed": 502000,
+          "candidates_evaluated": 2000,
+          "quota": 20,
+          "selected_count": 20,
+          "selected_seeds": [
+            500008,
+            500011,
+            500012,
+            500013,
+            500022,
+            500032,
+            500040,
+            500042,
+            500086,
+            500112,
+            500114,
+            500120,
+            500128,
+            500134,
+            500136,
+            500156,
+            500182,
+            500188,
+            500196,
+            500204
+          ],
+          "selected": [
+            {
+              "seed": 500008,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "57ce0ab95f5a07865b1f1eba1031484013aab73b65397a472d4619c26827f96b",
+              "negative_draw_sha256": "5ad1ac06e20cb1a5e81bcf5e982a8610fddd276557b2ccea6313e35683173a3a",
+              "positive_draw_sha256": "7d155db8bd1c72467b96b80fecda9bfd322e479d2b9d49351483adcc4c1fcaf1",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 0,
+                "sym_crew": 1,
+                "asym_crew": 2,
+                "sym_total": 2,
+                "asym_total": 2,
+                "total_boarded_drawn": 4
+              }
+            },
+            {
+              "seed": 500011,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "92c3629f04f4190e254139c90e10ad03021ed16ee530d470a278b433b712b582",
+              "negative_draw_sha256": "a6ede0a9018688989a1e8295bb3220641a99dbe9d52c2cd047e3ea8a75820914",
+              "positive_draw_sha256": "7c7058025c3458c0bd2d5b0a7aec5058d795994292c01cce7d19abbea9bbbc7a",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 1,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 1,
+                "total_boarded_drawn": 2
+              }
+            },
+            {
+              "seed": 500012,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "0ccbdaad505aacb790ebebed86995d1d28c9f821e7e0977957b9c85da00fe292",
+              "negative_draw_sha256": "b759a6f00893a829f7c2973dff84fee7848615e99c0ad9933e93c4387e35b248",
+              "positive_draw_sha256": "e112c663cdd273de0b7327439209394bd824a04dc012d43ecb5210691a2ded8e",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 2,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 2,
+                "total_boarded_drawn": 3
+              }
+            },
+            {
+              "seed": 500013,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "662a0c215c1f6fc3eeb0a367d8ba1ea04b87b7930743c7d11fac8e4eb58af53c",
+              "negative_draw_sha256": "3bb243c7439a6cc2587a1f9820d56ee05fd698e242c9a491d898e41d9bb9070f",
+              "positive_draw_sha256": "d4801cb1ccd59b237b0dd34919a8df47556a860e1069f1d72baacaedfa81a82a",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 1,
+                "asym_total": 2,
+                "total_boarded_drawn": 3
+              }
+            },
+            {
+              "seed": 500022,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "2558b5d1f996698086e5332705809a499771f377509a55df16be417e9f7e57f0",
+              "negative_draw_sha256": "4e2cf81d903fbc3e10ad27fe4795a4bef49b7f731e601097cd5f76078fdf0d8c",
+              "positive_draw_sha256": "0b84a93a78aee4f218ba79166e6a6366d2aaffa4dd94764218d405b7e4d9998f",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 2,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 3,
+                "total_boarded_drawn": 4
+              }
+            },
+            {
+              "seed": 500032,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "a1d7d856b02cabc0007c3d9dc9922e78396cffda68b9815b4a8115f03ffcb3ca",
+              "negative_draw_sha256": "87ae8d1cf8d48ec38e6d30b8533264a84c40b5dcdd99dde6681805586a015ec5",
+              "positive_draw_sha256": "1ba36fea53abc30397b613c66ec1e17321c9ea55e268f9a934b1341ab158c221",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 2,
+                "sym_crew": 1,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 2,
+                "total_boarded_drawn": 3
+              }
+            },
+            {
+              "seed": 500040,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "2ca63d6256476eaad726c7b13ab3ef657ed1631d515145bb94eb85131a68d308",
+              "negative_draw_sha256": "87ae8d1cf8d48ec38e6d30b8533264a84c40b5dcdd99dde6681805586a015ec5",
+              "positive_draw_sha256": "f41ac0b838e175424d8f0a358899305c110b57490f2785f02f15a496510f5638",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 1,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 1,
+                "total_boarded_drawn": 2
+              }
+            },
+            {
+              "seed": 500042,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "2558b5d1f996698086e5332705809a499771f377509a55df16be417e9f7e57f0",
+              "negative_draw_sha256": "4e2cf81d903fbc3e10ad27fe4795a4bef49b7f731e601097cd5f76078fdf0d8c",
+              "positive_draw_sha256": "0b84a93a78aee4f218ba79166e6a6366d2aaffa4dd94764218d405b7e4d9998f",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 2,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 3,
+                "total_boarded_drawn": 4
+              }
+            },
+            {
+              "seed": 500086,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "471442a3ca00124a7437f2ee81bbddaa14912b98e9cd3ab35f607664d2210282",
+              "negative_draw_sha256": "edc2eca9802e7050676c4c94cd8ce4ba5aa34e276fcd98cc13d4fa7c44ec868c",
+              "positive_draw_sha256": "5c62ed64560aa536ed760488afb695ebd94a83cfc61e7fb98b77fea19594a34e",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 1,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 2,
+                "total_boarded_drawn": 3
+              }
+            },
+            {
+              "seed": 500112,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "0ccbdaad505aacb790ebebed86995d1d28c9f821e7e0977957b9c85da00fe292",
+              "negative_draw_sha256": "b759a6f00893a829f7c2973dff84fee7848615e99c0ad9933e93c4387e35b248",
+              "positive_draw_sha256": "e112c663cdd273de0b7327439209394bd824a04dc012d43ecb5210691a2ded8e",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 2,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 2,
+                "total_boarded_drawn": 3
+              }
+            },
+            {
+              "seed": 500114,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "aec7ec9cebd79c7aab4f81e106c5f16344cd3672b0bce9c39613bdf0be934a81",
+              "negative_draw_sha256": "87ae8d1cf8d48ec38e6d30b8533264a84c40b5dcdd99dde6681805586a015ec5",
+              "positive_draw_sha256": "fc519b92fa0629af9137fccb5aedc29a715a52b059afebf47b1e5967a9b20e59",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 4,
+                "sym_crew": 1,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 4,
+                "total_boarded_drawn": 5
+              }
+            },
+            {
+              "seed": 500120,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "cf59f0341012372212934c45396f3ad18a21104155795df3f59637ad38b4846d",
+              "negative_draw_sha256": "b759a6f00893a829f7c2973dff84fee7848615e99c0ad9933e93c4387e35b248",
+              "positive_draw_sha256": "8e8d17854dede2255157a3116c85b70d848623996082c57764f8669054b73324",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 1,
+                "total_boarded_drawn": 2
+              }
+            },
+            {
+              "seed": 500128,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "2ca63d6256476eaad726c7b13ab3ef657ed1631d515145bb94eb85131a68d308",
+              "negative_draw_sha256": "87ae8d1cf8d48ec38e6d30b8533264a84c40b5dcdd99dde6681805586a015ec5",
+              "positive_draw_sha256": "f41ac0b838e175424d8f0a358899305c110b57490f2785f02f15a496510f5638",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 1,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 1,
+                "total_boarded_drawn": 2
+              }
+            },
+            {
+              "seed": 500134,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "0bca12598aaf5341fb6735527982949d5953a5dc1f6bfe6800a22668670053c7",
+              "negative_draw_sha256": "87ae8d1cf8d48ec38e6d30b8533264a84c40b5dcdd99dde6681805586a015ec5",
+              "positive_draw_sha256": "435c323a0d33dfde1e214379dcb60097a626ea43e3627f3586a2ea850e1aa0a2",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 3,
+                "sym_crew": 1,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 3,
+                "total_boarded_drawn": 4
+              }
+            },
+            {
+              "seed": 500136,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "cf59f0341012372212934c45396f3ad18a21104155795df3f59637ad38b4846d",
+              "negative_draw_sha256": "b759a6f00893a829f7c2973dff84fee7848615e99c0ad9933e93c4387e35b248",
+              "positive_draw_sha256": "8e8d17854dede2255157a3116c85b70d848623996082c57764f8669054b73324",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 1,
+                "total_boarded_drawn": 2
+              }
+            },
+            {
+              "seed": 500156,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "a1d7d856b02cabc0007c3d9dc9922e78396cffda68b9815b4a8115f03ffcb3ca",
+              "negative_draw_sha256": "87ae8d1cf8d48ec38e6d30b8533264a84c40b5dcdd99dde6681805586a015ec5",
+              "positive_draw_sha256": "1ba36fea53abc30397b613c66ec1e17321c9ea55e268f9a934b1341ab158c221",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 2,
+                "sym_crew": 1,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 2,
+                "total_boarded_drawn": 3
+              }
+            },
+            {
+              "seed": 500182,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "e3bb4942df1c72f6d203318b64ddf1ab215b9eb042044fba7586220055ed9a4b",
+              "negative_draw_sha256": "4e2cf81d903fbc3e10ad27fe4795a4bef49b7f731e601097cd5f76078fdf0d8c",
+              "positive_draw_sha256": "0cc3605c79e99d5efc8f8bad3e060e054dffe4b7bb05863a2a303eb8d1bb38d2",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 2,
+                "total_boarded_drawn": 3
+              }
+            },
+            {
+              "seed": 500188,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "cf59f0341012372212934c45396f3ad18a21104155795df3f59637ad38b4846d",
+              "negative_draw_sha256": "b759a6f00893a829f7c2973dff84fee7848615e99c0ad9933e93c4387e35b248",
+              "positive_draw_sha256": "8e8d17854dede2255157a3116c85b70d848623996082c57764f8669054b73324",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 1,
+                "total_boarded_drawn": 2
+              }
+            },
+            {
+              "seed": 500196,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "6bd7190f025ef8f4fbca08a04286fb0a79947f53755f1765d028abbba50b85fd",
+              "negative_draw_sha256": "3bb243c7439a6cc2587a1f9820d56ee05fd698e242c9a491d898e41d9bb9070f",
+              "positive_draw_sha256": "e0419bddc0a2848f7f68cc1c9963fcf02774d3b9c811c27d162b41efe5f7c9a9",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 1,
+                "total_boarded_drawn": 2
+              }
+            },
+            {
+              "seed": 500204,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "6bd7190f025ef8f4fbca08a04286fb0a79947f53755f1765d028abbba50b85fd",
+              "negative_draw_sha256": "3bb243c7439a6cc2587a1f9820d56ee05fd698e242c9a491d898e41d9bb9070f",
+              "positive_draw_sha256": "e0419bddc0a2848f7f68cc1c9963fcf02774d3b9c811c27d162b41efe5f7c9a9",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 1,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 1,
+                "total_boarded_drawn": 2
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 1499,
+            "null_no_founder": 299,
+            "sym_founder_present": 202
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.7495,
+            "null_no_founder": 0.1495,
+            "sym_founder_present": 0.101
+          },
+          "scan_draws_sha256": "b893dd519553ca2d01c0ea2d77dc10d438595f2be98528ec5162ca2793bca148",
+          "negative_draws_sha256": "7176ccae84f2c96b1630a3956c6a6df25f39886b04f10b494c9b869f758bd188"
+        },
+        {
+          "stratum": "asym_only_founder",
+          "start_seed": 502001,
+          "end_seed": 504000,
+          "candidates_evaluated": 2000,
+          "quota": 10,
+          "selected_count": 10,
+          "selected_seeds": [
+            502001,
+            502002,
+            502004,
+            502005,
+            502006,
+            502007,
+            502008,
+            502009,
+            502011,
+            502012
+          ],
+          "selected": [
+            {
+              "seed": 502001,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 3,
+              "draw_sha256": "d574c0d528299cfd82061f0886999f5f02d088c03301cf7ea23b8a0fdfaf5780",
+              "negative_draw_sha256": "153ddd6fe2d3e5073fe0610818015b9cbf974453180de63b672888e068d7205f",
+              "positive_draw_sha256": "ef263562d9d919c1731e8eb8e09eebdc0a8046257ec1540727b529a7245c84d3",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 1,
+                "total_boarded_drawn": 1
+              }
+            },
+            {
+              "seed": 502002,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "470e93f96d6d4c2ddbcd74e0cf552be1debee1d7121b2d5510129503bacd9989",
+              "negative_draw_sha256": "755a5b0bea0228efb98bd4d785cd5e044def91758ff0fa8344972070fdbc0d75",
+              "positive_draw_sha256": "feb71396e2dc63689776698b786f14e25b909240e82afb96f314b4dc4b0911a3",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 2,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 0,
+                "asym_total": 5,
+                "total_boarded_drawn": 5
+              }
+            },
+            {
+              "seed": 502004,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 3,
+              "draw_sha256": "d574c0d528299cfd82061f0886999f5f02d088c03301cf7ea23b8a0fdfaf5780",
+              "negative_draw_sha256": "153ddd6fe2d3e5073fe0610818015b9cbf974453180de63b672888e068d7205f",
+              "positive_draw_sha256": "ef263562d9d919c1731e8eb8e09eebdc0a8046257ec1540727b529a7245c84d3",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 1,
+                "total_boarded_drawn": 1
+              }
+            },
+            {
+              "seed": 502005,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 3,
+              "draw_sha256": "d574c0d528299cfd82061f0886999f5f02d088c03301cf7ea23b8a0fdfaf5780",
+              "negative_draw_sha256": "153ddd6fe2d3e5073fe0610818015b9cbf974453180de63b672888e068d7205f",
+              "positive_draw_sha256": "ef263562d9d919c1731e8eb8e09eebdc0a8046257ec1540727b529a7245c84d3",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 1,
+                "total_boarded_drawn": 1
+              }
+            },
+            {
+              "seed": 502006,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "e394a7e00f3865572ea57da12ae03e6abf115b799eb4a2204a10d37286837fa3",
+              "negative_draw_sha256": "755a5b0bea0228efb98bd4d785cd5e044def91758ff0fa8344972070fdbc0d75",
+              "positive_draw_sha256": "e6f77cf27facfc7954fed2c2d578735a66fec4bc66a0c84221fc15774739038c",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 0,
+                "asym_total": 2,
+                "total_boarded_drawn": 2
+              }
+            },
+            {
+              "seed": 502007,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 3,
+              "draw_sha256": "a1a1e1153173c041c7aa8e3cc08336e372448686d2d3a44e580c2421f221b230",
+              "negative_draw_sha256": "153ddd6fe2d3e5073fe0610818015b9cbf974453180de63b672888e068d7205f",
+              "positive_draw_sha256": "e2648396ea3192c402e446ee9b018df1d7d1cd71144a754c2eba9f98cf7fdae8",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 3,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 3,
+                "total_boarded_drawn": 3
+              }
+            },
+            {
+              "seed": 502008,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "dad20c9aa1d4bc33c0c5e9856ee5722ca53cb0e4d3e1df4ee2cbb68a0cc3d802",
+              "negative_draw_sha256": "755a5b0bea0228efb98bd4d785cd5e044def91758ff0fa8344972070fdbc0d75",
+              "positive_draw_sha256": "f9137db123c45e0e1eb43ab3d5d1ba263f501fa9cf7dcddf1b8e826044ba9afb",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 0,
+                "asym_total": 4,
+                "total_boarded_drawn": 4
+              }
+            },
+            {
+              "seed": 502009,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 3,
+              "draw_sha256": "d574c0d528299cfd82061f0886999f5f02d088c03301cf7ea23b8a0fdfaf5780",
+              "negative_draw_sha256": "153ddd6fe2d3e5073fe0610818015b9cbf974453180de63b672888e068d7205f",
+              "positive_draw_sha256": "ef263562d9d919c1731e8eb8e09eebdc0a8046257ec1540727b529a7245c84d3",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 1,
+                "total_boarded_drawn": 1
+              }
+            },
+            {
+              "seed": 502011,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "478168fce4acbda976de5749ba29decb9bf857417b6808434b467053fd954813",
+              "negative_draw_sha256": "755a5b0bea0228efb98bd4d785cd5e044def91758ff0fa8344972070fdbc0d75",
+              "positive_draw_sha256": "faa27fc0993dab3c3476964f8a5b53414787cd5ca855a861df2cd513a9741e57",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 2,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 0,
+                "asym_total": 3,
+                "total_boarded_drawn": 3
+              }
+            },
+            {
+              "seed": 502012,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 3,
+              "draw_sha256": "99f725bc405e821b1982fe7066a9de3a018a1ff7d5a366f4e898f45fba62e6c0",
+              "negative_draw_sha256": "153ddd6fe2d3e5073fe0610818015b9cbf974453180de63b672888e068d7205f",
+              "positive_draw_sha256": "aca53e6e9bb20da6f19e0e9fa893518828a360c008566960502382021d831230",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 2,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 2,
+                "total_boarded_drawn": 2
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 1466,
+            "null_no_founder": 302,
+            "sym_founder_present": 232
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.733,
+            "null_no_founder": 0.151,
+            "sym_founder_present": 0.116
+          },
+          "scan_draws_sha256": "4f620f75beb53524d7ffae05d8737fcb231cf8bea37b4b1f61828fcb6346dfef",
+          "negative_draws_sha256": "8d0c5eeac1700de87176767dbb6529758e8ebf0147269e99939b4d6c09d34fd0"
+        },
+        {
+          "stratum": "null_no_founder",
+          "start_seed": 504001,
+          "end_seed": 506000,
+          "candidates_evaluated": 2000,
+          "quota": 5,
+          "selected_count": 5,
+          "selected_seeds": [
+            504001,
+            504036,
+            504040,
+            504042,
+            504049
+          ],
+          "selected": [
+            {
+              "seed": 504001,
+              "stratum": "null_no_founder",
+              "draw_count": 4,
+              "negative_draw_count": 4,
+              "draw_sha256": "390ec295b0ef6a5cc456e0a13ccff010001bfcc5d393d0f21c60a46996500eee",
+              "negative_draw_sha256": "390ec295b0ef6a5cc456e0a13ccff010001bfcc5d393d0f21c60a46996500eee",
+              "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 0,
+                "total_boarded_drawn": 0
+              }
+            },
+            {
+              "seed": 504036,
+              "stratum": "null_no_founder",
+              "draw_count": 4,
+              "negative_draw_count": 4,
+              "draw_sha256": "390ec295b0ef6a5cc456e0a13ccff010001bfcc5d393d0f21c60a46996500eee",
+              "negative_draw_sha256": "390ec295b0ef6a5cc456e0a13ccff010001bfcc5d393d0f21c60a46996500eee",
+              "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 0,
+                "total_boarded_drawn": 0
+              }
+            },
+            {
+              "seed": 504040,
+              "stratum": "null_no_founder",
+              "draw_count": 4,
+              "negative_draw_count": 4,
+              "draw_sha256": "390ec295b0ef6a5cc456e0a13ccff010001bfcc5d393d0f21c60a46996500eee",
+              "negative_draw_sha256": "390ec295b0ef6a5cc456e0a13ccff010001bfcc5d393d0f21c60a46996500eee",
+              "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 0,
+                "total_boarded_drawn": 0
+              }
+            },
+            {
+              "seed": 504042,
+              "stratum": "null_no_founder",
+              "draw_count": 4,
+              "negative_draw_count": 4,
+              "draw_sha256": "390ec295b0ef6a5cc456e0a13ccff010001bfcc5d393d0f21c60a46996500eee",
+              "negative_draw_sha256": "390ec295b0ef6a5cc456e0a13ccff010001bfcc5d393d0f21c60a46996500eee",
+              "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 0,
+                "total_boarded_drawn": 0
+              }
+            },
+            {
+              "seed": 504049,
+              "stratum": "null_no_founder",
+              "draw_count": 4,
+              "negative_draw_count": 4,
+              "draw_sha256": "390ec295b0ef6a5cc456e0a13ccff010001bfcc5d393d0f21c60a46996500eee",
+              "negative_draw_sha256": "390ec295b0ef6a5cc456e0a13ccff010001bfcc5d393d0f21c60a46996500eee",
+              "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "detail": {
+                "hull_label": "expedition_cruise_450",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 300,
+                "n_crew": 150,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 0,
+                "total_boarded_drawn": 0
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 1450,
+            "null_no_founder": 319,
+            "sym_founder_present": 231
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.725,
+            "null_no_founder": 0.1595,
+            "sym_founder_present": 0.1155
+          },
+          "scan_draws_sha256": "cb7c1057af51a2ff7095217579e9f2b3e756b38678220a6dea6c05cb3dbf1e1a",
+          "negative_draws_sha256": "bb4ccaf829f4e67bcc65084875e386412900f1967498bba2b634fee424c214cb"
+        }
+      ],
+      "pooled": {
+        "candidates_evaluated": 6000,
+        "stratum_counts": {
+          "asym_only_founder": 4415,
+          "null_no_founder": 920,
+          "sym_founder_present": 665
+        },
+        "empirical_stratum_rates": {
+          "asym_only_founder": 0.7358333333333333,
+          "null_no_founder": 0.15333333333333332,
+          "sym_founder_present": 0.11083333333333334
+        },
+        "analytic_stratum_probabilities": {
+          "sym_founder_present": 0.11624525539802488,
+          "asym_only_founder": 0.7339486703236148,
+          "null_no_founder": 0.14980607427836035
+        }
+      },
+      "manifest_sha256": "5a0719687f8464dc3c651f8d540362aca8e1d4e088e366e547f85f461b4f8396"
+    },
+    "classic_cruise_1900": {
+      "schema_version": "crusher/pre-voyage-conditional-seed-bank/v1",
+      "bank_id": "noro-regime1-option-a-renewal-v2-boarding-classic_cruise_1900",
+      "bank_version": "v2",
+      "zero_epoch_contract": {
+        "meaning": "pre-voyage stream replay only: no agents, no epoch loop, no movement/contact/infection process, and no outcome fields",
+        "outcome_peeking": "impossible_by_contract",
+        "windows": "inclusive, fixed, disjoint; every candidate evaluated",
+        "negative_witness": "per-seed negative/non-qualifying draw SHA-256 digests rolled into per-window scan_draws_sha256 and negative_draws_sha256"
+      },
+      "probe": {
+        "probe_type": "renewal_boarding_count_stream",
+        "hull_label": "classic_cruise_1900",
+        "pathogen_id": "norwalk_gi",
+        "n_pax": 1340,
+        "n_crew": 560,
+        "symptomatic_stream": true,
+        "p_sym_pax": 0.0002745749486652977,
+        "p_sym_crew": 0.0002745749486652977,
+        "p_asym_pax": 0.003936316684501258,
+        "p_asym_crew": 0.003936316684501258,
+        "rng_stream_key": "0xb0ad",
+        "rng_count_subkey": "0xc001",
+        "day": 0,
+        "expected_sym_pax": 0.36793043121149893,
+        "expected_asym_pax": 5.274664357231686,
+        "expected_sym_crew": 0.15376197125256671,
+        "expected_asym_crew": 2.2043373433207045
+      },
+      "windows": [
+        {
+          "stratum": "sym_founder_present",
+          "start_seed": 510001,
+          "end_seed": 512000,
+          "candidates_evaluated": 2000,
+          "quota": 20,
+          "selected_count": 20,
+          "selected_seeds": [
+            510007,
+            510010,
+            510014,
+            510015,
+            510017,
+            510021,
+            510025,
+            510027,
+            510028,
+            510029,
+            510030,
+            510033,
+            510034,
+            510042,
+            510044,
+            510047,
+            510049,
+            510050,
+            510051,
+            510057
+          ],
+          "selected": [
+            {
+              "seed": 510007,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "8191beec038bd88fa06e4b6bf43e63633c53d1fe146e6e85b48738d435d78486",
+              "negative_draw_sha256": "a667730afaca5aa9e4b3b44235f220af87fa119d60ff1e5b6a96a35eb54e1363",
+              "positive_draw_sha256": "d4bc80aaf1482f699cf5c8b1ad7b91419aa77bc8ff2bbcfb8cce9c8997df7ba2",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 5,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 5,
+                "total_boarded_drawn": 6
+              }
+            },
+            {
+              "seed": 510010,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "90c62d82a3401441624f7f441e7885abfe2672f63e9fb781f019a66ceff2b4de",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "4f4f3cde7fac50077298d83e652a8569f315d66ae543437d7d67b993f9af314e",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 10,
+                "total_boarded_drawn": 11
+              }
+            },
+            {
+              "seed": 510014,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "a145ce41f4b54142733d530a96db7c5dac51f3762fa9bbb38066843728944982",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "69555f1cd01936f734a34a4a813930112acef176b54b291ddac2b2b39c741907",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 4,
+                "total_boarded_drawn": 5
+              }
+            },
+            {
+              "seed": 510015,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "d2150ceba7d941e2a00f7301755c8b6271b600136463b3b3102261bce4b4d0b1",
+              "negative_draw_sha256": "cc587c8abaa2561098fa0aa87e4c3193484fc53847b778f4e2d08dace80db002",
+              "positive_draw_sha256": "b149f101fc2ad503b058ec0e8c2048b14691e5e3efbd266e7ad5386253c6787d",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 6,
+                "sym_crew": 1,
+                "asym_crew": 5,
+                "sym_total": 1,
+                "asym_total": 11,
+                "total_boarded_drawn": 12
+              }
+            },
+            {
+              "seed": 510017,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "a6a41a421d43445cc1cadf85a335ed39da0a2e7dafd8137188e1e70d75070022",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "16d6861623304b743284acf629581dec2cb43026a0cf283eea78270d40b71c75",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 9,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 1,
+                "asym_total": 11,
+                "total_boarded_drawn": 12
+              }
+            },
+            {
+              "seed": 510021,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "0c5b9aedc9bdf6107e15f9c66d4b5597d344bc2cf5af21cb1c404b1b64f8cdc4",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "5aea630ebd397c003234aece6caeecf16eff7fbcef27e9df11d81bee2b078614",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 1,
+                "asym_total": 9,
+                "total_boarded_drawn": 10
+              }
+            },
+            {
+              "seed": 510025,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "e53215570f85ac050219935c4d4342b8a54ac8e8345f3db20e3778f14bb77cfe",
+              "negative_draw_sha256": "ff43d4092e131526de41f014a4d93aad7865fd37231fd996ffc464e2111a8d00",
+              "positive_draw_sha256": "dd6098c40a61e3f0fed47223b6ee9e32eb20d0bed7fa5e69b96177f1e51a5046",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 8,
+                "sym_crew": 2,
+                "asym_crew": 0,
+                "sym_total": 3,
+                "asym_total": 8,
+                "total_boarded_drawn": 11
+              }
+            },
+            {
+              "seed": 510027,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "cc41fc6eb64c9f1bf01b83b00e0d33e60ce92af07d3d4fad96ef88b3037f96a1",
+              "negative_draw_sha256": "cc587c8abaa2561098fa0aa87e4c3193484fc53847b778f4e2d08dace80db002",
+              "positive_draw_sha256": "f9d67c2a039de4b13d15a06b82f72cdae513b071785e823c427a5ed72ea8b4dd",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 7,
+                "sym_crew": 1,
+                "asym_crew": 6,
+                "sym_total": 1,
+                "asym_total": 13,
+                "total_boarded_drawn": 14
+              }
+            },
+            {
+              "seed": 510028,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "895f9a98d35f1c614fdcfc296a50fb8cca889c50016a81bfaf686f9254687eb3",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "622acd33931b41c11282c043147d1b70f9f7b22c10fa7a17267aa51ce34bd672",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 4,
+                "sym_crew": 0,
+                "asym_crew": 6,
+                "sym_total": 1,
+                "asym_total": 10,
+                "total_boarded_drawn": 11
+              }
+            },
+            {
+              "seed": 510029,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "b08034e23e8eace284a24c146b2d9744956082c210aaeebe9abe901ed04244e1",
+              "negative_draw_sha256": "95b7c3b096c21320aa05bd9d61eb73f0a648bf460ad74fbae6e32534612a5f9e",
+              "positive_draw_sha256": "c766219e0f092fd3f1619600580d122354487cd74970faa5cd2ebacee487baa1",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 6,
+                "sym_crew": 1,
+                "asym_crew": 0,
+                "sym_total": 1,
+                "asym_total": 6,
+                "total_boarded_drawn": 7
+              }
+            },
+            {
+              "seed": 510030,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "daf45c14cfecc58ff538c07c4f99beaa1de178a8e8b760e309befc98d0e1d92e",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "daf45c14cfecc58ff538c07c4f99beaa1de178a8e8b760e309befc98d0e1d92e",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 6,
+                "sym_crew": 1,
+                "asym_crew": 3,
+                "sym_total": 2,
+                "asym_total": 9,
+                "total_boarded_drawn": 11
+              }
+            },
+            {
+              "seed": 510033,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "55c74eb306561d912e60749e4e199ffec8e82e8b3bcdd2fed0992abe099cd2a0",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "cc91b4e2b04aa38c450b3172113a91daf372df87826176bd7e5ab80d5eb4401c",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 4,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 1,
+                "asym_total": 6,
+                "total_boarded_drawn": 7
+              }
+            },
+            {
+              "seed": 510034,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "0ad5d3988cbdba45af042f3676bee10519600fcea881ed2321383bab39b8fe22",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "9bb4b61da44a766fb6fc9e5def0ec5f480374a20c5bcc9653cc021afe7f42422",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 2,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 2,
+                "asym_total": 10,
+                "total_boarded_drawn": 12
+              }
+            },
+            {
+              "seed": 510042,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "e433af123e850bd8eb43018140610d2965a68c6d3d4cb7efdc0368f945c7dad9",
+              "negative_draw_sha256": "cc587c8abaa2561098fa0aa87e4c3193484fc53847b778f4e2d08dace80db002",
+              "positive_draw_sha256": "3fe70441a322dbd8d12d4893fed9064990f9bc65db21e6e9f8a79e8c455e6f24",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 8,
+                "sym_crew": 1,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 11,
+                "total_boarded_drawn": 12
+              }
+            },
+            {
+              "seed": 510044,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "1f96f7cd2a419922299f2d7071d7f16b0bda59db2e4322663130b209477d9d06",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "9fa9737750a943efcf1d0c35177d0b116f2feacb262b10c8aed97a2a932be6aa",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 5,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 1,
+                "asym_total": 7,
+                "total_boarded_drawn": 8
+              }
+            },
+            {
+              "seed": 510047,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "55c74eb306561d912e60749e4e199ffec8e82e8b3bcdd2fed0992abe099cd2a0",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "cc91b4e2b04aa38c450b3172113a91daf372df87826176bd7e5ab80d5eb4401c",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 4,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 1,
+                "asym_total": 6,
+                "total_boarded_drawn": 7
+              }
+            },
+            {
+              "seed": 510049,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "32fab8fe4da34d353688c25b0f6e29d958271491fcd85b46d4b884ab7f6f1fdf",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "b207260bc2c60c4a1c404f9fd8c78555cc75fa9370d35ebb5d22ff0f8b39cb57",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 8,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 9,
+                "total_boarded_drawn": 10
+              }
+            },
+            {
+              "seed": 510050,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "c99c49d0960a669c0303943e1a55d024472c140ae4ea6dbfa584756f722b4d67",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "e52e8d0e29393c33160857f22778d0df4e0ab4036ba466b558146289b1e08f3b",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 4,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 7,
+                "total_boarded_drawn": 8
+              }
+            },
+            {
+              "seed": 510051,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "d035bbe387605e02226bc50f910f13eb765ffa4e1aded018f458aa600305fbca",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "7c92d47f61d26b76793088e15bf69524875be25ea2f2afde0dc8b2b593d6ce06",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 2,
+                "sym_crew": 0,
+                "asym_crew": 8,
+                "sym_total": 1,
+                "asym_total": 10,
+                "total_boarded_drawn": 11
+              }
+            },
+            {
+              "seed": 510057,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "402dfceebd0d3d3691328652f6e78109ccb52ff19755d272447c349c43803f7d",
+              "negative_draw_sha256": "1a040bc15db8e1ba21141550e68dcc5faeae9f417f35554713864fe7a3a8565c",
+              "positive_draw_sha256": "4067b448877e14733b07a54008c91b1c00da9add454d73d06cc356ad4af778d9",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 1,
+                "asym_pax": 6,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 1,
+                "asym_total": 8,
+                "total_boarded_drawn": 9
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 1168,
+            "sym_founder_present": 832
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.584,
+            "sym_founder_present": 0.416
+          },
+          "scan_draws_sha256": "4d96e743e913b170c85ed20f7a73e8928205015ab778bfa717392d937df78844",
+          "negative_draws_sha256": "a2e4b62f87742534f1f48690597bd78d9a99a9ccee31036e14b839d64c25abea"
+        },
+        {
+          "stratum": "asym_only_founder",
+          "start_seed": 512001,
+          "end_seed": 514000,
+          "candidates_evaluated": 2000,
+          "quota": 10,
+          "selected_count": 10,
+          "selected_seeds": [
+            512008,
+            512009,
+            512010,
+            512011,
+            512013,
+            512016,
+            512017,
+            512020,
+            512022,
+            512023
+          ],
+          "selected": [
+            {
+              "seed": 512008,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "9114fe7ea7e9596a9bfa590e9f17e6f0c0e4eabfe94955b800f377679bc7adae",
+              "negative_draw_sha256": "440b5fc54b910ac204b01dc9bb5ce1951c517ae23d23c5f629bf0defeb3da22d",
+              "positive_draw_sha256": "17e1deda7fa115bc8c140e4278ed00089de78ef920d06563c3fa55e8fd75dbaf",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 4,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 0,
+                "asym_total": 7,
+                "total_boarded_drawn": 7
+              }
+            },
+            {
+              "seed": 512009,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "a741324da41cd99da320913f2b24c69f00c81711e92baf0a3ae2c01c4e69ef6c",
+              "negative_draw_sha256": "440b5fc54b910ac204b01dc9bb5ce1951c517ae23d23c5f629bf0defeb3da22d",
+              "positive_draw_sha256": "4b29fcb4b20a6c11dd4a6b1c2cb59f8145be083e895fc74617f1080fce03c131",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 8,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 0,
+                "asym_total": 9,
+                "total_boarded_drawn": 9
+              }
+            },
+            {
+              "seed": 512010,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "306cbb2168148f00b188781191a2c2e9ac08f303f99fca36a29ab31779ec1996",
+              "negative_draw_sha256": "440b5fc54b910ac204b01dc9bb5ce1951c517ae23d23c5f629bf0defeb3da22d",
+              "positive_draw_sha256": "62a54db1c2749bf85e195930b61db12ee56b171e37daae1fdc8b0c13d7eb2bf2",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 1,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 0,
+                "asym_total": 4,
+                "total_boarded_drawn": 4
+              }
+            },
+            {
+              "seed": 512011,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 3,
+              "draw_sha256": "6e2dc2fdec504383adf72fc2bfad2f214b090499f6cafdd7ab1d1d9c6b5cc068",
+              "negative_draw_sha256": "7ac7284f9aa89db5942d267c0bce71aea01cb52b5c5821fc315703d7d641a460",
+              "positive_draw_sha256": "cf4811dac8834059507b3ff325a4e06392909067e19f67b853d46ac00174fde7",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 7,
+                "total_boarded_drawn": 7
+              }
+            },
+            {
+              "seed": 512013,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "b95f53586e9a4d54dddf4a54d472321efb421b86a8df6a37ce679bdea2b2e2ef",
+              "negative_draw_sha256": "440b5fc54b910ac204b01dc9bb5ce1951c517ae23d23c5f629bf0defeb3da22d",
+              "positive_draw_sha256": "7b9688bf11005551bc471377f379a0734db8cd3b3788fa266e76a916d0d2b850",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 9,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 0,
+                "asym_total": 12,
+                "total_boarded_drawn": 12
+              }
+            },
+            {
+              "seed": 512016,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "7ce03d40d6f613d743ae1392e74bc4ba764c2cdcf9b45663927e2b5cd84d4729",
+              "negative_draw_sha256": "440b5fc54b910ac204b01dc9bb5ce1951c517ae23d23c5f629bf0defeb3da22d",
+              "positive_draw_sha256": "dc4312ccfebcd4ae4a2b79a2aa50c0615ae8d53c24cce9b8c0f2640737f0870a",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 5,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 0,
+                "asym_total": 6,
+                "total_boarded_drawn": 6
+              }
+            },
+            {
+              "seed": 512017,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "6372cab18cd083cf5afd13bdb846cbca7b34c68d5858f6609461185c2e6d5738",
+              "negative_draw_sha256": "440b5fc54b910ac204b01dc9bb5ce1951c517ae23d23c5f629bf0defeb3da22d",
+              "positive_draw_sha256": "865496ff0dcf919b23e8ef47058fcfbd5478d4652fa0d0fc5fd61fe544381b07",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 2,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 0,
+                "asym_total": 4,
+                "total_boarded_drawn": 4
+              }
+            },
+            {
+              "seed": 512020,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "9114fe7ea7e9596a9bfa590e9f17e6f0c0e4eabfe94955b800f377679bc7adae",
+              "negative_draw_sha256": "440b5fc54b910ac204b01dc9bb5ce1951c517ae23d23c5f629bf0defeb3da22d",
+              "positive_draw_sha256": "17e1deda7fa115bc8c140e4278ed00089de78ef920d06563c3fa55e8fd75dbaf",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 4,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 0,
+                "asym_total": 7,
+                "total_boarded_drawn": 7
+              }
+            },
+            {
+              "seed": 512022,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "338ea4a7a67bb1ead77e9bc933878ba4cc9deb7924c2baff29a88c18e93f0e6b",
+              "negative_draw_sha256": "440b5fc54b910ac204b01dc9bb5ce1951c517ae23d23c5f629bf0defeb3da22d",
+              "positive_draw_sha256": "6b63ff71d0d6db3312a7453d46ebd8f4495b567781dbe4e4c6606da806246454",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 0,
+                "asym_total": 11,
+                "total_boarded_drawn": 11
+              }
+            },
+            {
+              "seed": 512023,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "2db76a940a68866e777ca2193554c8410299eae611d08944e0abbabfa59e2ad2",
+              "negative_draw_sha256": "440b5fc54b910ac204b01dc9bb5ce1951c517ae23d23c5f629bf0defeb3da22d",
+              "positive_draw_sha256": "2a49a424f4d1b44db846f75ae6659dae28fb300e05eb4c9752851afb41de9182",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 3,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 0,
+                "asym_total": 4,
+                "total_boarded_drawn": 4
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 1185,
+            "sym_founder_present": 815
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.5925,
+            "sym_founder_present": 0.4075
+          },
+          "scan_draws_sha256": "2c852ef1d941e18a0e18c9a8e31bdf7d137decce0708c05447dab988809ef6ce",
+          "negative_draws_sha256": "a444ecb96d66e91658d216dac3d2816715da19857b026df951bf0473871fdf00"
+        },
+        {
+          "stratum": "null_no_founder",
+          "start_seed": 514001,
+          "end_seed": 564000,
+          "candidates_evaluated": 50000,
+          "quota": 5,
+          "selected_count": 5,
+          "selected_seeds": [
+            514924,
+            518515,
+            528757,
+            533840,
+            540858
+          ],
+          "selected": [
+            {
+              "seed": 514924,
+              "stratum": "null_no_founder",
+              "draw_count": 4,
+              "negative_draw_count": 4,
+              "draw_sha256": "6c9e2f7fe37be4c84c8675b93c0924621a09cf51780a8aa47bd840f3824ee8fc",
+              "negative_draw_sha256": "6c9e2f7fe37be4c84c8675b93c0924621a09cf51780a8aa47bd840f3824ee8fc",
+              "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 0,
+                "total_boarded_drawn": 0
+              }
+            },
+            {
+              "seed": 518515,
+              "stratum": "null_no_founder",
+              "draw_count": 4,
+              "negative_draw_count": 4,
+              "draw_sha256": "6c9e2f7fe37be4c84c8675b93c0924621a09cf51780a8aa47bd840f3824ee8fc",
+              "negative_draw_sha256": "6c9e2f7fe37be4c84c8675b93c0924621a09cf51780a8aa47bd840f3824ee8fc",
+              "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 0,
+                "total_boarded_drawn": 0
+              }
+            },
+            {
+              "seed": 528757,
+              "stratum": "null_no_founder",
+              "draw_count": 4,
+              "negative_draw_count": 4,
+              "draw_sha256": "6c9e2f7fe37be4c84c8675b93c0924621a09cf51780a8aa47bd840f3824ee8fc",
+              "negative_draw_sha256": "6c9e2f7fe37be4c84c8675b93c0924621a09cf51780a8aa47bd840f3824ee8fc",
+              "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 0,
+                "total_boarded_drawn": 0
+              }
+            },
+            {
+              "seed": 533840,
+              "stratum": "null_no_founder",
+              "draw_count": 4,
+              "negative_draw_count": 4,
+              "draw_sha256": "6c9e2f7fe37be4c84c8675b93c0924621a09cf51780a8aa47bd840f3824ee8fc",
+              "negative_draw_sha256": "6c9e2f7fe37be4c84c8675b93c0924621a09cf51780a8aa47bd840f3824ee8fc",
+              "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 0,
+                "total_boarded_drawn": 0
+              }
+            },
+            {
+              "seed": 540858,
+              "stratum": "null_no_founder",
+              "draw_count": 4,
+              "negative_draw_count": 4,
+              "draw_sha256": "6c9e2f7fe37be4c84c8675b93c0924621a09cf51780a8aa47bd840f3824ee8fc",
+              "negative_draw_sha256": "6c9e2f7fe37be4c84c8675b93c0924621a09cf51780a8aa47bd840f3824ee8fc",
+              "positive_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "detail": {
+                "hull_label": "classic_cruise_1900",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 1340,
+                "n_crew": 560,
+                "sym_pax": 0,
+                "asym_pax": 0,
+                "sym_crew": 0,
+                "asym_crew": 0,
+                "sym_total": 0,
+                "asym_total": 0,
+                "total_boarded_drawn": 0
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 29621,
+            "null_no_founder": 12,
+            "sym_founder_present": 20367
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.59242,
+            "null_no_founder": 0.00024,
+            "sym_founder_present": 0.40734
+          },
+          "scan_draws_sha256": "78cd59573b81bfe412472f92aaf57791519f7264c92d0d1167432b1cddfb255c",
+          "negative_draws_sha256": "44dd21b082996944987c6d2828e24587da1f2f8e04569963ebb9d0496d6cf8d7"
+        }
+      ],
+      "pooled": {
+        "candidates_evaluated": 54000,
+        "stratum_counts": {
+          "asym_only_founder": 31974,
+          "null_no_founder": 12,
+          "sym_founder_present": 22014
+        },
+        "empirical_stratum_rates": {
+          "asym_only_founder": 0.5921111111111111,
+          "null_no_founder": 0.00022222222222222223,
+          "sym_founder_present": 0.4076666666666667
+        },
+        "analytic_stratum_probabilities": {
+          "sym_founder_present": 0.40652728403796023,
+          "asym_only_founder": 0.5931424209542889,
+          "null_no_founder": 0.0003302950077508762
+        }
+      },
+      "manifest_sha256": "e9b5f55f94f5454e079c5360b876ec6d3d4d7c312fc36512fa39271ea7f9d2b3"
+    },
+    "spirit_cruise_3000": {
+      "schema_version": "crusher/pre-voyage-conditional-seed-bank/v1",
+      "bank_id": "noro-regime1-option-a-renewal-v2-boarding-spirit_cruise_3000",
+      "bank_version": "v2",
+      "zero_epoch_contract": {
+        "meaning": "pre-voyage stream replay only: no agents, no epoch loop, no movement/contact/infection process, and no outcome fields",
+        "outcome_peeking": "impossible_by_contract",
+        "windows": "inclusive, fixed, disjoint; every candidate evaluated",
+        "negative_witness": "per-seed negative/non-qualifying draw SHA-256 digests rolled into per-window scan_draws_sha256 and negative_draws_sha256"
+      },
+      "probe": {
+        "probe_type": "renewal_boarding_count_stream",
+        "hull_label": "spirit_cruise_3000",
+        "pathogen_id": "norwalk_gi",
+        "n_pax": 2100,
+        "n_crew": 900,
+        "symptomatic_stream": true,
+        "p_sym_pax": 0.0002745749486652977,
+        "p_sym_crew": 0.0002745749486652977,
+        "p_asym_pax": 0.003936316684501258,
+        "p_asym_crew": 0.003936316684501258,
+        "rng_stream_key": "0xb0ad",
+        "rng_count_subkey": "0xc001",
+        "day": 0,
+        "expected_sym_pax": 0.5766073921971252,
+        "expected_asym_pax": 8.266265037452643,
+        "expected_sym_crew": 0.24711745379876796,
+        "expected_asym_crew": 3.5426850160511325
+      },
+      "windows": [
+        {
+          "stratum": "sym_founder_present",
+          "start_seed": 570001,
+          "end_seed": 572000,
+          "candidates_evaluated": 2000,
+          "quota": 20,
+          "selected_count": 20,
+          "selected_seeds": [
+            570002,
+            570004,
+            570007,
+            570009,
+            570010,
+            570011,
+            570013,
+            570015,
+            570017,
+            570018,
+            570019,
+            570020,
+            570021,
+            570022,
+            570024,
+            570028,
+            570029,
+            570030,
+            570031,
+            570033
+          ],
+          "selected": [
+            {
+              "seed": 570002,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "c9fbb64ed22e1e2eaa4b60f86f6f187d544af15a4e11eef899263071e8d30062",
+              "negative_draw_sha256": "ed53555fa643a17581d94855b12482201588687b9fd6d36540b71c1dc7469e11",
+              "positive_draw_sha256": "4de6adfa021e955db35b46450e0318bfabfebfb4e7aacbf759acab0f8f2100ba",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 9,
+                "sym_crew": 1,
+                "asym_crew": 7,
+                "sym_total": 1,
+                "asym_total": 16,
+                "total_boarded_drawn": 17
+              }
+            },
+            {
+              "seed": 570004,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "b9413cc298169b1bca473e80f5ab4c1713bad3fa3904dfccebbe871ce55090fb",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "2f3774451a8b6e04ba327f7824c54d29dbfff0f348ed8b35641844d5d1e335c6",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 9,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 1,
+                "asym_total": 13,
+                "total_boarded_drawn": 14
+              }
+            },
+            {
+              "seed": 570007,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "22afbeb75070f01115f16766c893e78a88f5db2e1a0c41ab346cf4c992c20b2b",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "2b2f7b8c87c551371ac7051d304d07c39bd04c8950af778283d79cad8c07c203",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 13,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 14,
+                "total_boarded_drawn": 15
+              }
+            },
+            {
+              "seed": 570009,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "66d199bd80dddfa829ab17f904a2351c2ee2deecb948339b85501b283a31eb36",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "66d199bd80dddfa829ab17f904a2351c2ee2deecb948339b85501b283a31eb36",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 10,
+                "sym_crew": 1,
+                "asym_crew": 3,
+                "sym_total": 2,
+                "asym_total": 13,
+                "total_boarded_drawn": 15
+              }
+            },
+            {
+              "seed": 570010,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "98dacdf888a1432082720dce1ae261e74a45f8fe514c6ce3f806a3c9e59d2344",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "ea82f92633adfb774a18a6d1d1d0e07fcc3c83cf07f24085abf98ea2d8aa3c7f",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 6,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 9,
+                "total_boarded_drawn": 10
+              }
+            },
+            {
+              "seed": 570011,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "6eab1ec03eb6c4d8ebcb46217780ad4f50f0a46815cd016cacfd2d0ea46c6dcd",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "8d5bc9abc3a58b3e1dcf69901579f6367b5b9c417faab3729282d7dc4850ad2f",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 1,
+                "asym_total": 11,
+                "total_boarded_drawn": 12
+              }
+            },
+            {
+              "seed": 570013,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "5b3f6bce7ea5be68651908d8273a85d87842d5dc5682e3912e3003e5cf75747d",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "5b3f6bce7ea5be68651908d8273a85d87842d5dc5682e3912e3003e5cf75747d",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 2,
+                "asym_pax": 8,
+                "sym_crew": 1,
+                "asym_crew": 5,
+                "sym_total": 3,
+                "asym_total": 13,
+                "total_boarded_drawn": 16
+              }
+            },
+            {
+              "seed": 570015,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "3310a0d8cd945fc4c341ed9dfbac754a31151678b720dbf9e92f1d85c6ec82c1",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "98ba253c3c868271635c10d3ab55b30eda24618e04779b77d2ae2c30c6b6537e",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 11,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 1,
+                "asym_total": 15,
+                "total_boarded_drawn": 16
+              }
+            },
+            {
+              "seed": 570017,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "006edeb9fb9bf1e943b5a5973dc38d4ecdadce8b4ba1917af08499012ee68aea",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "3691322ca7360940dc216a220fc0a915aa28549c1f0a7008e24c1a70d2ee3496",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 9,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 12,
+                "total_boarded_drawn": 13
+              }
+            },
+            {
+              "seed": 570018,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "82f27e9b4d5646c64b745bc7ed8586eb5576fdef002c83b40e3b0de4c71afe93",
+              "negative_draw_sha256": "ed53555fa643a17581d94855b12482201588687b9fd6d36540b71c1dc7469e11",
+              "positive_draw_sha256": "ef3f61d1f662ff14f47f1adae6f36ac183710e5c9a9ee972e3a4ed582eecfa26",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 7,
+                "sym_crew": 1,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 10,
+                "total_boarded_drawn": 11
+              }
+            },
+            {
+              "seed": 570019,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "b93f87d00e42068f6cf6fe91bf572b3ba4cc6ab4346b596008227491467fe6c5",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "004d41b24f36982b5251b332fbc9bf1e3c4e7e374e4a09dab4e9d889a9e2eba8",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 2,
+                "asym_pax": 6,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 2,
+                "asym_total": 10,
+                "total_boarded_drawn": 12
+              }
+            },
+            {
+              "seed": 570020,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "dbfec4dbc6a02a6655ab649ad684db723f4e7633a3f54818c42792c0cfcef7f9",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "c752382126cf28a35f9357a85e84ce954c1119990034d93a0968b661f76acff8",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 9,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 1,
+                "asym_total": 11,
+                "total_boarded_drawn": 12
+              }
+            },
+            {
+              "seed": 570021,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "cfbfc4f641d4b725ab4d03e92bbffe9bc41686372921f87d3514d7a85a4508b0",
+              "negative_draw_sha256": "ed53555fa643a17581d94855b12482201588687b9fd6d36540b71c1dc7469e11",
+              "positive_draw_sha256": "d06e02d5e9aa7655f9813568a502eae09cda0402124fb3ed65b75e58a52a1a16",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 8,
+                "sym_crew": 1,
+                "asym_crew": 4,
+                "sym_total": 1,
+                "asym_total": 12,
+                "total_boarded_drawn": 13
+              }
+            },
+            {
+              "seed": 570022,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "34c252bc512ffafe9b4c14caae9b3001689e336a9d13c704ea64c768ccf20c10",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "34c252bc512ffafe9b4c14caae9b3001689e336a9d13c704ea64c768ccf20c10",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 5,
+                "sym_crew": 1,
+                "asym_crew": 2,
+                "sym_total": 2,
+                "asym_total": 7,
+                "total_boarded_drawn": 9
+              }
+            },
+            {
+              "seed": 570024,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "11293f5a4396189f25201c3ce2c696889d56ff7f8956743f251513feb7205406",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "e64f608ba94cbeadf504a7dab26f592f8c512dfd171cbd3aabfb3164b5ca5ab3",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 12,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 13,
+                "total_boarded_drawn": 14
+              }
+            },
+            {
+              "seed": 570028,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "79ec38e019c93e9be1868b86a2e0ba29e6e5a4f8cbda5daf20c55349983c05e4",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "92e66c7391c76c4d12d316ac8fdf21c1556989199dec697322a39b8ae0762c3a",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 10,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 13,
+                "total_boarded_drawn": 14
+              }
+            },
+            {
+              "seed": 570029,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "004458c57736a21f6c65c130a3c6555b476985828ca02d99445d2d2b75804c13",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "1c5ca02002998364fa58e429b0c35539b562873790f726c0530f03ad943da019",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 6,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 1,
+                "asym_total": 11,
+                "total_boarded_drawn": 12
+              }
+            },
+            {
+              "seed": 570030,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "71eb29339481ed170e795e420ef2efcd6eca125568a9ccc0a33fe3c05b071767",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "c3a803f74ccf85fb9ad5e14ff88f575064bca8f514603fe7a911865d7bc6a70a",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 1,
+                "asym_pax": 11,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 14,
+                "total_boarded_drawn": 15
+              }
+            },
+            {
+              "seed": 570031,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "be60263af9543ce14bac2921356a34b07e4b8249394fb175cb6239a5fa49943d",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "5d749a836dcdb28592c5f66a2e37b5ac9518f9b1e1fdf85ff4dd0f0729d279f0",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 2,
+                "asym_pax": 10,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 2,
+                "asym_total": 15,
+                "total_boarded_drawn": 17
+              }
+            },
+            {
+              "seed": 570033,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "1a3937743179bcce02499e376a77ded695b3a87ad51e671bef1d9927bab46089",
+              "negative_draw_sha256": "8f1e428289fcddf2ac3a7975e0707f1a41b5e52d923b356086e0c30fdef55de8",
+              "positive_draw_sha256": "e0cb1570d870a37d7364bd8ce8d338b07cdfcb8e065ba0a611c5f36bedfb469c",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 2,
+                "asym_pax": 6,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 2,
+                "asym_total": 8,
+                "total_boarded_drawn": 10
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 867,
+            "sym_founder_present": 1133
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.4335,
+            "sym_founder_present": 0.5665
+          },
+          "scan_draws_sha256": "22ed20210388d34f7b087b330009b9a18edfe373539e5dbb6ac902266155d09d",
+          "negative_draws_sha256": "501f7087af7facb0a2561652f95834f360a0a3abe0e5acc62adeb10125e2e83a"
+        },
+        {
+          "stratum": "asym_only_founder",
+          "start_seed": 572001,
+          "end_seed": 574000,
+          "candidates_evaluated": 2000,
+          "quota": 10,
+          "selected_count": 10,
+          "selected_seeds": [
+            572009,
+            572011,
+            572013,
+            572014,
+            572017,
+            572018,
+            572020,
+            572023,
+            572026,
+            572028
+          ],
+          "selected": [
+            {
+              "seed": 572009,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "d5055a40cc6b21fdac7dc280a3cb8dcdad626e75e69592f4a20c132d37bed1df",
+              "negative_draw_sha256": "a0dc7817a24811f7e7c2fc5b4f9d6e62a6767b3fb36f1e200731a779fc13eff8",
+              "positive_draw_sha256": "a5341a13713eaeba9a7e6e836d712bfda45df3484ae02913462bcb80d3fae47d",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 9,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 0,
+                "asym_total": 13,
+                "total_boarded_drawn": 13
+              }
+            },
+            {
+              "seed": 572011,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "aa092ece5ee7e402a1f34c585876257cfc4c51c2334612148da3c57153f4d586",
+              "negative_draw_sha256": "a0dc7817a24811f7e7c2fc5b4f9d6e62a6767b3fb36f1e200731a779fc13eff8",
+              "positive_draw_sha256": "0fc2217a25b3af8437751795992e7fe4b61dda26b6b1d3bfbada2b4d63570adc",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 9,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 0,
+                "asym_total": 10,
+                "total_boarded_drawn": 10
+              }
+            },
+            {
+              "seed": 572013,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "712f4dbdf46f2b6374071fc0cf05ae2a3f36c4f9c95a2492bde696b9760e84ee",
+              "negative_draw_sha256": "a0dc7817a24811f7e7c2fc5b4f9d6e62a6767b3fb36f1e200731a779fc13eff8",
+              "positive_draw_sha256": "f27be72b1c41e69b73872c4d4be357bcbda2b6bd3e398cf9886a83fa31384ed7",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 12,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 0,
+                "asym_total": 16,
+                "total_boarded_drawn": 16
+              }
+            },
+            {
+              "seed": 572014,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "e5914ea444bf60824e49c6a93a8aead422a24d24fc782449c1bc79356b0911e3",
+              "negative_draw_sha256": "a0dc7817a24811f7e7c2fc5b4f9d6e62a6767b3fb36f1e200731a779fc13eff8",
+              "positive_draw_sha256": "ccd8cf65f8064e44db7406dce19dd39a65a70cc06378d871b0f6e83b8e9ff5ff",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 8,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 0,
+                "asym_total": 11,
+                "total_boarded_drawn": 11
+              }
+            },
+            {
+              "seed": 572017,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "f00ba703475e3bf5e8311c3607f8a69097c7e875f7ee079ecce5808abd05718d",
+              "negative_draw_sha256": "a0dc7817a24811f7e7c2fc5b4f9d6e62a6767b3fb36f1e200731a779fc13eff8",
+              "positive_draw_sha256": "d98f05bb0d09f128910205c9dec69cb11e1d728b51f6becb3c1eb01833bfd69c",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 0,
+                "asym_total": 11,
+                "total_boarded_drawn": 11
+              }
+            },
+            {
+              "seed": 572018,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "626c43e46762e893078209defe0e04c71c3a9a14716273fbca4501f0a5c8aed9",
+              "negative_draw_sha256": "a0dc7817a24811f7e7c2fc5b4f9d6e62a6767b3fb36f1e200731a779fc13eff8",
+              "positive_draw_sha256": "32fdaec36d4bd38982338035c370c7815c7026296f70c324b52f3d752f4cfcf9",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 0,
+                "asym_total": 9,
+                "total_boarded_drawn": 9
+              }
+            },
+            {
+              "seed": 572020,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "b639a81c3562a873813d12b0dd041d8ec90356aff108640fed60cecd7cbc4869",
+              "negative_draw_sha256": "a0dc7817a24811f7e7c2fc5b4f9d6e62a6767b3fb36f1e200731a779fc13eff8",
+              "positive_draw_sha256": "42fb05a72c25c2ff60f1ab32bfb0bc1990348f79ce3a95ee9304be4da0617c6c",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 4,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 0,
+                "asym_total": 7,
+                "total_boarded_drawn": 7
+              }
+            },
+            {
+              "seed": 572023,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "481c8a81bac513c277660fc7cdec94551923ce1526200052ce54e9c70fa6dcf3",
+              "negative_draw_sha256": "a0dc7817a24811f7e7c2fc5b4f9d6e62a6767b3fb36f1e200731a779fc13eff8",
+              "positive_draw_sha256": "c195d6377e448019554062b92a890e574688d75a14c11ada0bd9711190e76e9b",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 5,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 0,
+                "asym_total": 8,
+                "total_boarded_drawn": 8
+              }
+            },
+            {
+              "seed": 572026,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "53a8ce3624d729d65450c1c142b09b9e9b9a483e5094dd8f016c78265c3786f3",
+              "negative_draw_sha256": "a0dc7817a24811f7e7c2fc5b4f9d6e62a6767b3fb36f1e200731a779fc13eff8",
+              "positive_draw_sha256": "31f5e514001af8a2e70492206a2a945890a301fd392928bcd9008bf09144d6e4",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 8,
+                "sym_total": 0,
+                "asym_total": 15,
+                "total_boarded_drawn": 15
+              }
+            },
+            {
+              "seed": 572028,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "e5914ea444bf60824e49c6a93a8aead422a24d24fc782449c1bc79356b0911e3",
+              "negative_draw_sha256": "a0dc7817a24811f7e7c2fc5b4f9d6e62a6767b3fb36f1e200731a779fc13eff8",
+              "positive_draw_sha256": "ccd8cf65f8064e44db7406dce19dd39a65a70cc06378d871b0f6e83b8e9ff5ff",
+              "detail": {
+                "hull_label": "spirit_cruise_3000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 2100,
+                "n_crew": 900,
+                "sym_pax": 0,
+                "asym_pax": 8,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 0,
+                "asym_total": 11,
+                "total_boarded_drawn": 11
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 904,
+            "sym_founder_present": 1096
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.452,
+            "sym_founder_present": 0.548
+          },
+          "scan_draws_sha256": "d5ca446ce425909f872bd813170d9bb80fb1ec46ea3a2b0d7f4051f34bf7f7f6",
+          "negative_draws_sha256": "b7225482a29b26540b5fa51d9787745e974964a4019db79b9a6a8af2c52f8b91"
+        }
+      ],
+      "pooled": {
+        "candidates_evaluated": 4000,
+        "stratum_counts": {
+          "asym_only_founder": 1771,
+          "sym_founder_present": 2229
+        },
+        "empirical_stratum_rates": {
+          "asym_only_founder": 0.44275,
+          "sym_founder_present": 0.55725
+        },
+        "analytic_stratum_probabilities": {
+          "sym_founder_present": 0.5612554622290242,
+          "asym_only_founder": 0.43874134968893497,
+          "null_no_founder": 3.188082040815332e-06
+        }
+      },
+      "manifest_sha256": "a77bee59b3307d1d7e391d52ec7b392eb2492bfeb49b26284225cd5ecd487081"
+    },
+    "explorer_seas_06": {
+      "schema_version": "crusher/pre-voyage-conditional-seed-bank/v1",
+      "bank_id": "noro-regime1-option-a-renewal-v2-boarding-explorer_seas_06",
+      "bank_version": "v2",
+      "zero_epoch_contract": {
+        "meaning": "pre-voyage stream replay only: no agents, no epoch loop, no movement/contact/infection process, and no outcome fields",
+        "outcome_peeking": "impossible_by_contract",
+        "windows": "inclusive, fixed, disjoint; every candidate evaluated",
+        "negative_witness": "per-seed negative/non-qualifying draw SHA-256 digests rolled into per-window scan_draws_sha256 and negative_draws_sha256"
+      },
+      "probe": {
+        "probe_type": "renewal_boarding_count_stream",
+        "hull_label": "explorer_seas_06",
+        "pathogen_id": "norwalk_gi",
+        "n_pax": 3245,
+        "n_crew": 1183,
+        "symptomatic_stream": true,
+        "p_sym_pax": 0.0002745749486652977,
+        "p_sym_crew": 0.0002745749486652977,
+        "p_asym_pax": 0.003936316684501258,
+        "p_asym_crew": 0.003936316684501258,
+        "rng_stream_key": "0xb0ad",
+        "rng_count_subkey": "0xc001",
+        "day": 0,
+        "expected_sym_pax": 0.8909957084188911,
+        "expected_asym_pax": 12.773347641206582,
+        "expected_sym_crew": 0.3248221642710472,
+        "expected_asym_crew": 4.656662637764988
+      },
+      "windows": [
+        {
+          "stratum": "sym_founder_present",
+          "start_seed": 580001,
+          "end_seed": 582000,
+          "candidates_evaluated": 2000,
+          "quota": 20,
+          "selected_count": 20,
+          "selected_seeds": [
+            580001,
+            580002,
+            580003,
+            580004,
+            580005,
+            580006,
+            580007,
+            580009,
+            580012,
+            580013,
+            580014,
+            580015,
+            580017,
+            580018,
+            580019,
+            580020,
+            580023,
+            580024,
+            580025,
+            580027
+          ],
+          "selected": [
+            {
+              "seed": 580001,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "243e85853225819e6a6180eec0041219a71e1635a38ac892aa015021b2bff248",
+              "negative_draw_sha256": "9675f99b934b5dde19ee9393adc23db1bddefffe215aa5c32cbced8aca600391",
+              "positive_draw_sha256": "fefe2ad35fe716cbaa6096bb15b31bc5af34fa4e78d0143dcede4448485cd490",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 2,
+                "asym_pax": 10,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 2,
+                "asym_total": 15,
+                "total_boarded_drawn": 17
+              }
+            },
+            {
+              "seed": 580002,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "055e08ee7bed4e567bf59ee4cf2c27a036b937cb6eaaa2735672a06fbd38d8de",
+              "negative_draw_sha256": "9675f99b934b5dde19ee9393adc23db1bddefffe215aa5c32cbced8aca600391",
+              "positive_draw_sha256": "3a553b1d26352fe88eafd24e35281365dec90729b3cde28ac2c8ccddd53315ba",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 1,
+                "asym_pax": 12,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 1,
+                "asym_total": 17,
+                "total_boarded_drawn": 18
+              }
+            },
+            {
+              "seed": 580003,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "ea63c67fe6863374369e2bfdc8c8e11cc11566e9b740840bca4806a415cacb6f",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "ea63c67fe6863374369e2bfdc8c8e11cc11566e9b740840bca4806a415cacb6f",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 2,
+                "asym_pax": 17,
+                "sym_crew": 1,
+                "asym_crew": 3,
+                "sym_total": 3,
+                "asym_total": 20,
+                "total_boarded_drawn": 23
+              }
+            },
+            {
+              "seed": 580004,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "b95e50b9ee863b21a1ffabeef64a5d741a3f8b45263980ccac9513929ea27e21",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "b95e50b9ee863b21a1ffabeef64a5d741a3f8b45263980ccac9513929ea27e21",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 1,
+                "asym_pax": 12,
+                "sym_crew": 1,
+                "asym_crew": 7,
+                "sym_total": 2,
+                "asym_total": 19,
+                "total_boarded_drawn": 21
+              }
+            },
+            {
+              "seed": 580005,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "607233593956a2243d3049524efb56245ffba567c09ef57c168f2e824cc35f09",
+              "negative_draw_sha256": "9675f99b934b5dde19ee9393adc23db1bddefffe215aa5c32cbced8aca600391",
+              "positive_draw_sha256": "a7c097999f8e89b3373d8f4e37d774871e5f2c6db0ae9ff93da53a6134fd8910",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 1,
+                "asym_pax": 15,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 16,
+                "total_boarded_drawn": 17
+              }
+            },
+            {
+              "seed": 580006,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "3e7eaf843410d2d9dd3e62c51e70009f0a544f46d8354d45ad79de789475323b",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "3e7eaf843410d2d9dd3e62c51e70009f0a544f46d8354d45ad79de789475323b",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 2,
+                "asym_pax": 15,
+                "sym_crew": 1,
+                "asym_crew": 1,
+                "sym_total": 3,
+                "asym_total": 16,
+                "total_boarded_drawn": 19
+              }
+            },
+            {
+              "seed": 580007,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "25f53ed384bab8096978a5c50eecbee026caab376807b4f5211ae0179868cbca",
+              "negative_draw_sha256": "9675f99b934b5dde19ee9393adc23db1bddefffe215aa5c32cbced8aca600391",
+              "positive_draw_sha256": "70695b585e9371c70020385b93c8d9450a8ce98b16f2da7ae729a86e9dc31d3a",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 1,
+                "asym_pax": 13,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 1,
+                "asym_total": 18,
+                "total_boarded_drawn": 19
+              }
+            },
+            {
+              "seed": 580009,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "044296abf08ab7992eb3dcfe758e922ae1a19489dbba83a049f55844871d71a5",
+              "negative_draw_sha256": "d1e42f7c63b65ed34f0c361be0b4183f1fb52981953931812d33c273847e16cf",
+              "positive_draw_sha256": "f9c162e6d74ebbd61fe57e4931fc3fb44d0adaab5aa1373f862eb34d6e444efa",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 11,
+                "sym_crew": 1,
+                "asym_crew": 4,
+                "sym_total": 1,
+                "asym_total": 15,
+                "total_boarded_drawn": 16
+              }
+            },
+            {
+              "seed": 580012,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "fc25f09ec34fefa37eda3684e9d55d5298b3cea32c72085aa8631acc38fab7eb",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "fc25f09ec34fefa37eda3684e9d55d5298b3cea32c72085aa8631acc38fab7eb",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 1,
+                "asym_pax": 10,
+                "sym_crew": 1,
+                "asym_crew": 5,
+                "sym_total": 2,
+                "asym_total": 15,
+                "total_boarded_drawn": 17
+              }
+            },
+            {
+              "seed": 580013,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "00f6ed3843127026315b3b7b611e4ad126ea17f3ffce025ccf8630d06656ba90",
+              "negative_draw_sha256": "d1e42f7c63b65ed34f0c361be0b4183f1fb52981953931812d33c273847e16cf",
+              "positive_draw_sha256": "75918625171b1b3ff3cd8f03c3c912ddd2817857c38210bedf30d6295404c4e1",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 10,
+                "sym_crew": 1,
+                "asym_crew": 2,
+                "sym_total": 1,
+                "asym_total": 12,
+                "total_boarded_drawn": 13
+              }
+            },
+            {
+              "seed": 580014,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "27dedeb3d06140e69f14ff6d973b7f230334967f221ff0c977b3d15d430c3b7a",
+              "negative_draw_sha256": "9675f99b934b5dde19ee9393adc23db1bddefffe215aa5c32cbced8aca600391",
+              "positive_draw_sha256": "7ef20c14c608aca6ad5c2d02e4fca95b06ca646a78bb80f8bee5809bc35e4869",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 2,
+                "asym_pax": 18,
+                "sym_crew": 0,
+                "asym_crew": 7,
+                "sym_total": 2,
+                "asym_total": 25,
+                "total_boarded_drawn": 27
+              }
+            },
+            {
+              "seed": 580015,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "e3b33ad6feb8cb2a8c673623cd1fcf04f230e342f99490f4a3f7709cf2d4de07",
+              "negative_draw_sha256": "9675f99b934b5dde19ee9393adc23db1bddefffe215aa5c32cbced8aca600391",
+              "positive_draw_sha256": "ed35fd9f3590699e54db48464c28f4b12f64ed726c112f8c584794a2e8877a7c",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 1,
+                "asym_pax": 12,
+                "sym_crew": 0,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 15,
+                "total_boarded_drawn": 16
+              }
+            },
+            {
+              "seed": 580017,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "c1beaaefb9e126c3b4432bb7c37d3b399092a105ecd2ca337ac9bcc3d214e628",
+              "negative_draw_sha256": "9675f99b934b5dde19ee9393adc23db1bddefffe215aa5c32cbced8aca600391",
+              "positive_draw_sha256": "0387064bf4f927c2d0a2be338aac95edd6a760ea9b52af05194df1a0cf9f6a3e",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 4,
+                "asym_pax": 13,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 4,
+                "asym_total": 17,
+                "total_boarded_drawn": 21
+              }
+            },
+            {
+              "seed": 580018,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "871002a2c2e4d18019d57400364d935a7a4d7bc97e9fa3ac4f30dc4e93ab7796",
+              "negative_draw_sha256": "d1e42f7c63b65ed34f0c361be0b4183f1fb52981953931812d33c273847e16cf",
+              "positive_draw_sha256": "5285a7d674d10a19a88724a38a2c35abe7e5fddb0f50597d0f2c163681fee5d8",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 11,
+                "sym_crew": 1,
+                "asym_crew": 1,
+                "sym_total": 1,
+                "asym_total": 12,
+                "total_boarded_drawn": 13
+              }
+            },
+            {
+              "seed": 580019,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "37cf516392f1cb77f6f5431ef62d8fa6fb627f243d4f3b0de146c12f9407bd03",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "37cf516392f1cb77f6f5431ef62d8fa6fb627f243d4f3b0de146c12f9407bd03",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 1,
+                "asym_pax": 15,
+                "sym_crew": 1,
+                "asym_crew": 5,
+                "sym_total": 2,
+                "asym_total": 20,
+                "total_boarded_drawn": 22
+              }
+            },
+            {
+              "seed": 580020,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "303aa22b24177ff8f3b4064f3ae497596d7889c03dbd7558318d40bf0b2622bf",
+              "negative_draw_sha256": "d1e42f7c63b65ed34f0c361be0b4183f1fb52981953931812d33c273847e16cf",
+              "positive_draw_sha256": "5c75b008f9de4ac4f1acd628ba2d1134d65193dc6639b29ddc2be560b4ba325f",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 14,
+                "sym_crew": 1,
+                "asym_crew": 11,
+                "sym_total": 1,
+                "asym_total": 25,
+                "total_boarded_drawn": 26
+              }
+            },
+            {
+              "seed": 580023,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "46055e33dc8468f213defe091fd406fd8e2d003d7877de9971c48dd428bd429b",
+              "negative_draw_sha256": "d1e42f7c63b65ed34f0c361be0b4183f1fb52981953931812d33c273847e16cf",
+              "positive_draw_sha256": "c7b12092fc27bb15fd2531dda489992371e8e8a5b7f28cb801aa5ba28c44ac87",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 10,
+                "sym_crew": 1,
+                "asym_crew": 3,
+                "sym_total": 1,
+                "asym_total": 13,
+                "total_boarded_drawn": 14
+              }
+            },
+            {
+              "seed": 580024,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "01fef4b5cae923a16ad2166f4478425fee2146069bab5e84598ebcf28905c1be",
+              "negative_draw_sha256": "9675f99b934b5dde19ee9393adc23db1bddefffe215aa5c32cbced8aca600391",
+              "positive_draw_sha256": "ada757ac0ce4baa0ee9bb91ed8dcc689bee6e48370194f87ed8854398ca24855",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 2,
+                "asym_pax": 17,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 2,
+                "asym_total": 22,
+                "total_boarded_drawn": 24
+              }
+            },
+            {
+              "seed": 580025,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "74d8ec1a1e92f96f8b24603a1b1d708061744170a1d93d81d53fc16b7e3ab616",
+              "negative_draw_sha256": "9675f99b934b5dde19ee9393adc23db1bddefffe215aa5c32cbced8aca600391",
+              "positive_draw_sha256": "5e2bb66bcb5c330f8feb6d2b6c5d3fde9b03c44f9466e45b1609ada069fd2388",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 1,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 1,
+                "asym_total": 12,
+                "total_boarded_drawn": 13
+              }
+            },
+            {
+              "seed": 580027,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "7ebd318310cfd05d951902dda7214a1994742c829bd04b9714ee31d369567c20",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "7ebd318310cfd05d951902dda7214a1994742c829bd04b9714ee31d369567c20",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 2,
+                "asym_pax": 8,
+                "sym_crew": 1,
+                "asym_crew": 10,
+                "sym_total": 3,
+                "asym_total": 18,
+                "total_boarded_drawn": 21
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 565,
+            "sym_founder_present": 1435
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.2825,
+            "sym_founder_present": 0.7175
+          },
+          "scan_draws_sha256": "4728e781fbe2306894b9ae4fa9c16e13fd830c724cb66b3090ca089cf6f10a8d",
+          "negative_draws_sha256": "3875f7665b0e1a25ff8f539308fa9e74f50ba88d46c5a10a1c19307a3c524176"
+        },
+        {
+          "stratum": "asym_only_founder",
+          "start_seed": 582001,
+          "end_seed": 584000,
+          "candidates_evaluated": 2000,
+          "quota": 10,
+          "selected_count": 10,
+          "selected_seeds": [
+            582003,
+            582004,
+            582005,
+            582007,
+            582013,
+            582014,
+            582020,
+            582021,
+            582026,
+            582029
+          ],
+          "selected": [
+            {
+              "seed": 582003,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "1cc8e133319d07c317a14f11f1528e81ba0c7ef294fc9082a29e0647d6dcb576",
+              "negative_draw_sha256": "aa3010482c1374d6606d0eda898991966e15598f12d05c339449b6d6eeea0e61",
+              "positive_draw_sha256": "f3a215170ccdce8811e51ca67bddebbba084d9374e84d6f0068c0c3b3f7dc30f",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 13,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 0,
+                "asym_total": 14,
+                "total_boarded_drawn": 14
+              }
+            },
+            {
+              "seed": 582004,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "81904582d8442c585e6a9824380f749ee81d795d3e570de4c7dad8a8cf5f551a",
+              "negative_draw_sha256": "aa3010482c1374d6606d0eda898991966e15598f12d05c339449b6d6eeea0e61",
+              "positive_draw_sha256": "ff6de520c53eba59cc89d7eaccfa8a5f2752a067876d05840b7edfdab36ac846",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 7,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 0,
+                "asym_total": 9,
+                "total_boarded_drawn": 9
+              }
+            },
+            {
+              "seed": 582005,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "632880bec17eb36f172f2ae4463446a164b982ae30297c520e6abc9084be237c",
+              "negative_draw_sha256": "aa3010482c1374d6606d0eda898991966e15598f12d05c339449b6d6eeea0e61",
+              "positive_draw_sha256": "3a2aeca4badeabd6a2daa44188cd3c2e34f8d13617ffa45625cca55b83949120",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 13,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 0,
+                "asym_total": 17,
+                "total_boarded_drawn": 17
+              }
+            },
+            {
+              "seed": 582007,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "ea8ba29c68b442efdd2116aab75316bd91cf8cdaf30b0d207f385a65cc35f6e3",
+              "negative_draw_sha256": "aa3010482c1374d6606d0eda898991966e15598f12d05c339449b6d6eeea0e61",
+              "positive_draw_sha256": "f74d3083474ee99b16c5cfd117166724ca8f44f3b4da6be50193314a80ea1602",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 4,
+                "sym_crew": 0,
+                "asym_crew": 2,
+                "sym_total": 0,
+                "asym_total": 6,
+                "total_boarded_drawn": 6
+              }
+            },
+            {
+              "seed": 582013,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "7d489a39866d825e105a34288e85dff7a689b76b56ff81e9a6b17424c2b9cbf7",
+              "negative_draw_sha256": "aa3010482c1374d6606d0eda898991966e15598f12d05c339449b6d6eeea0e61",
+              "positive_draw_sha256": "6a4eb030526ccd752006f5331843d9a57a53da17ebb7bf0fabb633a27991a90e",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 10,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 0,
+                "asym_total": 15,
+                "total_boarded_drawn": 15
+              }
+            },
+            {
+              "seed": 582014,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "e39357599adc5210dd7e36f8b1c61f6d5446bd4503ebdf67c29023c6f8aede87",
+              "negative_draw_sha256": "aa3010482c1374d6606d0eda898991966e15598f12d05c339449b6d6eeea0e61",
+              "positive_draw_sha256": "1bcfa2ae8ca5aa3cd7a1beafdb4cf1a1126e4c10af8b79b5358c568b5a124425",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 15,
+                "sym_crew": 0,
+                "asym_crew": 1,
+                "sym_total": 0,
+                "asym_total": 16,
+                "total_boarded_drawn": 16
+              }
+            },
+            {
+              "seed": 582020,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "1bb0af759b5b911816e758caef976980803edb628548629318597d17a29d38d8",
+              "negative_draw_sha256": "aa3010482c1374d6606d0eda898991966e15598f12d05c339449b6d6eeea0e61",
+              "positive_draw_sha256": "b5b4e76672fcad2e4f512ce6e472aa5fb4a568b446b51554f017146799980348",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 15,
+                "sym_crew": 0,
+                "asym_crew": 6,
+                "sym_total": 0,
+                "asym_total": 21,
+                "total_boarded_drawn": 21
+              }
+            },
+            {
+              "seed": 582021,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "e060d4c66a4bc5da81c3b133e04e40b1258b4f742ff52416f80723643e3f6d4e",
+              "negative_draw_sha256": "aa3010482c1374d6606d0eda898991966e15598f12d05c339449b6d6eeea0e61",
+              "positive_draw_sha256": "73e0210d36954e3e25c83fe0141856ba224bf514f297533b3892f9cf3775ebdb",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 8,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 0,
+                "asym_total": 12,
+                "total_boarded_drawn": 12
+              }
+            },
+            {
+              "seed": 582026,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "f0316e684d4c877598f723894eb4db807a05f0a2c1eb5d12adcb26e86b497f29",
+              "negative_draw_sha256": "aa3010482c1374d6606d0eda898991966e15598f12d05c339449b6d6eeea0e61",
+              "positive_draw_sha256": "ab79260558dfd7d3e5d84aaada3ce2851799d168dce7779bd4ad3fa224873cef",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 16,
+                "sym_crew": 0,
+                "asym_crew": 6,
+                "sym_total": 0,
+                "asym_total": 22,
+                "total_boarded_drawn": 22
+              }
+            },
+            {
+              "seed": 582029,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "a34e954e2a8cd92a2b8092e6604c2cdd8b931c92c127d60db11643fdc8757246",
+              "negative_draw_sha256": "aa3010482c1374d6606d0eda898991966e15598f12d05c339449b6d6eeea0e61",
+              "positive_draw_sha256": "75721f63b11776c63e8b07fe6d39ab3be90487f14fdd67cc6b111684d1330e1c",
+              "detail": {
+                "hull_label": "explorer_seas_06",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 3245,
+                "n_crew": 1183,
+                "sym_pax": 0,
+                "asym_pax": 11,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 0,
+                "asym_total": 16,
+                "total_boarded_drawn": 16
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 583,
+            "sym_founder_present": 1417
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.2915,
+            "sym_founder_present": 0.7085
+          },
+          "scan_draws_sha256": "2bbd3272e5bafec9e90c2faff98c7c5375ab7f2a59fcf87a5cf6c72232325b7b",
+          "negative_draws_sha256": "eda6819ece3cb4b9f7c216ce54f0cac30278ed808d653d082480be58582fc544"
+        }
+      ],
+      "pooled": {
+        "candidates_evaluated": 4000,
+        "stratum_counts": {
+          "asym_only_founder": 1148,
+          "sym_founder_present": 2852
+        },
+        "empirical_stratum_rates": {
+          "asym_only_founder": 0.287,
+          "sym_founder_present": 0.713
+        },
+        "analytic_stratum_probabilities": {
+          "sym_founder_present": 0.7035820477695685,
+          "asym_only_founder": 0.2964179445176767,
+          "null_no_founder": 7.712754814147868e-09
+        }
+      },
+      "manifest_sha256": "ec7baf84d6039ef8f984739bf126497ba829fecb4b9df3752fc5f4c6f3462681"
+    },
+    "mega_cruise_5000": {
+      "schema_version": "crusher/pre-voyage-conditional-seed-bank/v1",
+      "bank_id": "noro-regime1-option-a-renewal-v2-boarding-mega_cruise_5000",
+      "bank_version": "v2",
+      "zero_epoch_contract": {
+        "meaning": "pre-voyage stream replay only: no agents, no epoch loop, no movement/contact/infection process, and no outcome fields",
+        "outcome_peeking": "impossible_by_contract",
+        "windows": "inclusive, fixed, disjoint; every candidate evaluated",
+        "negative_witness": "per-seed negative/non-qualifying draw SHA-256 digests rolled into per-window scan_draws_sha256 and negative_draws_sha256"
+      },
+      "probe": {
+        "probe_type": "renewal_boarding_count_stream",
+        "hull_label": "mega_cruise_5000",
+        "pathogen_id": "norwalk_gi",
+        "n_pax": 5000,
+        "n_crew": 2000,
+        "symptomatic_stream": true,
+        "p_sym_pax": 0.0002745749486652977,
+        "p_sym_crew": 0.0002745749486652977,
+        "p_asym_pax": 0.003936316684501258,
+        "p_asym_crew": 0.003936316684501258,
+        "rng_stream_key": "0xb0ad",
+        "rng_count_subkey": "0xc001",
+        "day": 0,
+        "expected_sym_pax": 1.3728747433264885,
+        "expected_asym_pax": 19.681583422506293,
+        "expected_sym_crew": 0.5491498973305954,
+        "expected_asym_crew": 7.872633369002516
+      },
+      "windows": [
+        {
+          "stratum": "sym_founder_present",
+          "start_seed": 590001,
+          "end_seed": 592000,
+          "candidates_evaluated": 2000,
+          "quota": 20,
+          "selected_count": 20,
+          "selected_seeds": [
+            590001,
+            590002,
+            590003,
+            590004,
+            590005,
+            590007,
+            590008,
+            590009,
+            590010,
+            590011,
+            590012,
+            590014,
+            590015,
+            590016,
+            590017,
+            590018,
+            590019,
+            590020,
+            590021,
+            590023
+          ],
+          "selected": [
+            {
+              "seed": 590001,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "3cc73a574c90231e5d2fd38249342d438920ebdf2a7cba7e4ddc22af6af42b40",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "3cc73a574c90231e5d2fd38249342d438920ebdf2a7cba7e4ddc22af6af42b40",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 3,
+                "asym_pax": 26,
+                "sym_crew": 2,
+                "asym_crew": 5,
+                "sym_total": 5,
+                "asym_total": 31,
+                "total_boarded_drawn": 36
+              }
+            },
+            {
+              "seed": 590002,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "19ccc8a860d00849db414e91d68692e709b7a0da717ae6e29139611c2f1086ae",
+              "negative_draw_sha256": "f180db675082613053eafc28c954479893195f906ddd98ddfaea982f67461215",
+              "positive_draw_sha256": "865185060de2ad004c8da4bc3369e78f43a27b48f0fef02c953b86943efe667a",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 5,
+                "asym_pax": 18,
+                "sym_crew": 0,
+                "asym_crew": 8,
+                "sym_total": 5,
+                "asym_total": 26,
+                "total_boarded_drawn": 31
+              }
+            },
+            {
+              "seed": 590003,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "3792fb4bc33d169da8d2f80716c4b24d48c0f8e26d0d104a7b38731c427d0e38",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "3792fb4bc33d169da8d2f80716c4b24d48c0f8e26d0d104a7b38731c427d0e38",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 3,
+                "asym_pax": 17,
+                "sym_crew": 2,
+                "asym_crew": 13,
+                "sym_total": 5,
+                "asym_total": 30,
+                "total_boarded_drawn": 35
+              }
+            },
+            {
+              "seed": 590004,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "067981c0fd81517a8e1ac644d4b20389c390ffb0cea64df1a4e006fb0b0e8526",
+              "negative_draw_sha256": "f180db675082613053eafc28c954479893195f906ddd98ddfaea982f67461215",
+              "positive_draw_sha256": "60564e562f0a90adc8a2730334012efdf4bf6e59c75f5e27ec024da6e3127072",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 2,
+                "asym_pax": 23,
+                "sym_crew": 0,
+                "asym_crew": 6,
+                "sym_total": 2,
+                "asym_total": 29,
+                "total_boarded_drawn": 31
+              }
+            },
+            {
+              "seed": 590005,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "0313ff4920802219eb07f08a2171dce03e81c79994777a2ae220686b3508e705",
+              "negative_draw_sha256": "18a3a0eaf6d4e453bb41903020b3caa404fde58cd24696bc44fa0a6361172cb2",
+              "positive_draw_sha256": "85ac0016b436dc1fd4af57ba29c898ed4f2b4d0bc109b01e11126c52d1c24024",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 18,
+                "sym_crew": 2,
+                "asym_crew": 5,
+                "sym_total": 2,
+                "asym_total": 23,
+                "total_boarded_drawn": 25
+              }
+            },
+            {
+              "seed": 590007,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "97d6d5a0d02bbbea8cbbff687342a755181266c909086979b8f04cc5cb9ae859",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "97d6d5a0d02bbbea8cbbff687342a755181266c909086979b8f04cc5cb9ae859",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 2,
+                "asym_pax": 17,
+                "sym_crew": 2,
+                "asym_crew": 4,
+                "sym_total": 4,
+                "asym_total": 21,
+                "total_boarded_drawn": 25
+              }
+            },
+            {
+              "seed": 590008,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "21fe873e73c95bf01d58ccc4d1296d5aeeaf04888389a8b37c03dff0b0d74f87",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "21fe873e73c95bf01d58ccc4d1296d5aeeaf04888389a8b37c03dff0b0d74f87",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 1,
+                "asym_pax": 22,
+                "sym_crew": 1,
+                "asym_crew": 9,
+                "sym_total": 2,
+                "asym_total": 31,
+                "total_boarded_drawn": 33
+              }
+            },
+            {
+              "seed": 590009,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "1d5602f537507c9e8e48587c6a73473858fef5d50a5aafbf06a962d787f92b7f",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "1d5602f537507c9e8e48587c6a73473858fef5d50a5aafbf06a962d787f92b7f",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 3,
+                "asym_pax": 20,
+                "sym_crew": 1,
+                "asym_crew": 4,
+                "sym_total": 4,
+                "asym_total": 24,
+                "total_boarded_drawn": 28
+              }
+            },
+            {
+              "seed": 590010,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "99018d3371978ef77a9a251412c6e8186e699840af06498431440e13e93113ec",
+              "negative_draw_sha256": "f180db675082613053eafc28c954479893195f906ddd98ddfaea982f67461215",
+              "positive_draw_sha256": "cb141d92443502f196db9052fe76a721888df108bbc06c250550e3b98526c55f",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 1,
+                "asym_pax": 30,
+                "sym_crew": 0,
+                "asym_crew": 12,
+                "sym_total": 1,
+                "asym_total": 42,
+                "total_boarded_drawn": 43
+              }
+            },
+            {
+              "seed": 590011,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "0d5eaa8342bb3dc99872d15cfe25ce0839e2e84e9746b09cc6a8ce158f53aae5",
+              "negative_draw_sha256": "f180db675082613053eafc28c954479893195f906ddd98ddfaea982f67461215",
+              "positive_draw_sha256": "68cb5fe383c2b0ede58c5f5e9c14239aaca2a46041381db52c974df05008def5",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 3,
+                "asym_pax": 20,
+                "sym_crew": 0,
+                "asym_crew": 12,
+                "sym_total": 3,
+                "asym_total": 32,
+                "total_boarded_drawn": 35
+              }
+            },
+            {
+              "seed": 590012,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "6d95bd4615cb6c6280323fbc1619d7ac1af391d38515cf5add9b82baaa90f21b",
+              "negative_draw_sha256": "f180db675082613053eafc28c954479893195f906ddd98ddfaea982f67461215",
+              "positive_draw_sha256": "05cb5383554d156c79a54bbe46845c4d23a574cc97fee08b24d63a3d4c4cd4c3",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 1,
+                "asym_pax": 14,
+                "sym_crew": 0,
+                "asym_crew": 8,
+                "sym_total": 1,
+                "asym_total": 22,
+                "total_boarded_drawn": 23
+              }
+            },
+            {
+              "seed": 590014,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "9e8d7268bb55c55fa21fc08ce7451bfd441fed07b3595f4725dc857f98e3e60e",
+              "negative_draw_sha256": "f180db675082613053eafc28c954479893195f906ddd98ddfaea982f67461215",
+              "positive_draw_sha256": "77eddcde5d9728331a87edf9d67ca8d32d0204683ed29d4fb7332786925d9d31",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 1,
+                "asym_pax": 16,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 1,
+                "asym_total": 21,
+                "total_boarded_drawn": 22
+              }
+            },
+            {
+              "seed": 590015,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "6266fc37b26e69c0f434a38d8d358a29630554cedc231db7b84134ce16df1665",
+              "negative_draw_sha256": "f180db675082613053eafc28c954479893195f906ddd98ddfaea982f67461215",
+              "positive_draw_sha256": "2d091107119499a97a29352afe8cf6ede3405287134491559d207b0c28baebdc",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 2,
+                "asym_pax": 22,
+                "sym_crew": 0,
+                "asym_crew": 7,
+                "sym_total": 2,
+                "asym_total": 29,
+                "total_boarded_drawn": 31
+              }
+            },
+            {
+              "seed": 590016,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "37f636139016fcc35faac9a6a213c270912db66c94b2a89879cba5681011af35",
+              "negative_draw_sha256": "f180db675082613053eafc28c954479893195f906ddd98ddfaea982f67461215",
+              "positive_draw_sha256": "48cfe893e802c1c90c70e67bb2b5d3649ac9f5f17289f9ea31d16416ff624291",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 1,
+                "asym_pax": 18,
+                "sym_crew": 0,
+                "asym_crew": 6,
+                "sym_total": 1,
+                "asym_total": 24,
+                "total_boarded_drawn": 25
+              }
+            },
+            {
+              "seed": 590017,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "692983e8191bf38f66862d3241c029164815961af74d0e65049de9dc7306f6e8",
+              "negative_draw_sha256": "f180db675082613053eafc28c954479893195f906ddd98ddfaea982f67461215",
+              "positive_draw_sha256": "fa3d197f5c0e2e9b3ff4cf2291d7198337c9a3adbb45384f288d127878749291",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 4,
+                "asym_pax": 15,
+                "sym_crew": 0,
+                "asym_crew": 6,
+                "sym_total": 4,
+                "asym_total": 21,
+                "total_boarded_drawn": 25
+              }
+            },
+            {
+              "seed": 590018,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "61a52629b68bebfcdbf528af00a08d31a427a5b724fcd73a275e7a09307bfa9c",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "61a52629b68bebfcdbf528af00a08d31a427a5b724fcd73a275e7a09307bfa9c",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 1,
+                "asym_pax": 21,
+                "sym_crew": 1,
+                "asym_crew": 7,
+                "sym_total": 2,
+                "asym_total": 28,
+                "total_boarded_drawn": 30
+              }
+            },
+            {
+              "seed": 590019,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "44cc4872b80a9870b9d8641e8524e19283953a85a20dc5f8b7a79574fd93bcbe",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "44cc4872b80a9870b9d8641e8524e19283953a85a20dc5f8b7a79574fd93bcbe",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 1,
+                "asym_pax": 17,
+                "sym_crew": 1,
+                "asym_crew": 9,
+                "sym_total": 2,
+                "asym_total": 26,
+                "total_boarded_drawn": 28
+              }
+            },
+            {
+              "seed": 590020,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "723a3de0aa38a6779600ebae5856ab1e8f9d43d816a5331ed71bbbc670876f5d",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "723a3de0aa38a6779600ebae5856ab1e8f9d43d816a5331ed71bbbc670876f5d",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 1,
+                "asym_pax": 21,
+                "sym_crew": 1,
+                "asym_crew": 9,
+                "sym_total": 2,
+                "asym_total": 30,
+                "total_boarded_drawn": 32
+              }
+            },
+            {
+              "seed": 590021,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 1,
+              "draw_sha256": "49599d3bf28ae1215d1ea28133d68616364dda68ad8e17c893f8cdba6f25a7a1",
+              "negative_draw_sha256": "f180db675082613053eafc28c954479893195f906ddd98ddfaea982f67461215",
+              "positive_draw_sha256": "590dcf9799255d139d67308b9eda6361b85b8093c28d2be10916f4b849cb43b8",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 1,
+                "asym_pax": 17,
+                "sym_crew": 0,
+                "asym_crew": 8,
+                "sym_total": 1,
+                "asym_total": 25,
+                "total_boarded_drawn": 26
+              }
+            },
+            {
+              "seed": 590023,
+              "stratum": "sym_founder_present",
+              "draw_count": 4,
+              "negative_draw_count": 0,
+              "draw_sha256": "e837ff2b1770cd3b7fb2999b520de59626fbd7c6f67fb2555392fa85e3d7c24f",
+              "negative_draw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "positive_draw_sha256": "e837ff2b1770cd3b7fb2999b520de59626fbd7c6f67fb2555392fa85e3d7c24f",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 1,
+                "asym_pax": 12,
+                "sym_crew": 1,
+                "asym_crew": 5,
+                "sym_total": 2,
+                "asym_total": 17,
+                "total_boarded_drawn": 19
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 273,
+            "sym_founder_present": 1727
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.1365,
+            "sym_founder_present": 0.8635
+          },
+          "scan_draws_sha256": "33efa2b7750e7ebea357a6c2ec082e4a4d54edf58601a0cc601348656779fd23",
+          "negative_draws_sha256": "0072bca568f3befd3febe4bee1f45be3183f56cc95381f4076d133b2b9abeb0e"
+        },
+        {
+          "stratum": "asym_only_founder",
+          "start_seed": 592001,
+          "end_seed": 594000,
+          "candidates_evaluated": 2000,
+          "quota": 10,
+          "selected_count": 10,
+          "selected_seeds": [
+            592001,
+            592006,
+            592018,
+            592045,
+            592046,
+            592050,
+            592052,
+            592059,
+            592063,
+            592071
+          ],
+          "selected": [
+            {
+              "seed": 592001,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "235400b513c958035938623431e68333719dc85dc5fac5bba822bc3fca5b8c91",
+              "negative_draw_sha256": "00d67d97c117021b56a45ad6bc5088e2df209d1e38e0329aad110f0771d486e7",
+              "positive_draw_sha256": "621d9c7c29a8989b0a789973693e28dacef509d9b78b16ea0cfebf475755d720",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 19,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 0,
+                "asym_total": 24,
+                "total_boarded_drawn": 24
+              }
+            },
+            {
+              "seed": 592006,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "0589eb06f1530f88fb097b966ae556cf88e898ce3bfa3bd57908e0cc9d4bca3a",
+              "negative_draw_sha256": "00d67d97c117021b56a45ad6bc5088e2df209d1e38e0329aad110f0771d486e7",
+              "positive_draw_sha256": "f256ace8cef0049e2c8a5d92e4212ef223ae1efd9843eee0663ee21f91abaefd",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 25,
+                "sym_crew": 0,
+                "asym_crew": 8,
+                "sym_total": 0,
+                "asym_total": 33,
+                "total_boarded_drawn": 33
+              }
+            },
+            {
+              "seed": 592018,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "2421cc4faf44bdc2d173b6e8b922213c85cff84f2e77dfb56c81506fafebb042",
+              "negative_draw_sha256": "00d67d97c117021b56a45ad6bc5088e2df209d1e38e0329aad110f0771d486e7",
+              "positive_draw_sha256": "75a8c565fa50fc6aebb1df91a2ea8c008595fadc554b4b460e7d778c598b9d60",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 17,
+                "sym_crew": 0,
+                "asym_crew": 9,
+                "sym_total": 0,
+                "asym_total": 26,
+                "total_boarded_drawn": 26
+              }
+            },
+            {
+              "seed": 592045,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "e04750d45327b2f96f0e913b6a828165e8bfbe8c56a2bbe65622593a83b26989",
+              "negative_draw_sha256": "00d67d97c117021b56a45ad6bc5088e2df209d1e38e0329aad110f0771d486e7",
+              "positive_draw_sha256": "447537962e587d15e91f45d2e2c83575ba544d3e47a7740521a03fe51d163f19",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 16,
+                "sym_crew": 0,
+                "asym_crew": 8,
+                "sym_total": 0,
+                "asym_total": 24,
+                "total_boarded_drawn": 24
+              }
+            },
+            {
+              "seed": 592046,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "9e5c96f1a9574889972e841a3b928038e9ce32c2a25967b4543eb8389f68983f",
+              "negative_draw_sha256": "00d67d97c117021b56a45ad6bc5088e2df209d1e38e0329aad110f0771d486e7",
+              "positive_draw_sha256": "d61b666f7462a8bbc5754a3c46974c4240b586ecade8c18ee9c490d2f2861871",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 19,
+                "sym_crew": 0,
+                "asym_crew": 4,
+                "sym_total": 0,
+                "asym_total": 23,
+                "total_boarded_drawn": 23
+              }
+            },
+            {
+              "seed": 592050,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "ab4dbb55d44c371eb22dce947b955ff124c8c451d986b6ce2ea7f74a64a10431",
+              "negative_draw_sha256": "00d67d97c117021b56a45ad6bc5088e2df209d1e38e0329aad110f0771d486e7",
+              "positive_draw_sha256": "1a01ddb7b19fcd95f2ffc2a3c4000e8a0681dbbc6c3d25e50890b237ea4d2771",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 19,
+                "sym_crew": 0,
+                "asym_crew": 6,
+                "sym_total": 0,
+                "asym_total": 25,
+                "total_boarded_drawn": 25
+              }
+            },
+            {
+              "seed": 592052,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "b98fe0a7e0054a82f67031b36883995b442f31007b7fcd34937dbdc14d1a3db1",
+              "negative_draw_sha256": "00d67d97c117021b56a45ad6bc5088e2df209d1e38e0329aad110f0771d486e7",
+              "positive_draw_sha256": "9d4da5f639196869472f1753109fd7629b1c047752021c0291677f7a37f1efb5",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 15,
+                "sym_crew": 0,
+                "asym_crew": 13,
+                "sym_total": 0,
+                "asym_total": 28,
+                "total_boarded_drawn": 28
+              }
+            },
+            {
+              "seed": 592059,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "d307cb6cecf799434d25bd1be3c6a62b85c8641e9ee538c41c51dc8f337b98bb",
+              "negative_draw_sha256": "00d67d97c117021b56a45ad6bc5088e2df209d1e38e0329aad110f0771d486e7",
+              "positive_draw_sha256": "ed9da676d8e3236a22966dec2b4767f5b1a7bbed8e98efe333c8e9e303cb3f31",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 23,
+                "sym_crew": 0,
+                "asym_crew": 5,
+                "sym_total": 0,
+                "asym_total": 28,
+                "total_boarded_drawn": 28
+              }
+            },
+            {
+              "seed": 592063,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "70cdce3a80b87efd7cd04163754435ad6c285375f0b58f4c96c0462e6bc85584",
+              "negative_draw_sha256": "00d67d97c117021b56a45ad6bc5088e2df209d1e38e0329aad110f0771d486e7",
+              "positive_draw_sha256": "306b06bb7b0b55d7dabf0fd3bfc98a783d421654aba3012b6726eba7e54f5bae",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 24,
+                "sym_crew": 0,
+                "asym_crew": 10,
+                "sym_total": 0,
+                "asym_total": 34,
+                "total_boarded_drawn": 34
+              }
+            },
+            {
+              "seed": 592071,
+              "stratum": "asym_only_founder",
+              "draw_count": 4,
+              "negative_draw_count": 2,
+              "draw_sha256": "bda8bea2d75257e6b6483ce6ec40a628849e2aed0b98afb0e374218e1ac8c972",
+              "negative_draw_sha256": "00d67d97c117021b56a45ad6bc5088e2df209d1e38e0329aad110f0771d486e7",
+              "positive_draw_sha256": "b6d500eeaa6c0c77260d0a3c8d9d0dfd25b9ccef7463abc3c08a62a98237c380",
+              "detail": {
+                "hull_label": "mega_cruise_5000",
+                "pathogen_id": "norwalk_gi",
+                "n_pax": 5000,
+                "n_crew": 2000,
+                "sym_pax": 0,
+                "asym_pax": 21,
+                "sym_crew": 0,
+                "asym_crew": 13,
+                "sym_total": 0,
+                "asym_total": 34,
+                "total_boarded_drawn": 34
+              }
+            }
+          ],
+          "stratum_counts": {
+            "asym_only_founder": 303,
+            "sym_founder_present": 1697
+          },
+          "empirical_stratum_rates": {
+            "asym_only_founder": 0.1515,
+            "sym_founder_present": 0.8485
+          },
+          "scan_draws_sha256": "337e6cc5629ab58a19637eb03cd84f16b74885c1b97acabf6eea66059def9aca",
+          "negative_draws_sha256": "d5ffb84a312ea97d8a5b1c6b21c52648944c9d2def0aaeafdb68e78d99946e34"
+        }
+      ],
+      "pooled": {
+        "candidates_evaluated": 4000,
+        "stratum_counts": {
+          "asym_only_founder": 576,
+          "sym_founder_present": 3424
+        },
+        "empirical_stratum_rates": {
+          "asym_only_founder": 0.144,
+          "sym_founder_present": 0.856
+        },
+        "analytic_stratum_probabilities": {
+          "sym_founder_present": 0.8537281728998566,
+          "asym_only_founder": 0.1462718270999938,
+          "null_no_founder": 1.4958985478850937e-13
+        }
+      },
+      "manifest_sha256": "d01b9c5bb6cc10fc1e446e8120adc00947141a26e88eb241e635002ba56e7426"
+    }
+  },
+  "bundle_sha256": "73597cbe458992314ff044ffb27f78ee06d4b31854368bb5383eb78bf0c3158c"
+}
