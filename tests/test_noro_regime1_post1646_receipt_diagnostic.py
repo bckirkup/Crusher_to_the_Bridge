@@ -89,7 +89,7 @@ def test_post1646_seed_bank_matrix_and_canary_layout() -> None:
     assert sum(pooled["analytic_stratum_probabilities"].values()) == pytest.approx(1.0)
 
 
-def test_post1646_campaign_spec_is_structurally_compatible_but_fails_closed_unpinned() -> None:
+def test_post1646_campaign_spec_is_pinned_and_structurally_compatible() -> None:
     loader = SourceFileLoader("_test_campaign_cli_post1646", str(REPO_ROOT / "scripts" / "campaign"))
     cli_spec = importlib.util.spec_from_loader(loader.name, loader)
     assert cli_spec is not None
@@ -100,9 +100,9 @@ def test_post1646_campaign_spec_is_structurally_compatible_but_fails_closed_unpi
     directory, spec = cli_mod._load_spec("noro/regime1_post1646_receipt_diagnostic_v1")
     assert directory == CAMPAIGN_DIR
     assert spec["lifecycle_status"] == "declared_pre_execution"
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["image_digest"] is not None
+    assert spec["engine_git_sha"] is not None
+    assert spec["engine_tree_sha256"] is not None
     design = _load_design()
     assert spec["governance"]["receipt_seed_bank"]["manifest_sha256"] == design.SEED_BANK_SHA256
     assert spec["blocks"]["food_receipt_positive"]["seeds"] == design.canary_ordered_positive_indexes()
@@ -130,8 +130,12 @@ def test_post1646_campaign_spec_is_structurally_compatible_but_fails_closed_unpi
     assert zero_bound is not None
     assert zero_bound[-2:] == ["--epochs-override", "0"]
 
+    unpinned = copy.deepcopy(spec)
+    unpinned["image_digest"] = None
+    unpinned["engine_git_sha"] = None
+    unpinned["engine_tree_sha256"] = None
     with pytest.raises(SystemExit, match="image_digest is required"):
-        cli_mod._render_jobdef(spec, "123456789012", "us-east-1")
+        cli_mod._render_jobdef(unpinned, "123456789012", "us-east-1")
 
     from simulation_utils.launch_gate.tier1_manifest import (
         validate_cruise_hull_strata,
@@ -139,23 +143,19 @@ def test_post1646_campaign_spec_is_structurally_compatible_but_fails_closed_unpi
         validate_no_inline_bootstrap,
     )
 
-    pin_errors = validate_manifest_pins(spec)
+    assert validate_manifest_pins(spec) == []
+    pin_errors = validate_manifest_pins(unpinned)
     assert any("image_digest" in error for error in pin_errors)
     assert any("engine_git_sha" in error for error in pin_errors)
     assert validate_no_inline_bootstrap(spec, spec["blocks"]["food_receipt_positive"]) == []
     assert validate_cruise_hull_strata(spec, campaign_dir=directory) == []
 
     from simulation_utils.launch_gate.tier1_manifest import run_tier1_manifest_gate
-
-    structurally_pinned = copy.deepcopy(spec)
-    structurally_pinned["image_digest"] = "sha256:" + "a" * 64
-    structurally_pinned["engine_git_sha"] = "b" * 40
-    structurally_pinned["engine_tree_sha256"] = "c" * 64
     from simulation_utils.launch_gate.tier15_anticheat import run_tier15_anticheat_gate
 
     for block_name in ("food_receipt_positive", "food_receipt_null"):
         tier1 = run_tier1_manifest_gate(
-            structurally_pinned,
+            spec,
             block_name,
             campaign_dir=directory,
         )
