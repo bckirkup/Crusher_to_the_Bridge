@@ -31,9 +31,9 @@ from _runtime import load_local_design, load_regime1_module  # noqa: E402
 
 from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
     check_route_accounting_parity,
-    complement_weighted_pooled_a5_with_bootstrap_ci,
     evaluate_food_posting_by_conditioning,
     evaluate_option_a_food_contract,
+    importance_weighted_renewal_a5_with_bootstrap_ci,
     median_finite,
     sanitize_json_value,
     summarize_secondary_fomite_hubs_across_cells,
@@ -194,9 +194,39 @@ def build_food_option_a_report(
     }
 
 
+def _stratum_summary(
+    stratum_rows: list[dict[str, Any]],
+    analytic_prob: float,
+) -> dict[str, Any]:
+    posted = [r for r in stratum_rows if bool(r.get("vsp_posted"))]
+    posting_rate = (len(posted) / len(stratum_rows)) if stratum_rows else None
+    pax_rep = sum(int(r.get("reported_pax") or 0) for r in posted)
+    pax_den = sum(int(r.get("n_pax") or 0) for r in posted)
+    crew_rep = sum(int(r.get("reported_crew") or 0) for r in posted)
+    crew_den = sum(int(r.get("n_crew") or 0) for r in posted)
+    pax_ar = (pax_rep / pax_den) if pax_den > 0 else None
+    crew_ar = (crew_rep / crew_den) if crew_den > 0 else None
+    a5_cw = (pax_ar / crew_ar) if (pax_ar is not None and crew_ar is not None and crew_ar > 0.0) else None
+    return {
+        "rows": len(stratum_rows),
+        "posted_rows": len(posted),
+        "posting_rate": posting_rate,
+        "analytic_probability": analytic_prob,
+        "a5_posted_complement_weighted": a5_cw,
+        "a5_posted_median": median_finite([r.get("a5_posted") for r in posted]),
+        "a3_1_pre_censoring_age_reportable_median": median_finite(
+            [r.get("a3_1_pre_censoring_age_reportable") for r in stratum_rows],
+        ),
+        "a3_2_onboard_right_censored_median": median_finite(
+            [r.get("a3_2_onboard_right_censored") for r in stratum_rows],
+        ),
+    }
+
+
 def _boarding_hull_metrics(
     hull_label: str,
     hull_rows: list[dict[str, Any]],
+    hull_iw_a5: dict[str, Any],
 ) -> dict[str, Any]:
     bank = _design.RENEWAL_BOARDING_BANKS[hull_label]
     analytic = {
@@ -222,6 +252,13 @@ def _boarding_hull_metrics(
             analytic,
             conservation_zero_strata=conservation_zero,
         )
+    by_stratum_summary = {
+        stratum: _stratum_summary(
+            [r for r in hull_rows if str(r.get("stratum") or "") == stratum],
+            analytic.get(stratum, 0.0),
+        )
+        for stratum in ("sym_founder_present", "asym_only_founder", "null_no_founder")
+    }
     active = [r for r in hull_rows if str(r.get("cohort_type")) == "renewal_boarding_primary"]
     return {
         "rows_total": len(hull_rows),
@@ -229,15 +266,8 @@ def _boarding_hull_metrics(
         "analytic_stratum_probabilities": analytic,
         "null_stratum_conservation_zero": bool(conservation_zero),
         "importance_weighted_metrics": weighted,
-        "active_medians": {
-            "a3_1_pre_censoring_age_reportable": median_finite(
-                [r.get("a3_1_pre_censoring_age_reportable") for r in active],
-            ),
-            "a3_2_onboard_right_censored": median_finite(
-                [r.get("a3_2_onboard_right_censored") for r in active],
-            ),
-            "a5_posted": median_finite([r.get("a5_posted") for r in active]),
-        },
+        "importance_weighted_a5_posted": hull_iw_a5,
+        "by_stratum": by_stratum_summary,
     }
 
 
@@ -257,10 +287,25 @@ def build_renewal_boarding_report(
         r for r in boarding_rows
         if str(r.get("cohort_type") or "") == "renewal_boarding_primary"
     ]
+    analytic_by_hull = {
+        str(h["hull_label"]): {
+            str(k): float(v)
+            for k, v in _design.RENEWAL_BOARDING_BANKS[str(h["hull_label"])]["pooled"][
+                "analytic_stratum_probabilities"
+            ].items()
+        }
+        for h in _design.HULLS
+    }
+    iw_a5 = importance_weighted_renewal_a5_with_bootstrap_ci(
+        active_rows,
+        analytic_by_hull,
+        n_bootstrap=n_bootstrap,
+    )
     per_hull = {
         str(h["hull_label"]): _boarding_hull_metrics(
             str(h["hull_label"]),
             [r for r in boarding_rows if str(r.get("hull_label")) == str(h["hull_label"])],
+            iw_a5["per_hull"][str(h["hull_label"])],
         )
         for h in _design.HULLS
     }
@@ -268,10 +313,8 @@ def build_renewal_boarding_report(
         "seed_bank_bundle_sha256": _design.SEED_BANK_BUNDLE_SHA256,
         "rows_total": len(boarding_rows),
         "rows_active": len(active_rows),
+        "importance_weighted_a5_posted": iw_a5,
         "per_hull": per_hull,
-        "complement_weighted_a5_active": complement_weighted_pooled_a5_with_bootstrap_ci(
-            active_rows, n_bootstrap=n_bootstrap,
-        ),
         "secondary_fomite_hubs_boarding": summarize_secondary_fomite_hubs_across_cells(
             fomite_telemetries,
         ),

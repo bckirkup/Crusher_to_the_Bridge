@@ -19,7 +19,12 @@ from picard_framework.analysis.boarding_stream_probe import (
 from picard_framework.analysis.norovirus_a3_food import (
     check_route_accounting_parity,
     evaluate_option_a_food_contract,
+    importance_weighted_renewal_a5_with_bootstrap_ci,
     summarize_secondary_fomite_hubs_across_cells,
+)
+from picard_framework.analysis.pre_voyage_seed_bank import (
+    ConditionalStratumEstimate,
+    combine_conditional_estimates,
 )
 from picard_framework.simulation.ship_simulation import ShipSimulation
 from tools.diag.instrument_common import materialized_picard_spec
@@ -123,7 +128,7 @@ def test_check_route_accounting_parity_exact_and_detects_drift() -> None:
     assert "food" in broken["mismatches"]
 
 
-def test_evaluate_option_a_food_contract_passes_and_fails_closed() -> None:
+def test_evaluate_option_a_food_contract_uses_real_combine_conditional_estimates() -> None:
     rows = [
         {
             "cohort_type": "food_only_receipt_conditioned",
@@ -134,18 +139,45 @@ def test_evaluate_option_a_food_contract_passes_and_fails_closed() -> None:
         },
     ]
     parity_ok = [{"parity_ok": True, "dropped_events": 0}]
+    real_low_est = combine_conditional_estimates(
+        [
+            ConditionalStratumEstimate("shellfish", mean=0.75, variance=0.01),
+            ConditionalStratumEstimate("salad_leaf", mean=0.60, variance=0.01),
+            ConditionalStratumEstimate("fresh_produce", mean=0.50, variance=0.01),
+            ConditionalStratumEstimate("null", mean=0.0, variance=0.0),
+        ],
+        {"shellfish": 0.001, "salad_leaf": 0.0005, "fresh_produce": 0.0005, "null": 0.998},
+    )
+    assert "unconditional_mean" in real_low_est
     passed = evaluate_option_a_food_contract(
         rows,
-        unconditional_posting_estimate={"mean": 0.0022},
+        unconditional_posting_estimate=real_low_est,
         parity_checks=parity_ok,
     )
     assert passed["contract_id"] == "FOOD-1-OPTION-A"
     assert passed["pass"] is True
+    assert passed["unconditional_posting_mean"] == pytest.approx(real_low_est["unconditional_mean"])
     assert passed["day0_2_food_share"] == pytest.approx(0.8)
 
+    # Wrong-key dict must fail closed (never silently accepted).
+    wrong_key = evaluate_option_a_food_contract(
+        rows,
+        unconditional_posting_estimate={"mean": 0.0022},
+        parity_checks=parity_ok,
+    )
+    assert wrong_key["unconditional_posting_mean"] is None
+    assert wrong_key["pass"] is False
+
+    real_high_est = combine_conditional_estimates(
+        [
+            ConditionalStratumEstimate("shellfish", mean=0.90, variance=0.01),
+            ConditionalStratumEstimate("null", mean=0.0, variance=0.0),
+        ],
+        {"shellfish": 0.05, "null": 0.95},
+    )
     failed_posting = evaluate_option_a_food_contract(
         rows,
-        unconditional_posting_estimate={"mean": 0.025},
+        unconditional_posting_estimate=real_high_est,
         parity_checks=parity_ok,
     )
     assert failed_posting["pass"] is False
@@ -153,11 +185,117 @@ def test_evaluate_option_a_food_contract_passes_and_fails_closed() -> None:
 
     failed_parity = evaluate_option_a_food_contract(
         rows,
-        unconditional_posting_estimate={"mean": 0.0022},
+        unconditional_posting_estimate=real_low_est,
         parity_checks=[{"parity_ok": False, "dropped_events": 3}],
     )
     assert failed_parity["pass"] is False
     assert failed_parity["checks"]["route_accounting_parity_exact"] is False
+
+
+def test_complete_food_stratum_reduction_resolves_option_a_unconditional_posting() -> None:
+    design = _load_campaign_module("design.py", "test_noro_opt_a_design_complete_food")
+    red_mod = _load_campaign_module("reduce.py", "test_noro_opt_a_red_complete_food")
+    rows: list[dict[str, Any]] = []
+    parity_checks: list[dict[str, Any]] = []
+    for cell in design.MATRIX[: design.FOOD_TOTAL_CELL_COUNT]:
+        is_pos = cell["cohort_type"] == "food_only_receipt_conditioned"
+        rows.append({
+            "cohort_type": cell["cohort_type"],
+            "seed": cell["seed"],
+            "hull_label": cell["hull"]["hull_label"],
+            "n_pax": cell["hull"]["passengers"],
+            "n_crew": cell["hull"]["crew"],
+            "ever_infected": 40 if is_pos else 0,
+            "ever_ill": 30 if is_pos else 0,
+            "vsp_posted": is_pos,
+            "food3_primary_food_onsets": 25 if is_pos else 0,
+            "food3_day0_2_food_onsets": 20 if is_pos else 0,
+            "age_ineligible_reported_count": 0,
+            "route_count_hvac_airborne": 0,
+        })
+        parity_checks.append({"parity_ok": True, "dropped_events": 0})
+    report = red_mod.build_food_option_a_report(rows, parity_checks)
+    contract = report["option_a_contract"]
+    assert contract["unconditional_posting_mean"] is not None
+    assert 0.0 < contract["unconditional_posting_mean"] < 0.01
+    assert contract["checks"]["unconditional_posting_le_ceiling"] is True
+    assert contract["pass"] is True
+
+
+def test_importance_weighted_renewal_a5_eliminates_2_to_1_stratification_bias() -> None:
+    red_mod = _load_campaign_module("reduce.py", "test_noro_opt_a_red_iw_a5")
+    design = _load_campaign_module("design.py", "test_noro_opt_a_design_iw_a5")
+    exp_probs = design.RENEWAL_BOARDING_BANKS["expedition_cruise_450"]["pooled"][
+        "analytic_stratum_probabilities"
+    ]
+    # 20 sym rows (A5 = 6.0: pax_ar=0.06, crew_ar=0.01) + 10 asym rows (A5 = 2.0: pax_ar=0.02, crew_ar=0.01)
+    # Unweighted 2:1 pool would yield (20*18 + 10*6)/(30*300) / (30*1.5/(30*150)) = 4.67.
+    # Exact analytic IW uses P(sym)=0.116245 vs P(asym)=0.733949 -> (0.116245*0.06 + 0.733949*0.02) / ((0.116245+0.733949)*0.01) = 2.5469.
+    rows: list[dict[str, Any]] = []
+    for i in range(20):
+        rows.append({
+            "cohort_type": "renewal_boarding_primary",
+            "hull_label": "expedition_cruise_450",
+            "stratum": "sym_founder_present",
+            "seed": 400001 + i,
+            "vsp_posted": True,
+            "n_pax": 300,
+            "n_crew": 150,
+            "reported_pax": 18,
+            "reported_crew": 1.5,
+            "a5_posted": 6.0,
+            "a3_1_pre_censoring_age_reportable": 0.40,
+            "a3_2_onboard_right_censored": 0.35,
+            "ever_infected": 40,
+            "ever_ill": 30,
+        })
+    for i in range(10):
+        rows.append({
+            "cohort_type": "renewal_boarding_primary",
+            "hull_label": "expedition_cruise_450",
+            "stratum": "asym_only_founder",
+            "seed": 402001 + i,
+            "vsp_posted": True,
+            "n_pax": 300,
+            "n_crew": 150,
+            "reported_pax": 6,
+            "reported_crew": 1.5,
+            "a5_posted": 2.0,
+            "a3_1_pre_censoring_age_reportable": 0.38,
+            "a3_2_onboard_right_censored": 0.31,
+            "ever_infected": 20,
+            "ever_ill": 12,
+        })
+    # Use integer counts preserving exact 6.0 and 2.0 ratios (36/300 / 3/150 = 6.0; 12/300 / 3/150 = 2.0).
+    for r in rows:
+        r["reported_pax"] = 36 if r["stratum"] == "sym_founder_present" else 12
+        r["reported_crew"] = 3
+    p_sym = float(exp_probs["sym_founder_present"])
+    p_asym = float(exp_probs["asym_only_founder"])
+    expected_a5 = (p_sym * (36 / 300) + p_asym * (12 / 300)) / ((p_sym + p_asym) * (3 / 150))
+
+    iw = importance_weighted_renewal_a5_with_bootstrap_ci(
+        rows,
+        {"expedition_cruise_450": exp_probs},
+        n_bootstrap=200,
+    )
+    assert iw["all_hulls_complete"] is True
+    assert iw["a5_posted"] == pytest.approx(expected_a5, rel=1e-9)
+    assert iw["a5_posted"] < 3.0  # Far below unweighted 2:1 pool (4.67)
+    exp_iw = iw["per_hull"]["expedition_cruise_450"]
+    assert exp_iw["posterior_posted_weights"]["sym_founder_present"] == pytest.approx(
+        p_sym / (p_sym + p_asym),
+    )
+    assert iw["bootstrap_ci_95"] is not None
+    assert iw["bootstrap_ci_95"][0] <= iw["a5_posted"] <= iw["bootstrap_ci_95"][1]
+
+    rep = red_mod.build_renewal_boarding_report(rows, [], n_bootstrap=100)
+    assert "importance_weighted_a5_posted" in rep
+    assert "complement_weighted_a5_active" not in rep
+    exp_rep = rep["per_hull"]["expedition_cruise_450"]
+    assert exp_rep["importance_weighted_a5_posted"]["a5_posted"] == pytest.approx(expected_a5)
+    assert exp_rep["by_stratum"]["sym_founder_present"]["a5_posted_complement_weighted"] == pytest.approx(6.0)
+    assert exp_rep["by_stratum"]["asym_only_founder"]["a5_posted_complement_weighted"] == pytest.approx(2.0)
 
 
 def test_outbreak_disinfection_telemetry_tracks_active_override(tmp_path: Path) -> None:
@@ -194,6 +332,25 @@ def test_live_nonzero_infection_route_accounting_parity(tmp_path: Path) -> None:
     row = artifact["row"]
     parity = artifact["diagnostics"]["route_accounting_parity"]
     assert int(row["ever_infected"]) > 0
+    assert parity["parity_ok"] is True
+    assert parity["dropped_events"] == 0
+    assert parity["mismatches"] == {}
+    assert parity["telemetry_total"] == parity["row_route_total"]
+
+
+def test_live_nonzero_infection_block_b_renewal_route_accounting_parity(tmp_path: Path) -> None:
+    cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell_live_parity_b")
+    out_dir = tmp_path / "live_parity_b"
+    out_dir.mkdir()
+    # Index 60 is Block B expedition_cruise_450 sym_founder_present (boarding_enabled=True, food off).
+    json_path, _ = cell_mod.run_cell(60, out_dir, epochs_override=168)
+    artifact = json.loads(json_path.read_text(encoding="utf-8"))
+    row = artifact["row"]
+    parity = artifact["diagnostics"]["route_accounting_parity"]
+    assert row["boarding_enabled"] is True
+    assert int(row["ever_infected"]) > 0
+    assert int(parity["secondary_total"]) > 0
+    assert int(parity["food_common_source"]) == 0
     assert parity["parity_ok"] is True
     assert parity["dropped_events"] == 0
     assert parity["mismatches"] == {}
@@ -267,3 +424,5 @@ def test_option_a_renewal_end_to_end_local_smoke(tmp_path: Path) -> None:
     assert ev["route_accounting_parity_audit"]["dropped_events_total"] == 0
     assert ev["food_option_a"]["option_a_contract"]["contract_id"] == "FOOD-1-OPTION-A"
     assert ev["renewal_boarding"]["rows_total"] == 2
+    assert "importance_weighted_a5_posted" in ev["renewal_boarding"]
+    assert "by_stratum" in ev["renewal_boarding"]["per_hull"]["expedition_cruise_450"]
