@@ -1,0 +1,843 @@
+{
+  "schema": "crusher/covid-regime13-clinical-only-bridge/batch-job-manifest-extract/v1",
+  "generated_at_utc": "2026-12-31T19:15:02.529609+00:00",
+  "single_jobs": {
+    "clinical_only_end34_disembark_t1944": {
+      "job_id": "64c0ba08-0af9-4f5c-9654-97202b800f6f",
+      "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t1944-20261231-181755-canary",
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:1",
+      "array_index": null,
+      "created_at_epoch_ms": 1798741076460,
+      "started_at_epoch_ms": 1798741193695,
+      "stopped_at_epoch_ms": 1798741625070,
+      "created_at_utc": "2026-12-31T18:17:56.460000+00:00",
+      "started_at_utc": "2026-12-31T18:19:53.695000+00:00",
+      "stopped_at_utc": "2026-12-31T18:27:05.070000+00:00",
+      "queue_wait_seconds": 117.235,
+      "runtime_seconds": 431.375,
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "exit_code": 0,
+          "reason": null,
+          "log_stream": "covid-regime13-clinical-only-bridge-v1/default/c854a449f08545079533fa3b3a8887fa",
+          "status_reason": "Essential container in task exited",
+          "started_at_epoch_ms": 1798741193695,
+          "stopped_at_epoch_ms": 1798741625070,
+          "started_at_utc": "2026-12-31T18:19:53.695000+00:00",
+          "stopped_at_utc": "2026-12-31T18:27:05.070000+00:00",
+          "runtime_seconds": 431.375
+        }
+      ],
+      "container_exit_code": 0,
+      "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/c854a449f08545079533fa3b3a8887fa"
+    },
+    "clinical_only_end34_disembark_t2320": {
+      "job_id": "65fe1623-f075-4ff8-b740-4bcbece42e35",
+      "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-181801-canary",
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:2",
+      "array_index": null,
+      "created_at_epoch_ms": 1798741082141,
+      "started_at_epoch_ms": 1798741193706,
+      "stopped_at_epoch_ms": 1798741649906,
+      "created_at_utc": "2026-12-31T18:18:02.141000+00:00",
+      "started_at_utc": "2026-12-31T18:19:53.706000+00:00",
+      "stopped_at_utc": "2026-12-31T18:27:29.906000+00:00",
+      "queue_wait_seconds": 111.565,
+      "runtime_seconds": 456.2,
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "exit_code": 0,
+          "reason": null,
+          "log_stream": "covid-regime13-clinical-only-bridge-v1/default/6f0c19f4a4af4f5b916d26a71f5004fa",
+          "status_reason": "Essential container in task exited",
+          "started_at_epoch_ms": 1798741193706,
+          "stopped_at_epoch_ms": 1798741649906,
+          "started_at_utc": "2026-12-31T18:19:53.706000+00:00",
+          "stopped_at_utc": "2026-12-31T18:27:29.906000+00:00",
+          "runtime_seconds": 456.2
+        }
+      ],
+      "container_exit_code": 0,
+      "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/6f0c19f4a4af4f5b916d26a71f5004fa"
+    },
+    "clinical_only_end34_disembark_t2768": {
+      "job_id": "9b239a0c-090f-4e7b-a2e2-a4feb31e579f",
+      "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2768-20261231-181806-canary",
+      "status": "SUCCEEDED",
+      "status_reason": "Essential container in task exited",
+      "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:3",
+      "array_index": null,
+      "created_at_epoch_ms": 1798741087779,
+      "started_at_epoch_ms": 1798741193708,
+      "stopped_at_epoch_ms": 1798741662705,
+      "created_at_utc": "2026-12-31T18:18:07.779000+00:00",
+      "started_at_utc": "2026-12-31T18:19:53.708000+00:00",
+      "stopped_at_utc": "2026-12-31T18:27:42.705000+00:00",
+      "queue_wait_seconds": 105.929,
+      "runtime_seconds": 468.997,
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "exit_code": 0,
+          "reason": null,
+          "log_stream": "covid-regime13-clinical-only-bridge-v1/default/4fc78a6a217d468ca861ac9f111e70cc",
+          "status_reason": "Essential container in task exited",
+          "started_at_epoch_ms": 1798741193708,
+          "stopped_at_epoch_ms": 1798741662705,
+          "started_at_utc": "2026-12-31T18:19:53.708000+00:00",
+          "stopped_at_utc": "2026-12-31T18:27:42.705000+00:00",
+          "runtime_seconds": 468.997
+        }
+      ],
+      "container_exit_code": 0,
+      "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/4fc78a6a217d468ca861ac9f111e70cc"
+    }
+  },
+  "arrays": [
+    {
+      "block": "clinical_only_end34_disembark_t2320",
+      "role": "scientific_canary",
+      "size": 20,
+      "array_job_id": "8bb37549-e406-412b-ba9b-150afa8d227e",
+      "parent": {
+        "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e",
+        "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+        "array_index": null,
+        "created_at_epoch_ms": 1798741694010,
+        "started_at_epoch_ms": null,
+        "stopped_at_epoch_ms": null,
+        "created_at_utc": "2026-12-31T18:28:14.010000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "attempts": [],
+        "container_exit_code": null,
+        "container_log_stream": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 20
+      },
+      "children": [
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:0",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 0,
+          "created_at_epoch_ms": 1798741699233,
+          "started_at_epoch_ms": 1798741728048,
+          "stopped_at_epoch_ms": 1798741729091,
+          "created_at_utc": "2026-12-31T18:28:19.233000+00:00",
+          "started_at_utc": "2026-12-31T18:28:48.048000+00:00",
+          "stopped_at_utc": "2026-12-31T18:28:49.091000+00:00",
+          "queue_wait_seconds": 28.815,
+          "runtime_seconds": 1.043,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/203ed2e128a24e2b990cfc5133c3d437",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741728048,
+              "stopped_at_epoch_ms": 1798741729091,
+              "started_at_utc": "2026-12-31T18:28:48.048000+00:00",
+              "stopped_at_utc": "2026-12-31T18:28:49.091000+00:00",
+              "runtime_seconds": 1.043
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/203ed2e128a24e2b990cfc5133c3d437"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:1",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 1,
+          "created_at_epoch_ms": 1798741699233,
+          "started_at_epoch_ms": 1798741731641,
+          "stopped_at_epoch_ms": 1798742061929,
+          "created_at_utc": "2026-12-31T18:28:19.233000+00:00",
+          "started_at_utc": "2026-12-31T18:28:51.641000+00:00",
+          "stopped_at_utc": "2026-12-31T18:34:21.929000+00:00",
+          "queue_wait_seconds": 32.408,
+          "runtime_seconds": 330.288,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/6c2c3b3838b54f77a46d9ae5b21ab1ec",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741731641,
+              "stopped_at_epoch_ms": 1798742061929,
+              "started_at_utc": "2026-12-31T18:28:51.641000+00:00",
+              "stopped_at_utc": "2026-12-31T18:34:21.929000+00:00",
+              "runtime_seconds": 330.288
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/6c2c3b3838b54f77a46d9ae5b21ab1ec"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:2",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 2,
+          "created_at_epoch_ms": 1798741699234,
+          "started_at_epoch_ms": 1798741732987,
+          "stopped_at_epoch_ms": 1798742122453,
+          "created_at_utc": "2026-12-31T18:28:19.234000+00:00",
+          "started_at_utc": "2026-12-31T18:28:52.987000+00:00",
+          "stopped_at_utc": "2026-12-31T18:35:22.453000+00:00",
+          "queue_wait_seconds": 33.753,
+          "runtime_seconds": 389.466,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/8a2d721cfe594c298d4f11879fdafedb",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741732987,
+              "stopped_at_epoch_ms": 1798742122453,
+              "started_at_utc": "2026-12-31T18:28:52.987000+00:00",
+              "stopped_at_utc": "2026-12-31T18:35:22.453000+00:00",
+              "runtime_seconds": 389.466
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/8a2d721cfe594c298d4f11879fdafedb"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:3",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 3,
+          "created_at_epoch_ms": 1798741699234,
+          "started_at_epoch_ms": 1798741843326,
+          "stopped_at_epoch_ms": 1798742259668,
+          "created_at_utc": "2026-12-31T18:28:19.234000+00:00",
+          "started_at_utc": "2026-12-31T18:30:43.326000+00:00",
+          "stopped_at_utc": "2026-12-31T18:37:39.668000+00:00",
+          "queue_wait_seconds": 144.092,
+          "runtime_seconds": 416.342,
+          "attempt_count": 2,
+          "attempts": [
+            {
+              "exit_code": null,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/b692d690d30444568c31a99a1481a715",
+              "status_reason": "Host EC2 (instance i-028613e8ac69e00d0) terminated.",
+              "started_at_epoch_ms": 1798741728046,
+              "stopped_at_epoch_ms": 1798741835825,
+              "started_at_utc": "2026-12-31T18:28:48.046000+00:00",
+              "stopped_at_utc": "2026-12-31T18:30:35.825000+00:00",
+              "runtime_seconds": 107.779
+            },
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/331c77e20e2f48aeaeea164e5c2029ae",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741843326,
+              "stopped_at_epoch_ms": 1798742259668,
+              "started_at_utc": "2026-12-31T18:30:43.326000+00:00",
+              "stopped_at_utc": "2026-12-31T18:37:39.668000+00:00",
+              "runtime_seconds": 416.342
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/331c77e20e2f48aeaeea164e5c2029ae"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:4",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 4,
+          "created_at_epoch_ms": 1798741699234,
+          "started_at_epoch_ms": 1798741732978,
+          "stopped_at_epoch_ms": 1798742116701,
+          "created_at_utc": "2026-12-31T18:28:19.234000+00:00",
+          "started_at_utc": "2026-12-31T18:28:52.978000+00:00",
+          "stopped_at_utc": "2026-12-31T18:35:16.701000+00:00",
+          "queue_wait_seconds": 33.744,
+          "runtime_seconds": 383.723,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/89c9119ac9024c3d94d8c1def946bf4e",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741732978,
+              "stopped_at_epoch_ms": 1798742116701,
+              "started_at_utc": "2026-12-31T18:28:52.978000+00:00",
+              "stopped_at_utc": "2026-12-31T18:35:16.701000+00:00",
+              "runtime_seconds": 383.723
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/89c9119ac9024c3d94d8c1def946bf4e"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:5",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 5,
+          "created_at_epoch_ms": 1798741699235,
+          "started_at_epoch_ms": 1798741843323,
+          "stopped_at_epoch_ms": 1798742260618,
+          "created_at_utc": "2026-12-31T18:28:19.235000+00:00",
+          "started_at_utc": "2026-12-31T18:30:43.323000+00:00",
+          "stopped_at_utc": "2026-12-31T18:37:40.618000+00:00",
+          "queue_wait_seconds": 144.088,
+          "runtime_seconds": 417.295,
+          "attempt_count": 2,
+          "attempts": [
+            {
+              "exit_code": null,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/ae45ff03a17f4813bfafaa8c8d5424a0",
+              "status_reason": "Host EC2 (instance i-028613e8ac69e00d0) terminated.",
+              "started_at_epoch_ms": 1798741728055,
+              "stopped_at_epoch_ms": 1798741835825,
+              "started_at_utc": "2026-12-31T18:28:48.055000+00:00",
+              "stopped_at_utc": "2026-12-31T18:30:35.825000+00:00",
+              "runtime_seconds": 107.77
+            },
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/e0cad474b5714639bdd13945e56de99a",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741843323,
+              "stopped_at_epoch_ms": 1798742260618,
+              "started_at_utc": "2026-12-31T18:30:43.323000+00:00",
+              "stopped_at_utc": "2026-12-31T18:37:40.618000+00:00",
+              "runtime_seconds": 417.295
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/e0cad474b5714639bdd13945e56de99a"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:6",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 6,
+          "created_at_epoch_ms": 1798741699235,
+          "started_at_epoch_ms": 1798741842615,
+          "stopped_at_epoch_ms": 1798742235077,
+          "created_at_utc": "2026-12-31T18:28:19.235000+00:00",
+          "started_at_utc": "2026-12-31T18:30:42.615000+00:00",
+          "stopped_at_utc": "2026-12-31T18:37:15.077000+00:00",
+          "queue_wait_seconds": 143.38,
+          "runtime_seconds": 392.462,
+          "attempt_count": 2,
+          "attempts": [
+            {
+              "exit_code": null,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/6ffe9169e0ec4eb499f278312c5244f2",
+              "status_reason": "Host EC2 (instance i-028613e8ac69e00d0) terminated.",
+              "started_at_epoch_ms": 1798741728065,
+              "stopped_at_epoch_ms": 1798741835825,
+              "started_at_utc": "2026-12-31T18:28:48.065000+00:00",
+              "stopped_at_utc": "2026-12-31T18:30:35.825000+00:00",
+              "runtime_seconds": 107.76
+            },
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/71ce9405b30b4723b9c8a1113566d39c",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741842615,
+              "stopped_at_epoch_ms": 1798742235077,
+              "started_at_utc": "2026-12-31T18:30:42.615000+00:00",
+              "stopped_at_utc": "2026-12-31T18:37:15.077000+00:00",
+              "runtime_seconds": 392.462
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/71ce9405b30b4723b9c8a1113566d39c"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:7",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 7,
+          "created_at_epoch_ms": 1798741699235,
+          "started_at_epoch_ms": 1798741730500,
+          "stopped_at_epoch_ms": 1798742187027,
+          "created_at_utc": "2026-12-31T18:28:19.235000+00:00",
+          "started_at_utc": "2026-12-31T18:28:50.500000+00:00",
+          "stopped_at_utc": "2026-12-31T18:36:27.027000+00:00",
+          "queue_wait_seconds": 31.265,
+          "runtime_seconds": 456.527,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/3ddfce28ca7040eabe522c25e931931e",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741730500,
+              "stopped_at_epoch_ms": 1798742187027,
+              "started_at_utc": "2026-12-31T18:28:50.500000+00:00",
+              "stopped_at_utc": "2026-12-31T18:36:27.027000+00:00",
+              "runtime_seconds": 456.527
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/3ddfce28ca7040eabe522c25e931931e"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:8",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 8,
+          "created_at_epoch_ms": 1798741699236,
+          "started_at_epoch_ms": 1798741730495,
+          "stopped_at_epoch_ms": 1798742188116,
+          "created_at_utc": "2026-12-31T18:28:19.236000+00:00",
+          "started_at_utc": "2026-12-31T18:28:50.495000+00:00",
+          "stopped_at_utc": "2026-12-31T18:36:28.116000+00:00",
+          "queue_wait_seconds": 31.259,
+          "runtime_seconds": 457.621,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/cc9fbb0493034bb9b2861ba6a1bb3e3e",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741730495,
+              "stopped_at_epoch_ms": 1798742188116,
+              "started_at_utc": "2026-12-31T18:28:50.495000+00:00",
+              "stopped_at_utc": "2026-12-31T18:36:28.116000+00:00",
+              "runtime_seconds": 457.621
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/cc9fbb0493034bb9b2861ba6a1bb3e3e"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:9",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 9,
+          "created_at_epoch_ms": 1798741699236,
+          "started_at_epoch_ms": 1798741732986,
+          "stopped_at_epoch_ms": 1798742013800,
+          "created_at_utc": "2026-12-31T18:28:19.236000+00:00",
+          "started_at_utc": "2026-12-31T18:28:52.986000+00:00",
+          "stopped_at_utc": "2026-12-31T18:33:33.800000+00:00",
+          "queue_wait_seconds": 33.75,
+          "runtime_seconds": 280.814,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/46424b4398a74d4f9b69346f3b9fdcb5",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741732986,
+              "stopped_at_epoch_ms": 1798742013800,
+              "started_at_utc": "2026-12-31T18:28:52.986000+00:00",
+              "stopped_at_utc": "2026-12-31T18:33:33.800000+00:00",
+              "runtime_seconds": 280.814
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/46424b4398a74d4f9b69346f3b9fdcb5"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:10",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 10,
+          "created_at_epoch_ms": 1798741699239,
+          "started_at_epoch_ms": 1798741730500,
+          "stopped_at_epoch_ms": 1798742170219,
+          "created_at_utc": "2026-12-31T18:28:19.239000+00:00",
+          "started_at_utc": "2026-12-31T18:28:50.500000+00:00",
+          "stopped_at_utc": "2026-12-31T18:36:10.219000+00:00",
+          "queue_wait_seconds": 31.261,
+          "runtime_seconds": 439.719,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/ede92457e7cd41c786c20c18e70b5dda",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741730500,
+              "stopped_at_epoch_ms": 1798742170219,
+              "started_at_utc": "2026-12-31T18:28:50.500000+00:00",
+              "stopped_at_utc": "2026-12-31T18:36:10.219000+00:00",
+              "runtime_seconds": 439.719
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/ede92457e7cd41c786c20c18e70b5dda"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:11",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 11,
+          "created_at_epoch_ms": 1798741699240,
+          "started_at_epoch_ms": 1798741732976,
+          "stopped_at_epoch_ms": 1798742107291,
+          "created_at_utc": "2026-12-31T18:28:19.240000+00:00",
+          "started_at_utc": "2026-12-31T18:28:52.976000+00:00",
+          "stopped_at_utc": "2026-12-31T18:35:07.291000+00:00",
+          "queue_wait_seconds": 33.736,
+          "runtime_seconds": 374.315,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/eafabcaf4fbc493faba9dc1df95cb457",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741732976,
+              "stopped_at_epoch_ms": 1798742107291,
+              "started_at_utc": "2026-12-31T18:28:52.976000+00:00",
+              "stopped_at_utc": "2026-12-31T18:35:07.291000+00:00",
+              "runtime_seconds": 374.315
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/eafabcaf4fbc493faba9dc1df95cb457"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:12",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 12,
+          "created_at_epoch_ms": 1798741699241,
+          "started_at_epoch_ms": 1798741731651,
+          "stopped_at_epoch_ms": 1798742169347,
+          "created_at_utc": "2026-12-31T18:28:19.241000+00:00",
+          "started_at_utc": "2026-12-31T18:28:51.651000+00:00",
+          "stopped_at_utc": "2026-12-31T18:36:09.347000+00:00",
+          "queue_wait_seconds": 32.41,
+          "runtime_seconds": 437.696,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/4d00bfa6df95407f96e4ead785e4a08a",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741731651,
+              "stopped_at_epoch_ms": 1798742169347,
+              "started_at_utc": "2026-12-31T18:28:51.651000+00:00",
+              "stopped_at_utc": "2026-12-31T18:36:09.347000+00:00",
+              "runtime_seconds": 437.696
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/4d00bfa6df95407f96e4ead785e4a08a"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:13",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 13,
+          "created_at_epoch_ms": 1798741699242,
+          "started_at_epoch_ms": 1798741731630,
+          "stopped_at_epoch_ms": 1798742201391,
+          "created_at_utc": "2026-12-31T18:28:19.242000+00:00",
+          "started_at_utc": "2026-12-31T18:28:51.630000+00:00",
+          "stopped_at_utc": "2026-12-31T18:36:41.391000+00:00",
+          "queue_wait_seconds": 32.388,
+          "runtime_seconds": 469.761,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/5f4c8161653f49e5a6c0676aacd1d58d",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741731630,
+              "stopped_at_epoch_ms": 1798742201391,
+              "started_at_utc": "2026-12-31T18:28:51.630000+00:00",
+              "stopped_at_utc": "2026-12-31T18:36:41.391000+00:00",
+              "runtime_seconds": 469.761
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/5f4c8161653f49e5a6c0676aacd1d58d"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:14",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 14,
+          "created_at_epoch_ms": 1798741699244,
+          "started_at_epoch_ms": 1798741842787,
+          "stopped_at_epoch_ms": 1798742290655,
+          "created_at_utc": "2026-12-31T18:28:19.244000+00:00",
+          "started_at_utc": "2026-12-31T18:30:42.787000+00:00",
+          "stopped_at_utc": "2026-12-31T18:38:10.655000+00:00",
+          "queue_wait_seconds": 143.543,
+          "runtime_seconds": 447.868,
+          "attempt_count": 2,
+          "attempts": [
+            {
+              "exit_code": null,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/3035a736f8bf406297490826b5cec895",
+              "status_reason": "Host EC2 (instance i-028613e8ac69e00d0) terminated.",
+              "started_at_epoch_ms": 1798741728066,
+              "stopped_at_epoch_ms": 1798741835825,
+              "started_at_utc": "2026-12-31T18:28:48.066000+00:00",
+              "stopped_at_utc": "2026-12-31T18:30:35.825000+00:00",
+              "runtime_seconds": 107.759
+            },
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/34f0b84189ab41c4b4341734deaeecdf",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741842787,
+              "stopped_at_epoch_ms": 1798742290655,
+              "started_at_utc": "2026-12-31T18:30:42.787000+00:00",
+              "stopped_at_utc": "2026-12-31T18:38:10.655000+00:00",
+              "runtime_seconds": 447.868
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/34f0b84189ab41c4b4341734deaeecdf"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:15",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 15,
+          "created_at_epoch_ms": 1798741699246,
+          "started_at_epoch_ms": 1798741730495,
+          "stopped_at_epoch_ms": 1798742088268,
+          "created_at_utc": "2026-12-31T18:28:19.246000+00:00",
+          "started_at_utc": "2026-12-31T18:28:50.495000+00:00",
+          "stopped_at_utc": "2026-12-31T18:34:48.268000+00:00",
+          "queue_wait_seconds": 31.249,
+          "runtime_seconds": 357.773,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/ae9b9b28380245da86e9a03c3ee384e0",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741730495,
+              "stopped_at_epoch_ms": 1798742088268,
+              "started_at_utc": "2026-12-31T18:28:50.495000+00:00",
+              "stopped_at_utc": "2026-12-31T18:34:48.268000+00:00",
+              "runtime_seconds": 357.773
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/ae9b9b28380245da86e9a03c3ee384e0"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:16",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 16,
+          "created_at_epoch_ms": 1798741699247,
+          "started_at_epoch_ms": 1798741842610,
+          "stopped_at_epoch_ms": 1798742259210,
+          "created_at_utc": "2026-12-31T18:28:19.247000+00:00",
+          "started_at_utc": "2026-12-31T18:30:42.610000+00:00",
+          "stopped_at_utc": "2026-12-31T18:37:39.210000+00:00",
+          "queue_wait_seconds": 143.363,
+          "runtime_seconds": 416.6,
+          "attempt_count": 2,
+          "attempts": [
+            {
+              "exit_code": null,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/9a5031cbbc33459aa07aa1bb080a70bb",
+              "status_reason": "Host EC2 (instance i-088bcd9250488c51e) terminated.",
+              "started_at_epoch_ms": 1798741732129,
+              "stopped_at_epoch_ms": 1798741835766,
+              "started_at_utc": "2026-12-31T18:28:52.129000+00:00",
+              "stopped_at_utc": "2026-12-31T18:30:35.766000+00:00",
+              "runtime_seconds": 103.637
+            },
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/5454e5d5cf8b42188f1ad995dacc72d4",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741842610,
+              "stopped_at_epoch_ms": 1798742259210,
+              "started_at_utc": "2026-12-31T18:30:42.610000+00:00",
+              "stopped_at_utc": "2026-12-31T18:37:39.210000+00:00",
+              "runtime_seconds": 416.6
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/5454e5d5cf8b42188f1ad995dacc72d4"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:17",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 17,
+          "created_at_epoch_ms": 1798741699248,
+          "started_at_epoch_ms": 1798741731664,
+          "stopped_at_epoch_ms": 1798742167143,
+          "created_at_utc": "2026-12-31T18:28:19.248000+00:00",
+          "started_at_utc": "2026-12-31T18:28:51.664000+00:00",
+          "stopped_at_utc": "2026-12-31T18:36:07.143000+00:00",
+          "queue_wait_seconds": 32.416,
+          "runtime_seconds": 435.479,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/8ec93cfe98a34b209e69f15f522b5f4e",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741731664,
+              "stopped_at_epoch_ms": 1798742167143,
+              "started_at_utc": "2026-12-31T18:28:51.664000+00:00",
+              "stopped_at_utc": "2026-12-31T18:36:07.143000+00:00",
+              "runtime_seconds": 435.479
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/8ec93cfe98a34b209e69f15f522b5f4e"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:18",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 18,
+          "created_at_epoch_ms": 1798741699248,
+          "started_at_epoch_ms": 1798741731647,
+          "stopped_at_epoch_ms": 1798742117706,
+          "created_at_utc": "2026-12-31T18:28:19.248000+00:00",
+          "started_at_utc": "2026-12-31T18:28:51.647000+00:00",
+          "stopped_at_utc": "2026-12-31T18:35:17.706000+00:00",
+          "queue_wait_seconds": 32.399,
+          "runtime_seconds": 386.059,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/4aeaa004a16a44d3a5615371b0be931f",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741731647,
+              "stopped_at_epoch_ms": 1798742117706,
+              "started_at_utc": "2026-12-31T18:28:51.647000+00:00",
+              "stopped_at_utc": "2026-12-31T18:35:17.706000+00:00",
+              "runtime_seconds": 386.059
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/4aeaa004a16a44d3a5615371b0be931f"
+        },
+        {
+          "job_id": "8bb37549-e406-412b-ba9b-150afa8d227e:19",
+          "job_name": "picard-covid-regime13-clinical-only-bridge-v1-clinical_only_end34_disembark_t2320-20261231-182813-first20-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime13-clinical-only-bridge-v1:4",
+          "array_index": 19,
+          "created_at_epoch_ms": 1798741699251,
+          "started_at_epoch_ms": 1798741730484,
+          "stopped_at_epoch_ms": 1798742076360,
+          "created_at_utc": "2026-12-31T18:28:19.251000+00:00",
+          "started_at_utc": "2026-12-31T18:28:50.484000+00:00",
+          "stopped_at_utc": "2026-12-31T18:34:36.360000+00:00",
+          "queue_wait_seconds": 31.233,
+          "runtime_seconds": 345.876,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "exit_code": 0,
+              "reason": null,
+              "log_stream": "covid-regime13-clinical-only-bridge-v1/default/d4d6d04bc40b44fdb1cc3f563b8f3ee8",
+              "status_reason": "Essential container in task exited",
+              "started_at_epoch_ms": 1798741730484,
+              "stopped_at_epoch_ms": 1798742076360,
+              "started_at_utc": "2026-12-31T18:28:50.484000+00:00",
+              "stopped_at_utc": "2026-12-31T18:34:36.360000+00:00",
+              "runtime_seconds": 345.876
+            }
+          ],
+          "container_exit_code": 0,
+          "container_log_stream": "covid-regime13-clinical-only-bridge-v1/default/d4d6d04bc40b44fdb1cc3f563b8f3ee8"
+        }
+      ]
+    }
+  ],
+  "array_totals": {
+    "array_count": 1,
+    "children_expected": 20,
+    "child_status_counts": {
+      "SUCCEEDED": 20
+    },
+    "first_child_started_at_utc": "2026-12-31T18:28:48.048000+00:00",
+    "last_child_stopped_at_utc": "2026-12-31T18:38:10.655000+00:00",
+    "batch_span_seconds": 562.607,
+    "runtime_seconds_total": 7636.727,
+    "runtime_seconds_mean": 381.836,
+    "runtime_seconds_max": 469.761
+  }
+}

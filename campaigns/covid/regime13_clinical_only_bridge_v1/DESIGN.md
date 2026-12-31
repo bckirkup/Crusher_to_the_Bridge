@@ -1,10 +1,10 @@
 # COVID Regime 1.3 `clinical_only` 3-`theta` Bridge (`covid_regime13_clinical_only_bridge_v1`)
 
 - **Campaign ID:** `COVID-REGIME13-CLINICAL-ONLY-BRIDGE-V1`
-- **Class:** `exploratory_diagnostic` (Regime 1.3 response-surface bridge; pre-execution)
+- **Class:** `exploratory_diagnostic` (Regime 1.3 response-surface bridge; production executed and measured)
 - **Platform / Scenario:** `diamond_princess` / `diamond_princess_2020` (`840` hourly epochs)
 - **Total Matrix:** `480` cells (`3` CRN-paired `theta` blocks `{1944, 2320, 2768}` × `N = 160` fresh seeds `20620101..20620260`, exact `80 ashore / 80 aboard` Kagoshima parity balance)
-- **Status:** `declared_pre_execution` (post-merge image/source/tree pins recorded; zero-simulation prerequisite complete; zero Regime 1.3 AWS Batch jobs or cells executed; scientific canary receipt still required before full fan-out)
+- **Status:** `production_complete_measured` (zero-simulation prerequisite, canary chain, and full 480-cell fan-out complete; canonical validation/readout valid; Owner T4 adjudication pending in `docs/ledger/COVID-REGIME13-CLINICAL-ONLY-PRODUCTION-01.md`)
 
 ## Locked Controls & Dispositions from Iteration 1.2
 
