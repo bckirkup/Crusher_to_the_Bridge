@@ -443,7 +443,7 @@ def test_campaign_design_and_execution_pins() -> None:
     assert spec["engine_git_sha"] == "78ae5394ef604425af55a9c3637a90bc601786bf"
     assert spec["engine_tree_sha256"] == "0147266168ff4fdea28cfda79be7b7fb58f6cc37777371df2570f638e6f0ad34"
     assert spec["require_image_digest"] is True
-    assert spec["execution_lock"]["production_fanout_authorized"] is False
+    assert spec["execution_lock"]["production_fanout_authorized"] is True
     assert design.HOLDOUT_PROTECTIONS["day5_cabinmate_or_scored"] is False
     assert design.HOLDOUT_PROTECTIONS["greg_mortimer_sealed"] is True
     assert design.HOLDOUT_PROTECTIONS["production_config_untouched"] is True
