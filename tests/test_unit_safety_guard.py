@@ -75,6 +75,8 @@ ALLOWED_EPOCH_KEYS = (
     ("campaigns/covid/regime1_exploratory_v1/receipts/*.json", "num_epochs"),  # exact per-cell artifact witness echoes run-length bookkeeping
     ("campaigns/noro/regime1_post1646_receipt_diagnostic_v1/receipts/canary_artifact_audit.json", "num_epochs"),  # exact per-cell artifact witness echoes run-length bookkeeping
     ("campaigns/noro/regime1_post1646_receipt_diagnostic_v1/receipts/production_artifact_audit.json", "num_epochs"),  # exact per-cell artifact witness echoes run-length bookkeeping
+    ("campaigns/noro/regime1_option_a_renewal_v2/receipts/local_launch_smoke.json", "num_epochs"),  # exact launch-smoke cell witness echoes run-length bookkeeping
+    ("campaigns/noro/regime1_option_a_renewal_v2/receipts/production_nondegeneracy_classification.json", "num_epochs"),  # exact per-cell outcome witness echoes run-length bookkeeping
     ("docs/covid/dp_theta_pilot_01_canary_readout.json", "num_epochs"),  # canary readout: echoed declared cell horizon bookkeeping
     ("picard_framework/runs/mega_cruise_campaign/*.json", "sampling_interval_epochs"),  # Sentinel wastewater consumer; defer to separate unit pass required by AGENTS.md
     ("picard_framework/runs/mega_cruise_campaign/*.json", "disembark_window_epochs"),  # Sentinel itinerary consumer; defer to separate unit pass required by AGENTS.md
