@@ -17,6 +17,7 @@ import sys
 import uuid
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -129,6 +130,33 @@ def _make_scratch_dir(prefix: str) -> Path:
 # ---------------------------------------------------------------------------
 # No-bypass contract, CLI wiring, & shared helpers
 # ---------------------------------------------------------------------------
+
+def test_execution_lock_blocks_real_production_but_not_dry_run_preview() -> None:
+    """A false production lock is fail-closed for submission, not for zero-submit previews."""
+    launcher = _load_campaign_launcher()
+    spec = {
+        "name": "locked_campaign",
+        "execution_lock": {"production_fanout_authorized": False},
+    }
+    production = SimpleNamespace(
+        register_only=False,
+        dry_run=False,
+        canary=False,
+        block="block_a",
+        index=0,
+    )
+    with pytest.raises(SystemExit, match="production fan-out is not authorized"):
+        launcher._enforce_execution_lock(production, spec, 10)
+
+    preview = SimpleNamespace(
+        register_only=False,
+        dry_run=True,
+        canary=False,
+        block="block_a",
+        index=0,
+    )
+    launcher._enforce_execution_lock(preview, spec, 10)
+
 
 def test_no_bypass_flag_or_env_escape_hatch(monkeypatch: pytest.MonkeyPatch) -> None:
     """scripts/campaign submit and run_launch_gate expose zero bypass mechanisms."""

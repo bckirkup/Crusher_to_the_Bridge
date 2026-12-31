@@ -294,6 +294,38 @@ class TestSensitivity:
         assert max(shares) - min(shares) < 0.1
 
 
+class TestFullComplementPrevalence:
+    def test_embarkation_immunity_does_not_shrink_boarding_denominators(self) -> None:
+        """Population-level prevalence draws over the whole role complement."""
+        engine = _FakeEngine()
+        for agent in engine.agents:
+            agent.immune = True
+            agent.infection_status = InfectionStatus.IMMUNE
+
+        report = draw_boarding_cohort(
+            _spec(passenger=1.0, crew=1.0), engine.agents, _profile(),
+            engine.clock, np.random.default_rng(7),
+        )
+
+        witness = report.count_stream_witness
+        assert witness is not None
+        assert witness["n_pax"] == PASSENGERS
+        assert witness["n_crew"] == CREW
+        assert witness["asym_pax"] == PASSENGERS
+        assert witness["asym_crew"] == CREW
+        assert witness["total_boarded_drawn"] == PASSENGERS + CREW
+
+        infected = [
+            agent for agent in engine.agents if PATHOGEN in agent.infections
+        ]
+        assert infected
+        assert all(agent.immune is False for agent in infected)
+        assert all(
+            agent.infection_status == InfectionStatus.INFECTED
+            for agent in infected
+        )
+
+
 class TestLengthBias:
     def test_chronic_share_among_boarders_exceeds_the_population_share(
         self,

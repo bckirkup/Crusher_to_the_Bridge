@@ -741,7 +741,7 @@ def _enforce_execution_lock(
     if args.register_only:
         return
     if not args.canary:
-        if lock.get("production_fanout_authorized") is False:
+        if lock.get("production_fanout_authorized") is False and not getattr(args, "dry_run", False):
             raise _die(
                 "execution_lock: production fan-out is not authorized for campaign "
                 f"{spec.get('name')!r}",

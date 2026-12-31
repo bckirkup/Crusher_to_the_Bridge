@@ -1,8 +1,9 @@
 """Initiation: how a voyage starts with infection already aboard.
 
 Two mechanisms, deliberately not one. **Boarding** is a prevalence: each
-eligible host is drawn with the measured per-person probability of arriving
-already shedding, and because it is a prevalence the host arrives somewhere
+host in the full role complement is drawn with the measured per-person
+probability of arriving already shedding, and because it is a prevalence the
+host arrives somewhere
 inside its own course, so its infection age has to be drawn rather than set to
 zero. **Explicit seeds** are the scenario override: a stated number of index
 cases at a stated epoch, additive with boarding by construction.
@@ -1130,6 +1131,35 @@ def _eligible(agent: Any, pathogen_id: str, role: str | None = None) -> bool:
     )
 
 
+def _prevalence_boarding_eligible(
+    agent: Any,
+    pathogen_id: str,
+    role: str,
+) -> bool:
+    """Whether this host can realise a population-level prevalent infection.
+
+    Boarding prevalence is measured over the whole role complement, not over
+    the model's embarkation-immune compartment. An immune host may therefore
+    board already infected; infection overrides that immune state below.
+    Active infection and recovery still exclude the host because they are
+    states of the same pathogen episode being assigned.
+    """
+    if str(getattr(agent, "role", "")) != role:
+        return False
+    return not (
+        agent.is_infected_with(pathogen_id)
+        or agent.infection_status == InfectionStatus.RECOVERED
+    )
+
+
+def _full_role_counts(agents: list[Any]) -> dict[str, int]:
+    """The population-level role denominators for a boarding prevalence draw."""
+    return {
+        role: sum(1 for agent in agents if str(getattr(agent, "role", "")) == role)
+        for role in _ROLES
+    }
+
+
 def _host_duration(
     agent: Any, pathogen_id: str, profile: dict[str, Any],
 ) -> float:
@@ -1405,6 +1435,11 @@ def _assess_boarder(
     return True
 
 
+def _boarding_infection_overrides_immunity(agent: Any) -> None:
+    """Move an immune host into infection when the prevalence draw selects it."""
+    agent.immune = False
+
+
 def _board_one_host(
     spec: BoardingSpec,
     agent: Any,
@@ -1469,6 +1504,7 @@ def _board_one_host(
         )
     ):
         return STATE_SCREENED_OUT
+    _boarding_infection_overrides_immunity(agent)
     agent.infect_with_pathogen(
         pathogen_id, 0.0, 0,
         time_infected=int(round(clock.epochs_for_days(age_days))),
@@ -1540,6 +1576,7 @@ def _board_one_symptomatic_host(
         )
     ):
         return STATE_SCREENED_OUT
+    _boarding_infection_overrides_immunity(agent)
     agent.infect_with_pathogen(
         pathogen_id, 0.0, 0,
         time_infected=int(
@@ -1730,7 +1767,7 @@ def _draw_symptomatic_role(
     """
     pool = [
         agent for agent in agents
-        if _eligible(agent, spec.pathogen_id, role)
+        if _prevalence_boarding_eligible(agent, spec.pathogen_id, role)
     ]
     if not pool:
         return
@@ -1832,9 +1869,10 @@ def draw_boarding_cohort(
 ) -> BoardingReport:
     """Draw one pathogen's boarding cohort over the eligible population.
 
-    In prevalence mode, per role a Binomial over that role's eligible pool,
-    then a duration-weighted, without-replacement choice of who: the
-    measurement is a per-person probability, and the two roles carry rates
+    In prevalence mode, per role a Binomial over that role's full complement,
+    then a duration-weighted, without-replacement choice of who among hosts
+    not already infected with or recovered from that pathogen: the measurement
+    is a population-level per-person probability, and the two roles carry rates
     that differ by about a factor of four, so they are drawn against their own
     populations. In party mode the draw is the all-or-nothing cluster of
     ``_draw_party_cohort``. ``drawn_by_role`` counts infectious
@@ -1861,14 +1899,11 @@ def draw_boarding_cohort(
         ROLE_PASSENGER: spec.symptomatic_passenger_prevalence,
         ROLE_CREW: spec.symptomatic_crew_prevalence,
     }
-    eligible_counts = {
-        role: sum(1 for agent in agents if _eligible(agent, spec.pathogen_id, role))
-        for role in _ROLES
-    }
+    role_complement_counts = _full_role_counts(agents)
     count_rng = _boarding_count_rng(rng, spec.pathogen_id, day=day)
     role_counts = draw_boarding_role_counts(
         count_rng,
-        n_by_role=eligible_counts,
+        n_by_role=role_complement_counts,
         symptomatic_stream=bool(spec.symptomatic_stream),
         sym_prevalence_by_role=sym_prevalence_by_role,
         asym_prevalence_by_role=prevalence_by_role,
@@ -1879,8 +1914,8 @@ def draw_boarding_cohort(
         "rng_stream_key": hex(BOARDING_STREAM_KEY),
         "rng_count_subkey": hex(BOARDING_COUNT_STREAM_SUBKEY),
         "day": int(day),
-        "n_pax": int(eligible_counts[ROLE_PASSENGER]),
-        "n_crew": int(eligible_counts[ROLE_CREW]),
+        "n_pax": int(role_complement_counts[ROLE_PASSENGER]),
+        "n_crew": int(role_complement_counts[ROLE_CREW]),
         "sym_pax": int(sym_pax),
         "asym_pax": int(asym_pax),
         "sym_crew": int(sym_crew),
@@ -1945,7 +1980,7 @@ def _draw_prevalence_role(
         )
     pool = [
         agent for agent in agents
-        if _eligible(agent, spec.pathogen_id, role)
+        if _prevalence_boarding_eligible(agent, spec.pathogen_id, role)
     ]
     if not pool:
         return
