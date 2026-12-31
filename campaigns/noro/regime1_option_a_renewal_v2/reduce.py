@@ -62,6 +62,19 @@ def load_artifacts(input_dir: Path) -> dict[int, dict[str, Any]]:
     return cells
 
 
+def _refuse_inherited_output_collision(out_dir: Path) -> None:
+    collisions = [
+        name
+        for name in (_INHERITED_SUMMARY_FILENAME, _INHERITED_EVALUATION_FILENAME)
+        if (Path(out_dir) / name).exists()
+    ]
+    if collisions:
+        raise RuntimeError(
+            "refusing to overwrite inherited Regime 1 exploratory outputs: "
+            + ", ".join(collisions),
+        )
+
+
 def _rename_inherited_outputs(out_dir: Path, report: dict[str, Any]) -> None:
     inherited_summary = Path(out_dir) / _INHERITED_SUMMARY_FILENAME
     summary_path = Path(out_dir) / _SUMMARY_FILENAME
@@ -430,6 +443,7 @@ def reduce_directory(
     allow_short_epochs: bool = False,
     n_bootstrap: int = 2000,
 ) -> dict[str, Any]:
+    _refuse_inherited_output_collision(Path(out_dir))
     report = _run_inherited_reduce(
         input_dir,
         out_dir,

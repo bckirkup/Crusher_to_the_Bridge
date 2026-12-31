@@ -424,6 +424,27 @@ def test_v2_inherited_reducer_uses_v2_loader_and_restores_binding(
     assert reduce._impl.load_artifacts is original_loader
 
 
+def test_v2_reducer_refuses_legacy_output_collisions(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reduce = _load_v2_module("reduce.py", "reduce_output_collision")
+    inherited_summary = tmp_path / "regime1_noro_exploratory_summary.csv"
+    inherited_summary.write_text("legacy,report\n", encoding="utf-8")
+    called: list[bool] = []
+
+    def unexpected_reduce(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        del args, kwargs
+        called.append(True)
+        return {}
+
+    monkeypatch.setattr(reduce, "_run_inherited_reduce", unexpected_reduce)
+    with pytest.raises(RuntimeError, match="refusing to overwrite inherited"):
+        reduce.reduce_directory(tmp_path, tmp_path, n_bootstrap=0)
+    assert called == []
+    assert inherited_summary.read_text(encoding="utf-8") == "legacy,report\n"
+
+
 def test_v2_reducer_output_names_are_campaign_scoped(tmp_path: Path) -> None:
     reduce = _load_v2_module("reduce.py", "reduce_output_names")
     inherited_summary = tmp_path / "regime1_noro_exploratory_summary.csv"
