@@ -340,6 +340,21 @@ def test_realization_witness_v2_separates_sparse_outcome_collision(tmp_path: Pat
     assert validation["canary_nondegenerate"] is True
     assert validation["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v2"
 
+    receipt_path = out_dir / "receipt.json"
+    monkeypatch.chdir(tmp_path)
+    assert val_mod.main([
+        "--input-dir", str(out_dir),
+        "--expected-count", "2",
+        "--output", str(receipt_path),
+        "--campaign-queue", "queue",
+        "--campaign-s3-prefix", "campaign/test/",
+        "--matrix-indexes", "83,89",
+        "--operational-receipt",
+        "--allow-short-epochs",
+    ]) == 0
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert receipt["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v2"
+
     replayed_identity = copy.deepcopy(cells[89])
     replayed_identity["row"]["seed"] = cells[83]["row"]["seed"]
     replayed_identity["row"]["run_id"] = cells[83]["row"]["run_id"]

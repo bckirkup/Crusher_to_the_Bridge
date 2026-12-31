@@ -861,6 +861,8 @@ def main(argv: list[str] | None = None) -> int:
         "missing_indexes": result["missing_indexes"],
         "extra_indexes": result["extra_indexes"],
     }
+    if result.get("scientific_payload_contract"):
+        payload["scientific_payload_contract"] = result["scientific_payload_contract"]
     if result["canary_parameter_cell"] is not None:
         cohort, arm_id, hull_label = result["canary_parameter_cell"]
         payload["canary_parameter_cell"] = {
