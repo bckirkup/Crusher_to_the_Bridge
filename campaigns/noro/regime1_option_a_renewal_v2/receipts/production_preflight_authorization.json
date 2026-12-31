@@ -1,0 +1,135 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v2-production-preflight-authorization/v1",
+  "generated_at_utc": "2026-12-31T21:52:01.383736Z",
+  "verbatim_user_authorization": "if the canary succeeds, proceed to production, then collect, PR",
+  "authorization_interpretation": "conditional production authorization became operative only after the frozen canary receipt passed; no additional user confirmation is required or requested",
+  "authorization_inputs": {
+    "campaign": "noro/regime1_option_a_renewal_v2",
+    "campaign_id": "noro_regime1_option_a_renewal_v2",
+    "source_sha": "c8be94500c2f3b858923a6641e5368c70195416c",
+    "image_digest": "sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+    "engine_tree_sha256": "c9c0338603df3ab6922787a619fbb92b9223b9a63c4c2629f0808917b2b0e84a",
+    "queue": "picard-campaign-queue",
+    "s3_prefix": "campaign/noro_regime1_option_a_renewal_v2/",
+    "aws_account": "994254241749",
+    "aws_region": "us-east-1"
+  },
+  "canonical_scientific_canary_receipt": {
+    "path": "campaigns/noro/regime1_option_a_renewal_v2/receipts/scientific_canary_validation.json",
+    "valid": true,
+    "errors_empty": true,
+    "cells_present": 39,
+    "expected_cells": 39,
+    "canary_cells_validated": 20,
+    "canary_nondegenerate": true,
+    "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v2",
+    "reference_parameter_cell": {
+      "cohort_type": "renewal_boarding_primary",
+      "arm_id": "N1_hand_wash",
+      "hull_label": "expedition_cruise_450"
+    },
+    "pins_match": {
+      "image_digest": true,
+      "engine_git_sha": true,
+      "engine_tree_sha256": true,
+      "queue": true,
+      "s3_prefix": true
+    }
+  },
+  "canary_execution_manifest": "campaigns/noro/regime1_option_a_renewal_v2/receipts/canary_execution_manifest.json",
+  "canary_job_ids": {
+    "food_receipt_positive": {
+      "operational_canary": "2a866729-be3e-424f-890a-a3838cdea201",
+      "multi_child_canary_array": "00a7fe0f-e991-407b-9d69-254927531474"
+    },
+    "food_receipt_null": {
+      "operational_canary": "14edfd38-ae16-42cd-9d50-58d6acebfbb3",
+      "multi_child_canary_array": "aa618447-85e1-4e3c-bb0e-a6391be08a38"
+    },
+    "renewal_boarding_active": {
+      "operational_canary": "b51c5378-1133-43c6-8873-f471ca0e25d3",
+      "multi_child_canary_array": "4a841e56-b869-4836-8dc6-dbc21188b176"
+    },
+    "renewal_boarding_null": {
+      "operational_canary": "369fd741-c360-4387-9362-b4965bfcdae9",
+      "multi_child_canary_array": "16968144-61e8-47e1-a859-1692b7749596"
+    }
+  },
+  "preproduction_s3_census": {
+    "object_count": 78,
+    "total_bytes": 2761183,
+    "classification_counts": {
+      "evidence_zip": 39,
+      "primary_json": 39
+    },
+    "missing_expected_keys": [],
+    "unexpected_keys": []
+  },
+  "production_dry_runs": [
+    {
+      "block": "food_receipt_positive",
+      "expected_array_size": 50,
+      "dry_run_array_size": 50,
+      "matches_design": true,
+      "launch_gate_passed": true,
+      "not_registered": true,
+      "not_submitted": true
+    },
+    {
+      "block": "food_receipt_null",
+      "expected_array_size": 10,
+      "dry_run_array_size": 10,
+      "matches_design": true,
+      "launch_gate_passed": true,
+      "not_registered": true,
+      "not_submitted": true
+    },
+    {
+      "block": "renewal_boarding_active",
+      "expected_array_size": 150,
+      "dry_run_array_size": 150,
+      "matches_design": true,
+      "launch_gate_passed": true,
+      "not_registered": true,
+      "not_submitted": true
+    },
+    {
+      "block": "renewal_boarding_null",
+      "expected_array_size": 10,
+      "dry_run_array_size": 10,
+      "matches_design": true,
+      "launch_gate_passed": true,
+      "not_registered": true,
+      "not_submitted": true
+    }
+  ],
+  "production_design_counts": {
+    "food_receipt_positive": 50,
+    "food_receipt_null": 10,
+    "renewal_boarding_active": 150,
+    "renewal_boarding_null": 10,
+    "total": 220
+  },
+  "expected_completion_marker_reuse": {
+    "canary_cells_expected_to_fast_skip_in_production": 39,
+    "newly_executed_cells_expected": 181
+  },
+  "preflight_practical_planning_range_minutes": [
+    10,
+    30
+  ],
+  "holdout_attestations": {
+    "no_c5_read": true,
+    "no_day5_cabinmate_or_scoring": true,
+    "no_greg_mortimer_access": true,
+    "no_operating_point_promotion": true,
+    "no_held_out_anchor_use": true,
+    "no_epidemiological_constant_or_mechanism_or_production_config_or_frozen_gate_change": true,
+    "v1_receipts_not_copied_or_mutated": true
+  },
+  "execution_lock_update": {
+    "production_fanout_authorized": true,
+    "updated_before_production_submission": true
+  },
+  "preflight_passed": true
+}

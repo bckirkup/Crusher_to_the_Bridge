@@ -1,0 +1,2203 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v2-reduction/v1",
+  "summary_csv": "campaigns/noro/regime1_option_a_renewal_v2/receipts/full_production_summary.csv",
+  "missing_indexes": [],
+  "smoke_sample": false,
+  "evaluation": {
+    "campaign_id": "noro_regime1_option_a_renewal_v2",
+    "campaign_class": "exploratory_diagnostic",
+    "promoted_baseline_arm_id": "N1_hand_wash",
+    "retired_arm_ids": [
+      "N3_rot0"
+    ],
+    "expected_cells": 220,
+    "observed_cells": 220,
+    "holdout_protections": {
+      "day5_cabinmate_or_scored": false,
+      "c5_confirmatory_read_prohibited": true,
+      "greg_mortimer_sealed": true,
+      "production_config_untouched": true
+    },
+    "arms": {
+      "N1_hand_wash": {
+        "nonfood_rows": 0,
+        "gi_specificity": 1.0,
+        "cumulative_gi_noise_misclassifications_total": 0,
+        "dual_a3": {
+          "cells": 0,
+          "a3_1_pre_censoring_age_reportable": {
+            "numerator": 0,
+            "denominator": 0,
+            "pooled": null,
+            "wilson_ci_95": null
+          },
+          "a3_1_uncensored_all_symptomatic": {
+            "numerator": 0,
+            "denominator": 0,
+            "pooled": null,
+            "wilson_ci_95": null
+          },
+          "a3_2_onboard_right_censored": {
+            "numerator": 0,
+            "denominator": 0,
+            "pooled": null,
+            "wilson_ci_95": null
+          },
+          "a3_2_onboard_age_reportable": {
+            "numerator": 0,
+            "denominator": 0,
+            "pooled": null,
+            "wilson_ci_95": null
+          },
+          "counts": {
+            "total_symptomatic": 0,
+            "age_eligible_total": 0,
+            "age_ineligible_total": 0,
+            "age_unknown_total": 0,
+            "reported_total": 0,
+            "reported_age_eligible": 0,
+            "reported_age_ineligible": 0,
+            "reported_by_caregiver": 0,
+            "uncensored_total": 0,
+            "uncensored_reported": 0,
+            "uncensored_age_eligible": 0,
+            "uncensored_age_eligible_reported": 0,
+            "right_censored_total": 0,
+            "right_censored_reported": 0
+          }
+        },
+        "complement_weighted_a5_pooled": {
+          "posted_rows": 0,
+          "zero_crew_posted_rows": 0,
+          "n_clusters": 0,
+          "point_estimate": null,
+          "ci_95": null,
+          "bootstrap_inf_fraction": null,
+          "bootstrap_resamples": 2000,
+          "bootstrap_seed": 117100,
+          "band": [
+            2.5,
+            4.5
+          ],
+          "in_band": false
+        },
+        "complement_weighted_a5_per_hull": {
+          "expedition_cruise_450": {
+            "posted_rows": 0,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 0,
+            "point_estimate": null,
+            "ci_95": null,
+            "bootstrap_inf_fraction": null,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117001,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": false
+          },
+          "classic_cruise_1900": {
+            "posted_rows": 0,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 0,
+            "point_estimate": null,
+            "ci_95": null,
+            "bootstrap_inf_fraction": null,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117002,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": false
+          },
+          "spirit_cruise_3000": {
+            "posted_rows": 0,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 0,
+            "point_estimate": null,
+            "ci_95": null,
+            "bootstrap_inf_fraction": null,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117003,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": false
+          },
+          "explorer_seas_06": {
+            "posted_rows": 0,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 0,
+            "point_estimate": null,
+            "ci_95": null,
+            "bootstrap_inf_fraction": null,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117004,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": false
+          },
+          "mega_cruise_5000": {
+            "posted_rows": 0,
+            "zero_crew_posted_rows": 0,
+            "n_clusters": 0,
+            "point_estimate": null,
+            "ci_95": null,
+            "bootstrap_inf_fraction": null,
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 117005,
+            "band": [
+              2.5,
+              4.5
+            ],
+            "in_band": false
+          }
+        },
+        "secondary_fomite_cascade": {
+          "cells": 0,
+          "total_secondary_events": 0,
+          "day3_6_secondary_events": 0,
+          "total_fomite_flush_events": 0,
+          "day3_6_fomite_flush_events": 0,
+          "ranked_spatial_hubs": [],
+          "by_cleaning_cadence": {},
+          "by_outbreak_disinfection_state": {},
+          "by_pathway": {},
+          "by_pathway_family": {}
+        }
+      }
+    },
+    "food_posting_by_conditioning": {
+      "unconditional": {
+        "conditioning_label": "unconditional",
+        "rows": 0,
+        "evaluated": false,
+        "pass": null
+      },
+      "receipt_conditioned_0xF00D": {
+        "conditioning_label": "receipt_conditioned_0xF00D",
+        "rows": 50,
+        "evaluated": true,
+        "posted_rows": 42,
+        "posting_rate": 0.84,
+        "posting_rate_wilson_ci_95": [
+          0.7148578393696501,
+          0.916625793219666
+        ],
+        "per_hull_posting_rate": {
+          "classic_cruise_1900": 0.9,
+          "expedition_cruise_450": 0.7,
+          "explorer_seas_06": 0.9,
+          "mega_cruise_5000": 0.8,
+          "spirit_cruise_3000": 0.9
+        },
+        "max_hull_posting_rate": 0.9,
+        "crew_only_leaks": 1,
+        "age_ineligible_reported_total": 0,
+        "food_route_share": 0.20125011838242257,
+        "secondary_fomite_flush_share": 0.6613315654891562,
+        "hvac_airborne_zero": true,
+        "food3_summary": {
+          "lots_minted_total": 50,
+          "servings_served_total": 130775,
+          "primary_food_onsets_total": 4861,
+          "day0_2_food_onsets_total": 3398,
+          "day0_2_food_share": 0.6990331207570458,
+          "secondary_nonfood_onsets_total": 16124,
+          "secondary_per_primary_ratio": 3.3170129602962355
+        },
+        "hard_gate_thresholds": {
+          "max_posting_rate": 0.5,
+          "max_hull_posting_rate": 0.625,
+          "min_food_share": 0.35,
+          "max_secondary_fomite_flush_share": 0.55
+        },
+        "pass": false
+      }
+    },
+    "food_secondary_fomite_cascade": {
+      "cells": 60,
+      "total_secondary_events": 25302,
+      "day3_6_secondary_events": 15327,
+      "total_fomite_flush_events": 20949,
+      "day3_6_fomite_flush_events": 12852,
+      "ranked_spatial_hubs": [
+        {
+          "spatial_hub": "public_entertainment",
+          "total": 4313,
+          "day3_6": 2583,
+          "day3_6_share": 0.20098039215686275,
+          "fomite_zone_class": "public",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "cabin_passenger",
+          "total": 2511,
+          "day3_6": 2106,
+          "day3_6_share": 0.1638655462184874,
+          "fomite_zone_class": "cabin",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "public_atrium",
+          "total": 3404,
+          "day3_6": 1794,
+          "day3_6_share": 0.1395891690009337,
+          "fomite_zone_class": "public",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "dining_mdr",
+          "total": 2939,
+          "day3_6": 1785,
+          "day3_6_share": 0.1388888888888889,
+          "fomite_zone_class": "dining",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "dining_buffet",
+          "total": 2430,
+          "day3_6": 1331,
+          "day3_6_share": 0.10356364768129474,
+          "fomite_zone_class": "dining",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "outdoor_recreation",
+          "total": 1992,
+          "day3_6": 1042,
+          "day3_6_share": 0.08107687519452225,
+          "fomite_zone_class": "public",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "crew_mess",
+          "total": 1245,
+          "day3_6": 777,
+          "day3_6_share": 0.06045751633986928,
+          "fomite_zone_class": "crew_mess",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "cabin_crew",
+          "total": 780,
+          "day3_6": 678,
+          "day3_6_share": 0.052754435107376284,
+          "fomite_zone_class": "cabin",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "engineering",
+          "total": 669,
+          "day3_6": 358,
+          "day3_6_share": 0.02785558667911609,
+          "fomite_zone_class": "public",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "dining_specialty",
+          "total": 335,
+          "day3_6": 184,
+          "day3_6_share": 0.014316837846249611,
+          "fomite_zone_class": "dining",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "medical_clinic",
+          "total": 155,
+          "day3_6": 83,
+          "day3_6_share": 0.0064581388110799874,
+          "fomite_zone_class": "public",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "galley",
+          "total": 91,
+          "day3_6": 73,
+          "day3_6_share": 0.005680049797696857,
+          "fomite_zone_class": "dining",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "fitness",
+          "total": 46,
+          "day3_6": 33,
+          "day3_6_share": 0.0025676937441643324,
+          "fomite_zone_class": "public",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "bridge",
+          "total": 36,
+          "day3_6": 23,
+          "day3_6_share": 0.0017896047307812014,
+          "fomite_zone_class": "public",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        },
+        {
+          "spatial_hub": "crew_service",
+          "total": 3,
+          "day3_6": 2,
+          "day3_6_share": 0.0001556178026766262,
+          "fomite_zone_class": "public",
+          "routine_events_per_day": 1.0,
+          "routine_coverage": 0.37
+        }
+      ],
+      "by_cleaning_cadence": {
+        "1.00/day|cov=0.37": {
+          "total": 15363,
+          "day3_6": 7839
+        },
+        "outbreak:24.00/day|cov=0.58|log10=4.29": {
+          "total": 3732,
+          "day3_6": 3273
+        },
+        "outbreak:1.00/day|cov=0.58|log10=4.29": {
+          "total": 1854,
+          "day3_6": 1740
+        }
+      },
+      "by_outbreak_disinfection_state": {
+        "routine_only": {
+          "total": 15363,
+          "day3_6": 7839
+        },
+        "outbreak:24.00/day|cov=0.58|log10=4.29": {
+          "total": 3732,
+          "day3_6": 3273
+        },
+        "outbreak:1.00/day|cov=0.58|log10=4.29": {
+          "total": 1854,
+          "day3_6": 1740
+        }
+      },
+      "by_pathway": {
+        "fomite": {
+          "total": 20949,
+          "day3_6": 12852
+        },
+        "direct_contact": {
+          "total": 3670,
+          "day3_6": 1934
+        },
+        "caregiver": {
+          "total": 680,
+          "day3_6": 538
+        },
+        "emesis_aerosol": {
+          "total": 3,
+          "day3_6": 3
+        }
+      },
+      "by_pathway_family": {
+        "fomite": {
+          "total": 20949,
+          "day3_6": 12852
+        },
+        "direct_contact": {
+          "total": 3670,
+          "day3_6": 1934
+        },
+        "caregiver": {
+          "total": 680,
+          "day3_6": 538
+        },
+        "emesis_aerosol": {
+          "total": 3,
+          "day3_6": 3
+        }
+      }
+    },
+    "route_accounting_parity_audit": {
+      "cells_checked": 220,
+      "all_exact": true,
+      "dropped_events_total": 0,
+      "failures": []
+    },
+    "food_option_a": {
+      "seed_bank_manifest_sha256": "a2a819295edf1333a3251985320409d19e65e1fc461d0febddc486dca0462ff3",
+      "option_a_contract": {
+        "contract_id": "FOOD-1-OPTION-A",
+        "positive_rows": 50,
+        "null_rows": 10,
+        "expected_positive_rows": 50,
+        "expected_null_rows": 10,
+        "primary_food_onsets_total": 4861,
+        "day0_2_food_onsets_total": 3398,
+        "day0_2_food_share": 0.6990331207570458,
+        "unconditional_posting_mean": 0.0017285683139544386,
+        "age_ineligible_reported_total": 0,
+        "cumulative_hvac_food_total": 0,
+        "route_accounting_parity_checked_rows": 60,
+        "route_accounting_parity_failures": 0,
+        "route_accounting_dropped_events": 0,
+        "thresholds": {
+          "min_day0_2_primary_food_share": 0.65,
+          "max_unconditional_posting_rate": 0.01
+        },
+        "checks": {
+          "positive_rows_present": true,
+          "food_block_complete": true,
+          "food_cells_full_length": true,
+          "primary_day0_2_share_ge_floor": true,
+          "unconditional_posting_le_ceiling": true,
+          "age_ineligible_zero": true,
+          "cumulative_hvac_zero": true,
+          "route_accounting_parity_exact": true
+        },
+        "pass": true
+      },
+      "importance_weighted_metrics": {
+        "ever_infected_share": {
+          "pooled": {
+            "status": "complete",
+            "replicate_counts": {
+              "fresh_produce": 3,
+              "null": 2,
+              "salad_leaf": 3,
+              "shellfish": 4
+            },
+            "conservation_zero_strata": [],
+            "fixed_analytic_probability_combination": {
+              "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+              "unconditional_mean": 0.00038968701975419567,
+              "variance": 2.2594807713902267e-10,
+              "standard_error": 1.503156935050438e-05,
+              "strata": [
+                "fresh_produce",
+                "null",
+                "salad_leaf",
+                "shellfish"
+              ],
+              "stratum_probabilities": {
+                "fresh_produce": 0.0002787156348987803,
+                "null": 0.9980579664296487,
+                "salad_leaf": 0.00037316793545249995,
+                "shellfish": 0.0012901499999999999
+              },
+              "probability_covariance_used": false,
+              "assumptions": [
+                "conditional estimator moments are correctly specified",
+                "stratum probability estimation is independent of conditional estimates",
+                "cross-stratum conditional estimator covariance is zero unless supplied"
+              ]
+            },
+            "replicate_unit": "distinct_complete_5_hull_seed_panels",
+            "incomplete_seed_panels": {
+              "shellfish": [],
+              "salad_leaf": [],
+              "fresh_produce": [],
+              "null": []
+            }
+          },
+          "per_hull": {
+            "expedition_cruise_450": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.0003658842210400355,
+                "variance": 1.512874419895074e-09,
+                "standard_error": 3.8895686391874795e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "classic_cruise_1900": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.00043306836059343456,
+                "variance": 5.337437753661749e-10,
+                "standard_error": 2.3102895389240172e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "spirit_cruise_3000": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.0003793535506174461,
+                "variance": 8.761578907402939e-10,
+                "standard_error": 2.959996437059163e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "explorer_seas_06": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.00041096727285074383,
+                "variance": 1.745807050298279e-10,
+                "standard_error": 1.3212899190935647e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "mega_cruise_5000": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.00035916169366931826,
+                "variance": 9.345260296024119e-10,
+                "standard_error": 3.0570018475663565e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            }
+          }
+        },
+        "ever_ill_share": {
+          "pooled": {
+            "status": "complete",
+            "replicate_counts": {
+              "fresh_produce": 3,
+              "null": 2,
+              "salad_leaf": 3,
+              "shellfish": 4
+            },
+            "conservation_zero_strata": [],
+            "fixed_analytic_probability_combination": {
+              "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+              "unconditional_mean": 0.00025897513004163224,
+              "variance": 2.473037440383954e-10,
+              "standard_error": 1.572589406165498e-05,
+              "strata": [
+                "fresh_produce",
+                "null",
+                "salad_leaf",
+                "shellfish"
+              ],
+              "stratum_probabilities": {
+                "fresh_produce": 0.0002787156348987803,
+                "null": 0.9980579664296487,
+                "salad_leaf": 0.00037316793545249995,
+                "shellfish": 0.0012901499999999999
+              },
+              "probability_covariance_used": false,
+              "assumptions": [
+                "conditional estimator moments are correctly specified",
+                "stratum probability estimation is independent of conditional estimates",
+                "cross-stratum conditional estimator covariance is zero unless supplied"
+              ]
+            },
+            "replicate_unit": "distinct_complete_5_hull_seed_panels",
+            "incomplete_seed_panels": {
+              "shellfish": [],
+              "salad_leaf": [],
+              "fresh_produce": [],
+              "null": []
+            }
+          },
+          "per_hull": {
+            "expedition_cruise_450": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.00023222104739605186,
+                "variance": 7.24440836096166e-10,
+                "standard_error": 2.6915438619798972e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "classic_cruise_1900": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.0002835010157412279,
+                "variance": 3.9916738316661503e-10,
+                "standard_error": 1.9979173735833398e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "spirit_cruise_3000": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.00025343347231946355,
+                "variance": 5.393278762577684e-10,
+                "standard_error": 2.322343377405177e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "explorer_seas_06": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.0002865089889743678,
+                "variance": 1.5863868527451484e-10,
+                "standard_error": 1.25951850035843e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "mega_cruise_5000": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.00023921112577705015,
+                "variance": 8.612942929189524e-10,
+                "standard_error": 2.934781581172528e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            }
+          }
+        },
+        "vsp_posted": {
+          "pooled": {
+            "status": "complete",
+            "replicate_counts": {
+              "fresh_produce": 3,
+              "null": 2,
+              "salad_leaf": 3,
+              "shellfish": 4
+            },
+            "conservation_zero_strata": [],
+            "fixed_analytic_probability_combination": {
+              "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+              "unconditional_mean": 0.0017285683139544386,
+              "variance": 1.1542023806659452e-08,
+              "standard_error": 0.00010743381128238657,
+              "strata": [
+                "fresh_produce",
+                "null",
+                "salad_leaf",
+                "shellfish"
+              ],
+              "stratum_probabilities": {
+                "fresh_produce": 0.0002787156348987803,
+                "null": 0.9980579664296487,
+                "salad_leaf": 0.00037316793545249995,
+                "shellfish": 0.0012901499999999999
+              },
+              "probability_covariance_used": false,
+              "assumptions": [
+                "conditional estimator moments are correctly specified",
+                "stratum probability estimation is independent of conditional estimates",
+                "cross-stratum conditional estimator covariance is zero unless supplied"
+              ]
+            },
+            "replicate_unit": "distinct_complete_5_hull_seed_panels",
+            "incomplete_seed_panels": {
+              "shellfish": [],
+              "salad_leaf": [],
+              "fresh_produce": [],
+              "null": []
+            }
+          },
+          "per_hull": {
+            "expedition_cruise_450": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.0014022015469008534,
+                "variance": 1.2813451814924014e-07,
+                "standard_error": 0.0003579588218625714,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "classic_cruise_1900": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.0018491283587183534,
+                "variance": 8.631378348558913e-09,
+                "standard_error": 9.290521163292678e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "spirit_cruise_3000": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.00181764425853378,
+                "variance": 1.5472700894431243e-08,
+                "standard_error": 0.0001243893118175,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "explorer_seas_06": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.0018491283587183534,
+                "variance": 8.631378348558913e-09,
+                "standard_error": 9.290521163292678e-05,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "mega_cruise_5000": {
+              "status": "complete",
+              "replicate_counts": {
+                "fresh_produce": 3,
+                "null": 2,
+                "salad_leaf": 3,
+                "shellfish": 4
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.0017247390469008533,
+                "variance": 2.4104079242990155e-08,
+                "standard_error": 0.00015525488476370126,
+                "strata": [
+                  "fresh_produce",
+                  "null",
+                  "salad_leaf",
+                  "shellfish"
+                ],
+                "stratum_probabilities": {
+                  "fresh_produce": 0.0002787156348987803,
+                  "null": 0.9980579664296487,
+                  "salad_leaf": 0.00037316793545249995,
+                  "shellfish": 0.0012901499999999999
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "renewal_boarding": {
+      "seed_bank_bundle_sha256": "73597cbe458992314ff044ffb27f78ee06d4b31854368bb5383eb78bf0c3158c",
+      "rows_total": 160,
+      "rows_active": 150,
+      "importance_weighted_a5_posted": {
+        "estimand": "importance_weighted_complement_pooled_a5_posted",
+        "weighting": "per_hull_exact_analytic_boarding_stratum_probabilities",
+        "active_strata": [
+          "sym_founder_present",
+          "asym_only_founder"
+        ],
+        "complete_hulls": [
+          "classic_cruise_1900",
+          "expedition_cruise_450",
+          "explorer_seas_06",
+          "mega_cruise_5000",
+          "spirit_cruise_3000"
+        ],
+        "all_hulls_complete": true,
+        "posted_pax_ar": 0.042504672817721356,
+        "posted_crew_ar": 0.010426235256951237,
+        "a5_posted": 4.0767037929038885,
+        "bootstrap_ci_95": [
+          2.538828148943581,
+          5.948735369844525
+        ],
+        "n_bootstrap": 2000,
+        "per_hull": {
+          "classic_cruise_1900": {
+            "status": "complete",
+            "replicate_counts": {
+              "sym_founder_present": 20,
+              "asym_only_founder": 10
+            },
+            "posterior_posted_weights": {
+              "sym_founder_present": 1.0,
+              "asym_only_founder": 0.0
+            },
+            "posted_pax_ar": 0.002238805970149254,
+            "posted_crew_ar": 0.030357142857142857,
+            "a5_posted": 0.07374890254609306
+          },
+          "expedition_cruise_450": {
+            "status": "complete",
+            "replicate_counts": {
+              "sym_founder_present": 20,
+              "asym_only_founder": 10
+            },
+            "posterior_posted_weights": {
+              "sym_founder_present": 1.0,
+              "asym_only_founder": 0.0
+            },
+            "posted_pax_ar": 0.035,
+            "posted_crew_ar": 0.045000000000000005,
+            "a5_posted": 0.7777777777777778
+          },
+          "explorer_seas_06": {
+            "status": "complete",
+            "replicate_counts": {
+              "sym_founder_present": 20,
+              "asym_only_founder": 10
+            },
+            "posterior_posted_weights": {
+              "sym_founder_present": 1.0,
+              "asym_only_founder": 0.0
+            },
+            "posted_pax_ar": 0.040061633281972264,
+            "posted_crew_ar": 0.008453085376162298,
+            "a5_posted": 4.739291217257319
+          },
+          "mega_cruise_5000": {
+            "status": "complete",
+            "replicate_counts": {
+              "sym_founder_present": 20,
+              "asym_only_founder": 10
+            },
+            "posterior_posted_weights": {
+              "sym_founder_present": 1.0,
+              "asym_only_founder": 0.0
+            },
+            "posted_pax_ar": 0.0366,
+            "posted_crew_ar": 0.00475,
+            "a5_posted": 7.705263157894737
+          },
+          "spirit_cruise_3000": {
+            "status": "complete",
+            "replicate_counts": {
+              "sym_founder_present": 20,
+              "asym_only_founder": 10
+            },
+            "posterior_posted_weights": {
+              "sym_founder_present": 1.0,
+              "asym_only_founder": 0.0
+            },
+            "posted_pax_ar": 0.05590476190476191,
+            "posted_crew_ar": 0.016,
+            "a5_posted": 3.494047619047619
+          }
+        }
+      },
+      "per_hull": {
+        "expedition_cruise_450": {
+          "rows_total": 35,
+          "rows_active": 30,
+          "analytic_stratum_probabilities": {
+            "sym_founder_present": 0.11624525539802488,
+            "asym_only_founder": 0.7339486703236148,
+            "null_no_founder": 0.14980607427836035
+          },
+          "null_stratum_conservation_zero": false,
+          "importance_weighted_metrics": {
+            "ever_infected_share": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 5,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.006602196561280958,
+                "variance": 3.5345804820938586e-06,
+                "standard_error": 0.0018800479999441127,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.7339486703236148,
+                  "null_no_founder": 0.14980607427836035,
+                  "sym_founder_present": 0.11624525539802488
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "ever_ill_share": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 5,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.003164454174724011,
+                "variance": 1.647149849981643e-06,
+                "standard_error": 0.0012834133589696044,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.7339486703236148,
+                  "null_no_founder": 0.14980607427836035,
+                  "sym_founder_present": 0.11624525539802488
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "vsp_posted": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 5,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.02324905107960498,
+                "variance": 0.00011379334233728031,
+                "standard_error": 0.010667396230443505,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.7339486703236148,
+                  "null_no_founder": 0.14980607427836035,
+                  "sym_founder_present": 0.11624525539802488
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            }
+          },
+          "importance_weighted_a5_posted": {
+            "status": "complete",
+            "replicate_counts": {
+              "sym_founder_present": 20,
+              "asym_only_founder": 10
+            },
+            "posterior_posted_weights": {
+              "sym_founder_present": 1.0,
+              "asym_only_founder": 0.0
+            },
+            "posted_pax_ar": 0.035,
+            "posted_crew_ar": 0.045000000000000005,
+            "a5_posted": 0.7777777777777778
+          },
+          "by_stratum": {
+            "sym_founder_present": {
+              "rows": 20,
+              "posted_rows": 4,
+              "posting_rate": 0.2,
+              "analytic_probability": 0.11624525539802488,
+              "a5_posted_complement_weighted": 0.7777777777777779,
+              "a5_posted_median": 0.75,
+              "a3_1_pre_censoring_age_reportable_median": 0.5678571428571428,
+              "a3_2_onboard_right_censored_median": 0.3128002745367193
+            },
+            "asym_only_founder": {
+              "rows": 10,
+              "posted_rows": 0,
+              "posting_rate": 0.0,
+              "analytic_probability": 0.7339486703236148,
+              "a5_posted_complement_weighted": null,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": null,
+              "a3_2_onboard_right_censored_median": null
+            },
+            "null_no_founder": {
+              "rows": 5,
+              "posted_rows": 0,
+              "posting_rate": 0.0,
+              "analytic_probability": 0.14980607427836035,
+              "a5_posted_complement_weighted": null,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": null,
+              "a3_2_onboard_right_censored_median": null
+            }
+          }
+        },
+        "classic_cruise_1900": {
+          "rows_total": 35,
+          "rows_active": 30,
+          "analytic_stratum_probabilities": {
+            "sym_founder_present": 0.40652728403796023,
+            "asym_only_founder": 0.5931424209542889,
+            "null_no_founder": 0.0003302950077508762
+          },
+          "null_stratum_conservation_zero": false,
+          "importance_weighted_metrics": {
+            "ever_infected_share": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 5,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.014207791732860749,
+                "variance": 1.3035732483498563e-05,
+                "standard_error": 0.003610503079004166,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.5931424209542889,
+                  "null_no_founder": 0.0003302950077508762,
+                  "sym_founder_present": 0.40652728403796023
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "ever_ill_share": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 5,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.004744692948726909,
+                "variance": 2.5506146570573017e-06,
+                "standard_error": 0.0015970643872609837,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.5931424209542889,
+                  "null_no_founder": 0.0003302950077508762,
+                  "sym_founder_present": 0.40652728403796023
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "vsp_posted": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 5,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.020326364201898012,
+                "variance": 0.00041316108166820095,
+                "standard_error": 0.020326364201898012,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.5931424209542889,
+                  "null_no_founder": 0.0003302950077508762,
+                  "sym_founder_present": 0.40652728403796023
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            }
+          },
+          "importance_weighted_a5_posted": {
+            "status": "complete",
+            "replicate_counts": {
+              "sym_founder_present": 20,
+              "asym_only_founder": 10
+            },
+            "posterior_posted_weights": {
+              "sym_founder_present": 1.0,
+              "asym_only_founder": 0.0
+            },
+            "posted_pax_ar": 0.002238805970149254,
+            "posted_crew_ar": 0.030357142857142857,
+            "a5_posted": 0.07374890254609306
+          },
+          "by_stratum": {
+            "sym_founder_present": {
+              "rows": 20,
+              "posted_rows": 1,
+              "posting_rate": 0.05,
+              "analytic_probability": 0.40652728403796023,
+              "a5_posted_complement_weighted": 0.07374890254609306,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": 0.5657894736842105,
+              "a3_2_onboard_right_censored_median": 0.2597402597402597
+            },
+            "asym_only_founder": {
+              "rows": 10,
+              "posted_rows": 0,
+              "posting_rate": 0.0,
+              "analytic_probability": 0.5931424209542889,
+              "a5_posted_complement_weighted": null,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": 0.0,
+              "a3_2_onboard_right_censored_median": 0.0
+            },
+            "null_no_founder": {
+              "rows": 5,
+              "posted_rows": 0,
+              "posting_rate": 0.0,
+              "analytic_probability": 0.0003302950077508762,
+              "a5_posted_complement_weighted": null,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": null,
+              "a3_2_onboard_right_censored_median": null
+            }
+          }
+        },
+        "spirit_cruise_3000": {
+          "rows_total": 30,
+          "rows_active": 30,
+          "analytic_stratum_probabilities": {
+            "sym_founder_present": 0.5612554622290242,
+            "asym_only_founder": 0.43874134968893497,
+            "null_no_founder": 3.188082040815332e-06
+          },
+          "null_stratum_conservation_zero": true,
+          "importance_weighted_metrics": {
+            "ever_infected_share": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 0,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [
+                "null_no_founder"
+              ],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.047065557100507256,
+                "variance": 0.00012269832225358734,
+                "standard_error": 0.011076927473518428,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.43874134968893497,
+                  "null_no_founder": 3.188082040815332e-06,
+                  "sym_founder_present": 0.5612554622290242
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "ever_ill_share": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 0,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [
+                "null_no_founder"
+              ],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.025916842181336445,
+                "variance": 5.393416352639622e-05,
+                "standard_error": 0.007343988257506695,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.43874134968893497,
+                  "null_no_founder": 3.188082040815332e-06,
+                  "sym_founder_present": 0.5612554622290242
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "vsp_posted": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 0,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [
+                "null_no_founder"
+              ],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.14031386555725606,
+                "variance": 0.00310862855804522,
+                "standard_error": 0.05575507652263801,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.43874134968893497,
+                  "null_no_founder": 3.188082040815332e-06,
+                  "sym_founder_present": 0.5612554622290242
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            }
+          },
+          "importance_weighted_a5_posted": {
+            "status": "complete",
+            "replicate_counts": {
+              "sym_founder_present": 20,
+              "asym_only_founder": 10
+            },
+            "posterior_posted_weights": {
+              "sym_founder_present": 1.0,
+              "asym_only_founder": 0.0
+            },
+            "posted_pax_ar": 0.05590476190476191,
+            "posted_crew_ar": 0.016,
+            "a5_posted": 3.494047619047619
+          },
+          "by_stratum": {
+            "sym_founder_present": {
+              "rows": 20,
+              "posted_rows": 5,
+              "posting_rate": 0.25,
+              "analytic_probability": 0.5612554622290242,
+              "a5_posted_complement_weighted": 3.4940476190476186,
+              "a5_posted_median": 3.821428571428571,
+              "a3_1_pre_censoring_age_reportable_median": 0.6363636363636364,
+              "a3_2_onboard_right_censored_median": 0.29891323451871815
+            },
+            "asym_only_founder": {
+              "rows": 10,
+              "posted_rows": 0,
+              "posting_rate": 0.0,
+              "analytic_probability": 0.43874134968893497,
+              "a5_posted_complement_weighted": null,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": 0.5,
+              "a3_2_onboard_right_censored_median": 0.0
+            },
+            "null_no_founder": {
+              "rows": 0,
+              "posted_rows": 0,
+              "posting_rate": null,
+              "analytic_probability": 3.188082040815332e-06,
+              "a5_posted_complement_weighted": null,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": null,
+              "a3_2_onboard_right_censored_median": null
+            }
+          }
+        },
+        "explorer_seas_06": {
+          "rows_total": 30,
+          "rows_active": 30,
+          "analytic_stratum_probabilities": {
+            "sym_founder_present": 0.7035820477695685,
+            "asym_only_founder": 0.2964179445176767,
+            "null_no_founder": 7.712754814147868e-09
+          },
+          "null_stratum_conservation_zero": true,
+          "importance_weighted_metrics": {
+            "ever_infected_share": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 0,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [
+                "null_no_founder"
+              ],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.0319273064114967,
+                "variance": 8.423507069350545e-05,
+                "standard_error": 0.009177966588166763,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.2964179445176767,
+                  "null_no_founder": 7.712754814147868e-09,
+                  "sym_founder_present": 0.7035820477695685
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "ever_ill_share": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 0,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [
+                "null_no_founder"
+              ],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.013826931661178385,
+                "variance": 2.427014735024493e-05,
+                "standard_error": 0.004926474129663621,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.2964179445176767,
+                  "null_no_founder": 7.712754814147868e-09,
+                  "sym_founder_present": 0.7035820477695685
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "vsp_posted": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 0,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [
+                "null_no_founder"
+              ],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.03517910238847843,
+                "variance": 0.001237569244859048,
+                "standard_error": 0.03517910238847842,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.2964179445176767,
+                  "null_no_founder": 7.712754814147868e-09,
+                  "sym_founder_present": 0.7035820477695685
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            }
+          },
+          "importance_weighted_a5_posted": {
+            "status": "complete",
+            "replicate_counts": {
+              "sym_founder_present": 20,
+              "asym_only_founder": 10
+            },
+            "posterior_posted_weights": {
+              "sym_founder_present": 1.0,
+              "asym_only_founder": 0.0
+            },
+            "posted_pax_ar": 0.040061633281972264,
+            "posted_crew_ar": 0.008453085376162298,
+            "a5_posted": 4.739291217257319
+          },
+          "by_stratum": {
+            "sym_founder_present": {
+              "rows": 20,
+              "posted_rows": 1,
+              "posting_rate": 0.05,
+              "analytic_probability": 0.7035820477695685,
+              "a5_posted_complement_weighted": 4.7392912172573185,
+              "a5_posted_median": 4.7392912172573185,
+              "a3_1_pre_censoring_age_reportable_median": 0.4479166666666667,
+              "a3_2_onboard_right_censored_median": 0.22287084804054666
+            },
+            "asym_only_founder": {
+              "rows": 10,
+              "posted_rows": 0,
+              "posting_rate": 0.0,
+              "analytic_probability": 0.2964179445176767,
+              "a5_posted_complement_weighted": null,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": 0.5833333333333333,
+              "a3_2_onboard_right_censored_median": 0.16
+            },
+            "null_no_founder": {
+              "rows": 0,
+              "posted_rows": 0,
+              "posting_rate": null,
+              "analytic_probability": 7.712754814147868e-09,
+              "a5_posted_complement_weighted": null,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": null,
+              "a3_2_onboard_right_censored_median": null
+            }
+          }
+        },
+        "mega_cruise_5000": {
+          "rows_total": 30,
+          "rows_active": 30,
+          "analytic_stratum_probabilities": {
+            "sym_founder_present": 0.8537281728998566,
+            "asym_only_founder": 0.1462718270999938,
+            "null_no_founder": 1.4958985478850937e-13
+          },
+          "null_stratum_conservation_zero": true,
+          "importance_weighted_metrics": {
+            "ever_infected_share": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 0,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [
+                "null_no_founder"
+              ],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.04782278734911964,
+                "variance": 9.589317000208816e-05,
+                "standard_error": 0.009792505808121237,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.1462718270999938,
+                  "null_no_founder": 1.4958985478850937e-13,
+                  "sym_founder_present": 0.8537281728998566
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "ever_ill_share": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 0,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [
+                "null_no_founder"
+              ],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.02291829703073923,
+                "variance": 3.441581143981795e-05,
+                "standard_error": 0.005866499078651419,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.1462718270999938,
+                  "null_no_founder": 1.4958985478850937e-13,
+                  "sym_founder_present": 0.8537281728998566
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            },
+            "vsp_posted": {
+              "status": "complete",
+              "replicate_counts": {
+                "asym_only_founder": 10,
+                "null_no_founder": 0,
+                "sym_founder_present": 20
+              },
+              "conservation_zero_strata": [
+                "null_no_founder"
+              ],
+              "fixed_analytic_probability_combination": {
+                "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+                "unconditional_mean": 0.08537281728998566,
+                "variance": 0.0034524558625401826,
+                "standard_error": 0.058757602593538336,
+                "strata": [
+                  "asym_only_founder",
+                  "null_no_founder",
+                  "sym_founder_present"
+                ],
+                "stratum_probabilities": {
+                  "asym_only_founder": 0.1462718270999938,
+                  "null_no_founder": 1.4958985478850937e-13,
+                  "sym_founder_present": 0.8537281728998566
+                },
+                "probability_covariance_used": false,
+                "assumptions": [
+                  "conditional estimator moments are correctly specified",
+                  "stratum probability estimation is independent of conditional estimates",
+                  "cross-stratum conditional estimator covariance is zero unless supplied"
+                ]
+              }
+            }
+          },
+          "importance_weighted_a5_posted": {
+            "status": "complete",
+            "replicate_counts": {
+              "sym_founder_present": 20,
+              "asym_only_founder": 10
+            },
+            "posterior_posted_weights": {
+              "sym_founder_present": 1.0,
+              "asym_only_founder": 0.0
+            },
+            "posted_pax_ar": 0.0366,
+            "posted_crew_ar": 0.00475,
+            "a5_posted": 7.705263157894737
+          },
+          "by_stratum": {
+            "sym_founder_present": {
+              "rows": 20,
+              "posted_rows": 2,
+              "posting_rate": 0.1,
+              "analytic_probability": 0.8537281728998566,
+              "a5_posted_complement_weighted": 7.705263157894737,
+              "a5_posted_median": 9.342857142857143,
+              "a3_1_pre_censoring_age_reportable_median": 0.5593346573982125,
+              "a3_2_onboard_right_censored_median": 0.23804347826086958
+            },
+            "asym_only_founder": {
+              "rows": 10,
+              "posted_rows": 0,
+              "posting_rate": 0.0,
+              "analytic_probability": 0.1462718270999938,
+              "a5_posted_complement_weighted": null,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": 0.6053097345132743,
+              "a3_2_onboard_right_censored_median": 0.25092250922509224
+            },
+            "null_no_founder": {
+              "rows": 0,
+              "posted_rows": 0,
+              "posting_rate": null,
+              "analytic_probability": 1.4958985478850937e-13,
+              "a5_posted_complement_weighted": null,
+              "a5_posted_median": null,
+              "a3_1_pre_censoring_age_reportable_median": null,
+              "a3_2_onboard_right_censored_median": null
+            }
+          }
+        }
+      },
+      "secondary_fomite_hubs_boarding": {
+        "cells": 160,
+        "total_secondary_events": 18429,
+        "day3_6_secondary_events": 14173,
+        "total_fomite_flush_events": 15267,
+        "day3_6_fomite_flush_events": 11779,
+        "ranked_spatial_hubs": [
+          {
+            "spatial_hub": "public_entertainment",
+            "total": 3235,
+            "day3_6": 2393,
+            "day3_6_share": 0.20315816283215893,
+            "fomite_zone_class": "public",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "public_atrium",
+            "total": 2659,
+            "day3_6": 1964,
+            "day3_6_share": 0.16673741404193904,
+            "fomite_zone_class": "public",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "dining_buffet",
+            "total": 2089,
+            "day3_6": 1570,
+            "day3_6_share": 0.13328805501315902,
+            "fomite_zone_class": "dining",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "dining_mdr",
+            "total": 2056,
+            "day3_6": 1515,
+            "day3_6_share": 0.1286187282451821,
+            "fomite_zone_class": "dining",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "outdoor_recreation",
+            "total": 1568,
+            "day3_6": 1280,
+            "day3_6_share": 0.10866796841837167,
+            "fomite_zone_class": "public",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "crew_mess",
+            "total": 1061,
+            "day3_6": 938,
+            "day3_6_share": 0.079633245606588,
+            "fomite_zone_class": "crew_mess",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "cabin_passenger",
+            "total": 1101,
+            "day3_6": 930,
+            "day3_6_share": 0.07895407080397317,
+            "fomite_zone_class": "cabin",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "engineering",
+            "total": 416,
+            "day3_6": 317,
+            "day3_6_share": 0.02691230155361236,
+            "fomite_zone_class": "public",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "cabin_crew",
+            "total": 341,
+            "day3_6": 278,
+            "day3_6_share": 0.0236013243908651,
+            "fomite_zone_class": "cabin",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "dining_specialty",
+            "total": 305,
+            "day3_6": 260,
+            "day3_6_share": 0.022073181084981748,
+            "fomite_zone_class": "dining",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "galley",
+            "total": 161,
+            "day3_6": 115,
+            "day3_6_share": 0.00976313778758808,
+            "fomite_zone_class": "galley",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "medical_clinic",
+            "total": 154,
+            "day3_6": 111,
+            "day3_6_share": 0.009423550386280668,
+            "fomite_zone_class": "public",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "fitness",
+            "total": 98,
+            "day3_6": 85,
+            "day3_6_share": 0.007216232277782494,
+            "fomite_zone_class": "public",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "bridge",
+            "total": 19,
+            "day3_6": 19,
+            "day3_6_share": 0.0016130401562102045,
+            "fomite_zone_class": "public",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          },
+          {
+            "spatial_hub": "crew_service",
+            "total": 4,
+            "day3_6": 4,
+            "day3_6_share": 0.0003395874013074115,
+            "fomite_zone_class": "public",
+            "routine_events_per_day": 1.0,
+            "routine_coverage": 0.37
+          }
+        ],
+        "by_cleaning_cadence": {
+          "1.00/day|cov=0.37": {
+            "total": 13299,
+            "day3_6": 9891
+          },
+          "outbreak:1.00/day|cov=0.58|log10=4.29": {
+            "total": 461,
+            "day3_6": 419
+          },
+          "outbreak:24.00/day|cov=0.58|log10=4.29": {
+            "total": 1507,
+            "day3_6": 1469
+          }
+        },
+        "by_outbreak_disinfection_state": {
+          "routine_only": {
+            "total": 13299,
+            "day3_6": 9891
+          },
+          "outbreak:1.00/day|cov=0.58|log10=4.29": {
+            "total": 461,
+            "day3_6": 419
+          },
+          "outbreak:24.00/day|cov=0.58|log10=4.29": {
+            "total": 1507,
+            "day3_6": 1469
+          }
+        },
+        "by_pathway": {
+          "fomite": {
+            "total": 15267,
+            "day3_6": 11779
+          },
+          "direct_contact": {
+            "total": 2796,
+            "day3_6": 2075
+          },
+          "caregiver": {
+            "total": 362,
+            "day3_6": 315
+          },
+          "emesis_aerosol": {
+            "total": 4,
+            "day3_6": 4
+          }
+        },
+        "by_pathway_family": {
+          "fomite": {
+            "total": 15267,
+            "day3_6": 11779
+          },
+          "direct_contact": {
+            "total": 2796,
+            "day3_6": 2075
+          },
+          "caregiver": {
+            "total": 362,
+            "day3_6": 315
+          },
+          "emesis_aerosol": {
+            "total": 4,
+            "day3_6": 4
+          }
+        }
+      }
+    }
+  }
+}

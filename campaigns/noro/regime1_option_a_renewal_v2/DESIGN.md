@@ -6,11 +6,11 @@
 - **Mechanism Arm:** `N1_hand_wash` (`dwell_weighted`, `rot=0.3`, `k=3`, `sanitary_exit_hand_wash=True`, `gi_specificity=1.0`)
 - **Total Matrix:** `220` cells (`60` Block A food Option A verification + `160` Block B complement-scaled renewal boarding primary)
 - **Scientific payload contract:** `crusher/scientific-realization-nondegeneracy/v2` (predeclared before execution)
-- **Status:** `declared_pre_execution` (`image_digest: null`, `engine_git_sha: null`, `engine_tree_sha256: null`; fail-closed until post-merge ECR build and pin)
+- **Status:** `executed_matrix_complete_gate_failed` (`image_digest: sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc`, `engine_git_sha: c8be94500c2f3b858923a6641e5368c70195416c`, `engine_tree_sha256: c9c0338603df3ab6922787a619fbb92b9223b9a63c4c2629f0808917b2b0e84a`; canonical full-matrix validation failed the predeclared v2 active nondegeneracy clause)
 
 ## Successor Boundary
 
-This is a fresh-seed closure replication of the measured `noro_regime1_option_a_renewal_v1` scientific scope, not an exact-seed rerun and not a revalidation of that gate-failed production leg. The v1 receipts, artifacts, scan banks, and frozen v1 outcome-only validation measurement remain unchanged. This declaration authorizes no AWS submission, no image build, no canary, and no production fan-out.
+This is a fresh-seed closure replication of the measured `noro_regime1_option_a_renewal_v1` scientific scope, not an exact-seed rerun and not a revalidation of that gate-failed production leg. The v1 receipts, artifacts, scan banks, and frozen v1 outcome-only validation measurement remain unchanged. The original declaration authorized no AWS submission, no image build, no canary, and no production fan-out; execution occurred only after the separate recorded canary gate and conditional owner authorization in `receipts/production_preflight_authorization.json`.
 
 ## Scientific Scope & Frozen Design
 
@@ -41,5 +41,5 @@ This is a fresh-seed closure replication of the measured `noro_regime1_option_a_
 - `c5_confirmatory_read_prohibited = true`
 - `greg_mortimer_sealed = true`
 - `production_config_untouched = true`
-- `production_fanout_authorized = false`
+- `production_fanout_authorized = false` at declaration; the execution lock was later set true only after the frozen canary pass and recorded conditional owner authorization
 - `aws_submission_authorized_by_this_declaration = false`

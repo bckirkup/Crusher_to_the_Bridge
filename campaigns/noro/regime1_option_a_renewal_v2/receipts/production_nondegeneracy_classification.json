@@ -1,0 +1,762 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v2-nondegeneracy-classification/v1",
+  "generated_at_utc": "2026-12-31T22:10:07.339129Z",
+  "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v2",
+  "cells_examined": 220,
+  "unique_scientific_payloads": 210,
+  "active_duplicate_group_count": 1,
+  "null_control_duplicate_group_count": 2,
+  "active_nondegenerate": false,
+  "null_duplicate_groups_are_designed_all_zero_exemptions": true,
+  "active_duplicate_groups": [
+    [
+      {
+        "matrix_index": 80,
+        "cohort_type": "renewal_boarding_primary",
+        "seed": 502001,
+        "scientific_payload_sha256": "64c244ada4320712ca662f77d417e00fa133d0d625adb8bdb4ae062094f6d061",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 1,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 1,
+              "total_boarded_drawn": 1
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 1,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      },
+      {
+        "matrix_index": 82,
+        "cohort_type": "renewal_boarding_primary",
+        "seed": 502004,
+        "scientific_payload_sha256": "64c244ada4320712ca662f77d417e00fa133d0d625adb8bdb4ae062094f6d061",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 1,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 1,
+              "total_boarded_drawn": 1
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 1,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      },
+      {
+        "matrix_index": 83,
+        "cohort_type": "renewal_boarding_primary",
+        "seed": 502005,
+        "scientific_payload_sha256": "64c244ada4320712ca662f77d417e00fa133d0d625adb8bdb4ae062094f6d061",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 1,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 1,
+              "total_boarded_drawn": 1
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 1,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      }
+    ]
+  ],
+  "null_control_duplicate_groups": [
+    [
+      {
+        "matrix_index": 210,
+        "cohort_type": "renewal_boarding_null",
+        "seed": 504001,
+        "scientific_payload_sha256": "2d75c8ce22d96530d3490fd894a3d44ccd977c18692e2c6d28629831e239c241",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 0,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 0,
+              "total_boarded_drawn": 0
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 0,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      },
+      {
+        "matrix_index": 211,
+        "cohort_type": "renewal_boarding_null",
+        "seed": 504036,
+        "scientific_payload_sha256": "2d75c8ce22d96530d3490fd894a3d44ccd977c18692e2c6d28629831e239c241",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 0,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 0,
+              "total_boarded_drawn": 0
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 0,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      },
+      {
+        "matrix_index": 212,
+        "cohort_type": "renewal_boarding_null",
+        "seed": 504040,
+        "scientific_payload_sha256": "2d75c8ce22d96530d3490fd894a3d44ccd977c18692e2c6d28629831e239c241",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 0,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 0,
+              "total_boarded_drawn": 0
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 0,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      },
+      {
+        "matrix_index": 213,
+        "cohort_type": "renewal_boarding_null",
+        "seed": 504042,
+        "scientific_payload_sha256": "2d75c8ce22d96530d3490fd894a3d44ccd977c18692e2c6d28629831e239c241",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 0,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 0,
+              "total_boarded_drawn": 0
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 0,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      },
+      {
+        "matrix_index": 214,
+        "cohort_type": "renewal_boarding_null",
+        "seed": 504049,
+        "scientific_payload_sha256": "2d75c8ce22d96530d3490fd894a3d44ccd977c18692e2c6d28629831e239c241",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 0,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 0,
+              "total_boarded_drawn": 0
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 0,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      }
+    ],
+    [
+      {
+        "matrix_index": 215,
+        "cohort_type": "renewal_boarding_null",
+        "seed": 514924,
+        "scientific_payload_sha256": "be8669e8e4ccefe0a5abbfd54495fbda0fa2ad5d37d07c3c85f2a057227dab68",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 0,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 0,
+              "total_boarded_drawn": 0
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 0,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      },
+      {
+        "matrix_index": 216,
+        "cohort_type": "renewal_boarding_null",
+        "seed": 518515,
+        "scientific_payload_sha256": "be8669e8e4ccefe0a5abbfd54495fbda0fa2ad5d37d07c3c85f2a057227dab68",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 0,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 0,
+              "total_boarded_drawn": 0
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 0,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      },
+      {
+        "matrix_index": 217,
+        "cohort_type": "renewal_boarding_null",
+        "seed": 528757,
+        "scientific_payload_sha256": "be8669e8e4ccefe0a5abbfd54495fbda0fa2ad5d37d07c3c85f2a057227dab68",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 0,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 0,
+              "total_boarded_drawn": 0
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 0,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      },
+      {
+        "matrix_index": 218,
+        "cohort_type": "renewal_boarding_null",
+        "seed": 533840,
+        "scientific_payload_sha256": "be8669e8e4ccefe0a5abbfd54495fbda0fa2ad5d37d07c3c85f2a057227dab68",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 0,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 0,
+              "total_boarded_drawn": 0
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 0,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      },
+      {
+        "matrix_index": 219,
+        "cohort_type": "renewal_boarding_null",
+        "seed": 540858,
+        "scientific_payload_sha256": "be8669e8e4ccefe0a5abbfd54495fbda0fa2ad5d37d07c3c85f2a057227dab68",
+        "mechanism_input_witness": {
+          "renewal_boarding": {
+            "count_stream": {
+              "sym_pax": 0,
+              "asym_pax": 0,
+              "sym_crew": 0,
+              "asym_crew": 0,
+              "sym_total": 0,
+              "asym_total": 0,
+              "total_boarded_drawn": 0
+            },
+            "realization": {
+              "norwalk_gi": {
+                "drawn_by_role": {
+                  "passenger": 0,
+                  "crew": 0
+                },
+                "composition": {
+                  "never_symptomatic": 0,
+                  "presymptomatic": 0,
+                  "convalescent": 0,
+                  "cleared": 0,
+                  "incubating": 0,
+                  "symptomatic": 0
+                },
+                "preboarding_assessment": {
+                  "crew": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  },
+                  "passenger": {
+                    "eligible": 0,
+                    "declared": 0,
+                    "screened_out": 0,
+                    "preboarding_reportable": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcome_summary": {
+          "ever_infected": 0,
+          "ever_ill": 0,
+          "reported_total": 0,
+          "route_parity_ok": true,
+          "route_parity_dropped_events": 0,
+          "num_epochs": 168
+        }
+      }
+    ]
+  ]
+}

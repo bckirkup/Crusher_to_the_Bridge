@@ -1,0 +1,1538 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v2-canary-execution/v1",
+  "generated_at_utc": "2026-12-31T21:50:58.822974Z",
+  "campaign": "noro_regime1_option_a_renewal_v2",
+  "aws_account": "994254241749",
+  "aws_region": "us-east-1",
+  "queue": "picard-campaign-queue",
+  "compute_environment": "picard-abm-campaign-spot",
+  "s3_prefix": "campaign/noro_regime1_option_a_renewal_v2/",
+  "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+  "image_digest": "sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc",
+  "engine_git_sha": "c8be94500c2f3b858923a6641e5368c70195416c",
+  "engine_tree_sha256": "c9c0338603df3ab6922787a619fbb92b9223b9a63c4c2629f0808917b2b0e84a",
+  "execution_lock": {
+    "production_fanout_authorized": false
+  },
+  "blocks": {
+    "food_receipt_positive": {
+      "operational_canary": {
+        "job_id": "2a866729-be3e-424f-890a-a3838cdea201",
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_positive-20261231-213553-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:1",
+        "array_size": null,
+        "children_total": 1,
+        "children_succeeded": 1,
+        "children_failed": 0,
+        "matrix_indexes": [
+          0
+        ],
+        "created_at_ms": 1798752953963,
+        "stopped_at_ms": 1798753122413,
+        "array_status_summary": null
+      },
+      "operational_receipt_file": "campaigns/noro/regime1_option_a_renewal_v2/receipts/operational_food_receipt_positive_validation.json",
+      "multi_child_canary_array": {
+        "job_id": "00a7fe0f-e991-407b-9d69-254927531474",
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_positive-20261231-214036-first5-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:5",
+        "array_size": 5,
+        "children_total": 5,
+        "children_succeeded": 5,
+        "children_failed": 0,
+        "matrix_indexes": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "created_at_ms": 1798753236922,
+        "stopped_at_ms": null,
+        "array_status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 5,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        }
+      }
+    },
+    "food_receipt_null": {
+      "operational_canary": {
+        "job_id": "14edfd38-ae16-42cd-9d50-58d6acebfbb3",
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_null-20261231-213558-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:2",
+        "array_size": null,
+        "children_total": 1,
+        "children_succeeded": 1,
+        "children_failed": 0,
+        "matrix_indexes": [
+          50
+        ],
+        "created_at_ms": 1798752958874,
+        "stopped_at_ms": 1798753116225,
+        "array_status_summary": null
+      },
+      "operational_receipt_file": "campaigns/noro/regime1_option_a_renewal_v2/receipts/operational_food_receipt_null_validation.json",
+      "multi_child_canary_array": {
+        "job_id": "aa618447-85e1-4e3c-bb0e-a6391be08a38",
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_null-20261231-214042-first5-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:6",
+        "array_size": 5,
+        "children_total": 5,
+        "children_succeeded": 5,
+        "children_failed": 0,
+        "matrix_indexes": [
+          50,
+          51,
+          52,
+          53,
+          54
+        ],
+        "created_at_ms": 1798753242845,
+        "stopped_at_ms": null,
+        "array_status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 5,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        }
+      }
+    },
+    "renewal_boarding_active": {
+      "operational_canary": {
+        "job_id": "b51c5378-1133-43c6-8873-f471ca0e25d3",
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-213603-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:3",
+        "array_size": null,
+        "children_total": 1,
+        "children_succeeded": 1,
+        "children_failed": 0,
+        "matrix_indexes": [
+          60
+        ],
+        "created_at_ms": 1798752963884,
+        "stopped_at_ms": 1798753120878,
+        "array_status_summary": null
+      },
+      "operational_receipt_file": "campaigns/noro/regime1_option_a_renewal_v2/receipts/operational_renewal_boarding_active_validation.json",
+      "multi_child_canary_array": {
+        "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176",
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+        "array_size": 24,
+        "children_total": 24,
+        "children_succeeded": 24,
+        "children_failed": 0,
+        "matrix_indexes": [
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          90,
+          120,
+          150,
+          180
+        ],
+        "created_at_ms": 1798753254421,
+        "stopped_at_ms": null,
+        "array_status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 24,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        }
+      }
+    },
+    "renewal_boarding_null": {
+      "operational_canary": {
+        "job_id": "369fd741-c360-4387-9362-b4965bfcdae9",
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_null-20261231-213608-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:4",
+        "array_size": null,
+        "children_total": 1,
+        "children_succeeded": 1,
+        "children_failed": 0,
+        "matrix_indexes": [
+          210
+        ],
+        "created_at_ms": 1798752969173,
+        "stopped_at_ms": 1798753116223,
+        "array_status_summary": null
+      },
+      "operational_receipt_file": "campaigns/noro/regime1_option_a_renewal_v2/receipts/operational_renewal_boarding_null_validation.json",
+      "multi_child_canary_array": {
+        "job_id": "16968144-61e8-47e1-a859-1692b7749596",
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_null-20261231-214048-first5-canary",
+        "status": "SUCCEEDED",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:7",
+        "array_size": 5,
+        "children_total": 5,
+        "children_succeeded": 5,
+        "children_failed": 0,
+        "matrix_indexes": [
+          210,
+          211,
+          212,
+          213,
+          214
+        ],
+        "created_at_ms": 1798753248869,
+        "stopped_at_ms": null,
+        "array_status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 5,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        }
+      }
+    }
+  },
+  "batch_report": {
+    "schema": "crusher/noro-regime1-option-a-renewal-v2-batch-report/v1",
+    "generated_at_utc": "2026-12-31T21:49:55.743133Z",
+    "submissions": [
+      {
+        "stage": "operational_single",
+        "block": "food_receipt_positive",
+        "job_id": "2a866729-be3e-424f-890a-a3838cdea201",
+        "jobdef_revision": 1,
+        "array_size": null,
+        "index": 0,
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_positive-20261231-213553-canary",
+        "final_status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:1",
+        "array_status_summary": null,
+        "created_at_ms": 1798752953963,
+        "started_at_ms": 1798753105967,
+        "stopped_at_ms": 1798753122413,
+        "children_total": 1,
+        "children_succeeded": 1,
+        "children_failed": 0,
+        "matrix_indexes": [
+          0
+        ],
+        "children": [
+          {
+            "job_id": "2a866729-be3e-424f-890a-a3838cdea201",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_positive-20261231-213553-canary",
+            "array_index": null,
+            "matrix_index": 0,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798752953963,
+            "started_at_ms": 1798753105967,
+            "stopped_at_ms": 1798753122413,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:1",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/70cf6de3eb6949698d2b2fcf6f0b72e3",
+                "started_at_ms": 1798753105967,
+                "stopped_at_ms": 1798753122413
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "stage": "operational_single",
+        "block": "food_receipt_null",
+        "job_id": "14edfd38-ae16-42cd-9d50-58d6acebfbb3",
+        "jobdef_revision": 2,
+        "array_size": null,
+        "index": 0,
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_null-20261231-213558-canary",
+        "final_status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:2",
+        "array_status_summary": null,
+        "created_at_ms": 1798752958874,
+        "started_at_ms": 1798753105968,
+        "stopped_at_ms": 1798753116225,
+        "children_total": 1,
+        "children_succeeded": 1,
+        "children_failed": 0,
+        "matrix_indexes": [
+          50
+        ],
+        "children": [
+          {
+            "job_id": "14edfd38-ae16-42cd-9d50-58d6acebfbb3",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_null-20261231-213558-canary",
+            "array_index": null,
+            "matrix_index": 50,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798752958874,
+            "started_at_ms": 1798753105968,
+            "stopped_at_ms": 1798753116225,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:2",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/d26cbdca5421405bb6a55d0aeab23657",
+                "started_at_ms": 1798753105968,
+                "stopped_at_ms": 1798753116225
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "stage": "operational_single",
+        "block": "renewal_boarding_active",
+        "job_id": "b51c5378-1133-43c6-8873-f471ca0e25d3",
+        "jobdef_revision": 3,
+        "array_size": null,
+        "index": 0,
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-213603-canary",
+        "final_status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:3",
+        "array_status_summary": null,
+        "created_at_ms": 1798752963884,
+        "started_at_ms": 1798753105973,
+        "stopped_at_ms": 1798753120878,
+        "children_total": 1,
+        "children_succeeded": 1,
+        "children_failed": 0,
+        "matrix_indexes": [
+          60
+        ],
+        "children": [
+          {
+            "job_id": "b51c5378-1133-43c6-8873-f471ca0e25d3",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-213603-canary",
+            "array_index": null,
+            "matrix_index": 60,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798752963884,
+            "started_at_ms": 1798753105973,
+            "stopped_at_ms": 1798753120878,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:3",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/36200a713a984f0698572af1c3ceafe3",
+                "started_at_ms": 1798753105973,
+                "stopped_at_ms": 1798753120878
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "stage": "operational_single",
+        "block": "renewal_boarding_null",
+        "job_id": "369fd741-c360-4387-9362-b4965bfcdae9",
+        "jobdef_revision": 4,
+        "array_size": null,
+        "index": 0,
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_null-20261231-213608-canary",
+        "final_status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:4",
+        "array_status_summary": null,
+        "created_at_ms": 1798752969173,
+        "started_at_ms": 1798753105961,
+        "stopped_at_ms": 1798753116223,
+        "children_total": 1,
+        "children_succeeded": 1,
+        "children_failed": 0,
+        "matrix_indexes": [
+          210
+        ],
+        "children": [
+          {
+            "job_id": "369fd741-c360-4387-9362-b4965bfcdae9",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_null-20261231-213608-canary",
+            "array_index": null,
+            "matrix_index": 210,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798752969173,
+            "started_at_ms": 1798753105961,
+            "stopped_at_ms": 1798753116223,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:4",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/74e012daaedc4ef79b2d9934c1c44cd2",
+                "started_at_ms": 1798753105961,
+                "stopped_at_ms": 1798753116223
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "stage": "operational_array5",
+        "block": "food_receipt_positive",
+        "job_id": "00a7fe0f-e991-407b-9d69-254927531474",
+        "jobdef_revision": 5,
+        "array_size": 5,
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_positive-20261231-214036-first5-canary",
+        "final_status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:5",
+        "array_status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 5,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        },
+        "created_at_ms": 1798753236922,
+        "started_at_ms": null,
+        "stopped_at_ms": null,
+        "children_total": 5,
+        "children_succeeded": 5,
+        "children_failed": 0,
+        "matrix_indexes": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "children": [
+          {
+            "job_id": "00a7fe0f-e991-407b-9d69-254927531474:0",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_positive-20261231-214036-first5-canary",
+            "array_index": 0,
+            "matrix_index": 0,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753238226,
+            "started_at_ms": 1798753243128,
+            "stopped_at_ms": 1798753244174,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:5",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/3c1f5b5fc19449daae08cf7dc49a7a4f",
+                "started_at_ms": 1798753243128,
+                "stopped_at_ms": 1798753244174
+              }
+            ]
+          },
+          {
+            "job_id": "00a7fe0f-e991-407b-9d69-254927531474:1",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_positive-20261231-214036-first5-canary",
+            "array_index": 1,
+            "matrix_index": 1,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753238226,
+            "started_at_ms": 1798753243141,
+            "stopped_at_ms": 1798753319941,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:5",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/fa5127a66bd6463ba35bbbffec01c333",
+                "started_at_ms": 1798753243141,
+                "stopped_at_ms": 1798753319941
+              }
+            ]
+          },
+          {
+            "job_id": "00a7fe0f-e991-407b-9d69-254927531474:2",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_positive-20261231-214036-first5-canary",
+            "array_index": 2,
+            "matrix_index": 2,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753238227,
+            "started_at_ms": 1798753243142,
+            "stopped_at_ms": 1798753349852,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:5",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/6fa8b83468504224bf3af92a193667a9",
+                "started_at_ms": 1798753243142,
+                "stopped_at_ms": 1798753349852
+              }
+            ]
+          },
+          {
+            "job_id": "00a7fe0f-e991-407b-9d69-254927531474:3",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_positive-20261231-214036-first5-canary",
+            "array_index": 3,
+            "matrix_index": 3,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753238227,
+            "started_at_ms": 1798753243142,
+            "stopped_at_ms": 1798753418071,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:5",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/cfc7aa88005d4392a3aec0eceb189e82",
+                "started_at_ms": 1798753243142,
+                "stopped_at_ms": 1798753418071
+              }
+            ]
+          },
+          {
+            "job_id": "00a7fe0f-e991-407b-9d69-254927531474:4",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_positive-20261231-214036-first5-canary",
+            "array_index": 4,
+            "matrix_index": 4,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753238227,
+            "started_at_ms": 1798753243145,
+            "stopped_at_ms": 1798753672130,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:5",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/65c7c37f079a430c8944fce362bd6643",
+                "started_at_ms": 1798753243145,
+                "stopped_at_ms": 1798753672130
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "stage": "operational_array5",
+        "block": "food_receipt_null",
+        "job_id": "aa618447-85e1-4e3c-bb0e-a6391be08a38",
+        "jobdef_revision": 6,
+        "array_size": 5,
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_null-20261231-214042-first5-canary",
+        "final_status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:6",
+        "array_status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 5,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        },
+        "created_at_ms": 1798753242845,
+        "started_at_ms": null,
+        "stopped_at_ms": null,
+        "children_total": 5,
+        "children_succeeded": 5,
+        "children_failed": 0,
+        "matrix_indexes": [
+          50,
+          51,
+          52,
+          53,
+          54
+        ],
+        "children": [
+          {
+            "job_id": "aa618447-85e1-4e3c-bb0e-a6391be08a38:0",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_null-20261231-214042-first5-canary",
+            "array_index": 0,
+            "matrix_index": 50,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753244687,
+            "started_at_ms": 1798753249399,
+            "stopped_at_ms": 1798753250427,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:6",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/d4626365fdd0422c848c5e028c5920bc",
+                "started_at_ms": 1798753249399,
+                "stopped_at_ms": 1798753250427
+              }
+            ]
+          },
+          {
+            "job_id": "aa618447-85e1-4e3c-bb0e-a6391be08a38:1",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_null-20261231-214042-first5-canary",
+            "array_index": 1,
+            "matrix_index": 51,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753244687,
+            "started_at_ms": 1798753253365,
+            "stopped_at_ms": 1798753280043,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:6",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/4ed298bd9d854499af01a1dbe53a785f",
+                "started_at_ms": 1798753253365,
+                "stopped_at_ms": 1798753280043
+              }
+            ]
+          },
+          {
+            "job_id": "aa618447-85e1-4e3c-bb0e-a6391be08a38:2",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_null-20261231-214042-first5-canary",
+            "array_index": 2,
+            "matrix_index": 52,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753244688,
+            "started_at_ms": 1798753249415,
+            "stopped_at_ms": 1798753289631,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:6",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/42f3e849b9434f6780874bf3a83c2518",
+                "started_at_ms": 1798753249415,
+                "stopped_at_ms": 1798753289631
+              }
+            ]
+          },
+          {
+            "job_id": "aa618447-85e1-4e3c-bb0e-a6391be08a38:3",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_null-20261231-214042-first5-canary",
+            "array_index": 3,
+            "matrix_index": 53,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753244688,
+            "started_at_ms": 1798753286833,
+            "stopped_at_ms": 1798753347441,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:6",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/8fd820049c1c46448b1fc6e97d9bc7dc",
+                "started_at_ms": 1798753286833,
+                "stopped_at_ms": 1798753347441
+              }
+            ]
+          },
+          {
+            "job_id": "aa618447-85e1-4e3c-bb0e-a6391be08a38:4",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-food_receipt_null-20261231-214042-first5-canary",
+            "array_index": 4,
+            "matrix_index": 54,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753244689,
+            "started_at_ms": 1798753249411,
+            "stopped_at_ms": 1798753349495,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:6",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/d20cdd43997e457cb2b285e345beca91",
+                "started_at_ms": 1798753249411,
+                "stopped_at_ms": 1798753349495
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "stage": "operational_array5",
+        "block": "renewal_boarding_null",
+        "job_id": "16968144-61e8-47e1-a859-1692b7749596",
+        "jobdef_revision": 7,
+        "array_size": 5,
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_null-20261231-214048-first5-canary",
+        "final_status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:7",
+        "array_status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 5,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        },
+        "created_at_ms": 1798753248869,
+        "started_at_ms": null,
+        "stopped_at_ms": null,
+        "children_total": 5,
+        "children_succeeded": 5,
+        "children_failed": 0,
+        "matrix_indexes": [
+          210,
+          211,
+          212,
+          213,
+          214
+        ],
+        "children": [
+          {
+            "job_id": "16968144-61e8-47e1-a859-1692b7749596:0",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_null-20261231-214048-first5-canary",
+            "array_index": 0,
+            "matrix_index": 210,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753251173,
+            "started_at_ms": 1798753309902,
+            "stopped_at_ms": 1798753310929,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:7",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/6d7f32e5fc414d139a1d3a7a35e56146",
+                "started_at_ms": 1798753309902,
+                "stopped_at_ms": 1798753310929
+              }
+            ]
+          },
+          {
+            "job_id": "16968144-61e8-47e1-a859-1692b7749596:1",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_null-20261231-214048-first5-canary",
+            "array_index": 1,
+            "matrix_index": 211,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753251173,
+            "started_at_ms": 1798753341281,
+            "stopped_at_ms": 1798753351484,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:7",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/afc4bb6409ed4a7ebaacf4822280fab1",
+                "started_at_ms": 1798753341281,
+                "stopped_at_ms": 1798753351484
+              }
+            ]
+          },
+          {
+            "job_id": "16968144-61e8-47e1-a859-1692b7749596:2",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_null-20261231-214048-first5-canary",
+            "array_index": 2,
+            "matrix_index": 212,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753251173,
+            "started_at_ms": 1798753293147,
+            "stopped_at_ms": 1798753303484,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:7",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/5e2fa3f2101748b2964325a899aa2ab9",
+                "started_at_ms": 1798753293147,
+                "stopped_at_ms": 1798753303484
+              }
+            ]
+          },
+          {
+            "job_id": "16968144-61e8-47e1-a859-1692b7749596:3",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_null-20261231-214048-first5-canary",
+            "array_index": 3,
+            "matrix_index": 213,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753251174,
+            "started_at_ms": 1798753341272,
+            "stopped_at_ms": 1798753351493,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:7",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/e17703037d4c4e1594a088aa64b111d3",
+                "started_at_ms": 1798753341272,
+                "stopped_at_ms": 1798753351493
+              }
+            ]
+          },
+          {
+            "job_id": "16968144-61e8-47e1-a859-1692b7749596:4",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_null-20261231-214048-first5-canary",
+            "array_index": 4,
+            "matrix_index": 214,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753251174,
+            "started_at_ms": 1798753341283,
+            "stopped_at_ms": 1798753351486,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:7",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/4156a15fbf8a41a19bd1b1325c7ec7cb",
+                "started_at_ms": 1798753341283,
+                "stopped_at_ms": 1798753351486
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "stage": "scientific_array24",
+        "block": "renewal_boarding_active",
+        "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176",
+        "jobdef_revision": 8,
+        "array_size": 24,
+        "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+        "final_status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+        "array_status_summary": {
+          "STARTING": 0,
+          "FAILED": 0,
+          "RUNNING": 0,
+          "SUCCEEDED": 24,
+          "RUNNABLE": 0,
+          "SUBMITTED": 0,
+          "PENDING": 0
+        },
+        "created_at_ms": 1798753254421,
+        "started_at_ms": null,
+        "stopped_at_ms": null,
+        "children_total": 24,
+        "children_succeeded": 24,
+        "children_failed": 0,
+        "matrix_indexes": [
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          90,
+          120,
+          150,
+          180
+        ],
+        "children": [
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:0",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 0,
+            "matrix_index": 60,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257549,
+            "started_at_ms": 1798753341278,
+            "stopped_at_ms": 1798753342311,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/016ef089c2eb48c58a9f5d883624d3e8",
+                "started_at_ms": 1798753341278,
+                "stopped_at_ms": 1798753342311
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:1",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 1,
+            "matrix_index": 90,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257550,
+            "started_at_ms": 1798753341284,
+            "stopped_at_ms": 1798753384733,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/697db1159e7b4ce18410c9cfa2df6add",
+                "started_at_ms": 1798753341284,
+                "stopped_at_ms": 1798753384733
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:2",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 2,
+            "matrix_index": 120,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257550,
+            "started_at_ms": 1798753341550,
+            "stopped_at_ms": 1798753401239,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/31a9926d89b34186bf31da54e2b90092",
+                "started_at_ms": 1798753341550,
+                "stopped_at_ms": 1798753401239
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:3",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 3,
+            "matrix_index": 150,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257550,
+            "started_at_ms": 1798753341537,
+            "stopped_at_ms": 1798753523538,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/fc14f948d3ad4f65bb269349247546ce",
+                "started_at_ms": 1798753341537,
+                "stopped_at_ms": 1798753523538
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:4",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 4,
+            "matrix_index": 180,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257551,
+            "started_at_ms": 1798753341263,
+            "stopped_at_ms": 1798753643676,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/52ac003b53ed4d70b03ed26cf253c705",
+                "started_at_ms": 1798753341263,
+                "stopped_at_ms": 1798753643676
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:5",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 5,
+            "matrix_index": 61,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257551,
+            "started_at_ms": 1798753341543,
+            "stopped_at_ms": 1798753356894,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/901b626aedcf4428bfea46f2ab81e445",
+                "started_at_ms": 1798753341543,
+                "stopped_at_ms": 1798753356894
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:6",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 6,
+            "matrix_index": 62,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257551,
+            "started_at_ms": 1798753341569,
+            "stopped_at_ms": 1798753353751,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/ebaa6cf5d4fc4e969439756ad9d6e059",
+                "started_at_ms": 1798753341569,
+                "stopped_at_ms": 1798753353751
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:7",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 7,
+            "matrix_index": 63,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257551,
+            "started_at_ms": 1798753341300,
+            "stopped_at_ms": 1798753361620,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/29898eef16614a38b7560aeed6659156",
+                "started_at_ms": 1798753341300,
+                "stopped_at_ms": 1798753361620
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:8",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 8,
+            "matrix_index": 64,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257552,
+            "started_at_ms": 1798753341588,
+            "stopped_at_ms": 1798753354156,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/8923ff90269648a6b311ef065eea99b4",
+                "started_at_ms": 1798753341588,
+                "stopped_at_ms": 1798753354156
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:9",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 9,
+            "matrix_index": 65,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257552,
+            "started_at_ms": 1798753341555,
+            "stopped_at_ms": 1798753353165,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/4076ff2c39d24a1986750320130c6020",
+                "started_at_ms": 1798753341555,
+                "stopped_at_ms": 1798753353165
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:10",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 10,
+            "matrix_index": 66,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257557,
+            "started_at_ms": 1798753352419,
+            "stopped_at_ms": 1798753366916,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/b78591d067a74728a4b8c2cdc6cfa8bc",
+                "started_at_ms": 1798753352419,
+                "stopped_at_ms": 1798753366916
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:11",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 11,
+            "matrix_index": 67,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257558,
+            "started_at_ms": 1798753352425,
+            "stopped_at_ms": 1798753372968,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/5a21b43e1df545d3ae3c6bf750aefb81",
+                "started_at_ms": 1798753352425,
+                "stopped_at_ms": 1798753372968
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:12",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 12,
+            "matrix_index": 68,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257558,
+            "started_at_ms": 1798753352435,
+            "stopped_at_ms": 1798753364558,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/3857eeddf7154c4697f6cff05fb73e40",
+                "started_at_ms": 1798753352435,
+                "stopped_at_ms": 1798753364558
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:13",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 13,
+            "matrix_index": 69,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257559,
+            "started_at_ms": 1798753352466,
+            "stopped_at_ms": 1798753368727,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/15393fd51cd3466a880a7bc8b9eeda10",
+                "started_at_ms": 1798753352466,
+                "stopped_at_ms": 1798753368727
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:14",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 14,
+            "matrix_index": 70,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257560,
+            "started_at_ms": 1798753352452,
+            "stopped_at_ms": 1798753368254,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/625d884780ce4219aa46f0ca096c7e26",
+                "started_at_ms": 1798753352452,
+                "stopped_at_ms": 1798753368254
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:15",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 15,
+            "matrix_index": 71,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257563,
+            "started_at_ms": 1798753352420,
+            "stopped_at_ms": 1798753366884,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/9ad3320551194d88b43537178e03a6e5",
+                "started_at_ms": 1798753352420,
+                "stopped_at_ms": 1798753366884
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:16",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 16,
+            "matrix_index": 72,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257563,
+            "started_at_ms": 1798753352432,
+            "stopped_at_ms": 1798753365140,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/9e86a30c42924f68acc1e5d4ff6fb37a",
+                "started_at_ms": 1798753352432,
+                "stopped_at_ms": 1798753365140
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:17",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 17,
+            "matrix_index": 73,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257565,
+            "started_at_ms": 1798753352413,
+            "stopped_at_ms": 1798753367953,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/676ac20503f24e2f96f9aadc407900b6",
+                "started_at_ms": 1798753352413,
+                "stopped_at_ms": 1798753367953
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:18",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 18,
+            "matrix_index": 74,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257565,
+            "started_at_ms": 1798753341551,
+            "stopped_at_ms": 1798753354154,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/eb6a8250e5a94e85807faf9cc642fc2e",
+                "started_at_ms": 1798753341551,
+                "stopped_at_ms": 1798753354154
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:19",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 19,
+            "matrix_index": 75,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257566,
+            "started_at_ms": 1798753352419,
+            "stopped_at_ms": 1798753364692,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/e933496f26bd44bf9adf514383afc938",
+                "started_at_ms": 1798753352419,
+                "stopped_at_ms": 1798753364692
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:20",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 20,
+            "matrix_index": 76,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257566,
+            "started_at_ms": 1798753352453,
+            "stopped_at_ms": 1798753373855,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/8b0af24a690a40c3aca270ea2dbb93ac",
+                "started_at_ms": 1798753352453,
+                "stopped_at_ms": 1798753373855
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:21",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 21,
+            "matrix_index": 77,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257566,
+            "started_at_ms": 1798753352475,
+            "stopped_at_ms": 1798753367944,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/6283caaacf844f20b3fb2d6cf67b7984",
+                "started_at_ms": 1798753352475,
+                "stopped_at_ms": 1798753367944
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:22",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 22,
+            "matrix_index": 78,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257566,
+            "started_at_ms": 1798753352418,
+            "stopped_at_ms": 1798753366898,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/4099cbd564994f2f96d54c665266a462",
+                "started_at_ms": 1798753352418,
+                "stopped_at_ms": 1798753366898
+              }
+            ]
+          },
+          {
+            "job_id": "4a841e56-b869-4836-8dc6-dbc21188b176:23",
+            "job_name": "picard-noro-regime1-option-a-renewal-v2-renewal_boarding_active-20261231-214053-first24-canary",
+            "array_index": 23,
+            "matrix_index": 79,
+            "status": "SUCCEEDED",
+            "status_reason": "Essential container in task exited",
+            "created_at_ms": 1798753257567,
+            "started_at_ms": 1798753352439,
+            "stopped_at_ms": 1798753366283,
+            "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-option-a-renewal-v2:8",
+            "attempts": [
+              {
+                "attempt_position": 1,
+                "status_reason": "Essential container in task exited",
+                "exit_code": 0,
+                "container_reason": null,
+                "log_stream": "noro-regime1-option-a-renewal-v2/default/aa6d2ce120ca4afebb14cf10f07e7d53",
+                "started_at_ms": 1798753352439,
+                "stopped_at_ms": 1798753366283
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "object_census": {
+    "object_count": 78,
+    "total_bytes": 2761183,
+    "classification_counts": {
+      "evidence_zip": 39,
+      "primary_json": 39
+    },
+    "expected_object_count": 78,
+    "missing_expected_keys": [],
+    "unexpected_keys": []
+  },
+  "artifact_audit": {
+    "valid": true,
+    "errors": [],
+    "expected_cells": 39,
+    "artifacts_present": 39,
+    "duplicate_artifact_hash_groups": {},
+    "cpu_model_counts": {
+      "AMD EPYC 9R14": 19,
+      "Intel(R) Xeon(R) Platinum 8488C": 20
+    },
+    "instance_type_counts": {
+      "c7a.4xlarge": 19,
+      "c7i.12xlarge": 13,
+      "c7i.4xlarge": 7
+    }
+  },
+  "failure_classification_overall": {
+    "attempt_counts": {
+      "ok": 39
+    },
+    "attempt_rates": {
+      "ok": 1.0
+    },
+    "jobs_total": 39,
+    "jobs_with_oom": 0,
+    "jobs_with_spot_reclaim": 0,
+    "samples": {
+      "spot_reclaim": [],
+      "oom": [],
+      "timeout": [],
+      "other": []
+    }
+  },
+  "scientific_receipt": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "cells_present": 39,
+    "canary_cells_validated": 20,
+    "canary_nondegenerate": true,
+    "canary_parameter_cell": {
+      "cohort_type": "renewal_boarding_primary",
+      "arm_id": "N1_hand_wash",
+      "hull_label": "expedition_cruise_450"
+    },
+    "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v2",
+    "missing_indexes": [],
+    "extra_indexes": [],
+    "receipt_file": "campaigns/noro/regime1_option_a_renewal_v2/receipts/scientific_canary_validation.json"
+  },
+  "completion_marker_reuse_note": "Four single-child operational canaries uploaded matrix indexes 0, 50, 60, and 210 before the arrays; the corresponding array children fast-skipped through the primary completion-marker contract. Remaining canary array children newly executed their cells."
+}

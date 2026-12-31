@@ -1,0 +1,683 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v2-s3-census/v1",
+  "generated_at_utc": "2026-12-31T21:48:55.142611Z",
+  "mode": "canary",
+  "bucket": "crusherbucket-994254241749-us-east-1-an",
+  "prefix": "campaign/noro_regime1_option_a_renewal_v2/",
+  "object_count": 78,
+  "total_bytes": 2761183,
+  "classification_counts": {
+    "evidence_zip": 39,
+    "primary_json": 39
+  },
+  "expected_object_count": 78,
+  "expected_matrix_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    50,
+    51,
+    52,
+    53,
+    54,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    90,
+    120,
+    150,
+    180,
+    210,
+    211,
+    212,
+    213,
+    214
+  ],
+  "missing_expected_keys": [],
+  "unexpected_keys": [],
+  "objects": [
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_null/r1norov2_cell_050.json",
+      "relative_key": "food_receipt_null/r1norov2_cell_050.json",
+      "size_bytes": 15773,
+      "sha256": "88e007f9a20817d75c2157ae66021e592c7bcc527f5610cda9bdde6fe4e95e7a",
+      "last_modified": "2026-12-31T21:38:36+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_null/r1norov2_cell_051.json",
+      "relative_key": "food_receipt_null/r1norov2_cell_051.json",
+      "size_bytes": 15740,
+      "sha256": "a96ec13697f23a5960e0634cb21856ffcfeb0bff8419a198d3242336d4605d93",
+      "last_modified": "2026-12-31T21:41:20+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_null/r1norov2_cell_052.json",
+      "relative_key": "food_receipt_null/r1norov2_cell_052.json",
+      "size_bytes": 15739,
+      "sha256": "e8116542313ab0ac0592b4196021f5485fe54955e84fb563d7b7937a3ea311de",
+      "last_modified": "2026-12-31T21:41:30+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_null/r1norov2_cell_053.json",
+      "relative_key": "food_receipt_null/r1norov2_cell_053.json",
+      "size_bytes": 15737,
+      "sha256": "e441cb6d8e883b4690d5879ff11ed77a7ff927b55bf2071acbc5bd2cd7be61d0",
+      "last_modified": "2026-12-31T21:42:28+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_null/r1norov2_cell_054.json",
+      "relative_key": "food_receipt_null/r1norov2_cell_054.json",
+      "size_bytes": 15730,
+      "sha256": "96f3f7e682d50d0a36b00e09402aac56973685fd5db045665c0336931539d7e8",
+      "last_modified": "2026-12-31T21:42:30+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_null/r1optv2_food_only_receipt_null_null_classic_cruise_1900_s445001.zip",
+      "relative_key": "food_receipt_null/r1optv2_food_only_receipt_null_null_classic_cruise_1900_s445001.zip",
+      "size_bytes": 37435,
+      "sha256": "19b97157d4e5e5fcdbb081bad7e785310973907a02c959447888c2e13507777f",
+      "last_modified": "2026-12-31T21:41:20+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_null/r1optv2_food_only_receipt_null_null_expedition_cruise_450_s445001.zip",
+      "relative_key": "food_receipt_null/r1optv2_food_only_receipt_null_null_expedition_cruise_450_s445001.zip",
+      "size_bytes": 20861,
+      "sha256": "e28590bcc55b99d67a616c10e9276aa5183bb332c39d49abe3159ecdf7e0f6a5",
+      "last_modified": "2026-12-31T21:38:36+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_null/r1optv2_food_only_receipt_null_null_explorer_seas_06_s445001.zip",
+      "relative_key": "food_receipt_null/r1optv2_food_only_receipt_null_null_explorer_seas_06_s445001.zip",
+      "size_bytes": 64396,
+      "sha256": "fbd94a5146b86531201928bdcead532ee2fbdf1f65c67d521f9262bbe97908ef",
+      "last_modified": "2026-12-31T21:42:28+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_null/r1optv2_food_only_receipt_null_null_mega_cruise_5000_s445001.zip",
+      "relative_key": "food_receipt_null/r1optv2_food_only_receipt_null_null_mega_cruise_5000_s445001.zip",
+      "size_bytes": 91428,
+      "sha256": "3718a085f7e20c897f7b7b5a4dcc5fc83eb24a791ab1e6d095705effe5f1e9a2",
+      "last_modified": "2026-12-31T21:42:30+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_null/r1optv2_food_only_receipt_null_null_spirit_cruise_3000_s445001.zip",
+      "relative_key": "food_receipt_null/r1optv2_food_only_receipt_null_null_spirit_cruise_3000_s445001.zip",
+      "size_bytes": 49736,
+      "sha256": "8fe48af41676018f19c3a31ca985ed0f9f8245d9fca475bb4723c7d0ebf24b9e",
+      "last_modified": "2026-12-31T21:41:30+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_positive/r1norov2_cell_000.json",
+      "relative_key": "food_receipt_positive/r1norov2_cell_000.json",
+      "size_bytes": 24884,
+      "sha256": "89b14bc793cf4f884ef9c227f9a05fb8a2b48e6682e3bb806f608d3669139347",
+      "last_modified": "2026-12-31T21:38:43+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_positive/r1norov2_cell_001.json",
+      "relative_key": "food_receipt_positive/r1norov2_cell_001.json",
+      "size_bytes": 28594,
+      "sha256": "db4858248276675ba7ad89dd55e26a69a2d566074979edffd221de69dae56a8e",
+      "last_modified": "2026-12-31T21:42:00+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_positive/r1norov2_cell_002.json",
+      "relative_key": "food_receipt_positive/r1norov2_cell_002.json",
+      "size_bytes": 30796,
+      "sha256": "57614351f2daa7a7e4fa6e02806bbfb444f6339767ba44c0aa032970cab55b05",
+      "last_modified": "2026-12-31T21:42:30+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_positive/r1norov2_cell_003.json",
+      "relative_key": "food_receipt_positive/r1norov2_cell_003.json",
+      "size_bytes": 31624,
+      "sha256": "575cf7e644bf5c9638b5b2a92a547c541c7a748860564f810cd1be29abf57bf8",
+      "last_modified": "2026-12-31T21:43:38+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_positive/r1norov2_cell_004.json",
+      "relative_key": "food_receipt_positive/r1norov2_cell_004.json",
+      "size_bytes": 39026,
+      "sha256": "7a670a32a42fb4add36cd8a97900e5d5a109912685513d3982e9254e6427dbb2",
+      "last_modified": "2026-12-31T21:47:52+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_positive/r1optv2_food_only_receipt_conditioned_shellfish_classic_cruise_1900_s325023.zip",
+      "relative_key": "food_receipt_positive/r1optv2_food_only_receipt_conditioned_shellfish_classic_cruise_1900_s325023.zip",
+      "size_bytes": 83265,
+      "sha256": "7e0735d29712ff6371cd5dc2f77f16285797e57df62385b2d694210947623792",
+      "last_modified": "2026-12-31T21:42:00+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_positive/r1optv2_food_only_receipt_conditioned_shellfish_expedition_cruise_450_s325023.zip",
+      "relative_key": "food_receipt_positive/r1optv2_food_only_receipt_conditioned_shellfish_expedition_cruise_450_s325023.zip",
+      "size_bytes": 43229,
+      "sha256": "86de724441724f91602aabb7abfa0d7fcf97234e00d70f024d72fc854909a7af",
+      "last_modified": "2026-12-31T21:38:43+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_positive/r1optv2_food_only_receipt_conditioned_shellfish_explorer_seas_06_s325023.zip",
+      "relative_key": "food_receipt_positive/r1optv2_food_only_receipt_conditioned_shellfish_explorer_seas_06_s325023.zip",
+      "size_bytes": 119752,
+      "sha256": "85ddd39a5f0678d2069a5b6a54b6208595defb8994d9b2b4852244c4643ba0ab",
+      "last_modified": "2026-12-31T21:43:38+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_positive/r1optv2_food_only_receipt_conditioned_shellfish_mega_cruise_5000_s325023.zip",
+      "relative_key": "food_receipt_positive/r1optv2_food_only_receipt_conditioned_shellfish_mega_cruise_5000_s325023.zip",
+      "size_bytes": 174986,
+      "sha256": "3900a70a2f88e4d300268e8e00fdfbade1a5b86f7427de0ffcd062279c8dce54",
+      "last_modified": "2026-12-31T21:47:52+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/food_receipt_positive/r1optv2_food_only_receipt_conditioned_shellfish_spirit_cruise_3000_s325023.zip",
+      "relative_key": "food_receipt_positive/r1optv2_food_only_receipt_conditioned_shellfish_spirit_cruise_3000_s325023.zip",
+      "size_bytes": 92184,
+      "sha256": "d35100f46059e4ed175bc93fe83ef8cde53d022afa841d9a5170fedf4f78f049",
+      "last_modified": "2026-12-31T21:42:30+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_060.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_060.json",
+      "size_bytes": 19495,
+      "sha256": "1325c3925f61a92bbc9d6e279bf9381f6209e27179ef699cfdc31abba16caca7",
+      "last_modified": "2026-12-31T21:38:41+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_061.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_061.json",
+      "size_bytes": 24774,
+      "sha256": "65d275a3d759840d5bec56e91bb28160a74545d89550e9857888b6b50cb3785d",
+      "last_modified": "2026-12-31T21:42:37+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_062.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_062.json",
+      "size_bytes": 16887,
+      "sha256": "892b47337fb54056a3b671644652e26a72ec5bdc3da0b5d37df3f1c36f4a813f",
+      "last_modified": "2026-12-31T21:42:34+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_063.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_063.json",
+      "size_bytes": 25712,
+      "sha256": "42fbda9001dcfeb153e583cc1d4a66343d4a6b7bcc82e1f46829cf14848155bc",
+      "last_modified": "2026-12-31T21:42:42+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_064.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_064.json",
+      "size_bytes": 16944,
+      "sha256": "3d3c9346aade172b569c3f52fcf2a96cb54b0e9b0261ceb2daf9045d72d9ba4a",
+      "last_modified": "2026-12-31T21:42:34+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_065.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_065.json",
+      "size_bytes": 16938,
+      "sha256": "51d4c5d32e017fcae7288357384fdab88bd7af612e7e96de39f3b386c00ef0e0",
+      "last_modified": "2026-12-31T21:42:33+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_066.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_066.json",
+      "size_bytes": 18981,
+      "sha256": "476caa1203e57c4bf735135249a6ab9c8a07ee8d17318ee854d1d170c890e360",
+      "last_modified": "2026-12-31T21:42:47+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_067.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_067.json",
+      "size_bytes": 24954,
+      "sha256": "d3d8f74941850def7d63083e64638d15a855d4b1fb03ed8270719f4b8a06c839",
+      "last_modified": "2026-12-31T21:42:53+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_068.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_068.json",
+      "size_bytes": 16924,
+      "sha256": "0bddb4b31aa9d8e4e0f260377a2844546107a540df6857c3814b3feb43ccc7e9",
+      "last_modified": "2026-12-31T21:42:45+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_069.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_069.json",
+      "size_bytes": 19203,
+      "sha256": "2b44c8db80a07f9c69d4d33eabd5ec17c1c559ddb32c6cdb52631a862a08deef",
+      "last_modified": "2026-12-31T21:42:49+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_070.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_070.json",
+      "size_bytes": 19527,
+      "sha256": "c75ca97b970b79642d4137cfa8a40de717eeda6021bb8db1f9c96227a82c932c",
+      "last_modified": "2026-12-31T21:42:49+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_071.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_071.json",
+      "size_bytes": 16969,
+      "sha256": "c6a0d4017267f86d52982a40010ae8842134a137c5ff3d1a49efc92759ff93ff",
+      "last_modified": "2026-12-31T21:42:47+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_072.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_072.json",
+      "size_bytes": 16901,
+      "sha256": "401b19ac5183baa1c47b2d36120d3883e22462cae3e83b14ebc5c1907f237afc",
+      "last_modified": "2026-12-31T21:42:45+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_073.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_073.json",
+      "size_bytes": 18351,
+      "sha256": "ff34ddd98b72063a15e696669555e7517e05594b15780d04835f42da20d9c047",
+      "last_modified": "2026-12-31T21:42:48+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_074.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_074.json",
+      "size_bytes": 19067,
+      "sha256": "76a9eae1235713915f9c2f1228cf3933091dc1f1a7297769aed00d82db1b75b0",
+      "last_modified": "2026-12-31T21:42:34+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_075.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_075.json",
+      "size_bytes": 16890,
+      "sha256": "755c12c04c993ff7fe942b1d4dd2ad618f4ee453852b7d11a3cd4dc5d3ef6df2",
+      "last_modified": "2026-12-31T21:42:45+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_076.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_076.json",
+      "size_bytes": 26087,
+      "sha256": "88ed9a29b5fdf6370a66e8bc29fc1b4783025a02454377433fad853fc0502210",
+      "last_modified": "2026-12-31T21:42:54+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_077.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_077.json",
+      "size_bytes": 18334,
+      "sha256": "44a82d9ec60223b36c3875098294c69c0eb2d1e92b5dfd083af0265d69aa7828",
+      "last_modified": "2026-12-31T21:42:48+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_078.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_078.json",
+      "size_bytes": 16951,
+      "sha256": "1987bfabac83f4095957740d914491f4cec225b2fda48774f844dd15580163d4",
+      "last_modified": "2026-12-31T21:42:47+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_079.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_079.json",
+      "size_bytes": 16892,
+      "sha256": "cb9dfc6e637540698b05b29c7970ecba63c46ab569f5f9af88ff958c6a9e41af",
+      "last_modified": "2026-12-31T21:42:46+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_090.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_090.json",
+      "size_bytes": 18260,
+      "sha256": "d599d66ee92828641d86de3350a8e5598f8d152622214e1c0fa46d6a4fe25933",
+      "last_modified": "2026-12-31T21:43:05+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_120.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_120.json",
+      "size_bytes": 18290,
+      "sha256": "81f8ce82056f9b744c3bf4dcaa817df260629aaf724f446134d69322f69e51d5",
+      "last_modified": "2026-12-31T21:43:21+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_150.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_150.json",
+      "size_bytes": 33665,
+      "sha256": "d0a686511f775ccbf145dc5e613100fe7ff24fe516ca404029d8e4d5d65644ac",
+      "last_modified": "2026-12-31T21:45:24+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1norov2_cell_180.json",
+      "relative_key": "renewal_boarding_active/r1norov2_cell_180.json",
+      "size_bytes": 31161,
+      "sha256": "bdf9737b241da0d6fa36f452eb00a39ca201e42257f5e6e1e18a77578f7a996b",
+      "last_modified": "2026-12-31T21:47:24+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_classic_cruise_1900_s510007.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_classic_cruise_1900_s510007.zip",
+      "size_bytes": 51996,
+      "sha256": "00a7c4a779396a5949755ff60fbc65b4ab9d7c8e34175e77c8b861b963af7997",
+      "last_modified": "2026-12-31T21:43:05+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500008.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500008.zip",
+      "size_bytes": 38288,
+      "sha256": "d841125ca9c7fef8bc690d20c834c3ada01a689704def6f35a5ebeabbc072240",
+      "last_modified": "2026-12-31T21:38:41+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500011.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500011.zip",
+      "size_bytes": 43219,
+      "sha256": "d4cd4bb07c291844f65d0cecd25619e4eb2e129967e4d58853b2b898b686d689",
+      "last_modified": "2026-12-31T21:42:37+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500012.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500012.zip",
+      "size_bytes": 31634,
+      "sha256": "0de32e54c6acb13c0943bbf0c776278242dc389a95730d62fc2bb2b746a608f0",
+      "last_modified": "2026-12-31T21:42:34+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500013.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500013.zip",
+      "size_bytes": 51240,
+      "sha256": "6bea708690fcd9b7aa120dd5b02d058e11dc22b67e80ed42f6d82e561f7feae7",
+      "last_modified": "2026-12-31T21:42:42+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500022.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500022.zip",
+      "size_bytes": 31614,
+      "sha256": "4548b1af3d56398da9fca150bbdb61120e605311bb94b627f1a3ce323624ae96",
+      "last_modified": "2026-12-31T21:42:34+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500032.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500032.zip",
+      "size_bytes": 30996,
+      "sha256": "0831c2eec5affb2b730a271b349eba7da47edceb92006e7838761a2f1c30e344",
+      "last_modified": "2026-12-31T21:42:33+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500040.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500040.zip",
+      "size_bytes": 32441,
+      "sha256": "5fb3b006cf3c0b003ff3c2bbdebd0af9194c2c93fb26dd9c67a05c92b323d446",
+      "last_modified": "2026-12-31T21:42:47+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500042.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500042.zip",
+      "size_bytes": 47169,
+      "sha256": "322b247a6a83a8eb0c2e8aea4107388701ea6992c9c0ab43b581b168e900d925",
+      "last_modified": "2026-12-31T21:42:53+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500086.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500086.zip",
+      "size_bytes": 25963,
+      "sha256": "20e6b03bed307c3df8efc7b079e9f094b85da8b7079e7ca9e16bdff9dbcad938",
+      "last_modified": "2026-12-31T21:42:45+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500112.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500112.zip",
+      "size_bytes": 35371,
+      "sha256": "2739ad45eab9a32f260685e591db1c066f67f690307662490354cc3484eed8a4",
+      "last_modified": "2026-12-31T21:42:49+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500114.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500114.zip",
+      "size_bytes": 36011,
+      "sha256": "eefa1a5b3add75f3b8ca1e17a4c07c83e4bf793b3c45d1b26c5f1bfc5b97135b",
+      "last_modified": "2026-12-31T21:42:48+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500120.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500120.zip",
+      "size_bytes": 31809,
+      "sha256": "09badaf3e77cd81419ac15cbf79c4929c976de0ec4290d2b5b17096ba0a7c560",
+      "last_modified": "2026-12-31T21:42:47+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500128.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500128.zip",
+      "size_bytes": 29867,
+      "sha256": "1cf9a179af8443ac8f85bb98807076eee54bd9b02eed7e8a498c94765feed426",
+      "last_modified": "2026-12-31T21:42:45+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500134.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500134.zip",
+      "size_bytes": 33826,
+      "sha256": "0aab2ba8e0eae9ef1f5d735eb3c4d8417bf65c8e858b773fcfdb664d8848b4eb",
+      "last_modified": "2026-12-31T21:42:48+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500136.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500136.zip",
+      "size_bytes": 34213,
+      "sha256": "8a3fe291793eb4032e43974ca0bffe1abb3e0ecf2b45f830844cd0db9409152c",
+      "last_modified": "2026-12-31T21:42:34+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500156.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500156.zip",
+      "size_bytes": 27949,
+      "sha256": "d763af7ebb9f37a133c0bd10dc83f9680d10f7d92bb45769c8fd1214e27415ad",
+      "last_modified": "2026-12-31T21:42:45+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500182.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500182.zip",
+      "size_bytes": 49338,
+      "sha256": "72ee9c9170ee8511e5f7e14dc51d725477e5272a1c4be8df51b014bbe8d4530e",
+      "last_modified": "2026-12-31T21:42:54+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500188.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500188.zip",
+      "size_bytes": 33270,
+      "sha256": "5e35ab1687e15704aafdd2c9ca28a37fc75f6538bbd2c1763fac85078bb2ccb7",
+      "last_modified": "2026-12-31T21:42:48+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500196.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500196.zip",
+      "size_bytes": 29539,
+      "sha256": "da5de2da8d687e517eaa0ac17a6be9044619d61403e91f1bed5e33f10d8f3299",
+      "last_modified": "2026-12-31T21:42:47+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500204.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500204.zip",
+      "size_bytes": 31085,
+      "sha256": "67bd2d28daea81205eb74f549ddc718b8d1086ae693bec17b89c5a296ee0f14e",
+      "last_modified": "2026-12-31T21:42:46+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_explorer_seas_06_s580001.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_explorer_seas_06_s580001.zip",
+      "size_bytes": 120134,
+      "sha256": "08ef9265945aab3e0bebeeb847855491e68d2bb8e14647685a4d263633b20f89",
+      "last_modified": "2026-12-31T21:45:24+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_mega_cruise_5000_s590001.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_mega_cruise_5000_s590001.zip",
+      "size_bytes": 134037,
+      "sha256": "374ac43a6d7fc258b00dda53f3d5c70508af012a1c052e64a35a0aaf3a11b2df",
+      "last_modified": "2026-12-31T21:47:24+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_spirit_cruise_3000_s570002.zip",
+      "relative_key": "renewal_boarding_active/r1optv2_renewal_boarding_primary_sym_founder_present_spirit_cruise_3000_s570002.zip",
+      "size_bytes": 64456,
+      "sha256": "bbd615405b45a449b4946e171f41b96d10fd933dd121013919868540a701cd4d",
+      "last_modified": "2026-12-31T21:43:21+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_null/r1norov2_cell_210.json",
+      "relative_key": "renewal_boarding_null/r1norov2_cell_210.json",
+      "size_bytes": 16782,
+      "sha256": "e5b22e88f2baf81967981b0a4aa1015e09281c6452c353a105f6b71ed8f46482",
+      "last_modified": "2026-12-31T21:38:36+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_null/r1norov2_cell_211.json",
+      "relative_key": "renewal_boarding_null/r1norov2_cell_211.json",
+      "size_bytes": 16783,
+      "sha256": "8e01def0320c46f69660018851a96392443a51a2a580c3da09cdae050cf61293",
+      "last_modified": "2026-12-31T21:42:32+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_null/r1norov2_cell_212.json",
+      "relative_key": "renewal_boarding_null/r1norov2_cell_212.json",
+      "size_bytes": 16781,
+      "sha256": "fe304398d413fe1f06af4f6f7f1cc44ed2effb8cfa407e41692a56997f4c6c3e",
+      "last_modified": "2026-12-31T21:41:44+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_null/r1norov2_cell_213.json",
+      "relative_key": "renewal_boarding_null/r1norov2_cell_213.json",
+      "size_bytes": 16782,
+      "sha256": "0750eabc547fe45a2ed2c7650240b50c653b47b9bdd89c4eeee920d34a925ef7",
+      "last_modified": "2026-12-31T21:42:32+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_null/r1norov2_cell_214.json",
+      "relative_key": "renewal_boarding_null/r1norov2_cell_214.json",
+      "size_bytes": 16779,
+      "sha256": "3639c4f99cb581a17985c3690bf89992727cf1db9021a58b5499932b3c47f161",
+      "last_modified": "2026-12-31T21:42:32+00:00",
+      "classification": "primary_json"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_null/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504001.zip",
+      "relative_key": "renewal_boarding_null/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504001.zip",
+      "size_bytes": 20549,
+      "sha256": "5bb98d2d42393de8acdb0880b64b2842e9c2aecdd2321ea4e1254ffbb96df9d3",
+      "last_modified": "2026-12-31T21:38:36+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_null/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504036.zip",
+      "relative_key": "renewal_boarding_null/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504036.zip",
+      "size_bytes": 20572,
+      "sha256": "b9a67de7ca041a601dd6b99226de1aac630df129c4eb3c11033052654165c7a6",
+      "last_modified": "2026-12-31T21:42:32+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_null/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504040.zip",
+      "relative_key": "renewal_boarding_null/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504040.zip",
+      "size_bytes": 20754,
+      "sha256": "fbf901b5882ac8bd3ae5399de89deac9f01bd146fdd5e8419f06ac32e3c17e38",
+      "last_modified": "2026-12-31T21:41:44+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_null/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504042.zip",
+      "relative_key": "renewal_boarding_null/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504042.zip",
+      "size_bytes": 20493,
+      "sha256": "d1fe14dce5792dfd735ae6a59c31c9adac740ba1cf5aadc9b06a822dd2df3500",
+      "last_modified": "2026-12-31T21:42:31+00:00",
+      "classification": "evidence_zip"
+    },
+    {
+      "key": "campaign/noro_regime1_option_a_renewal_v2/renewal_boarding_null/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504049.zip",
+      "relative_key": "renewal_boarding_null/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504049.zip",
+      "size_bytes": 20371,
+      "sha256": "2a946909870ab437f117c6f65a488e7053bfb01a0d37bf40b59c7f83fe27c71e",
+      "last_modified": "2026-12-31T21:42:32+00:00",
+      "classification": "evidence_zip"
+    }
+  ]
+}

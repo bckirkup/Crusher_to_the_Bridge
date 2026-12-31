@@ -1,0 +1,140 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v2-local-launch-smoke/v1",
+  "generated_at_utc": "2026-12-31T21:48:33.021244Z",
+  "launch_gate": {
+    "status": "PASS",
+    "dry_run_jobdef": "campaigns/noro/regime1_option_a_renewal_v2/receipts/local_launch_gate_rendered_jobdef.json",
+    "dry_run_log": "campaigns/noro/regime1_option_a_renewal_v2/receipts/local_launch_gate_dryrun.log",
+    "tier_seconds": {
+      "T1": 0.0,
+      "T1.5": 0.71,
+      "T2": 4.9,
+      "T3": 0.23
+    }
+  },
+  "epochs_override": 1,
+  "cells": [
+    {
+      "matrix_index": 0,
+      "artifact": "r1norov2_cell_000.json",
+      "cohort_type": "food_only_receipt_conditioned",
+      "hull_label": "expedition_cruise_450",
+      "num_epochs": 1,
+      "seed": 325023,
+      "witness": {
+        "gi_specificity": 1.0,
+        "boarding_enabled": false,
+        "common_source_mode": "on",
+        "hvac_airborne_multiplier": 0.2
+      },
+      "route_parity_ok": true,
+      "route_parity_dropped_events": 0,
+      "evidence_zip": {
+        "path": "out/noro_regime1_option_a_renewal_v2_smoke/r1norov2/r1optv2_food_only_receipt_conditioned_shellfish_expedition_cruise_450_s325023.zip",
+        "members": [
+          "boarding_count_stream_witness.json",
+          "cabin_roster.json",
+          "onset_provenance.json",
+          "receipt_planner_witness.json",
+          "run_spec.json",
+          "sentinel_line_list.json",
+          "summary.json",
+          "timeseries.json"
+        ],
+        "testzip": null
+      }
+    },
+    {
+      "matrix_index": 50,
+      "artifact": "r1norov2_cell_050.json",
+      "cohort_type": "food_only_receipt_null",
+      "hull_label": "expedition_cruise_450",
+      "num_epochs": 1,
+      "seed": 445001,
+      "witness": {
+        "gi_specificity": 1.0,
+        "boarding_enabled": false,
+        "common_source_mode": "on",
+        "hvac_airborne_multiplier": 0.2
+      },
+      "route_parity_ok": true,
+      "route_parity_dropped_events": 0,
+      "evidence_zip": {
+        "path": "out/noro_regime1_option_a_renewal_v2_smoke/r1norov2/r1optv2_food_only_receipt_null_null_expedition_cruise_450_s445001.zip",
+        "members": [
+          "boarding_count_stream_witness.json",
+          "cabin_roster.json",
+          "onset_provenance.json",
+          "receipt_planner_witness.json",
+          "run_spec.json",
+          "sentinel_line_list.json",
+          "summary.json",
+          "timeseries.json"
+        ],
+        "testzip": null
+      }
+    },
+    {
+      "matrix_index": 60,
+      "artifact": "r1norov2_cell_060.json",
+      "cohort_type": "renewal_boarding_primary",
+      "hull_label": "expedition_cruise_450",
+      "num_epochs": 1,
+      "seed": 500008,
+      "witness": {
+        "gi_specificity": 1.0,
+        "boarding_enabled": true,
+        "common_source_mode": "off",
+        "hvac_airborne_multiplier": 0.2
+      },
+      "route_parity_ok": true,
+      "route_parity_dropped_events": 0,
+      "evidence_zip": {
+        "path": "out/noro_regime1_option_a_renewal_v2_smoke/r1norov2/r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500008.zip",
+        "members": [
+          "boarding_count_stream_witness.json",
+          "cabin_roster.json",
+          "onset_provenance.json",
+          "receipt_planner_witness.json",
+          "run_spec.json",
+          "sentinel_line_list.json",
+          "summary.json",
+          "timeseries.json"
+        ],
+        "testzip": null
+      }
+    },
+    {
+      "matrix_index": 210,
+      "artifact": "r1norov2_cell_210.json",
+      "cohort_type": "renewal_boarding_null",
+      "hull_label": "expedition_cruise_450",
+      "num_epochs": 1,
+      "seed": 504001,
+      "witness": {
+        "gi_specificity": 1.0,
+        "boarding_enabled": true,
+        "common_source_mode": "off",
+        "hvac_airborne_multiplier": 0.2
+      },
+      "route_parity_ok": true,
+      "route_parity_dropped_events": 0,
+      "evidence_zip": {
+        "path": "out/noro_regime1_option_a_renewal_v2_smoke/r1norov2/r1optv2_renewal_boarding_null_null_no_founder_expedition_cruise_450_s504001.zip",
+        "members": [
+          "boarding_count_stream_witness.json",
+          "cabin_roster.json",
+          "onset_provenance.json",
+          "receipt_planner_witness.json",
+          "run_spec.json",
+          "sentinel_line_list.json",
+          "summary.json",
+          "timeseries.json"
+        ],
+        "testzip": null
+      }
+    }
+  ],
+  "override_reached_engine": true,
+  "output_contract_intact": true
+}

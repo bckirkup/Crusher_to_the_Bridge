@@ -130,13 +130,13 @@ def test_v2_campaign_declaration_shape_and_fail_closed_execution_boundary() -> N
     assert manifest["scientific_payload_contract"] == CONTRACT_V2
     assert design.SCIENTIFIC_PAYLOAD_CONTRACT == CONTRACT_V2
 
-    assert spec["lifecycle_status"] == "declared_pre_execution"
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["lifecycle_status"] == "executed_matrix_complete_gate_failed"
+    assert spec["image_digest"] == "sha256:516e30d7f157815d933886618038a0e63060cd3f6e426885950e0017303999dc"
+    assert spec["engine_git_sha"] == "c8be94500c2f3b858923a6641e5368c70195416c"
+    assert spec["engine_tree_sha256"] == "c9c0338603df3ab6922787a619fbb92b9223b9a63c4c2629f0808917b2b0e84a"
     assert spec["require_image_digest"] is True
     assert spec["execution_lock"]["submission_blocked_until_image_digest_and_engine_git_sha_are_pinned"] is True
-    assert spec["execution_lock"]["production_fanout_authorized"] is False
+    assert spec["execution_lock"]["production_fanout_authorized"] is True
     assert spec["governance"]["aws_submission_authorized_by_this_declaration"] is False
     assert spec["governance"]["production_fanout_authorized_by_this_declaration"] is False
     assert spec["s3_prefix"] == "campaign/noro_regime1_option_a_renewal_v2/"
@@ -165,7 +165,7 @@ def test_v2_campaign_declaration_shape_and_fail_closed_execution_boundary() -> N
     assert spec["governance"]["holdout_protections"] == design.HOLDOUT_PROTECTIONS
 
 
-def test_v2_launch_gate_and_execution_lock_remain_fail_closed() -> None:
+def test_v2_launch_gate_accepts_execution_pins_and_lock_copy_fails_closed() -> None:
     spec = _load_json(V2_DIR / "campaign.json")
     tier1 = run_tier1_manifest_gate(
         spec,
@@ -175,9 +175,7 @@ def test_v2_launch_gate_and_execution_lock_remain_fail_closed() -> None:
     )
     pin_checks = [check for check in tier1.checks if check.name == "manifest_pins"]
     assert len(pin_checks) == 1
-    assert pin_checks[0].passed is False
-    assert "image_digest" in pin_checks[0].detail
-    assert "engine_git_sha" in pin_checks[0].detail
+    assert pin_checks[0].passed is True
     non_pin_checks = [check for check in tier1.checks if check.name != "manifest_pins"]
     assert non_pin_checks
     assert all(check.passed for check in non_pin_checks)
@@ -199,8 +197,13 @@ def test_v2_launch_gate_and_execution_lock_remain_fail_closed() -> None:
         block="renewal_boarding_active",
         index=0,
     )
+    launcher._enforce_execution_lock(production_args, spec, None)
+    with pytest.raises(SystemExit, match="terminal lifecycle status"):
+        launcher._enforce_campaign_submittable(spec)
+    locked_spec = copy.deepcopy(spec)
+    locked_spec["execution_lock"]["production_fanout_authorized"] = False
     with pytest.raises(SystemExit, match="production fan-out is not authorized"):
-        launcher._enforce_execution_lock(production_args, spec, None)
+        launcher._enforce_execution_lock(production_args, locked_spec, None)
 
 
 def test_v2_seed_bank_shape_hash_integrity_and_zero_epoch_contract() -> None:
@@ -530,3 +533,243 @@ def test_v1_legacy_contract_remains_undeclared_and_unmodified() -> None:
     assert v1_validate._declared_scientific_payload_canonicalizer() is None
     assert v1_spec["lifecycle_status"] == "executed_matrix_complete_gate_failed"
     assert v1_spec["s3_prefix"] == "campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/"
+
+
+def _minimal_lineage_inputs(tmp_path: Path, artifact_job_id: str) -> tuple[Path, Path]:
+    block = "food_receipt_positive"
+    artifact_root = tmp_path / "artifacts"
+    artifact_dir = artifact_root / block
+    artifact_dir.mkdir(parents=True)
+    (artifact_dir / "r1norov2_cell_000.json").write_text(
+        json.dumps({"execution_provenance": {"batch": {"job_id": artifact_job_id, "job_attempt": 1}}}),
+        encoding="utf-8",
+    )
+    batch_report = {
+        "submissions": [
+            {
+                "stage": "production",
+                "block": block,
+                "job_id": "prod-job",
+                "array_size": 50,
+                "children": [
+                    {
+                        "job_id": "prod-child",
+                        "array_index": 0,
+                        "matrix_index": 0,
+                        "status": "SUCCEEDED",
+                        "attempts": [{"log_stream": "prod-stream"}],
+                    },
+                ],
+            },
+            {
+                "stage": "canary",
+                "block": block,
+                "job_id": "canary-job",
+                "array_size": 5,
+                "children": [
+                    {
+                        "job_id": "canary-child",
+                        "array_index": 0,
+                        "matrix_index": 0,
+                        "status": "SUCCEEDED",
+                        "attempts": [{"log_stream": "canary-stream"}],
+                    },
+                ],
+            },
+        ],
+    }
+    batch_path = tmp_path / "batch_report.json"
+    batch_path.write_text(json.dumps(batch_report), encoding="utf-8")
+    return batch_path, artifact_root
+
+
+def _run_minimal_lineage_report(
+    evidence: Any,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    artifact_job_id: str,
+    fetch_logs: bool,
+) -> dict[str, Any]:
+    batch_path, artifact_root = _minimal_lineage_inputs(tmp_path, artifact_job_id)
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(evidence, "write_json", lambda path, payload: captured.setdefault("report", payload))
+    args = SimpleNamespace(
+        batch_report=batch_path,
+        artifact_root=artifact_root,
+        target_stage="production",
+        fetch_logs=fetch_logs,
+        output=tmp_path / "lineage.json",
+        profile="picard",
+        region="us-east-1",
+    )
+    assert evidence.lineage_report(args) == 2
+    return captured["report"]
+
+
+def test_v2_lineage_report_fails_closed_when_production_children_are_missing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_v2_module("execution_evidence.py", "execution_evidence_missing_targets")
+    report = _run_minimal_lineage_report(
+        evidence,
+        tmp_path,
+        monkeypatch,
+        artifact_job_id="prod-job:0",
+        fetch_logs=False,
+    )
+
+    assert len(report["rows"]) == 220
+    assert report["rows"][0]["execution_credit"] == "newly_executed"
+    missing = [row for row in report["rows"] if row["execution_credit"] == "missing_production_target"]
+    assert len(missing) == 219
+    assert all(row["lineage_exception"] == "missing production child target" for row in missing)
+    assert report["summary"]["lineage_exception_count"] == 219
+
+
+def test_v2_lineage_report_does_not_count_unverified_completion_skip_as_reuse(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_v2_module("execution_evidence.py", "execution_evidence_unverified_skip")
+    report = _run_minimal_lineage_report(
+        evidence,
+        tmp_path,
+        monkeypatch,
+        artifact_job_id="canary-job:0",
+        fetch_logs=False,
+    )
+
+    row = report["rows"][0]
+    assert row["execution_credit"] == "unverified_completion_marker_reuse"
+    assert row["completion_marker_skip"] is True
+    assert row["completion_marker_skip_verified"] is False
+    assert row["completion_marker_skip_line"] is None
+    assert row["lineage_exception"] == "completion-marker reuse was not verified in the production child log"
+    assert report["summary"]["execution_credit_counts"]["unverified_completion_marker_reuse"] == 1
+    assert report["summary"]["reused_completion_marker_count"] == 0
+
+
+def test_v2_lineage_report_counts_logged_completion_skip_as_reuse(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_v2_module("execution_evidence.py", "execution_evidence_verified_skip")
+
+    class FakeLogs:
+        def get_log_events(self, **kwargs: Any) -> dict[str, Any]:
+            del kwargs
+            return {"events": [{"message": "SKIP r1norov2_cell_000.json already uploaded"}]}
+
+    monkeypatch.setattr(evidence, "aws_client", lambda *args, **kwargs: FakeLogs())
+    report = _run_minimal_lineage_report(
+        evidence,
+        tmp_path,
+        monkeypatch,
+        artifact_job_id="canary-job:0",
+        fetch_logs=True,
+    )
+
+    row = report["rows"][0]
+    assert row["execution_credit"] == "reused_completion_marker"
+    assert row["completion_marker_skip_verified"] is True
+    assert "already uploaded" in row["completion_marker_skip_line"]
+    assert report["summary"]["execution_credit_counts"]["reused_completion_marker"] == 1
+
+
+def test_v2_lineage_report_canary_stage_matches_operational_and_scientific_names(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_v2_module("execution_evidence.py", "execution_evidence_canary_stage_aliases")
+    submissions = []
+
+    def add_array(block: str, stage: str, matrix_indexes: list[int]) -> None:
+        submissions.append(
+            {
+                "stage": stage,
+                "block": block,
+                "job_id": f"{stage}-{block}",
+                "array_size": len(matrix_indexes),
+                "children": [
+                    {
+                        "job_id": f"{stage}-{block}-{array_index}",
+                        "array_index": array_index,
+                        "matrix_index": matrix_index,
+                        "status": "SUCCEEDED",
+                        "attempts": [{"log_stream": "stream"}],
+                    }
+                    for array_index, matrix_index in enumerate(matrix_indexes)
+                ],
+            },
+        )
+
+    campaign_spec = _load_json(V2_DIR / "campaign.json")
+    add_array("food_receipt_positive", "operational_array5", campaign_spec["blocks"]["food_receipt_positive"]["seeds"][:5])
+    add_array("food_receipt_null", "operational_array5", campaign_spec["blocks"]["food_receipt_null"]["seeds"][:5])
+    add_array("renewal_boarding_active", "scientific_array24", campaign_spec["blocks"]["renewal_boarding_active"]["seeds"][:24])
+    add_array("renewal_boarding_null", "operational_array5", campaign_spec["blocks"]["renewal_boarding_null"]["seeds"][:5])
+    batch_path = tmp_path / "canary_batch.json"
+    batch_path.write_text(json.dumps({"submissions": submissions}), encoding="utf-8")
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(evidence, "write_json", lambda path, payload: captured.setdefault("report", payload))
+    args = SimpleNamespace(
+        batch_report=batch_path,
+        artifact_root=tmp_path / "empty-artifacts",
+        target_stage="canary",
+        fetch_logs=False,
+        output=tmp_path / "lineage.json",
+        profile="picard",
+        region="us-east-1",
+    )
+
+    assert evidence.lineage_report(args) == 2
+    report = captured["report"]
+    assert len(report["rows"]) == 39
+    assert not any(row["execution_credit"] == "missing_production_target" for row in report["rows"])
+    assert all(row["execution_credit"] == "missing_artifact" for row in report["rows"])
+
+
+def test_v2_cost_report_includes_missing_artifact_child_runtime(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_v2_module("execution_evidence.py", "execution_evidence_missing_artifact_cost")
+    batch_path = tmp_path / "batch.json"
+    batch_path.write_text(
+        json.dumps(
+            {
+                "submissions": [
+                    {
+                        "stage": "production",
+                        "block": "food_receipt_positive",
+                        "job_id": "prod-job",
+                        "created_at_ms": 0,
+                        "children": [
+                            {
+                                "matrix_index": 0,
+                                "started_at_ms": 0,
+                                "stopped_at_ms": 3_600_000,
+                                "attempts": [{"started_at_ms": 0, "stopped_at_ms": 3_600_000}],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ),
+        encoding="utf-8",
+    )
+    lineage_path = tmp_path / "lineage.json"
+    lineage_path.write_text(
+        json.dumps({"rows": [{"matrix_index": 0, "execution_credit": "missing_artifact"}]}),
+        encoding="utf-8",
+    )
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(evidence, "write_json", lambda path, payload: captured.setdefault("report", payload))
+    args = SimpleNamespace(batch_report=batch_path, lineage_report=lineage_path, output=tmp_path / "cost.json")
+
+    assert evidence.cost_report(args) == 0
+    report = captured["report"]
+    assert report["lineage"]["unclassified_lineage_runtime_hours"] == pytest.approx(1.0)
+    assert report["all_production_child_direct_slot_cost_including_noops_usd"] == pytest.approx([0.02, 0.04])
