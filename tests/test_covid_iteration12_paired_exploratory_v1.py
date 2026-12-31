@@ -52,6 +52,7 @@ from campaigns.covid.iteration12_paired_exploratory_v1.validate import (
     validate as validate_iteration12_artifacts,
 )
 from campaigns.covid.regime1_exploratory_v1.execution_audit import (  # noqa: E402
+    campaign_execution_pin_errors,
     canonical_args_sha256,
 )
 from engines.scenario_schedule import apply_scheduled_protocol_end_day  # noqa: E402
@@ -491,7 +492,7 @@ def _synthetic_iteration12_founder_cell(
     return payload
 
 
-def test_manifest_and_design_pre_execution_structure() -> None:
+def test_manifest_and_design_pinned_pre_execution_structure() -> None:
     spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
     design = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
     validate_iteration12_design_constants(design)
@@ -519,9 +520,8 @@ def test_manifest_and_design_pre_execution_structure() -> None:
         "pretty-printed UTF-8 per-cell JSON object with trailing newline, "
         "matching canonical entrypoint artifact formatting"
     )
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["engine_tree_sha256"] is not None
+    assert campaign_execution_pin_errors(spec) == []
     assert spec["execution_lock"] == {
         "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": True,
         "engine_tree_sha256_pin_required": True,
@@ -675,10 +675,14 @@ def test_execution_lock_allows_only_machine_authorized_canary_shapes() -> None:
         )
 
 
-def test_tier1_static_gate_passes_only_with_future_real_pins() -> None:
+def test_tier1_static_gate_passes_with_real_pins_and_rejects_null_pins() -> None:
     spec = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
+    unpinned_spec = copy.deepcopy(spec)
+    unpinned_spec["image_digest"] = None
+    unpinned_spec["engine_git_sha"] = None
+    unpinned_spec["engine_tree_sha256"] = None
     unpinned = run_tier1_manifest_gate(
-        spec,
+        unpinned_spec,
         block_name="subclin_legacy_empirical_t2320",
         repo_root=REPO_ROOT,
     )
@@ -686,12 +690,8 @@ def test_tier1_static_gate_passes_only_with_future_real_pins() -> None:
     failed = [check.name for check in unpinned.checks if not check.passed]
     assert failed == ["manifest_pins"]
 
-    pinned = copy.deepcopy(spec)
-    pinned["image_digest"] = TEST_IMAGE_DIGEST
-    pinned["engine_git_sha"] = TEST_ENGINE_GIT_SHA
-    pinned["engine_tree_sha256"] = TEST_ENGINE_TREE_SHA256
-    for block_id in pinned["blocks"]:
-        gate = run_tier1_manifest_gate(pinned, block_name=block_id, repo_root=REPO_ROOT)
+    for block_id in spec["blocks"]:
+        gate = run_tier1_manifest_gate(spec, block_name=block_id, repo_root=REPO_ROOT)
         assert gate.passed, [check.detail for check in gate.checks if not check.passed]
 
 
