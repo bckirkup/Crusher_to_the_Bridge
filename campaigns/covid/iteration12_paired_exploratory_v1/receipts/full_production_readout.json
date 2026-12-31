@@ -1,0 +1,2687 @@
+{
+  "schema": "crusher/covid-iteration12-paired-exploratory-v1/readout/v1",
+  "campaign_id": "COVID-ITERATION12-PAIRED-EXPLORATORY-V1",
+  "campaign_name": "covid_iteration12_paired_exploratory_v1",
+  "smoke_sample": false,
+  "valid": true,
+  "status": "complete_structural_evidence",
+  "errors": [],
+  "completeness": {
+    "subclin_legacy_empirical_t2320": {
+      "cells_expected": 160,
+      "cells_present": 160,
+      "unique_seeds_present": 160,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 86,
+      "complete": true,
+      "errors": []
+    },
+    "subclin_clinical_only_empirical_t2320": {
+      "cells_expected": 160,
+      "cells_present": 160,
+      "unique_seeds_present": 160,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 86,
+      "complete": true,
+      "errors": []
+    },
+    "c1sym_disembark_off_end34_empirical_t2320": {
+      "cells_expected": 160,
+      "cells_present": 160,
+      "unique_seeds_present": 160,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 86,
+      "complete": true,
+      "errors": []
+    },
+    "c1sym_disembark_on_end34_empirical_t2320": {
+      "cells_expected": 160,
+      "cells_present": 160,
+      "unique_seeds_present": 160,
+      "missing_seeds": [],
+      "extra_seeds": [],
+      "duplicate_seeds": [],
+      "malformed_seed_cells": 0,
+      "contract_issue_counts": {},
+      "n_founders": 86,
+      "complete": true,
+      "errors": []
+    }
+  },
+  "input_artifact_audit": {
+    "unrecognized_cells": 0,
+    "unrecognized_paths": []
+  },
+  "theta_selection_performed": false,
+  "blocks": {
+    "subclin_legacy_empirical_t2320": {
+      "block_id": "subclin_legacy_empirical_t2320",
+      "contrast_id": "subclinical_predicate_mode",
+      "arm_label": "legacy_subclinical_predicate",
+      "theta": 2320.0,
+      "subclinical_predicate_mode": "legacy",
+      "sop017_deddept_end_day": 30,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 160,
+      "cells_expected": 160,
+      "n_founders": 86,
+      "founder_rate": 0.5375,
+      "zero_infection_cells": 8,
+      "zero_infection_share_of_present": 0.05,
+      "saturation_diagnostics": {
+        "statistic": "cohort_median_pre_day16_attack_rate",
+        "ceiling": 0.25,
+        "evidence_cells": 160,
+        "missing_evidence_cells": 0,
+        "median_pre_day16_attack_rate": 0.17178658043654002,
+        "max_pre_day16_attack_rate": 0.3185125303152789,
+        "upper_tail_count_diagnostic_only": 28,
+        "upper_tail_seeds_diagnostic_only": [
+          20610103,
+          20610128,
+          20610135,
+          20610144,
+          20610160,
+          20610161,
+          20610163,
+          20610166,
+          20610170,
+          20610173,
+          20610177,
+          20610186,
+          20610190,
+          20610193,
+          20610203,
+          20610205,
+          20610207,
+          20610209,
+          20610212,
+          20610214,
+          20610221,
+          20610229,
+          20610230,
+          20610242,
+          20610244,
+          20610245,
+          20610249,
+          20610256
+        ],
+        "cohort_median_within_ceiling": true
+      },
+      "founder_metrics": {
+        "before_share": {
+          "n": 86,
+          "median": 0.2644284128745838,
+          "mean": 0.26688121011500593,
+          "ci95_low": 0.2504612546125461,
+          "ci95_high": 0.277992277992278
+        },
+        "during_passenger": {
+          "n": 86,
+          "median": 159.0,
+          "mean": 156.63953488372093,
+          "ci95_low": 153.0,
+          "ci95_high": 162.0
+        },
+        "capture_serial_icc": {
+          "n": 86,
+          "median": 0.7580839297332466,
+          "mean": 0.7545213015362147,
+          "ci95_low": 0.7523893554410629,
+          "ci95_high": 0.7632037772991266
+        },
+        "t4_founder_share": {
+          "n": 86,
+          "median": 0.4227953051724287,
+          "mean": 0.4226352809125742,
+          "ci95_low": 0.4200997506234414,
+          "ci95_high": 0.4274714177121464
+        },
+        "passenger_day31_t4": {
+          "n": 86,
+          "median": 0.3715178513660207,
+          "mean": 0.3739548461610456,
+          "ci95_low": 0.3673946418676232,
+          "ci95_high": 0.38037376009192225
+        },
+        "crew_day31_t4": {
+          "n": 86,
+          "median": 0.5710916442048517,
+          "mean": 0.5682121576358723,
+          "ci95_low": 0.5622641509433962,
+          "ci95_high": 0.5752264869911928
+        },
+        "realized_gt_overall_days": {
+          "n": 86,
+          "median": 3.9232219688146994,
+          "mean": 3.9300439862764533,
+          "ci95_low": 3.8874382724450487,
+          "ci95_high": 3.960716482164822
+        },
+        "realized_gt_gen1_days": {
+          "n": 86,
+          "median": 4.982492997198879,
+          "mean": 4.993286152662733,
+          "ci95_low": 4.894942067736185,
+          "ci95_high": 5.086404914529915
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 86,
+          "median": 3.9164856937226444,
+          "mean": 3.9141120542028953,
+          "ci95_low": 3.8732681067320525,
+          "ci95_high": 3.945381231671554
+        }
+      },
+      "step1_swab_allocation_totals": {
+        "n": 86,
+        "median": 1796.5,
+        "mean": 1771.9186046511627,
+        "ci95_low": 1722.9875,
+        "ci95_high": 1854.0
+      },
+      "step1_swab_allocation": {
+        "passenger": {
+          "swabs": {
+            "n": 86,
+            "median": 1333.5,
+            "mean": 1308.1046511627908,
+            "ci95_low": 1308.0,
+            "ci95_high": 1354.0124999999998
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 922.0,
+            "mean": 910.2674418604652,
+            "ci95_low": 888.0,
+            "ci95_high": 963.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 397.0,
+            "mean": 397.83720930232556,
+            "ci95_low": 391.0,
+            "ci95_high": 403.5
+          },
+          "positives": {
+            "n": 86,
+            "median": 553.5,
+            "mean": 542.9767441860465,
+            "ci95_low": 540.5,
+            "ci95_high": 571.0
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.41354733796114695,
+            "mean": 0.414658580057772,
+            "ci95_low": 0.41025806099197804,
+            "ci95_high": 0.4175018566909641
+          }
+        },
+        "crew": {
+          "swabs": {
+            "n": 86,
+            "median": 468.0,
+            "mean": 463.8139534883721,
+            "ci95_low": 438.0,
+            "ci95_high": 490.5
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 338.0,
+            "mean": 333.0813953488372,
+            "ci95_low": 312.0,
+            "ci95_high": 358.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 132.5,
+            "mean": 130.7325581395349,
+            "ci95_low": 125.5,
+            "ci95_high": 138.0
+          },
+          "positives": {
+            "n": 86,
+            "median": 190.5,
+            "mean": 190.6860465116279,
+            "ci95_low": 180.4875,
+            "ci95_high": 203.0
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.4093425025159343,
+            "mean": 0.40995687452910784,
+            "ci95_low": 0.40406976744186046,
+            "ci95_high": 0.4164588528678304
+          }
+        },
+        "total": {
+          "swabs": {
+            "n": 86,
+            "median": 1796.5,
+            "mean": 1771.9186046511627,
+            "ci95_low": 1722.9875,
+            "ci95_high": 1854.0
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 1266.5,
+            "mean": 1243.3488372093022,
+            "ci95_low": 1185.5,
+            "ci95_high": 1312.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 531.0,
+            "mean": 528.5697674418604,
+            "ci95_low": 527.0,
+            "ci95_high": 535.0
+          },
+          "positives": {
+            "n": 86,
+            "median": 754.0,
+            "mean": 733.6627906976744,
+            "ci95_low": 715.0,
+            "ci95_high": 770.0
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.41142644215275537,
+            "mean": 0.4134204679872859,
+            "ci95_low": 0.40957974050065227,
+            "ci95_high": 0.4152986023128274
+          }
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 86,
+        "passenger": {
+          "n_cells": 86,
+          "swabs_total": 223530,
+          "swabs_median": 2595.0,
+          "positives_total": 49016,
+          "positives_median": 578.5,
+          "positivity_pooled": 0.21928152820650473,
+          "positive_share_pooled": 0.749308262630895,
+          "positive_share_median": 0.7521492519009075,
+          "currently_symptomatic_total": 30743,
+          "currently_asymptomatic_total": 18273,
+          "subclinical_positives_total": 11135,
+          "t4_asymptomatic_share_pooled": 0.37279663783254446,
+          "t4_asymptomatic_share_median": 0.3715178513660207
+        },
+        "crew": {
+          "n_cells": 86,
+          "swabs_total": 39888,
+          "swabs_median": 468.0,
+          "positives_total": 16399,
+          "positives_median": 190.5,
+          "positivity_pooled": 0.41112615322904134,
+          "positive_share_pooled": 0.25069173736910494,
+          "positive_share_median": 0.24785074809909247,
+          "currently_symptomatic_total": 7070,
+          "currently_asymptomatic_total": 9329,
+          "subclinical_positives_total": 7454,
+          "t4_asymptomatic_share_pooled": 0.5688761509848161,
+          "t4_asymptomatic_share_median": 0.5710916442048517
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 86,
+        "n_cells_with_tree": 86,
+        "n_window_edges_total": 59706,
+        "n_resolved_edges_total": 59706,
+        "overall": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 59706,
+          "edge_weighted_mean_days": 3.932732891166717,
+          "cell_mean_median_days": 3.9232219688146994,
+          "cell_median_median_days": 3.6666666666666665
+        },
+        "gen_1": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 848,
+          "edge_weighted_mean_days": 5.0171481918239,
+          "cell_mean_median_days": 4.982492997198879,
+          "cell_median_median_days": 4.927083333333333
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 58858,
+          "edge_weighted_mean_days": 3.917109115724852,
+          "cell_mean_median_days": 3.9164856937226444,
+          "cell_median_median_days": 3.645833333333333
+        }
+      },
+      "cohort_forward_generation_time": {
+        "schema": "crusher/cohort-forward-generation-time-aggregate/v1",
+        "n_cells": 86,
+        "n_cells_with_tree": 86,
+        "n_selected_sources_total": 22186,
+        "n_selected_edges_total": 60235,
+        "n_selected_sources_with_zero_edges_total": 6428,
+        "mean_secondary_edges_per_source_pooled": 2.7150004507346974,
+        "n_post_cutoff_edges_excluded_total": 42,
+        "n_unselected_source_edges_total": 33144,
+        "n_unresolved_source_edges_total": 0,
+        "follow_through_day": 25,
+        "overall": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 60235,
+          "edge_weighted_mean_days": 4.420972026230596,
+          "cell_mean_median_days": 4.418004191321499,
+          "cell_median_median_days": 4.0625
+        },
+        "by_target_generation": {
+          "gen_1": {
+            "n_cells_with_edges": 86,
+            "n_edges_total": 848,
+            "edge_weighted_mean_days": 5.0171481918239,
+            "cell_mean_median_days": 4.982492997198879,
+            "cell_median_median_days": 4.927083333333333
+          },
+          "gen_2_plus": {
+            "n_cells_with_edges": 86,
+            "n_edges_total": 59387,
+            "edge_weighted_mean_days": 4.412459095986214,
+            "cell_mean_median_days": 4.41150125334494,
+            "cell_median_median_days": 4.041666666666667
+          }
+        },
+        "short_incubation_source": {
+          "threshold_days": 3.5,
+          "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+          "coverage": "complete",
+          "n_edges": 60235,
+          "n_edges_with_known_source_incubation": 60235,
+          "n_edges_missing_source_incubation": 0,
+          "n_short_incubation_source_edges": 9749,
+          "contributor_share": 0.1618494230928862
+        },
+        "short_incubation_source_by_target_generation": {
+          "gen_1": {
+            "threshold_days": 3.5,
+            "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+            "coverage": "complete",
+            "n_edges": 848,
+            "n_edges_with_known_source_incubation": 848,
+            "n_edges_missing_source_incubation": 0,
+            "n_short_incubation_source_edges": 0,
+            "contributor_share": 0.0
+          },
+          "gen_2_plus": {
+            "threshold_days": 3.5,
+            "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+            "coverage": "complete",
+            "n_edges": 59387,
+            "n_edges_with_known_source_incubation": 59387,
+            "n_edges_missing_source_incubation": 0,
+            "n_short_incubation_source_edges": 9749,
+            "contributor_share": 0.16416050650815836
+          }
+        },
+        "by_source_cohort": {
+          "imported_seed": {
+            "n_sources_total": 86,
+            "n_sources_with_edges_total": 86,
+            "n_sources_with_zero_edges_total": 0,
+            "mean_secondary_edges_per_source_pooled": 9.86046511627907,
+            "n_post_cutoff_edges_excluded_total": 0,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 848,
+              "edge_weighted_mean_days": 5.0171481918239,
+              "cell_mean_median_days": 4.982492997198879,
+              "cell_median_median_days": 4.927083333333333
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 848,
+                "edge_weighted_mean_days": 5.0171481918239,
+                "cell_mean_median_days": 4.982492997198879,
+                "cell_median_median_days": 4.927083333333333
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 848,
+              "n_edges_with_known_source_incubation": 848,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 0,
+              "contributor_share": 0.0
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 848,
+                "n_edges_with_known_source_incubation": 848,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": 0.0
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              }
+            }
+          },
+          "d0_5": {
+            "n_sources_total": 3013,
+            "n_sources_with_edges_total": 2646,
+            "n_sources_with_zero_edges_total": 367,
+            "mean_secondary_edges_per_source_pooled": 5.177895784931962,
+            "n_post_cutoff_edges_excluded_total": 0,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 15601,
+              "edge_weighted_mean_days": 4.9314600559793185,
+              "cell_mean_median_days": 4.980031903860029,
+              "cell_median_median_days": 4.666666666666667
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 15601,
+                "edge_weighted_mean_days": 4.9314600559793185,
+                "cell_mean_median_days": 4.980031903860029,
+                "cell_median_median_days": 4.666666666666667
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 15601,
+              "n_edges_with_known_source_incubation": 15601,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 2185,
+              "contributor_share": 0.14005512467149542
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 15601,
+                "n_edges_with_known_source_incubation": 15601,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 2185,
+                "contributor_share": 0.14005512467149542
+              }
+            }
+          },
+          "d6_10": {
+            "n_sources_total": 19087,
+            "n_sources_with_edges_total": 13026,
+            "n_sources_with_zero_edges_total": 6061,
+            "mean_secondary_edges_per_source_pooled": 2.294022109289045,
+            "n_post_cutoff_edges_excluded_total": 42,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 43786,
+              "edge_weighted_mean_days": 4.227538482620016,
+              "cell_mean_median_days": 4.219362067315882,
+              "cell_median_median_days": 3.9166666666666665
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 43786,
+                "edge_weighted_mean_days": 4.227538482620016,
+                "cell_mean_median_days": 4.219362067315882,
+                "cell_median_median_days": 3.9166666666666665
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 43786,
+              "n_edges_with_known_source_incubation": 43786,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 7564,
+              "contributor_share": 0.17274928059197003
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 43786,
+                "n_edges_with_known_source_incubation": 43786,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 7564,
+                "contributor_share": 0.17274928059197003
+              }
+            }
+          }
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 160,
+        "initial_day0_passenger_mean_cabin_size_median": 1.9985007496251874,
+        "initial_day0_crew_mean_cabin_size_median": 1.71875,
+        "end_of_run_crew_mean_cabin_size_median": 1.71875,
+        "disembarkation_armed_cells": 0,
+        "quarantine_crew_berthing_active_at_end_cells": 0
+      }
+    },
+    "subclin_clinical_only_empirical_t2320": {
+      "block_id": "subclin_clinical_only_empirical_t2320",
+      "contrast_id": "subclinical_predicate_mode",
+      "arm_label": "clinical_only_subclinical_predicate",
+      "theta": 2320.0,
+      "subclinical_predicate_mode": "clinical_only",
+      "sop017_deddept_end_day": 30,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 160,
+      "cells_expected": 160,
+      "n_founders": 86,
+      "founder_rate": 0.5375,
+      "zero_infection_cells": 8,
+      "zero_infection_share_of_present": 0.05,
+      "saturation_diagnostics": {
+        "statistic": "cohort_median_pre_day16_attack_rate",
+        "ceiling": 0.25,
+        "evidence_cells": 160,
+        "missing_evidence_cells": 0,
+        "median_pre_day16_attack_rate": 0.17178658043654002,
+        "max_pre_day16_attack_rate": 0.3185125303152789,
+        "upper_tail_count_diagnostic_only": 28,
+        "upper_tail_seeds_diagnostic_only": [
+          20610103,
+          20610128,
+          20610135,
+          20610144,
+          20610160,
+          20610161,
+          20610163,
+          20610166,
+          20610170,
+          20610173,
+          20610177,
+          20610186,
+          20610190,
+          20610193,
+          20610203,
+          20610205,
+          20610207,
+          20610209,
+          20610212,
+          20610214,
+          20610221,
+          20610229,
+          20610230,
+          20610242,
+          20610244,
+          20610245,
+          20610249,
+          20610256
+        ],
+        "cohort_median_within_ceiling": true
+      },
+      "founder_metrics": {
+        "before_share": {
+          "n": 86,
+          "median": 0.26827956989247315,
+          "mean": 0.27022887165255577,
+          "ci95_low": 0.2465686274509804,
+          "ci95_high": 0.2849308671784242
+        },
+        "during_passenger": {
+          "n": 86,
+          "median": 164.0,
+          "mean": 163.77906976744185,
+          "ci95_low": 158.0,
+          "ci95_high": 170.0
+        },
+        "capture_serial_icc": {
+          "n": 86,
+          "median": 0.6954499020313833,
+          "mean": 0.6887817492941609,
+          "ci95_low": 0.6847335140018067,
+          "ci95_high": 0.6995980262121466
+        },
+        "t4_founder_share": {
+          "n": 86,
+          "median": 0.3004747168890516,
+          "mean": 0.303315446992033,
+          "ci95_low": 0.2937188833570412,
+          "ci95_high": 0.3084370677731674
+        },
+        "passenger_day31_t4": {
+          "n": 86,
+          "median": 0.31352976014213796,
+          "mean": 0.3174575528422085,
+          "ci95_low": 0.3086651272673883,
+          "ci95_high": 0.3218335526981877
+        },
+        "crew_day31_t4": {
+          "n": 86,
+          "median": 0.23252032520325205,
+          "mean": 0.23160824285200102,
+          "ci95_low": 0.2222222222222222,
+          "ci95_high": 0.23880597014925373
+        },
+        "realized_gt_overall_days": {
+          "n": 86,
+          "median": 3.9232219688146994,
+          "mean": 3.9300439862764533,
+          "ci95_low": 3.8874382724450487,
+          "ci95_high": 3.960716482164822
+        },
+        "realized_gt_gen1_days": {
+          "n": 86,
+          "median": 4.982492997198879,
+          "mean": 4.993286152662733,
+          "ci95_low": 4.894942067736185,
+          "ci95_high": 5.086404914529915
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 86,
+          "median": 3.9164856937226444,
+          "mean": 3.9141120542028953,
+          "ci95_low": 3.8732681067320525,
+          "ci95_high": 3.945381231671554
+        }
+      },
+      "step1_swab_allocation_totals": {
+        "n": 86,
+        "median": 1469.0,
+        "mean": 1438.3023255813953,
+        "ci95_low": 1411.975,
+        "ci95_high": 1524.5
+      },
+      "step1_swab_allocation": {
+        "passenger": {
+          "swabs": {
+            "n": 86,
+            "median": 1194.5,
+            "mean": 1160.0813953488373,
+            "ci95_low": 1136.5,
+            "ci95_high": 1222.0
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 778.5,
+            "mean": 757.0813953488372,
+            "ci95_low": 731.0,
+            "ci95_high": 801.5
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 407.5,
+            "mean": 403.0,
+            "ci95_low": 401.5,
+            "ci95_high": 417.0
+          },
+          "positives": {
+            "n": 86,
+            "median": 478.0,
+            "mean": 464.5813953488372,
+            "ci95_low": 456.5,
+            "ci95_high": 493.5
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.3989138719512195,
+            "mean": 0.40009007782916106,
+            "ci95_low": 0.3969455664824185,
+            "ci95_high": 0.4023479124285576
+          }
+        },
+        "crew": {
+          "swabs": {
+            "n": 86,
+            "median": 285.0,
+            "mean": 278.22093023255815,
+            "ci95_low": 265.5,
+            "ci95_high": 296.0
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 190.0,
+            "mean": 189.17441860465115,
+            "ci95_low": 182.0,
+            "ci95_high": 202.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 91.0,
+            "mean": 89.04651162790698,
+            "ci95_low": 84.0,
+            "ci95_high": 96.0
+          },
+          "positives": {
+            "n": 86,
+            "median": 117.0,
+            "mean": 112.81395348837209,
+            "ci95_low": 107.0,
+            "ci95_high": 120.0
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.4086395101171459,
+            "mean": 0.40639991436515777,
+            "ci95_low": 0.40202702702702703,
+            "ci95_high": 0.4178311632740388
+          }
+        },
+        "total": {
+          "swabs": {
+            "n": 86,
+            "median": 1469.0,
+            "mean": 1438.3023255813953,
+            "ci95_low": 1411.975,
+            "ci95_high": 1524.5
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 969.0,
+            "mean": 946.2558139534884,
+            "ci95_low": 925.0,
+            "ci95_high": 1008.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 504.5,
+            "mean": 492.04651162790697,
+            "ci95_low": 488.0,
+            "ci95_high": 516.0
+          },
+          "positives": {
+            "n": 86,
+            "median": 598.0,
+            "mean": 577.3953488372093,
+            "ci95_low": 564.0,
+            "ci95_high": 615.0
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.4021029500363124,
+            "mean": 0.40105600480807585,
+            "ci95_low": 0.3984732824427481,
+            "ci95_high": 0.4038428464340601
+          }
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 86,
+        "passenger": {
+          "n_cells": 86,
+          "swabs_total": 239491,
+          "swabs_median": 2778.0,
+          "positives_total": 47253,
+          "positives_median": 560.5,
+          "positivity_pooled": 0.19730595304207674,
+          "positive_share_pooled": 0.8296549907821965,
+          "positive_share_median": 0.8311899133175729,
+          "currently_symptomatic_total": 32339,
+          "currently_asymptomatic_total": 14914,
+          "subclinical_positives_total": 7187,
+          "t4_asymptomatic_share_pooled": 0.31562017226419486,
+          "t4_asymptomatic_share_median": 0.31352976014213796
+        },
+        "crew": {
+          "n_cells": 86,
+          "swabs_total": 23927,
+          "swabs_median": 285.0,
+          "positives_total": 9702,
+          "positives_median": 117.0,
+          "positivity_pooled": 0.40548334517490703,
+          "positive_share_pooled": 0.17034500921780352,
+          "positive_share_median": 0.16881008668242709,
+          "currently_symptomatic_total": 7449,
+          "currently_asymptomatic_total": 2253,
+          "subclinical_positives_total": 1068,
+          "t4_asymptomatic_share_pooled": 0.23222016079158936,
+          "t4_asymptomatic_share_median": 0.23252032520325205
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 86,
+        "n_cells_with_tree": 86,
+        "n_window_edges_total": 59706,
+        "n_resolved_edges_total": 59706,
+        "overall": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 59706,
+          "edge_weighted_mean_days": 3.932732891166717,
+          "cell_mean_median_days": 3.9232219688146994,
+          "cell_median_median_days": 3.6666666666666665
+        },
+        "gen_1": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 848,
+          "edge_weighted_mean_days": 5.0171481918239,
+          "cell_mean_median_days": 4.982492997198879,
+          "cell_median_median_days": 4.927083333333333
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 58858,
+          "edge_weighted_mean_days": 3.917109115724852,
+          "cell_mean_median_days": 3.9164856937226444,
+          "cell_median_median_days": 3.645833333333333
+        }
+      },
+      "cohort_forward_generation_time": {
+        "schema": "crusher/cohort-forward-generation-time-aggregate/v1",
+        "n_cells": 86,
+        "n_cells_with_tree": 86,
+        "n_selected_sources_total": 22186,
+        "n_selected_edges_total": 60262,
+        "n_selected_sources_with_zero_edges_total": 6396,
+        "mean_secondary_edges_per_source_pooled": 2.7162174344181014,
+        "n_post_cutoff_edges_excluded_total": 45,
+        "n_unselected_source_edges_total": 33520,
+        "n_unresolved_source_edges_total": 0,
+        "follow_through_day": 25,
+        "overall": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 60262,
+          "edge_weighted_mean_days": 4.421573711459957,
+          "cell_mean_median_days": 4.410841129591129,
+          "cell_median_median_days": 4.052083333333334
+        },
+        "by_target_generation": {
+          "gen_1": {
+            "n_cells_with_edges": 86,
+            "n_edges_total": 848,
+            "edge_weighted_mean_days": 5.0171481918239,
+            "cell_mean_median_days": 4.982492997198879,
+            "cell_median_median_days": 4.927083333333333
+          },
+          "gen_2_plus": {
+            "n_cells_with_edges": 86,
+            "n_edges_total": 59414,
+            "edge_weighted_mean_days": 4.413073237508555,
+            "cell_mean_median_days": 4.395940581945683,
+            "cell_median_median_days": 4.041666666666667
+          }
+        },
+        "short_incubation_source": {
+          "threshold_days": 3.5,
+          "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+          "coverage": "complete",
+          "n_edges": 60262,
+          "n_edges_with_known_source_incubation": 60262,
+          "n_edges_missing_source_incubation": 0,
+          "n_short_incubation_source_edges": 9751,
+          "contributor_share": 0.16181009591450665
+        },
+        "short_incubation_source_by_target_generation": {
+          "gen_1": {
+            "threshold_days": 3.5,
+            "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+            "coverage": "complete",
+            "n_edges": 848,
+            "n_edges_with_known_source_incubation": 848,
+            "n_edges_missing_source_incubation": 0,
+            "n_short_incubation_source_edges": 0,
+            "contributor_share": 0.0
+          },
+          "gen_2_plus": {
+            "threshold_days": 3.5,
+            "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+            "coverage": "complete",
+            "n_edges": 59414,
+            "n_edges_with_known_source_incubation": 59414,
+            "n_edges_missing_source_incubation": 0,
+            "n_short_incubation_source_edges": 9751,
+            "contributor_share": 0.16411956777863804
+          }
+        },
+        "by_source_cohort": {
+          "imported_seed": {
+            "n_sources_total": 86,
+            "n_sources_with_edges_total": 86,
+            "n_sources_with_zero_edges_total": 0,
+            "mean_secondary_edges_per_source_pooled": 9.86046511627907,
+            "n_post_cutoff_edges_excluded_total": 0,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 848,
+              "edge_weighted_mean_days": 5.0171481918239,
+              "cell_mean_median_days": 4.982492997198879,
+              "cell_median_median_days": 4.927083333333333
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 848,
+                "edge_weighted_mean_days": 5.0171481918239,
+                "cell_mean_median_days": 4.982492997198879,
+                "cell_median_median_days": 4.927083333333333
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 848,
+              "n_edges_with_known_source_incubation": 848,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 0,
+              "contributor_share": 0.0
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 848,
+                "n_edges_with_known_source_incubation": 848,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": 0.0
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              }
+            }
+          },
+          "d0_5": {
+            "n_sources_total": 3013,
+            "n_sources_with_edges_total": 2649,
+            "n_sources_with_zero_edges_total": 364,
+            "mean_secondary_edges_per_source_pooled": 5.180550945901095,
+            "n_post_cutoff_edges_excluded_total": 0,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 15609,
+              "edge_weighted_mean_days": 4.935824951416917,
+              "cell_mean_median_days": 4.983550365569176,
+              "cell_median_median_days": 4.645833333333334
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 15609,
+                "edge_weighted_mean_days": 4.935824951416917,
+                "cell_mean_median_days": 4.983550365569176,
+                "cell_median_median_days": 4.645833333333334
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 15609,
+              "n_edges_with_known_source_incubation": 15609,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 2185,
+              "contributor_share": 0.1399833429431738
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 15609,
+                "n_edges_with_known_source_incubation": 15609,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 2185,
+                "contributor_share": 0.1399833429431738
+              }
+            }
+          },
+          "d6_10": {
+            "n_sources_total": 19087,
+            "n_sources_with_edges_total": 13055,
+            "n_sources_with_zero_edges_total": 6032,
+            "mean_secondary_edges_per_source_pooled": 2.2950175512128674,
+            "n_post_cutoff_edges_excluded_total": 45,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 43805,
+              "edge_weighted_mean_days": 4.226801544724726,
+              "cell_mean_median_days": 4.223231052873441,
+              "cell_median_median_days": 3.9166666666666665
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 43805,
+                "edge_weighted_mean_days": 4.226801544724726,
+                "cell_mean_median_days": 4.223231052873441,
+                "cell_median_median_days": 3.9166666666666665
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 43805,
+              "n_edges_with_known_source_incubation": 43805,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 7566,
+              "contributor_share": 0.1727200091313777
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 43805,
+                "n_edges_with_known_source_incubation": 43805,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 7566,
+                "contributor_share": 0.1727200091313777
+              }
+            }
+          }
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 160,
+        "initial_day0_passenger_mean_cabin_size_median": 1.9985007496251874,
+        "initial_day0_crew_mean_cabin_size_median": 1.71875,
+        "end_of_run_crew_mean_cabin_size_median": 1.71875,
+        "disembarkation_armed_cells": 0,
+        "quarantine_crew_berthing_active_at_end_cells": 0
+      }
+    },
+    "c1sym_disembark_off_end34_empirical_t2320": {
+      "block_id": "c1sym_disembark_off_end34_empirical_t2320",
+      "contrast_id": "c1_symmetric_sop_end34",
+      "arm_label": "disembark_off_sop_end34",
+      "theta": 2320.0,
+      "subclinical_predicate_mode": "legacy",
+      "sop017_deddept_end_day": 34,
+      "dp_feb19_21_disembarkation": false,
+      "cells_present": 160,
+      "cells_expected": 160,
+      "n_founders": 86,
+      "founder_rate": 0.5375,
+      "zero_infection_cells": 8,
+      "zero_infection_share_of_present": 0.05,
+      "saturation_diagnostics": {
+        "statistic": "cohort_median_pre_day16_attack_rate",
+        "ceiling": 0.25,
+        "evidence_cells": 160,
+        "missing_evidence_cells": 0,
+        "median_pre_day16_attack_rate": 0.17178658043654002,
+        "max_pre_day16_attack_rate": 0.3185125303152789,
+        "upper_tail_count_diagnostic_only": 28,
+        "upper_tail_seeds_diagnostic_only": [
+          20610103,
+          20610128,
+          20610135,
+          20610144,
+          20610160,
+          20610161,
+          20610163,
+          20610166,
+          20610170,
+          20610173,
+          20610177,
+          20610186,
+          20610190,
+          20610193,
+          20610203,
+          20610205,
+          20610207,
+          20610209,
+          20610212,
+          20610214,
+          20610221,
+          20610229,
+          20610230,
+          20610242,
+          20610244,
+          20610245,
+          20610249,
+          20610256
+        ],
+        "cohort_median_within_ceiling": true
+      },
+      "founder_metrics": {
+        "before_share": {
+          "n": 86,
+          "median": 0.26597021335725024,
+          "mean": 0.26683932731618665,
+          "ci95_low": 0.2524624281129857,
+          "ci95_high": 0.27598566308243727
+        },
+        "during_passenger": {
+          "n": 86,
+          "median": 159.0,
+          "mean": 156.63953488372093,
+          "ci95_low": 153.0,
+          "ci95_high": 162.0
+        },
+        "capture_serial_icc": {
+          "n": 86,
+          "median": 0.7565541330920444,
+          "mean": 0.754087154008343,
+          "ci95_low": 0.751931330472103,
+          "ci95_high": 0.7645833333333334
+        },
+        "t4_founder_share": {
+          "n": 86,
+          "median": 0.4227953051724287,
+          "mean": 0.4226352809125742,
+          "ci95_low": 0.4200997506234414,
+          "ci95_high": 0.4274714177121464
+        },
+        "passenger_day31_t4": {
+          "n": 86,
+          "median": 0.3715178513660207,
+          "mean": 0.3739548461610456,
+          "ci95_low": 0.3673946418676232,
+          "ci95_high": 0.38037376009192225
+        },
+        "crew_day31_t4": {
+          "n": 86,
+          "median": 0.5710916442048517,
+          "mean": 0.5682121576358723,
+          "ci95_low": 0.5622641509433962,
+          "ci95_high": 0.5752264869911928
+        },
+        "realized_gt_overall_days": {
+          "n": 86,
+          "median": 3.9232219688146994,
+          "mean": 3.9300439862764533,
+          "ci95_low": 3.8874382724450487,
+          "ci95_high": 3.960716482164822
+        },
+        "realized_gt_gen1_days": {
+          "n": 86,
+          "median": 4.982492997198879,
+          "mean": 4.993286152662733,
+          "ci95_low": 4.894942067736185,
+          "ci95_high": 5.086404914529915
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 86,
+          "median": 3.9164856937226444,
+          "mean": 3.9141120542028953,
+          "ci95_low": 3.8732681067320525,
+          "ci95_high": 3.945381231671554
+        }
+      },
+      "step1_swab_allocation_totals": {
+        "n": 86,
+        "median": 1796.5,
+        "mean": 1771.9186046511627,
+        "ci95_low": 1722.9875,
+        "ci95_high": 1854.0
+      },
+      "step1_swab_allocation": {
+        "passenger": {
+          "swabs": {
+            "n": 86,
+            "median": 1333.5,
+            "mean": 1308.1046511627908,
+            "ci95_low": 1308.0,
+            "ci95_high": 1354.0124999999998
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 922.0,
+            "mean": 910.2674418604652,
+            "ci95_low": 888.0,
+            "ci95_high": 963.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 397.0,
+            "mean": 397.83720930232556,
+            "ci95_low": 391.0,
+            "ci95_high": 403.5
+          },
+          "positives": {
+            "n": 86,
+            "median": 553.5,
+            "mean": 542.9767441860465,
+            "ci95_low": 540.5,
+            "ci95_high": 571.0
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.41354733796114695,
+            "mean": 0.414658580057772,
+            "ci95_low": 0.41025806099197804,
+            "ci95_high": 0.4175018566909641
+          }
+        },
+        "crew": {
+          "swabs": {
+            "n": 86,
+            "median": 468.0,
+            "mean": 463.8139534883721,
+            "ci95_low": 438.0,
+            "ci95_high": 490.5
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 338.0,
+            "mean": 333.0813953488372,
+            "ci95_low": 312.0,
+            "ci95_high": 358.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 132.5,
+            "mean": 130.7325581395349,
+            "ci95_low": 125.5,
+            "ci95_high": 138.0
+          },
+          "positives": {
+            "n": 86,
+            "median": 190.5,
+            "mean": 190.6860465116279,
+            "ci95_low": 180.4875,
+            "ci95_high": 203.0
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.4093425025159343,
+            "mean": 0.40995687452910784,
+            "ci95_low": 0.40406976744186046,
+            "ci95_high": 0.4164588528678304
+          }
+        },
+        "total": {
+          "swabs": {
+            "n": 86,
+            "median": 1796.5,
+            "mean": 1771.9186046511627,
+            "ci95_low": 1722.9875,
+            "ci95_high": 1854.0
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 1266.5,
+            "mean": 1243.3488372093022,
+            "ci95_low": 1185.5,
+            "ci95_high": 1312.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 531.0,
+            "mean": 528.5697674418604,
+            "ci95_low": 527.0,
+            "ci95_high": 535.0
+          },
+          "positives": {
+            "n": 86,
+            "median": 754.0,
+            "mean": 733.6627906976744,
+            "ci95_low": 715.0,
+            "ci95_high": 770.0
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.41142644215275537,
+            "mean": 0.4134204679872859,
+            "ci95_low": 0.40957974050065227,
+            "ci95_high": 0.4152986023128274
+          }
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 86,
+        "passenger": {
+          "n_cells": 86,
+          "swabs_total": 223530,
+          "swabs_median": 2595.0,
+          "positives_total": 49016,
+          "positives_median": 578.5,
+          "positivity_pooled": 0.21928152820650473,
+          "positive_share_pooled": 0.749308262630895,
+          "positive_share_median": 0.7521492519009075,
+          "currently_symptomatic_total": 30743,
+          "currently_asymptomatic_total": 18273,
+          "subclinical_positives_total": 11135,
+          "t4_asymptomatic_share_pooled": 0.37279663783254446,
+          "t4_asymptomatic_share_median": 0.3715178513660207
+        },
+        "crew": {
+          "n_cells": 86,
+          "swabs_total": 39888,
+          "swabs_median": 468.0,
+          "positives_total": 16399,
+          "positives_median": 190.5,
+          "positivity_pooled": 0.41112615322904134,
+          "positive_share_pooled": 0.25069173736910494,
+          "positive_share_median": 0.24785074809909247,
+          "currently_symptomatic_total": 7070,
+          "currently_asymptomatic_total": 9329,
+          "subclinical_positives_total": 7454,
+          "t4_asymptomatic_share_pooled": 0.5688761509848161,
+          "t4_asymptomatic_share_median": 0.5710916442048517
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 86,
+        "n_cells_with_tree": 86,
+        "n_window_edges_total": 59706,
+        "n_resolved_edges_total": 59706,
+        "overall": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 59706,
+          "edge_weighted_mean_days": 3.932732891166717,
+          "cell_mean_median_days": 3.9232219688146994,
+          "cell_median_median_days": 3.6666666666666665
+        },
+        "gen_1": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 848,
+          "edge_weighted_mean_days": 5.0171481918239,
+          "cell_mean_median_days": 4.982492997198879,
+          "cell_median_median_days": 4.927083333333333
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 58858,
+          "edge_weighted_mean_days": 3.917109115724852,
+          "cell_mean_median_days": 3.9164856937226444,
+          "cell_median_median_days": 3.645833333333333
+        }
+      },
+      "cohort_forward_generation_time": {
+        "schema": "crusher/cohort-forward-generation-time-aggregate/v1",
+        "n_cells": 86,
+        "n_cells_with_tree": 86,
+        "n_selected_sources_total": 22186,
+        "n_selected_edges_total": 60235,
+        "n_selected_sources_with_zero_edges_total": 6428,
+        "mean_secondary_edges_per_source_pooled": 2.7150004507346974,
+        "n_post_cutoff_edges_excluded_total": 41,
+        "n_unselected_source_edges_total": 33094,
+        "n_unresolved_source_edges_total": 0,
+        "follow_through_day": 25,
+        "overall": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 60235,
+          "edge_weighted_mean_days": 4.420972026230596,
+          "cell_mean_median_days": 4.418004191321499,
+          "cell_median_median_days": 4.0625
+        },
+        "by_target_generation": {
+          "gen_1": {
+            "n_cells_with_edges": 86,
+            "n_edges_total": 848,
+            "edge_weighted_mean_days": 5.0171481918239,
+            "cell_mean_median_days": 4.982492997198879,
+            "cell_median_median_days": 4.927083333333333
+          },
+          "gen_2_plus": {
+            "n_cells_with_edges": 86,
+            "n_edges_total": 59387,
+            "edge_weighted_mean_days": 4.412459095986214,
+            "cell_mean_median_days": 4.41150125334494,
+            "cell_median_median_days": 4.041666666666667
+          }
+        },
+        "short_incubation_source": {
+          "threshold_days": 3.5,
+          "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+          "coverage": "complete",
+          "n_edges": 60235,
+          "n_edges_with_known_source_incubation": 60235,
+          "n_edges_missing_source_incubation": 0,
+          "n_short_incubation_source_edges": 9749,
+          "contributor_share": 0.1618494230928862
+        },
+        "short_incubation_source_by_target_generation": {
+          "gen_1": {
+            "threshold_days": 3.5,
+            "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+            "coverage": "complete",
+            "n_edges": 848,
+            "n_edges_with_known_source_incubation": 848,
+            "n_edges_missing_source_incubation": 0,
+            "n_short_incubation_source_edges": 0,
+            "contributor_share": 0.0
+          },
+          "gen_2_plus": {
+            "threshold_days": 3.5,
+            "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+            "coverage": "complete",
+            "n_edges": 59387,
+            "n_edges_with_known_source_incubation": 59387,
+            "n_edges_missing_source_incubation": 0,
+            "n_short_incubation_source_edges": 9749,
+            "contributor_share": 0.16416050650815836
+          }
+        },
+        "by_source_cohort": {
+          "imported_seed": {
+            "n_sources_total": 86,
+            "n_sources_with_edges_total": 86,
+            "n_sources_with_zero_edges_total": 0,
+            "mean_secondary_edges_per_source_pooled": 9.86046511627907,
+            "n_post_cutoff_edges_excluded_total": 0,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 848,
+              "edge_weighted_mean_days": 5.0171481918239,
+              "cell_mean_median_days": 4.982492997198879,
+              "cell_median_median_days": 4.927083333333333
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 848,
+                "edge_weighted_mean_days": 5.0171481918239,
+                "cell_mean_median_days": 4.982492997198879,
+                "cell_median_median_days": 4.927083333333333
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 848,
+              "n_edges_with_known_source_incubation": 848,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 0,
+              "contributor_share": 0.0
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 848,
+                "n_edges_with_known_source_incubation": 848,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": 0.0
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              }
+            }
+          },
+          "d0_5": {
+            "n_sources_total": 3013,
+            "n_sources_with_edges_total": 2646,
+            "n_sources_with_zero_edges_total": 367,
+            "mean_secondary_edges_per_source_pooled": 5.177895784931962,
+            "n_post_cutoff_edges_excluded_total": 0,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 15601,
+              "edge_weighted_mean_days": 4.9314600559793185,
+              "cell_mean_median_days": 4.980031903860029,
+              "cell_median_median_days": 4.666666666666667
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 15601,
+                "edge_weighted_mean_days": 4.9314600559793185,
+                "cell_mean_median_days": 4.980031903860029,
+                "cell_median_median_days": 4.666666666666667
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 15601,
+              "n_edges_with_known_source_incubation": 15601,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 2185,
+              "contributor_share": 0.14005512467149542
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 15601,
+                "n_edges_with_known_source_incubation": 15601,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 2185,
+                "contributor_share": 0.14005512467149542
+              }
+            }
+          },
+          "d6_10": {
+            "n_sources_total": 19087,
+            "n_sources_with_edges_total": 13026,
+            "n_sources_with_zero_edges_total": 6061,
+            "mean_secondary_edges_per_source_pooled": 2.294022109289045,
+            "n_post_cutoff_edges_excluded_total": 41,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 43786,
+              "edge_weighted_mean_days": 4.227538482620016,
+              "cell_mean_median_days": 4.219362067315882,
+              "cell_median_median_days": 3.9166666666666665
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 43786,
+                "edge_weighted_mean_days": 4.227538482620016,
+                "cell_mean_median_days": 4.219362067315882,
+                "cell_median_median_days": 3.9166666666666665
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 43786,
+              "n_edges_with_known_source_incubation": 43786,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 7564,
+              "contributor_share": 0.17274928059197003
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 43786,
+                "n_edges_with_known_source_incubation": 43786,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 7564,
+                "contributor_share": 0.17274928059197003
+              }
+            }
+          }
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 160,
+        "initial_day0_passenger_mean_cabin_size_median": 1.9985007496251874,
+        "initial_day0_crew_mean_cabin_size_median": 1.71875,
+        "end_of_run_crew_mean_cabin_size_median": 1.715927750410509,
+        "disembarkation_armed_cells": 0,
+        "quarantine_crew_berthing_active_at_end_cells": 160
+      }
+    },
+    "c1sym_disembark_on_end34_empirical_t2320": {
+      "block_id": "c1sym_disembark_on_end34_empirical_t2320",
+      "contrast_id": "c1_symmetric_sop_end34",
+      "arm_label": "disembark_on_sop_end34",
+      "theta": 2320.0,
+      "subclinical_predicate_mode": "legacy",
+      "sop017_deddept_end_day": 34,
+      "dp_feb19_21_disembarkation": true,
+      "cells_present": 160,
+      "cells_expected": 160,
+      "n_founders": 86,
+      "founder_rate": 0.5375,
+      "zero_infection_cells": 8,
+      "zero_infection_share_of_present": 0.05,
+      "saturation_diagnostics": {
+        "statistic": "cohort_median_pre_day16_attack_rate",
+        "ceiling": 0.25,
+        "evidence_cells": 160,
+        "missing_evidence_cells": 0,
+        "median_pre_day16_attack_rate": 0.17178658043654002,
+        "max_pre_day16_attack_rate": 0.3185125303152789,
+        "upper_tail_count_diagnostic_only": 28,
+        "upper_tail_seeds_diagnostic_only": [
+          20610103,
+          20610128,
+          20610135,
+          20610144,
+          20610160,
+          20610161,
+          20610163,
+          20610166,
+          20610170,
+          20610173,
+          20610177,
+          20610186,
+          20610190,
+          20610193,
+          20610203,
+          20610205,
+          20610207,
+          20610209,
+          20610212,
+          20610214,
+          20610221,
+          20610229,
+          20610230,
+          20610242,
+          20610244,
+          20610245,
+          20610249,
+          20610256
+        ],
+        "cohort_median_within_ceiling": true
+      },
+      "founder_metrics": {
+        "before_share": {
+          "n": 86,
+          "median": 0.2650260887015854,
+          "mean": 0.267172688051654,
+          "ci95_low": 0.2508169934640523,
+          "ci95_high": 0.27978494623655914
+        },
+        "during_passenger": {
+          "n": 86,
+          "median": 159.0,
+          "mean": 156.58139534883722,
+          "ci95_low": 153.0,
+          "ci95_high": 162.0
+        },
+        "capture_serial_icc": {
+          "n": 86,
+          "median": 0.7586917408016575,
+          "mean": 0.753878354991932,
+          "ci95_low": 0.7526230831315577,
+          "ci95_high": 0.7638547701345981
+        },
+        "t4_founder_share": {
+          "n": 86,
+          "median": 0.42274137377723364,
+          "mean": 0.4227089726321343,
+          "ci95_low": 0.41946697566628044,
+          "ci95_high": 0.429050061291688
+        },
+        "passenger_day31_t4": {
+          "n": 86,
+          "median": 0.3718073335925387,
+          "mean": 0.3740622600477053,
+          "ci95_low": 0.36801541425818884,
+          "ci95_high": 0.3806818181818182
+        },
+        "crew_day31_t4": {
+          "n": 86,
+          "median": 0.5682445419151347,
+          "mean": 0.568140615150898,
+          "ci95_low": 0.5623602605229903,
+          "ci95_high": 0.576468243422801
+        },
+        "realized_gt_overall_days": {
+          "n": 86,
+          "median": 3.9232219688146994,
+          "mean": 3.9300439862764533,
+          "ci95_low": 3.8874382724450487,
+          "ci95_high": 3.960716482164822
+        },
+        "realized_gt_gen1_days": {
+          "n": 86,
+          "median": 4.982492997198879,
+          "mean": 4.993286152662733,
+          "ci95_low": 4.894942067736185,
+          "ci95_high": 5.086404914529915
+        },
+        "realized_gt_gen2_plus_days": {
+          "n": 86,
+          "median": 3.9164856937226444,
+          "mean": 3.9141120542028953,
+          "ci95_low": 3.8732681067320525,
+          "ci95_high": 3.945381231671554
+        }
+      },
+      "step1_swab_allocation_totals": {
+        "n": 86,
+        "median": 1796.5,
+        "mean": 1771.953488372093,
+        "ci95_low": 1722.9875,
+        "ci95_high": 1854.0
+      },
+      "step1_swab_allocation": {
+        "passenger": {
+          "swabs": {
+            "n": 86,
+            "median": 1333.0,
+            "mean": 1307.906976744186,
+            "ci95_low": 1308.0,
+            "ci95_high": 1355.0
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 922.5,
+            "mean": 910.2558139534884,
+            "ci95_low": 887.4625,
+            "ci95_high": 963.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 397.5,
+            "mean": 397.6511627906977,
+            "ci95_low": 391.0,
+            "ci95_high": 405.0
+          },
+          "positives": {
+            "n": 86,
+            "median": 554.5,
+            "mean": 542.7558139534884,
+            "ci95_low": 539.5,
+            "ci95_high": 570.5
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.4134327980541437,
+            "mean": 0.41455830137771094,
+            "ci95_low": 0.41063515509601184,
+            "ci95_high": 0.416585699584337
+          }
+        },
+        "crew": {
+          "swabs": {
+            "n": 86,
+            "median": 469.5,
+            "mean": 464.04651162790697,
+            "ci95_low": 439.0,
+            "ci95_high": 490.5
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 339.0,
+            "mean": 333.2093023255814,
+            "ci95_low": 311.5,
+            "ci95_high": 358.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 133.5,
+            "mean": 130.8372093023256,
+            "ci95_low": 125.5,
+            "ci95_high": 137.0
+          },
+          "positives": {
+            "n": 86,
+            "median": 193.0,
+            "mean": 190.62790697674419,
+            "ci95_low": 180.5,
+            "ci95_high": 203.0
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.411523528498214,
+            "mean": 0.40970032745450774,
+            "ci95_low": 0.4036355954472617,
+            "ci95_high": 0.41898527004909986
+          }
+        },
+        "total": {
+          "swabs": {
+            "n": 86,
+            "median": 1796.5,
+            "mean": 1771.953488372093,
+            "ci95_low": 1722.9875,
+            "ci95_high": 1854.0
+          },
+          "first_pass_swabs": {
+            "n": 86,
+            "median": 1266.5,
+            "mean": 1243.4651162790697,
+            "ci95_low": 1185.5,
+            "ci95_high": 1312.0
+          },
+          "retest_swabs": {
+            "n": 86,
+            "median": 531.5,
+            "mean": 528.4883720930233,
+            "ci95_low": 526.0,
+            "ci95_high": 535.5
+          },
+          "positives": {
+            "n": 86,
+            "median": 751.5,
+            "mean": 733.3837209302326,
+            "ci95_low": 714.0,
+            "ci95_high": 772.0
+          },
+          "positive_share": {
+            "n": 86,
+            "median": 0.4120388728261062,
+            "mean": 0.4132788742017711,
+            "ci95_low": 0.40965296211436275,
+            "ci95_high": 0.4148041206105722
+          }
+        }
+      },
+      "role_stratified_day31": {
+        "through_day": 31,
+        "crew_wave_excluded": true,
+        "n_cells_with_role_stratified_day31": 86,
+        "passenger": {
+          "n_cells": 86,
+          "swabs_total": 223510,
+          "swabs_median": 2593.5,
+          "positives_total": 48997,
+          "positives_median": 579.5,
+          "positivity_pooled": 0.21921614245447632,
+          "positive_share_pooled": 0.7492927161230138,
+          "positive_share_median": 0.751836963031231,
+          "currently_symptomatic_total": 30727,
+          "currently_asymptomatic_total": 18270,
+          "subclinical_positives_total": 11136,
+          "t4_asymptomatic_share_pooled": 0.3728799722431986,
+          "t4_asymptomatic_share_median": 0.3718073335925387
+        },
+        "crew": {
+          "n_cells": 86,
+          "swabs_total": 39908,
+          "swabs_median": 469.5,
+          "positives_total": 16394,
+          "positives_median": 193.0,
+          "positivity_pooled": 0.4107948281046407,
+          "positive_share_pooled": 0.25070728387698615,
+          "positive_share_median": 0.24816303696876896,
+          "currently_symptomatic_total": 7068,
+          "currently_asymptomatic_total": 9326,
+          "subclinical_positives_total": 7440,
+          "t4_asymptomatic_share_pooled": 0.5688666585336098,
+          "t4_asymptomatic_share_median": 0.5682445419151347
+        }
+      },
+      "realized_generation_time_d0_15": {
+        "max_day": 15,
+        "n_cells": 86,
+        "n_cells_with_tree": 86,
+        "n_window_edges_total": 59706,
+        "n_resolved_edges_total": 59706,
+        "overall": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 59706,
+          "edge_weighted_mean_days": 3.932732891166717,
+          "cell_mean_median_days": 3.9232219688146994,
+          "cell_median_median_days": 3.6666666666666665
+        },
+        "gen_1": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 848,
+          "edge_weighted_mean_days": 5.0171481918239,
+          "cell_mean_median_days": 4.982492997198879,
+          "cell_median_median_days": 4.927083333333333
+        },
+        "gen_2_plus": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 58858,
+          "edge_weighted_mean_days": 3.917109115724852,
+          "cell_mean_median_days": 3.9164856937226444,
+          "cell_median_median_days": 3.645833333333333
+        }
+      },
+      "cohort_forward_generation_time": {
+        "schema": "crusher/cohort-forward-generation-time-aggregate/v1",
+        "n_cells": 86,
+        "n_cells_with_tree": 86,
+        "n_selected_sources_total": 22186,
+        "n_selected_edges_total": 60235,
+        "n_selected_sources_with_zero_edges_total": 6428,
+        "mean_secondary_edges_per_source_pooled": 2.7150004507346974,
+        "n_post_cutoff_edges_excluded_total": 41,
+        "n_unselected_source_edges_total": 32977,
+        "n_unresolved_source_edges_total": 0,
+        "follow_through_day": 25,
+        "overall": {
+          "n_cells_with_edges": 86,
+          "n_edges_total": 60235,
+          "edge_weighted_mean_days": 4.420972026230596,
+          "cell_mean_median_days": 4.418004191321499,
+          "cell_median_median_days": 4.0625
+        },
+        "by_target_generation": {
+          "gen_1": {
+            "n_cells_with_edges": 86,
+            "n_edges_total": 848,
+            "edge_weighted_mean_days": 5.0171481918239,
+            "cell_mean_median_days": 4.982492997198879,
+            "cell_median_median_days": 4.927083333333333
+          },
+          "gen_2_plus": {
+            "n_cells_with_edges": 86,
+            "n_edges_total": 59387,
+            "edge_weighted_mean_days": 4.412459095986214,
+            "cell_mean_median_days": 4.41150125334494,
+            "cell_median_median_days": 4.041666666666667
+          }
+        },
+        "short_incubation_source": {
+          "threshold_days": 3.5,
+          "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+          "coverage": "complete",
+          "n_edges": 60235,
+          "n_edges_with_known_source_incubation": 60235,
+          "n_edges_missing_source_incubation": 0,
+          "n_short_incubation_source_edges": 9749,
+          "contributor_share": 0.1618494230928862
+        },
+        "short_incubation_source_by_target_generation": {
+          "gen_1": {
+            "threshold_days": 3.5,
+            "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+            "coverage": "complete",
+            "n_edges": 848,
+            "n_edges_with_known_source_incubation": 848,
+            "n_edges_missing_source_incubation": 0,
+            "n_short_incubation_source_edges": 0,
+            "contributor_share": 0.0
+          },
+          "gen_2_plus": {
+            "threshold_days": 3.5,
+            "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+            "coverage": "complete",
+            "n_edges": 59387,
+            "n_edges_with_known_source_incubation": 59387,
+            "n_edges_missing_source_incubation": 0,
+            "n_short_incubation_source_edges": 9749,
+            "contributor_share": 0.16416050650815836
+          }
+        },
+        "by_source_cohort": {
+          "imported_seed": {
+            "n_sources_total": 86,
+            "n_sources_with_edges_total": 86,
+            "n_sources_with_zero_edges_total": 0,
+            "mean_secondary_edges_per_source_pooled": 9.86046511627907,
+            "n_post_cutoff_edges_excluded_total": 0,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 848,
+              "edge_weighted_mean_days": 5.0171481918239,
+              "cell_mean_median_days": 4.982492997198879,
+              "cell_median_median_days": 4.927083333333333
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 848,
+                "edge_weighted_mean_days": 5.0171481918239,
+                "cell_mean_median_days": 4.982492997198879,
+                "cell_median_median_days": 4.927083333333333
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 848,
+              "n_edges_with_known_source_incubation": 848,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 0,
+              "contributor_share": 0.0
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 848,
+                "n_edges_with_known_source_incubation": 848,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": 0.0
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              }
+            }
+          },
+          "d0_5": {
+            "n_sources_total": 3013,
+            "n_sources_with_edges_total": 2646,
+            "n_sources_with_zero_edges_total": 367,
+            "mean_secondary_edges_per_source_pooled": 5.177895784931962,
+            "n_post_cutoff_edges_excluded_total": 0,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 15601,
+              "edge_weighted_mean_days": 4.9314600559793185,
+              "cell_mean_median_days": 4.980031903860029,
+              "cell_median_median_days": 4.666666666666667
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 15601,
+                "edge_weighted_mean_days": 4.9314600559793185,
+                "cell_mean_median_days": 4.980031903860029,
+                "cell_median_median_days": 4.666666666666667
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 15601,
+              "n_edges_with_known_source_incubation": 15601,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 2185,
+              "contributor_share": 0.14005512467149542
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 15601,
+                "n_edges_with_known_source_incubation": 15601,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 2185,
+                "contributor_share": 0.14005512467149542
+              }
+            }
+          },
+          "d6_10": {
+            "n_sources_total": 19087,
+            "n_sources_with_edges_total": 13026,
+            "n_sources_with_zero_edges_total": 6061,
+            "mean_secondary_edges_per_source_pooled": 2.294022109289045,
+            "n_post_cutoff_edges_excluded_total": 41,
+            "overall": {
+              "n_cells_with_edges": 86,
+              "n_edges_total": 43786,
+              "edge_weighted_mean_days": 4.227538482620016,
+              "cell_mean_median_days": 4.219362067315882,
+              "cell_median_median_days": 3.9166666666666665
+            },
+            "by_target_generation": {
+              "gen_1": {
+                "n_cells_with_edges": 0,
+                "n_edges_total": 0,
+                "edge_weighted_mean_days": null,
+                "cell_mean_median_days": null,
+                "cell_median_median_days": null
+              },
+              "gen_2_plus": {
+                "n_cells_with_edges": 86,
+                "n_edges_total": 43786,
+                "edge_weighted_mean_days": 4.227538482620016,
+                "cell_mean_median_days": 4.219362067315882,
+                "cell_median_median_days": 3.9166666666666665
+              }
+            },
+            "short_incubation_source": {
+              "threshold_days": 3.5,
+              "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+              "coverage": "complete",
+              "n_edges": 43786,
+              "n_edges_with_known_source_incubation": 43786,
+              "n_edges_missing_source_incubation": 0,
+              "n_short_incubation_source_edges": 7564,
+              "contributor_share": 0.17274928059197003
+            },
+            "short_incubation_source_by_target_generation": {
+              "gen_1": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "no_edges",
+                "n_edges": 0,
+                "n_edges_with_known_source_incubation": 0,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 0,
+                "contributor_share": null
+              },
+              "gen_2_plus": {
+                "threshold_days": 3.5,
+                "estimand": "pooled share of resolved forward secondary edges whose source host's single-episode infection record drew incubation_days < threshold",
+                "coverage": "complete",
+                "n_edges": 43786,
+                "n_edges_with_known_source_incubation": 43786,
+                "n_edges_missing_source_incubation": 0,
+                "n_short_incubation_source_edges": 7564,
+                "contributor_share": 0.17274928059197003
+              }
+            }
+          }
+        }
+      },
+      "witness": {
+        "n_cells_with_witness": 160,
+        "initial_day0_passenger_mean_cabin_size_median": 1.9985007496251874,
+        "initial_day0_crew_mean_cabin_size_median": 1.71875,
+        "end_of_run_crew_mean_cabin_size_median": 1.715927750410509,
+        "disembarkation_armed_cells": 160,
+        "quarantine_crew_berthing_active_at_end_cells": 160
+      }
+    }
+  },
+  "contrasts": {
+    "subclinical_predicate_mode": {
+      "contrast": "clinical_only_minus_legacy",
+      "metrics": {
+        "before_share": {
+          "n_paired_founders": 86,
+          "median_delta": 0.00113924077622847,
+          "mean_delta": 0.003347661537549837,
+          "ci95_low": -0.006539819268251895,
+          "ci95_high": 0.011412014550253946,
+          "n_positive": 44,
+          "n_negative": 42,
+          "n_zero": 0
+        },
+        "during_passenger": {
+          "n_paired_founders": 86,
+          "median_delta": 6.0,
+          "mean_delta": 7.1395348837209305,
+          "ci95_low": 3.9875000000000007,
+          "ci95_high": 10.0,
+          "n_positive": 64,
+          "n_negative": 16,
+          "n_zero": 6
+        },
+        "capture_serial_icc": {
+          "n_paired_founders": 86,
+          "median_delta": -0.06543300992885237,
+          "mean_delta": -0.06573955224205366,
+          "ci95_low": -0.07004925475886953,
+          "ci95_high": -0.06226769543993138,
+          "n_positive": 0,
+          "n_negative": 86,
+          "n_zero": 0
+        },
+        "t4_founder_share": {
+          "n_paired_founders": 86,
+          "median_delta": -0.12138485882538344,
+          "mean_delta": -0.11931983392054103,
+          "ci95_low": -0.12954877466547998,
+          "ci95_high": -0.11171545680969361,
+          "n_positive": 0,
+          "n_negative": 86,
+          "n_zero": 0
+        },
+        "passenger_day31_t4": {
+          "n_paired_founders": 86,
+          "median_delta": -0.058316207714757456,
+          "mean_delta": -0.05649729331883712,
+          "ci95_low": -0.06517526222645509,
+          "ci95_high": -0.05253745406273061,
+          "n_positive": 2,
+          "n_negative": 84,
+          "n_zero": 0
+        },
+        "crew_day31_t4": {
+          "n_paired_founders": 86,
+          "median_delta": -0.3380444764237499,
+          "mean_delta": -0.33660391478387125,
+          "ci95_low": -0.3462465678303851,
+          "ci95_high": -0.32416666666666666,
+          "n_positive": 0,
+          "n_negative": 86,
+          "n_zero": 0
+        },
+        "realized_gt_overall_days": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 0,
+          "n_negative": 0,
+          "n_zero": 86
+        },
+        "realized_gt_gen1_days": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 0,
+          "n_negative": 0,
+          "n_zero": 86
+        },
+        "realized_gt_gen2_plus_days": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 0,
+          "n_negative": 0,
+          "n_zero": 86
+        }
+      },
+      "zero_infection_diagnostics": {
+        "reference_zero_infection_cells": 8,
+        "treatment_zero_infection_cells": 8,
+        "reference_zero_infection_share_of_present": 0.05,
+        "treatment_zero_infection_share_of_present": 0.05,
+        "paired_seed_population": 160,
+        "paired_both_zero_intersection_count": 8,
+        "paired_either_zero_union_count": 8,
+        "paired_neither_zero_count": 152,
+        "paired_both_zero_intersection_seeds": [
+          20610117,
+          20610121,
+          20610150,
+          20610169,
+          20610194,
+          20610224,
+          20610243,
+          20610255
+        ],
+        "paired_either_zero_union_seeds": [
+          20610117,
+          20610121,
+          20610150,
+          20610169,
+          20610194,
+          20610224,
+          20610243,
+          20610255
+        ]
+      }
+    },
+    "c1_symmetric_sop_end34": {
+      "contrast": "disembark_on_minus_off",
+      "metrics": {
+        "before_share": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": 0.0003333607354672965,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0008225948464992416,
+          "n_positive": 38,
+          "n_negative": 32,
+          "n_zero": 16
+        },
+        "during_passenger": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": -0.05813953488372093,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 12,
+          "n_negative": 16,
+          "n_zero": 58
+        },
+        "capture_serial_icc": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": -0.00020879901641070596,
+          "ci95_low": -0.0024140231874429374,
+          "ci95_high": 0.0014399364441846085,
+          "n_positive": 40,
+          "n_negative": 38,
+          "n_zero": 8
+        },
+        "t4_founder_share": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": 7.369171956035551e-05,
+          "ci95_low": -9.310176223550903e-05,
+          "ci95_high": 0.0001400048981935187,
+          "n_positive": 35,
+          "n_negative": 34,
+          "n_zero": 17
+        },
+        "passenger_day31_t4": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": 0.00010741388665971335,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 27,
+          "n_negative": 23,
+          "n_zero": 36
+        },
+        "crew_day31_t4": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": -7.154248497428168e-05,
+          "ci95_low": -0.0006732097934308845,
+          "ci95_high": 0.0,
+          "n_positive": 31,
+          "n_negative": 35,
+          "n_zero": 20
+        },
+        "realized_gt_overall_days": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 0,
+          "n_negative": 0,
+          "n_zero": 86
+        },
+        "realized_gt_gen1_days": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 0,
+          "n_negative": 0,
+          "n_zero": 86
+        },
+        "realized_gt_gen2_plus_days": {
+          "n_paired_founders": 86,
+          "median_delta": 0.0,
+          "mean_delta": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n_positive": 0,
+          "n_negative": 0,
+          "n_zero": 86
+        }
+      },
+      "zero_infection_diagnostics": {
+        "reference_zero_infection_cells": 8,
+        "treatment_zero_infection_cells": 8,
+        "reference_zero_infection_share_of_present": 0.05,
+        "treatment_zero_infection_share_of_present": 0.05,
+        "paired_seed_population": 160,
+        "paired_both_zero_intersection_count": 8,
+        "paired_either_zero_union_count": 8,
+        "paired_neither_zero_count": 152,
+        "paired_both_zero_intersection_seeds": [
+          20610117,
+          20610121,
+          20610150,
+          20610169,
+          20610194,
+          20610224,
+          20610243,
+          20610255
+        ],
+        "paired_either_zero_union_seeds": [
+          20610117,
+          20610121,
+          20610150,
+          20610169,
+          20610194,
+          20610224,
+          20610243,
+          20610255
+        ]
+      }
+    }
+  },
+  "primary_attribution": {
+    "framework": "exact two-sided paired sign tests with Holm control",
+    "family_size": 4,
+    "alpha": 0.05,
+    "tests": [
+      {
+        "name": "subclin_passenger_day31_t4_sign",
+        "contrast": "subclinical_predicate_mode",
+        "endpoint": "passenger_day31_t4",
+        "estimand": "paired sign of passenger Day-31 T4, clinical_only minus legacy",
+        "planned_n": 160,
+        "n_pairs": 86,
+        "n_nonzero": 86,
+        "n_positive": 2,
+        "n_negative": 84,
+        "n_zero_ties": 0,
+        "direction": "negative",
+        "p_value": 9.672843288041967e-23,
+        "median_delta": -0.058316207714757456,
+        "mean_delta": -0.05649729331883712,
+        "ci95_low": -0.06517526222645509,
+        "ci95_high": -0.05253745406273061,
+        "min_founder_cells_across_required_blocks": 86,
+        "attribution_status": "large_consistent_attributed",
+        "holm_adjusted_p_value": 2.90185298641259e-22
+      },
+      {
+        "name": "subclin_crew_day31_t4_sign",
+        "contrast": "subclinical_predicate_mode",
+        "endpoint": "crew_day31_t4",
+        "estimand": "paired sign of crew Day-31 T4, clinical_only minus legacy",
+        "planned_n": 160,
+        "n_pairs": 86,
+        "n_nonzero": 86,
+        "n_positive": 0,
+        "n_negative": 86,
+        "n_zero_ties": 0,
+        "direction": "negative",
+        "p_value": 2.5849394142282115e-26,
+        "median_delta": -0.3380444764237499,
+        "mean_delta": -0.33660391478387125,
+        "ci95_low": -0.3462465678303851,
+        "ci95_high": -0.32416666666666666,
+        "min_founder_cells_across_required_blocks": 86,
+        "attribution_status": "large_consistent_attributed",
+        "holm_adjusted_p_value": 1.0339757656912846e-25
+      },
+      {
+        "name": "c1sym_before_share_sign",
+        "contrast": "c1_symmetric_sop_end34",
+        "endpoint": "before_share",
+        "estimand": "paired sign of lag-0d before_share, disembarkation on minus off under symmetric SOP end_day 34",
+        "planned_n": 160,
+        "n_pairs": 86,
+        "n_nonzero": 70,
+        "n_positive": 38,
+        "n_negative": 32,
+        "n_zero_ties": 16,
+        "direction": "positive",
+        "p_value": 0.5504125118224712,
+        "median_delta": 0.0,
+        "mean_delta": 0.0003333607354672965,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0008225948464992416,
+        "min_founder_cells_across_required_blocks": 86,
+        "attribution_status": "inconclusive_not_proof_of_null",
+        "holm_adjusted_p_value": 1.0
+      },
+      {
+        "name": "c1sym_during_passenger_sign",
+        "contrast": "c1_symmetric_sop_end34",
+        "endpoint": "during_passenger",
+        "estimand": "paired sign of during_passenger, disembarkation on minus off under symmetric SOP end_day 34",
+        "planned_n": 160,
+        "n_pairs": 86,
+        "n_nonzero": 28,
+        "n_positive": 12,
+        "n_negative": 16,
+        "n_zero_ties": 58,
+        "direction": "negative",
+        "p_value": 0.5715881884098053,
+        "median_delta": 0.0,
+        "mean_delta": -0.05813953488372093,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "min_founder_cells_across_required_blocks": 86,
+        "attribution_status": "inconclusive_not_proof_of_null",
+        "holm_adjusted_p_value": 1.0
+      }
+    ]
+  },
+  "holdout_firewall": {
+    "gm_blind_val_02_sealed": true,
+    "held_out_targets_file_read": false,
+    "attack_leg_scored": false,
+    "forbidden_references": []
+  }
+}

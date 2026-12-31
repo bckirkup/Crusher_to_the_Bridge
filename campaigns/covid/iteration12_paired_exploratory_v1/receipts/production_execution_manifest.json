@@ -1,0 +1,395 @@
+{
+  "schema": "crusher/covid-iteration12-paired-exploratory-v1/production-execution-manifest/v1",
+  "generated_at_utc": "2026-12-31T13:12:44.295260+00:00",
+  "campaign": "covid/iteration12_paired_exploratory_v1",
+  "phase": "production_complete_readout_valid",
+  "preflight_receipt": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/production_preflight_authorization.json",
+  "live_origin_main_at_submission": "43f262228ab25e9acfb138c4489f42ce3b08962e",
+  "pins": {
+    "image_tag": "iteration12-paired-covid-20261231",
+    "image_digest": "sha256:ff50a709357e28c4c095bf97f1a61de493997b381b0160473eada21a498ffce9",
+    "engine_git_sha": "a5a9e3063140be8d8ae49d8671769ff1c839a888",
+    "engine_tree_sha256": "ff958877a6e4749758e13c735b91285c24ebaeecdb7b3d499c603dbea084b6e0",
+    "ecr_tag_resolved_digest": "sha256:ff50a709357e28c4c095bf97f1a61de493997b381b0160473eada21a498ffce9",
+    "ecr_digest_matches": true,
+    "ecr_image_pushed_at": "2026-12-31T02:48:57.946000+00:00"
+  },
+  "aws": {
+    "caller_arn": "arn:aws:sts::994254241749:assumed-role/picard-deploy-role/botocore-session-1798719197",
+    "caller_is_assumed_picard_deploy_role": true,
+    "queue_state": "ENABLED",
+    "queue_status": "VALID",
+    "queue_status_reason": "JobQueue Healthy",
+    "compute_environment_order": [
+      [
+        1,
+        "picard-abm-campaign-spot"
+      ]
+    ],
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "region": "us-east-1"
+  },
+  "cost_eta_basis_before_submission": {
+    "source_receipt": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/canary_execution_manifest.json",
+    "measured_mean_newly_executed_cell_seconds": 417.41931578947367,
+    "newly_executed_scientific_cells_timed": 19,
+    "production_cells": 640,
+    "already_measured_canary_cells": 23,
+    "estimated_remaining_cells_after_completion_marker_reuse": 617,
+    "estimated_full_compute_cell_hours": 74.208,
+    "estimated_remaining_compute_cell_hours": 71.541,
+    "estimated_effective_concurrency_cells": 128,
+    "estimated_full_ideal_compute_floor_minutes": 34.8,
+    "estimated_remaining_ideal_compute_floor_minutes": 33.5,
+    "practical_planning_eta_minutes": [
+      35,
+      70
+    ],
+    "estimated_full_spot_cost_usd_range": [
+      2.58,
+      4.36
+    ],
+    "estimated_full_ondemand_cost_usd_range": [
+      6.31,
+      7.62
+    ],
+    "estimated_remaining_spot_cost_usd_range": [
+      2.49,
+      4.2
+    ],
+    "estimated_remaining_ondemand_cost_usd_range": [
+      6.08,
+      7.34
+    ],
+    "measured_metered_cost_available": false,
+    "caveats": [
+      "EC2 capacity is provisioned as whole instances, so arrays cost more per completed cell than the ideal binpacked estimate.",
+      "Spot price and interruption rate vary; retries can duplicate cell compute even though completion markers skip already uploaded cells.",
+      "The estimate excludes Batch control-plane operations, downstream reducer/readout compute, EBS, and data transfer.",
+      "The 23 measured canary artifacts are expected to be completion-marker reused if production is later authorized; they are counted in gross scope but excluded from the remaining-compute estimate."
+    ]
+  },
+  "arrays": [
+    {
+      "block": "subclin_legacy_empirical_t2320",
+      "job_id": "4b194a07-7d16-4ec4-94e6-28db9f3b4a59",
+      "job_name": "picard-covid-iteration12-paired-exploratory-v1-subclin_legacy_empirical_t2320-20261231-121354",
+      "array_size": 160,
+      "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:6",
+      "job_definition_revision": 6,
+      "job_definition_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ff50a709357e28c4c095bf97f1a61de493997b381b0160473eada21a498ffce9",
+      "created_at_utc": "2026-12-31T12:13:54.880000+00:00",
+      "initial_status": "PENDING",
+      "submission_log": "out/covid_iteration12_production/submit_subclin_legacy_empirical_t2320.log",
+      "final_status": "SUCCEEDED",
+      "final_array_status_summary": {
+        "STARTING": 0,
+        "FAILED": 0,
+        "RUNNING": 0,
+        "SUCCEEDED": 160,
+        "RUNNABLE": 0,
+        "SUBMITTED": 0,
+        "PENDING": 0
+      },
+      "classifier_attempt_counts": {
+        "ok": 160
+      },
+      "jobs_with_spot_reclaim": 0,
+      "jobs_with_oom": 0,
+      "first_child_started_at_utc": "2026-12-31T12:16:02.683000+00:00",
+      "last_child_stopped_at_utc": "2026-12-31T12:31:58.807000+00:00",
+      "submit_to_last_child_stop_seconds": 1083.927,
+      "sum_child_seconds": 70407.237,
+      "mean_child_seconds_including_reuse_overhead": 440.04523125,
+      "median_child_seconds_including_reuse_overhead": 454.0085,
+      "completion_marker_reuse_count": 1,
+      "newly_executed_count": 159
+    },
+    {
+      "block": "subclin_clinical_only_empirical_t2320",
+      "job_id": "ed28ba4b-9b6c-4b27-9974-9bec1b591454",
+      "job_name": "picard-covid-iteration12-paired-exploratory-v1-subclin_clinical_only_empirical_t2320-20261231-121359",
+      "array_size": 160,
+      "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:7",
+      "job_definition_revision": 7,
+      "job_definition_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ff50a709357e28c4c095bf97f1a61de493997b381b0160473eada21a498ffce9",
+      "created_at_utc": "2026-12-31T12:14:00.124000+00:00",
+      "initial_status": "PENDING",
+      "submission_log": "out/covid_iteration12_production/submit_subclin_clinical_only_empirical_t2320.log",
+      "final_status": "SUCCEEDED",
+      "final_array_status_summary": {
+        "STARTING": 0,
+        "FAILED": 0,
+        "RUNNING": 0,
+        "SUCCEEDED": 160,
+        "RUNNABLE": 0,
+        "SUBMITTED": 0,
+        "PENDING": 0
+      },
+      "classifier_attempt_counts": {
+        "ok": 160
+      },
+      "jobs_with_spot_reclaim": 0,
+      "jobs_with_oom": 0,
+      "first_child_started_at_utc": "2026-12-31T12:23:26.687000+00:00",
+      "last_child_stopped_at_utc": "2026-12-31T12:41:08.715000+00:00",
+      "submit_to_last_child_stop_seconds": 1628.591,
+      "sum_child_seconds": 71696.48,
+      "mean_child_seconds_including_reuse_overhead": 448.103,
+      "median_child_seconds_including_reuse_overhead": 459.74850000000004,
+      "completion_marker_reuse_count": 1,
+      "newly_executed_count": 159
+    },
+    {
+      "block": "c1sym_disembark_off_end34_empirical_t2320",
+      "job_id": "1c56cc8c-efb2-4deb-b9e0-c75ec8f735f6",
+      "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_off_end34_empirical_t2320-20261231-121404",
+      "array_size": 160,
+      "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:8",
+      "job_definition_revision": 8,
+      "job_definition_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ff50a709357e28c4c095bf97f1a61de493997b381b0160473eada21a498ffce9",
+      "created_at_utc": "2026-12-31T12:14:05.335000+00:00",
+      "initial_status": "PENDING",
+      "submission_log": "out/covid_iteration12_production/submit_c1sym_disembark_off_end34_empirical_t2320.log",
+      "final_status": "SUCCEEDED",
+      "final_array_status_summary": {
+        "STARTING": 0,
+        "FAILED": 0,
+        "RUNNING": 0,
+        "SUCCEEDED": 160,
+        "RUNNABLE": 0,
+        "SUBMITTED": 0,
+        "PENDING": 0
+      },
+      "classifier_attempt_counts": {
+        "ok": 160
+      },
+      "jobs_with_spot_reclaim": 0,
+      "jobs_with_oom": 0,
+      "first_child_started_at_utc": "2026-12-31T12:32:05.930000+00:00",
+      "last_child_stopped_at_utc": "2026-12-31T12:51:16.167000+00:00",
+      "submit_to_last_child_stop_seconds": 2230.832,
+      "sum_child_seconds": 74281.07,
+      "mean_child_seconds_including_reuse_overhead": 464.2566875,
+      "median_child_seconds_including_reuse_overhead": 479.6655,
+      "completion_marker_reuse_count": 1,
+      "newly_executed_count": 159
+    },
+    {
+      "block": "c1sym_disembark_on_end34_empirical_t2320",
+      "job_id": "e95fe9b7-cf28-4738-8bb0-70c50cac04a4",
+      "job_name": "picard-covid-iteration12-paired-exploratory-v1-c1sym_disembark_on_end34_empirical_t2320-20261231-121410",
+      "array_size": 160,
+      "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-iteration12-paired-exploratory-v1:9",
+      "job_definition_revision": 9,
+      "job_definition_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:ff50a709357e28c4c095bf97f1a61de493997b381b0160473eada21a498ffce9",
+      "created_at_utc": "2026-12-31T12:14:11.099000+00:00",
+      "initial_status": "PENDING",
+      "submission_log": "out/covid_iteration12_production/submit_c1sym_disembark_on_end34_empirical_t2320.log",
+      "final_status": "SUCCEEDED",
+      "final_array_status_summary": {
+        "STARTING": 0,
+        "FAILED": 0,
+        "RUNNING": 0,
+        "SUCCEEDED": 160,
+        "RUNNABLE": 0,
+        "SUBMITTED": 0,
+        "PENDING": 0
+      },
+      "classifier_attempt_counts": {
+        "ok": 160
+      },
+      "jobs_with_spot_reclaim": 0,
+      "jobs_with_oom": 0,
+      "first_child_started_at_utc": "2026-12-31T12:43:11.500000+00:00",
+      "last_child_stopped_at_utc": "2026-12-31T12:59:50.814000+00:00",
+      "submit_to_last_child_stop_seconds": 2739.715,
+      "sum_child_seconds": 60486.996,
+      "mean_child_seconds_including_reuse_overhead": 378.043725,
+      "median_child_seconds_including_reuse_overhead": 435.701,
+      "completion_marker_reuse_count": 20,
+      "newly_executed_count": 140
+    }
+  ],
+  "monitoring": {
+    "status": "terminal classification complete",
+    "completed_at_utc": "2026-12-31T13:08:18.476094+00:00"
+  },
+  "final_execution": {
+    "all_parent_arrays_succeeded": true,
+    "batch_child_completion_counts": {
+      "succeeded": 640,
+      "failed": 0,
+      "total": 640
+    },
+    "classifier_overall": {
+      "attempt_counts": {
+        "ok": 640
+      },
+      "jobs_total": 640,
+      "attempt_rows": 640,
+      "final_failed_children": 0,
+      "jobs_with_spot_reclaim": 0,
+      "jobs_with_oom": 0,
+      "retry_attempt_rows_beyond_first": 0,
+      "samples": {
+        "spot_reclaim": [],
+        "oom": [],
+        "timeout": [],
+        "other": []
+      }
+    },
+    "artifact_census": {
+      "object_count": 640,
+      "total_bytes": 5489870707,
+      "block_counts": {
+        "c1sym_disembark_off_end34_empirical_t2320": 160,
+        "c1sym_disembark_on_end34_empirical_t2320": 160,
+        "subclin_clinical_only_empirical_t2320": 160,
+        "subclin_legacy_empirical_t2320": 160
+      },
+      "noncell_objects": [],
+      "prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/covid_iteration12_paired_exploratory_v1/"
+    },
+    "completion_marker_reuse": {
+      "expected_count": 23,
+      "verified_count": 23,
+      "unexpected_skip_count": 0,
+      "receipt": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/production_completion_marker_reuse.json"
+    },
+    "newly_executed": {
+      "count": 617,
+      "with_wrote_and_uploaded_count": 617,
+      "cell_hours": 76.9019380555556,
+      "mean_child_seconds": 448.6985040518642
+    },
+    "wall_clock": {
+      "first_parent_created_at_utc": "2026-12-31T12:13:54.880000+00:00",
+      "last_parent_created_at_utc": "2026-12-31T12:14:11.099000+00:00",
+      "first_child_started_at_utc": "2026-12-31T12:16:02.683000+00:00",
+      "last_child_stopped_at_utc": "2026-12-31T12:59:50.814000+00:00",
+      "first_submit_to_last_child_stop_seconds": 2755.934,
+      "first_submit_to_last_child_stop_minutes": 45.932233333333336,
+      "average_effective_parallel_cells_by_child_time": 100.46386560781217,
+      "average_effective_parallel_newly_executed_cells": 100.45486466657044
+    },
+    "cost_inference": {
+      "basis": "inference, not AWS-metered cost: newly executed child-time cell-hours are grouped by IMDS-observed instance type, divided by the frozen canary memory-binpacking assumptions, and multiplied by the canary pricing snapshot; whole-instance ramp/idle time, EBS, Batch control plane, reducer/readout, and data transfer are excluded",
+      "metered_cost_available": false,
+      "rows": [
+        {
+          "instance_type": "c7a.4xlarge",
+          "newly_executed_cells": 35,
+          "newly_executed_cell_hours": 4.567581944444444,
+          "mean_child_seconds": 469.8084285714285,
+          "assumed_children_per_instance": 8,
+          "inferred_binpacked_instance_hours": 0.5709477430555555,
+          "spot_avg_usd_per_instance_hour": 0.36522,
+          "ondemand_usd_per_instance_hour": 0.82112,
+          "inferred_spot_average_cost_usd": 0.20852153471874998,
+          "inferred_ondemand_equivalent_cost_usd": 0.4688166107777777
+        },
+        {
+          "instance_type": "c7i.12xlarge",
+          "newly_executed_cells": 234,
+          "newly_executed_cell_hours": 30.304950555555546,
+          "mean_child_seconds": 466.2300085470084,
+          "assumed_children_per_instance": 24,
+          "inferred_binpacked_instance_hours": 1.2627062731481478,
+          "spot_avg_usd_per_instance_hour": 0.8357,
+          "ondemand_usd_per_instance_hour": 2.142,
+          "inferred_spot_average_cost_usd": 1.055243632469907,
+          "inferred_ondemand_equivalent_cost_usd": 2.7047168370833323
+        },
+        {
+          "instance_type": "c7i.4xlarge",
+          "newly_executed_cells": 271,
+          "newly_executed_cell_hours": 32.308682777777776,
+          "mean_child_seconds": 429.1928339483395,
+          "assumed_children_per_instance": 8,
+          "inferred_binpacked_instance_hours": 4.038585347222222,
+          "spot_avg_usd_per_instance_hour": 0.3159,
+          "ondemand_usd_per_instance_hour": 0.714,
+          "inferred_spot_average_cost_usd": 1.2757891111875,
+          "inferred_ondemand_equivalent_cost_usd": 2.8835499379166665
+        },
+        {
+          "instance_type": "c7i.8xlarge",
+          "newly_executed_cells": 77,
+          "newly_executed_cell_hours": 9.720722777777777,
+          "mean_child_seconds": 454.4753506493506,
+          "assumed_children_per_instance": 16,
+          "inferred_binpacked_instance_hours": 0.607545173611111,
+          "spot_avg_usd_per_instance_hour": 0.6395,
+          "ondemand_usd_per_instance_hour": 1.428,
+          "inferred_spot_average_cost_usd": 0.3885251385243055,
+          "inferred_ondemand_equivalent_cost_usd": 0.8675745079166666
+        }
+      ],
+      "total_inferred_binpacked_instance_hours": 6.479784537037037,
+      "total_inferred_spot_average_cost_usd": 2.928079416900462,
+      "total_inferred_ondemand_equivalent_cost_usd": 6.924657893694443
+    },
+    "cost_eta_accuracy": {
+      "estimated_remaining_compute_cell_hours": 71.541,
+      "measured_newly_executed_cell_hours": 76.9019380555556,
+      "cell_hour_error": 5.360938055555607,
+      "cell_hour_error_fraction": 0.0749351847969082,
+      "estimated_remaining_ideal_compute_floor_minutes": 33.5,
+      "measured_first_submit_to_last_child_stop_minutes": 45.932233333333336,
+      "measured_within_practical_planning_eta_35_to_70_minutes": true,
+      "estimated_effective_concurrency_cells": 128,
+      "measured_average_effective_parallel_newly_executed_cells": 100.45486466657044,
+      "estimated_remaining_spot_cost_usd_range": [
+        2.49,
+        4.2
+      ],
+      "inferred_spot_average_cost_usd": 2.928079416900462,
+      "inferred_spot_cost_within_estimate_range": true,
+      "estimated_remaining_ondemand_cost_usd_range": [
+        6.08,
+        7.34
+      ],
+      "inferred_ondemand_equivalent_cost_usd": 6.924657893694443,
+      "inferred_ondemand_cost_within_estimate_range": true,
+      "metered_cost_available": false
+    },
+    "canonical_validation": {
+      "receipt": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/full_production_validation.json",
+      "valid": true,
+      "errors": [],
+      "production_cells_validated": 640,
+      "production_cells_expected": 640,
+      "canary_saturation_gate_passed": true,
+      "canary_cohort_median_pre_day16_attack_rate": 0.143761789275128
+    },
+    "canonical_readout": {
+      "receipt_json": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/full_production_readout.json",
+      "receipt_md": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/full_production_readout.md",
+      "valid": true,
+      "status": "complete_structural_evidence",
+      "errors": [],
+      "theta_selection_performed": false,
+      "holdout_firewall": {
+        "gm_blind_val_02_sealed": true,
+        "held_out_targets_file_read": false,
+        "attack_leg_scored": false,
+        "forbidden_references": []
+      }
+    },
+    "machine_receipts": {
+      "failure_classification": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/production_failure_classification.json",
+      "artifact_lineage": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/production_artifact_lineage.json",
+      "completion_marker_reuse": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/production_completion_marker_reuse.json",
+      "scientific_integrity_summary": "campaigns/covid/iteration12_paired_exploratory_v1/receipts/production_scientific_integrity_summary.json"
+    },
+    "nonexecution_boundaries": [
+      "no norovirus submission or file edit",
+      "no additional exploratory arrays beyond the four production blocks",
+      "no sealed/holdout anchor access or scoring",
+      "no target fitting or theta selection",
+      "no crusher_labs/config.yaml modification",
+      "no engine/campaign-code repair in this execution leg"
+    ]
+  }
+}
