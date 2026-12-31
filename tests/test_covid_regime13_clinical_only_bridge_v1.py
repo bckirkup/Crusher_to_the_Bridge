@@ -385,6 +385,23 @@ def test_regime13_smoke_flat_readout_and_crosswalk_pairings(tmp_path: Path) -> N
     assert cli_report["validation"]["valid"] is True
 
 
+def test_regime13_smoke_sample_cli_fails_closed_without_valid_cells(tmp_path: Path) -> None:
+    empty_dir = tmp_path / "empty_cells"
+    empty_dir.mkdir()
+    out = tmp_path / "empty_smoke_readout.json"
+    rc = readout_main([
+        "--cells-dir",
+        str(empty_dir),
+        "--out",
+        str(out),
+        "--smoke-sample",
+    ])
+    assert rc == 1
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["validation"]["valid"] is False
+    assert "no valid Regime 1.3 cell JSONs found" in report["validation"]["errors"]
+
+
 def test_regime13_validator_cli_omitted_mode_defers_pin_derivation(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
