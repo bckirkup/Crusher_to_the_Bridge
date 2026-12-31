@@ -1,0 +1,127 @@
+{
+  "schema": "crusher/noro-regime1-option-a-renewal-v1-production-preflight-authorization/v1",
+  "generated_at_utc": "2026-12-31T18:21:11Z",
+  "recording_purpose": "pre-production record of owner authorization, frozen canary receipt, exact pins, dry-run shapes, and live AWS/S3 preflight before production array submission",
+  "owner_authorization": {
+    "verbatim": "Authorize production fan-out now",
+    "interpretation": "the full frozen 220-cell production matrix is explicitly authorized; 39 proven canary cells may complete as deterministic completion-marker no-op reuses and 181 cells are expected to execute",
+    "redesign_or_repair_authorized": false,
+    "production_is_exploratory_measurement_not_validation_claim": true
+  },
+  "live_repository_verification": {
+    "authorization_branch_head": "d77a88a58434ebed0a1e391cdcbfcd7bf8c5bb5f",
+    "origin_main_at_branching": "e3c4d91727661739565258a71e94077e296145fa",
+    "campaign_spec_commit_contains_production_unlock": true,
+    "worktree_clean_before_this_receipt": true
+  },
+  "campaign_identity": {
+    "campaign": "noro/regime1_option_a_renewal_v1",
+    "campaign_id": "noro_regime1_option_a_renewal_v1",
+    "campaign_class": "exploratory_diagnostic",
+    "epochs_argument": 176,
+    "design_cells": 220,
+    "blocks": {
+      "food_receipt_positive": 50,
+      "food_receipt_null": 10,
+      "renewal_boarding_active": 150,
+      "renewal_boarding_null": 10
+    },
+    "expected_completion_marker_reuse_upper_bound": 39,
+    "expected_new_execution_cells": 181,
+    "s3_prefix": "campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/",
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "aws_account": "994254241749",
+    "region": "us-east-1",
+    "queue": "picard-campaign-queue",
+    "compute_environment": "picard-abm-campaign-spot"
+  },
+  "pins": {
+    "image_tag": "regime1-option-a-renewal-20261231-r2",
+    "image_digest": "sha256:5e1954dcbdf0231372178f87d8396b9d4a80ad567dc5e2801b6afc59c82180b0",
+    "engine_git_sha": "78ae5394ef604425af55a9c3637a90bc601786bf",
+    "engine_tree_sha256": "0147266168ff4fdea28cfda79be7b7fb58f6cc37777371df2570f638e6f0ad34",
+    "ecr_tag_resolves_to_digest": "sha256:5e1954dcbdf0231372178f87d8396b9d4a80ad567dc5e2801b6afc59c82180b0",
+    "ecr_digest_matches": true
+  },
+  "canonical_scientific_canary_receipt": {
+    "path": "campaigns/noro/regime1_option_a_renewal_v1/receipts/scientific_canary_validation.json",
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "cells_present": 39,
+    "canary_cells_validated": 20,
+    "canary_nondegenerate": true,
+    "campaign_queue": "picard-campaign-queue",
+    "campaign_s3_prefix": "campaign/noro_regime1_option_a_renewal_v1_post_denominator_repair/",
+    "campaign_image_digest": "sha256:5e1954dcbdf0231372178f87d8396b9d4a80ad567dc5e2801b6afc59c82180b0",
+    "campaign_engine_git_sha": "78ae5394ef604425af55a9c3637a90bc601786bf",
+    "campaign_engine_tree_sha256": "0147266168ff4fdea28cfda79be7b7fb58f6cc37777371df2570f638e6f0ad34",
+    "pin_match_verified": true
+  },
+  "production_shape_dry_runs": {
+    "food_receipt_positive": {
+      "launch_gate_pass": true,
+      "dry_run_not_submitted": true,
+      "array_size": 50,
+      "digest_only_rendering": false
+    },
+    "food_receipt_null": {
+      "launch_gate_pass": true,
+      "dry_run_not_submitted": true,
+      "array_size": 10,
+      "digest_only_rendering": false
+    },
+    "renewal_boarding_active": {
+      "launch_gate_pass": true,
+      "dry_run_not_submitted": true,
+      "array_size": 150,
+      "digest_only_rendering": false
+    },
+    "renewal_boarding_null": {
+      "launch_gate_pass": true,
+      "dry_run_not_submitted": true,
+      "array_size": 10,
+      "digest_only_rendering": false
+    }
+  },
+  "preflight_measurements": {
+    "queue_state": {
+      "job_queue": "picard-campaign-queue",
+      "state": "ENABLED",
+      "status": "VALID"
+    },
+    "compute_environment_state": {
+      "compute_environment": "picard-abm-campaign-spot",
+      "state": "ENABLED",
+      "status": "VALID",
+      "desired_vcpus_at_check": 16,
+      "max_vcpus": 256
+    },
+    "preproduction_s3_census": {
+      "objects": 78,
+      "cell_json_objects": 39,
+      "evidence_zip_objects": 39,
+      "bytes": 2655074,
+      "unexpected_object_shapes": 0
+    },
+    "eta_inference": {
+      "basis": "39-cell canary arrays completed in roughly ten minutes and the prior comparable 185-cell norovirus matrix completed in 9.8 minutes; actual wall time depends on Spot scaling and large-hull stragglers",
+      "practical_planning_range_minutes": [
+        10,
+        30
+      ],
+      "estimate_not_metered_cost": true
+    }
+  },
+  "holdout_and_scope_attestation": {
+    "no_sealed_or_holdout_anchor_access": true,
+    "no_target_fitting": true,
+    "no_crusher_labs_config_modification": true,
+    "production_config_untouched": true,
+    "greg_mortimer_sealed": true,
+    "c5_confirmatory_read_prohibited": true,
+    "day5_cabinmate_or_scored": false,
+    "no_gui_testing": true,
+    "no_merge_authorized": true
+  }
+}
