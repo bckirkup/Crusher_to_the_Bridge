@@ -54,6 +54,7 @@ from campaigns.covid.regime13_clinical_only_bridge_v1 import (  # noqa: E402
 from campaigns.covid.regime13_clinical_only_bridge_v1.validate import (  # noqa: E402
     DEFAULT_REGIME13_CAMPAIGN_REL,
     DEFAULT_REGIME13_DESIGN_REL,
+    iter_regime13_cell_artifact_paths,
     validate_directory,
 )
 from picard_framework.analysis.generation_time import (  # noqa: E402
@@ -112,21 +113,15 @@ def _load_projected_cells_and_crosswalk(
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
     cells_by_block: dict[str, list[dict[str, Any]]] = {}
     scored_by_block: dict[str, list[dict[str, Any]]] = {}
-    for block_id in BLOCK_SPECS:
-        block_dir = input_dir / block_id
-        if not block_dir.is_dir():
+    for path in iter_regime13_cell_artifact_paths(input_dir):
+        projected, scored = _load_one_projected_and_scored(path, through_day=through_day)
+        meta = projected.get("cell") if isinstance(projected.get("cell"), Mapping) else {}
+        block_id = str(projected.get("block_id") or meta.get("block_id") or "")
+        if block_id not in BLOCK_SPECS:
             continue
-        rows: list[dict[str, Any]] = []
-        scored_rows: list[dict[str, Any]] = []
-        for path in sorted(block_dir.glob(f"cell_{block_id}_*.json")):
-            projected, scored = _load_one_projected_and_scored(path, through_day=through_day)
-            rows.append(projected)
-            if scored is not None:
-                scored_rows.append(scored)
-        if rows:
-            cells_by_block[block_id] = rows
-        if scored_rows:
-            scored_by_block[block_id] = scored_rows
+        cells_by_block.setdefault(block_id, []).append(projected)
+        if scored is not None:
+            scored_by_block.setdefault(block_id, []).append(scored)
     return cells_by_block, scored_by_block
 
 

@@ -7,7 +7,7 @@ import argparse
 import json
 import statistics
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -361,6 +361,14 @@ def _audit_one_payload_file(
     return key, _lightweight_valid_payload(cell, scientific_hash=scientific_hash), []
 
 
+def iter_regime13_cell_artifact_paths(input_dir: Path) -> Iterator[Path]:
+    """Yield Regime 1.3 artifacts using the shared validation inventory policy."""
+    for path in sorted(input_dir.rglob("cell_*.json")):
+        if "failed" in path.parts:
+            continue
+        yield path
+
+
 def _audit_payload_files(
     input_dir: Path,
     *,
@@ -370,9 +378,7 @@ def _audit_payload_files(
     by_key: dict[tuple[str, int], dict[str, Any]] = {}
     errors: list[str] = []
     cells_present = 0
-    for path in sorted(input_dir.rglob("cell_*.json")):
-        if "failed" in path.parts:
-            continue
+    for path in iter_regime13_cell_artifact_paths(input_dir):
         cells_present += 1
         key, payload, file_errors = _audit_one_payload_file(
             path, by_key=by_key, context=context,
@@ -600,7 +606,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--campaign", default=DEFAULT_REGIME13_CAMPAIGN_REL)
     parser.add_argument("--design", default=DEFAULT_REGIME13_DESIGN_REL)
-    parser.add_argument("--mode", choices=sorted(_MODES), default="scientific_canary")
+    parser.add_argument("--mode", choices=sorted(_MODES), default=None)
     parser.add_argument("--allow-short-epochs", action="store_true")
     parser.add_argument("--no-require-pinned", action="store_true")
     return parser.parse_args(argv)
@@ -608,12 +614,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    require_pinned = False if args.no_require_pinned else (args.mode != "smoke")
+    mode = args.mode
+    if mode is None and not args.allow_short_epochs:
+        mode = "scientific_canary"
+    require_pinned = False if args.no_require_pinned else None
     report = validate_directory(
         args.input_dir,
         campaign_path=args.campaign,
         design_path=args.design,
-        mode=args.mode,
+        mode=mode,
         allow_short_epochs=args.allow_short_epochs,
         require_pinned=require_pinned,
     )

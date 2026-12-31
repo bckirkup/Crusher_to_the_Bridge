@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import importlib
 import importlib.machinery
 import importlib.util
 import json
@@ -297,7 +298,7 @@ def test_regime13_design_and_campaign_contracts_and_fail_closed_locks() -> None:
         resolve_regime13_block_spec(CANARY_BLOCK_ID, SEED_BASE, design=bad_design)
 
 
-def test_regime13_smoke_founder_readout_and_crosswalk_pairings(tmp_path: Path) -> None:
+def test_regime13_smoke_flat_readout_and_crosswalk_pairings(tmp_path: Path) -> None:
     out_root = tmp_path / "regime13_smoke"
     low_block = "clinical_only_end34_disembark_t1944"
     mid_block = "clinical_only_end34_disembark_t2320"
@@ -330,7 +331,7 @@ def test_regime13_smoke_founder_readout_and_crosswalk_pairings(tmp_path: Path) -
         payload["onset_record_linkage"]["positive_specimen_rows"] = _sample_linkage_rows(
             all_no_onset=all_no_onset,
         )
-        target = write_regime13_cell_payload(payload, out_root / block_id, block_id, SEED_BASE)
+        target = write_regime13_cell_payload(payload, out_root, block_id, SEED_BASE)
         assert target.is_file()
 
     val = validate_directory(out_root, mode="smoke", allow_short_epochs=True, require_pinned=False)
@@ -364,6 +365,37 @@ def test_regime13_smoke_founder_readout_and_crosswalk_pairings(tmp_path: Path) -
     assert crosswalk["paired_contrasts"]["low_to_mid"]["operational_mizumoto_day31_t4_delta"][
         "median"
     ] == pytest.approx(-0.1)
+
+
+def test_regime13_validator_cli_omitted_mode_defers_pin_derivation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    validate_module = importlib.import_module(
+        "campaigns.covid.regime13_clinical_only_bridge_v1.validate",
+    )
+    captured: list[dict[str, Any]] = []
+
+    def fake_validate_directory(_input_dir: Path, **kwargs: Any) -> dict[str, Any]:
+        captured.append(kwargs)
+        return {"valid": True}
+
+    monkeypatch.setattr(validate_module, "validate_directory", fake_validate_directory)
+    base_args = ["--input-dir", str(tmp_path), "--out", str(tmp_path / "receipt.json")]
+
+    assert validate_module.main(base_args) == 0
+    assert captured[-1]["mode"] == "scientific_canary"
+    assert captured[-1]["require_pinned"] is None
+
+    assert validate_module.main([*base_args, "--allow-short-epochs"]) == 0
+    assert captured[-1]["mode"] is None
+    assert captured[-1]["require_pinned"] is None
+
+    assert validate_module.main([*base_args, "--mode", "full_production"]) == 0
+    assert captured[-1]["mode"] == "full_production"
+
+    assert validate_module.main([*base_args, "--no-require-pinned"]) == 0
+    assert captured[-1]["require_pinned"] is False
 
 
 def test_regime13_validator_receipts_completeness_and_pinned_provenance(
