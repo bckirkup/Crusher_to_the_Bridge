@@ -1,0 +1,203 @@
+{
+  "schema": "crusher/noro-regime1-post1646-receipt-diagnostic-v1-production-preflight-authorization/v1",
+  "generated_at_utc": "2026-12-31T03:36:44Z",
+  "recording_purpose": "pre-production record of owner authorization, canary-derived cost/ETA basis, and live preflight verification before any production array submission",
+  "owner_authorization": {
+    "verbatim": "Run the full 185-cell diagnostic as an exploratory measurement",
+    "interpretation": "production execution is explicitly authorized as an exploratory measurement despite the measured partial food hard-gate failure; it is not a gate-passing validation claim",
+    "redesign_or_repair_authorized": false
+  },
+  "live_repository_verification": {
+    "live_origin_main": "e8eef20cb7ec04e70fa848d232f5361383a55eb6",
+    "head_before_preflight_receipt": "e8eef20cb7ec04e70fa848d232f5361383a55eb6",
+    "worktree_status_lines_before_this_receipt": 0,
+    "clean_worktree_verified": true,
+    "covid_files_touched_in_this_leg": false
+  },
+  "campaign_identity": {
+    "campaign": "noro/regime1_post1646_receipt_diagnostic_v1",
+    "campaign_id": "noro_regime1_post1646_receipt_diagnostic_v1",
+    "campaign_class": "exploratory_diagnostic",
+    "epochs_argument": 176,
+    "design_cells": 185,
+    "blocks": {
+      "food_receipt_positive": {
+        "cells": 160,
+        "matrix_index_min": 0,
+        "matrix_index_max": 159
+      },
+      "food_receipt_null": {
+        "cells": 25,
+        "matrix_index_min": 160,
+        "matrix_index_max": 184
+      }
+    },
+    "s3_prefix": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/",
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "aws_account": "994254241749",
+    "region": "us-east-1",
+    "queue": "picard-campaign-queue",
+    "compute_environment": "picard-abm-campaign-spot"
+  },
+  "pins": {
+    "image_tag": "regime1-post1646-receipt-diagnostic-20261230",
+    "image_digest": "sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+    "engine_git_sha": "4f0e75e467bfa5d5ee07df6568bfe6a38033081c",
+    "engine_tree_sha256": "c9ad2e7d9edd599ae6180b2f63dd69a18791339af7d338121996f53893a51b56",
+    "ecr_tag_resolves_to_digest": "sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+    "ecr_image_pushed_at": "2026-12-30T23:06:36.101000+00:00",
+    "existing_active_jobdef_revisions_checked": [1, 2, 3, 4, 5],
+    "all_existing_active_revisions_use_pinned_digest": true
+  },
+  "canonical_scientific_canary_receipt": {
+    "path": "campaigns/noro/regime1_post1646_receipt_diagnostic_v1/receipts/scientific_canary_validation.json",
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "cells_present": 29,
+    "canary_cells_validated": 20,
+    "canary_nondegenerate": true,
+    "campaign_queue": "picard-campaign-queue",
+    "campaign_s3_prefix": "campaign/noro_regime1_post1646_receipt_diagnostic_v1/",
+    "campaign_image_digest": "sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+    "campaign_engine_git_sha": "4f0e75e467bfa5d5ee07df6568bfe6a38033081c",
+    "campaign_engine_tree_sha256": "c9ad2e7d9edd599ae6180b2f63dd69a18791339af7d338121996f53893a51b56",
+    "pin_match_verified": true
+  },
+  "partial_canary_frozen_gate_failure_acknowledged": {
+    "measured_on_partial_canary_not_full_production": true,
+    "posting_rate": {
+      "measured": 0.541667,
+      "numerator": 13,
+      "denominator": 24,
+      "ceiling": 0.5,
+      "result": "fail"
+    },
+    "max_hull_posting_rate": {
+      "measured": 1.0,
+      "ceiling": 0.625,
+      "result": "fail"
+    },
+    "food_route_share": {
+      "measured": 0.183372,
+      "floor": 0.35,
+      "result": "fail"
+    },
+    "secondary_fomite_flush_share": {
+      "measured": 0.668618,
+      "ceiling": 0.55,
+      "result": "fail"
+    },
+    "passing_clauses": [
+      "crew-only leaks zero",
+      "AGE-ineligible reports zero",
+      "HVAC food attribution zero"
+    ],
+    "production_interpretation_limit": "exploratory measurement of the full frozen design, not a gate-passing validation claim"
+  },
+  "canary_cost_eta_basis": {
+    "source_receipt": "campaigns/noro/regime1_post1646_receipt_diagnostic_v1/receipts/canary_cost_eta_receipt.json",
+    "measured_canary_basis": {
+      "final_child_jobs": 36,
+      "newly_executed_unique_canary_cells": 29,
+      "completion_marker_reused_child_jobs": 7,
+      "zero_failures_retries_reclaims": true,
+      "inner_cell_hours_newly_executed": 0.31533333333333335,
+      "batch_slot_hours_newly_executed": 0.3524247222222222
+    },
+    "inference_for_remaining_production": {
+      "already_completed_unique_canary_cells_reusable_if_provenance_verifies": 29,
+      "positive_reusable_upper_bound": 24,
+      "null_reusable_upper_bound": 5,
+      "remaining_unique_cells_after_reuse": 156,
+      "remaining_inner_cell_hours_after_canary": 6.239733333333334,
+      "remaining_successful_slot_hours_after_canary_estimated": 6.9736880129198955,
+      "assumed_effective_concurrency": 100,
+      "remaining_compute_limited_wall_minutes_at_assumed_concurrency": 4.184212807751938,
+      "practical_planning_range_including_cold_spot_scaling_minutes": [5, 20],
+      "reference_spot_cost_assumption_usd_per_vcpu_hour": [0.02, 0.04],
+      "remaining_direct_child_slot_cost_usd": [0.13947376025839792, 0.27894752051679583],
+      "memory_packing_caveat": "instance-hour cost may be up to roughly twice direct vCPU slot cost because 1 vCPU/4096 MiB children can under-pack mixed instance families",
+      "estimate_not_metered_cost": true
+    }
+  },
+  "preflight_measurements": {
+    "campaign_describe": {
+      "positive_block_array_size": 160,
+      "null_block_array_size": 25,
+      "total_array_size": 185,
+      "epochs": 176,
+      "worker": "campaigns/noro/regime1_post1646_receipt_diagnostic_v1/cell.py"
+    },
+    "dry_run_positive": {
+      "launch_gate_pass": true,
+      "launch_gate_seconds": {"T1": 0.0, "T1_5": 2.17, "T2": 3.07, "T3": 0.25},
+      "array_size": 160,
+      "bare_tag_used": false,
+      "digest_only_rendering": true,
+      "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_regime1_post1646_receipt_diagnostic_v1/"
+    },
+    "dry_run_null": {
+      "launch_gate_pass": true,
+      "launch_gate_seconds": {"T1": 0.0, "T1_5": 0.59, "T2": 2.16, "T3": 0.21},
+      "array_size": 25,
+      "bare_tag_used": false,
+      "digest_only_rendering": true,
+      "s3_prefix": "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_regime1_post1646_receipt_diagnostic_v1/"
+    },
+    "rendered_jobdef": {
+      "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:aa7005115f6aa51ee169a6061bfba9c35f81e3ab94e1ede74adab1e2078d71be",
+      "vcpu": "1",
+      "memory_mib": "4096",
+      "shared_memory_mib": 512,
+      "retry_attempts": 10
+    },
+    "aws_identity": {
+      "profile": "picard",
+      "caller_identity_is_assumed_role_picard_deploy_role": true
+    },
+    "queue_state": {
+      "job_queue": "picard-campaign-queue",
+      "state": "ENABLED",
+      "status": "VALID"
+    },
+    "compute_environment_state": {
+      "compute_environment": "picard-abm-campaign-spot",
+      "state": "ENABLED",
+      "status": "VALID",
+      "desired_vcpus_at_check": 16,
+      "max_vcpus": 256
+    },
+    "preproduction_s3_census": {
+      "objects": 58,
+      "bytes": 2126416,
+      "cell_json_objects": 29,
+      "evidence_zip_objects": 29,
+      "positive_cell_json_objects": 24,
+      "null_cell_json_objects": 5,
+      "failure_prefix_objects": 0,
+      "unexpected_object_shapes": 0
+    }
+  },
+  "post_pin_lineage_verdict": {
+    "invalidated": false,
+    "live_origin_main_after_pr1655": "e8eef20cb7ec04e70fa848d232f5361383a55eb6",
+    "measured_basis": [
+      "git diff 4f0e75e467bfa5d5ee07df6568bfe6a38033081c..e8eef20cb7ec04e70fa848d232f5361383a55eb6 changes no engine transmission or norovirus campaign execution machinery consumed by the pinned image",
+      "post-pin norovirus campaign changes are pins, receipts, documentation, and reducer CLI binding; executable design/cell/seed-bank files are unchanged",
+      "post-pin scripts/campaign change is additive/stricter source-pin validation and does not alter the pinned runtime",
+      "post-pin engines/scenario_schedule.py change is an additive explicit schedule helper not consumed by this norovirus campaign",
+      "post-pin picard_framework/analysis/generation_time.py change is COVID Iteration 1.2 analysis machinery not consumed by this norovirus campaign",
+      "no post-pin change modifies deploy/aws/campaign_entrypoint.py"
+    ]
+  },
+  "holdout_and_scope_attestation": {
+    "no_covid_submission": true,
+    "no_additional_exploratory_arrays_beyond_two_production_blocks": true,
+    "no_sealed_or_holdout_anchor_access": true,
+    "no_target_fitting": true,
+    "no_crusher_labs_config_modification": true,
+    "no_gui_testing": true,
+    "no_merge_authorized": true
+  }
+}
