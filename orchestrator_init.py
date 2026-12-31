@@ -3047,17 +3047,22 @@ def _ppe_fatigue_rng(
 def _boarding_rng(
     rng: np.random.Generator, cfg: dict[str, Any],
 ) -> np.random.Generator:
-    """Return an independent stream for the boarding-prevalence draw.
+    """Return an independent keyed stream for the boarding-prevalence draw.
 
-    The third sibling, and spawned third: ``SeedSequence.spawn`` is
-    order-dependent, so this call has to follow the host-genetics and
-    chronic-shedder spawns or both of those streams would be rebased. It is
-    only spawned when boarding is enabled, which is what keeps a run with no
-    ``initiation`` block bit-identical.
+    Uses a dedicated ``spawn_key=(BOARDING_STREAM_KEY,)`` (mirroring
+    ``_COMMON_SOURCE_STREAM_KEY = 0xF00D``) so enabling boarding never
+    rebases any sibling ``SeedSequence.spawn`` stream and zero-epoch
+    ``BoardingStreamProbe`` can replay the exact count sub-stream from the
+    voyage seed alone.
     """
+    from engines.initiation import BOARDING_STREAM_KEY
+
     seed_seq = getattr(rng.bit_generator, "seed_seq", None)
-    if seed_seq is not None:
-        return np.random.default_rng(seed_seq.spawn(1)[0])
+    entropy = getattr(seed_seq, "entropy", None)
+    if entropy is not None:
+        return np.random.default_rng(
+            np.random.SeedSequence(entropy, spawn_key=(BOARDING_STREAM_KEY,)),
+        )
     return np.random.default_rng(
         int(cfg.get("random_seed", 0) or 0) + _BOARDING_SEED_OFFSET,
     )

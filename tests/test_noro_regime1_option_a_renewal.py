@@ -1,0 +1,500 @@
+"""Tests for Norovirus Option A route-accounting parity, outbreak telemetry, and renewal boarding."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from picard_framework.analysis.boarding_stream_probe import (
+    STRATUM_ASYM_ONLY,
+    STRATUM_NULL_NO_FOUNDER,
+    STRATUM_SYM_FOUNDER,
+    BoardingStreamProbe,
+)
+from picard_framework.analysis.norovirus_a3_food import (
+    check_route_accounting_parity,
+    evaluate_option_a_food_contract,
+    importance_weighted_renewal_a5_with_bootstrap_ci,
+    summarize_secondary_fomite_hubs_across_cells,
+)
+from picard_framework.analysis.pre_voyage_seed_bank import (
+    ConditionalStratumEstimate,
+    combine_conditional_estimates,
+)
+from picard_framework.simulation.ship_simulation import ShipSimulation
+from tools.diag.instrument_common import materialized_picard_spec
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+CAMPAIGN_DIR = REPO_ROOT / "campaigns" / "noro" / "regime1_option_a_renewal_v1"
+
+
+def _load_campaign_module(filename: str, mod_name: str) -> Any:
+    saved_path = list(sys.path)
+    try:
+        if str(CAMPAIGN_DIR) not in sys.path:
+            sys.path.insert(0, str(CAMPAIGN_DIR))
+        spec = importlib.util.spec_from_file_location(mod_name, CAMPAIGN_DIR / filename)
+        assert spec is not None
+        assert spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[mod_name] = mod
+        spec.loader.exec_module(mod)
+        return mod
+    finally:
+        sys.path[:] = saved_path
+
+
+def _norwalk_profile() -> dict[str, Any]:
+    profiles = json.loads(
+        (REPO_ROOT / "data" / "pathogens" / "active_profiles.json").read_text(encoding="utf-8"),
+    )["pathogens"]
+    return next(p for p in profiles if p["pathogen_id"] == "norwalk_gi")
+
+
+def test_norwalk_hvac_airborne_multiplier_preserved() -> None:
+    profile = _norwalk_profile()
+    rem = profile["route_efficiency_multipliers"]
+    assert float(rem["hvac_airborne"]) == pytest.approx(0.2)
+
+
+def test_boarding_stream_probe_analytic_probabilities_and_observability() -> None:
+    profile = _norwalk_profile()
+    hulls = (
+        ("expedition_cruise_450", 300, 150, True),
+        ("classic_cruise_1900", 1340, 560, True),
+        ("spirit_cruise_3000", 2100, 900, False),
+        ("explorer_seas_06", 3245, 1183, False),
+        ("mega_cruise_5000", 5000, 2000, False),
+    )
+    for hull_label, n_pax, n_crew, expect_null_obs in hulls:
+        probe = BoardingStreamProbe.from_pathogen_profile(
+            profile, hull_label=hull_label, n_pax=n_pax, n_crew=n_crew,
+        )
+        probs = probe.analytic_stratum_probabilities()
+        assert set(probs) == {
+            STRATUM_SYM_FOUNDER,
+            STRATUM_ASYM_ONLY,
+            STRATUM_NULL_NO_FOUNDER,
+        }
+        assert sum(probs.values()) == pytest.approx(1.0, abs=1e-12)
+        assert probe.null_stratum_observable() is expect_null_obs
+        obs_strata = probe.observable_strata()
+        assert (STRATUM_NULL_NO_FOUNDER in obs_strata) is expect_null_obs
+        ctx = probe.manifest_context()
+        assert ctx["rng_stream_key"] == "0xb0ad"
+        assert ctx["rng_count_subkey"] == "0xc001"
+        res1 = probe.probe_seed(400001)
+        res2 = probe.probe_seed(400001)
+        assert res1 == res2
+
+
+def test_check_route_accounting_parity_exact_and_detects_drift() -> None:
+    row = {
+        "route_count_food": 12,
+        "route_count_fomite": 20,
+        "route_count_direct_contact": 5,
+        "route_count_caregiver": 2,
+        "route_count_emesis_aerosol": 1,
+        "route_count_flush_aerosol": 0,
+        "route_count_hvac_airborne": 0,
+        "route_count_droplet": 0,
+        "route_count_aerosol": 0,
+        "route_count_environmental_source": 0,
+        "route_count_other": 0,
+    }
+    cs = {"infections": 10, "handler_food_infections": 2}
+    sf = {
+        "total_secondary_events": 28,
+        "by_pathway_family": {
+            "fomite": {"total": 20, "day3_6": 12},
+            "direct_contact": {"total": 5, "day3_6": 2},
+            "caregiver": {"total": 2, "day3_6": 1},
+            "emesis_aerosol": {"total": 1, "day3_6": 0},
+        },
+    }
+    ok = check_route_accounting_parity(row, cs, sf)
+    assert ok["parity_ok"] is True
+    assert ok["dropped_events"] == 0
+    assert ok["mismatches"] == {}
+
+    broken = check_route_accounting_parity(row, {"infections": 10, "handler_food_infections": 0}, sf)
+    assert broken["parity_ok"] is False
+    assert broken["dropped_events"] == 2
+    assert "food" in broken["mismatches"]
+
+
+def test_evaluate_option_a_food_contract_uses_real_combine_conditional_estimates() -> None:
+    rows = [
+        {
+            "cohort_type": "food_only_receipt_conditioned",
+            "food3_primary_food_onsets": 80,
+            "food3_day0_2_food_onsets": 64,
+            "age_ineligible_reported_count": 0,
+            "route_count_hvac_airborne": 0,
+        },
+    ]
+    parity_ok = [{"parity_ok": True, "dropped_events": 0}]
+    real_low_est = combine_conditional_estimates(
+        [
+            ConditionalStratumEstimate("shellfish", mean=0.75, variance=0.01),
+            ConditionalStratumEstimate("salad_leaf", mean=0.60, variance=0.01),
+            ConditionalStratumEstimate("fresh_produce", mean=0.50, variance=0.01),
+            ConditionalStratumEstimate("null", mean=0.0, variance=0.0),
+        ],
+        {"shellfish": 0.001, "salad_leaf": 0.0005, "fresh_produce": 0.0005, "null": 0.998},
+    )
+    assert "unconditional_mean" in real_low_est
+    passed = evaluate_option_a_food_contract(
+        rows,
+        unconditional_posting_estimate=real_low_est,
+        parity_checks=parity_ok,
+    )
+    assert passed["contract_id"] == "FOOD-1-OPTION-A"
+    assert passed["pass"] is True
+    assert passed["unconditional_posting_mean"] == pytest.approx(real_low_est["unconditional_mean"])
+    assert passed["day0_2_food_share"] == pytest.approx(0.8)
+
+    # Wrong-key dict must fail closed (never silently accepted).
+    wrong_key = evaluate_option_a_food_contract(
+        rows,
+        unconditional_posting_estimate={"mean": 0.0022},
+        parity_checks=parity_ok,
+    )
+    assert wrong_key["unconditional_posting_mean"] is None
+    assert wrong_key["pass"] is False
+
+    real_high_est = combine_conditional_estimates(
+        [
+            ConditionalStratumEstimate("shellfish", mean=0.90, variance=0.01),
+            ConditionalStratumEstimate("null", mean=0.0, variance=0.0),
+        ],
+        {"shellfish": 0.05, "null": 0.95},
+    )
+    failed_posting = evaluate_option_a_food_contract(
+        rows,
+        unconditional_posting_estimate=real_high_est,
+        parity_checks=parity_ok,
+    )
+    assert failed_posting["pass"] is False
+    assert failed_posting["checks"]["unconditional_posting_le_ceiling"] is False
+
+    failed_parity = evaluate_option_a_food_contract(
+        rows,
+        unconditional_posting_estimate=real_low_est,
+        parity_checks=[{"parity_ok": False, "dropped_events": 3}],
+    )
+    assert failed_parity["pass"] is False
+    assert failed_parity["checks"]["route_accounting_parity_exact"] is False
+
+
+def test_complete_food_stratum_reduction_resolves_option_a_unconditional_posting() -> None:
+    design = _load_campaign_module("design.py", "test_noro_opt_a_design_complete_food")
+    red_mod = _load_campaign_module("reduce.py", "test_noro_opt_a_red_complete_food")
+    rows: list[dict[str, Any]] = []
+    parity_checks: list[dict[str, Any]] = []
+    for cell in design.MATRIX[: design.FOOD_TOTAL_CELL_COUNT]:
+        is_pos = cell["cohort_type"] == "food_only_receipt_conditioned"
+        rows.append({
+            "cohort_type": cell["cohort_type"],
+            "seed": cell["seed"],
+            "hull_label": cell["hull"]["hull_label"],
+            "num_epochs": cell["hull"]["epochs"],
+            "n_pax": cell["hull"]["passengers"],
+            "n_crew": cell["hull"]["crew"],
+            "ever_infected": 40 if is_pos else 0,
+            "ever_ill": 30 if is_pos else 0,
+            "vsp_posted": is_pos,
+            "food3_primary_food_onsets": 25 if is_pos else 0,
+            "food3_day0_2_food_onsets": 20 if is_pos else 0,
+            "age_ineligible_reported_count": 0,
+            "route_count_hvac_airborne": 0,
+        })
+        parity_checks.append({"parity_ok": True, "dropped_events": 0})
+    report = red_mod.build_food_option_a_report(rows, parity_checks, allow_short_epochs=False)
+    contract = report["option_a_contract"]
+    assert contract["unconditional_posting_mean"] is not None
+    assert 0.0 < contract["unconditional_posting_mean"] < 0.01
+    assert contract["checks"]["food_block_complete"] is True
+    assert contract["checks"]["food_cells_full_length"] is True
+    assert contract["checks"]["unconditional_posting_le_ceiling"] is True
+    assert contract["pass"] is True
+
+    # Pooled replicate counts must count distinct 5-hull seed panels (4/3/3/2), not hull rows (20/15/15/10).
+    pooled_post = report["importance_weighted_metrics"]["vsp_posted"]["pooled"]
+    assert pooled_post["replicate_unit"] == "distinct_complete_5_hull_seed_panels"
+    assert pooled_post["replicate_counts"] == {
+        "fresh_produce": 3,
+        "null": 2,
+        "salad_leaf": 3,
+        "shellfish": 4,
+    }
+    assert all(not seeds for seeds in pooled_post["incomplete_seed_panels"].values())
+
+    # Short-epoch runs withhold pass while keeping provisional metrics.
+    short_report = red_mod.build_food_option_a_report(rows, parity_checks, allow_short_epochs=True)
+    assert short_report["option_a_contract"]["checks"]["food_cells_full_length"] is False
+    assert short_report["option_a_contract"]["pass"] is False
+
+    # Partial Block A (one hull dropped) withholds pass and flags incomplete seed panels.
+    partial_rows = [r for r in rows if r["hull_label"] != "mega_cruise_5000"]
+    partial_parity = parity_checks[: len(partial_rows)]
+    partial_report = red_mod.build_food_option_a_report(
+        partial_rows, partial_parity, allow_short_epochs=False,
+    )
+    assert partial_report["option_a_contract"]["checks"]["food_block_complete"] is False
+    assert partial_report["option_a_contract"]["pass"] is False
+    partial_pooled = partial_report["importance_weighted_metrics"]["vsp_posted"]["pooled"]
+    assert partial_pooled["status"] == "incomplete_conditional_replicates"
+    assert len(partial_pooled["incomplete_seed_panels"]["shellfish"]) == 4
+
+    # A single seed across all 5 hulls must count as 1 replicate, never satisfying >=2.
+    one_seed_rows = [r for r in rows if r["seed"] == design.POSITIVE_RECEIPT_SEEDS[0]]
+    one_seed_report = red_mod.build_food_option_a_report(
+        one_seed_rows, parity_checks[: len(one_seed_rows)], allow_short_epochs=False,
+    )
+    one_pooled = one_seed_report["importance_weighted_metrics"]["vsp_posted"]["pooled"]
+    assert one_pooled["replicate_counts"][design.POSITIVE_SEED_TO_STRATUM[design.POSITIVE_RECEIPT_SEEDS[0]]] == 1
+    assert one_pooled["status"] == "incomplete_conditional_replicates"
+
+
+def test_null_only_scientific_receipt_rejected_while_operational_allowed(tmp_path: Path) -> None:
+    cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell_null_receipt")
+    val_mod = _load_campaign_module("validate.py", "test_noro_opt_a_val_null_receipt")
+    out_dir = tmp_path / "null_receipts"
+    out_dir.mkdir()
+    null_indexes = (50, 55)
+    cells: dict[int, dict[str, Any]] = {}
+    for idx in null_indexes:
+        jp, _ = cell_mod.run_cell(idx, out_dir, epochs_override=2)
+        cells[idx] = json.loads(jp.read_text(encoding="utf-8"))
+
+    sci = val_mod.validate_cells(
+        cells,
+        len(null_indexes),
+        expected_indexes=null_indexes,
+        allow_short_epochs=True,
+        operational_receipt=False,
+    )
+    assert sci["valid"] is False
+    assert sci["canary_cells_validated"] == 0
+    assert any("scientific receipt requires" in err for err in sci["errors"])
+
+    ops = val_mod.validate_cells(
+        cells,
+        len(null_indexes),
+        expected_indexes=null_indexes,
+        allow_short_epochs=True,
+        operational_receipt=True,
+    )
+    assert ops["valid"] is True, ops["errors"]
+
+
+def test_importance_weighted_renewal_a5_eliminates_2_to_1_stratification_bias() -> None:
+    red_mod = _load_campaign_module("reduce.py", "test_noro_opt_a_red_iw_a5")
+    design = _load_campaign_module("design.py", "test_noro_opt_a_design_iw_a5")
+    exp_probs = design.RENEWAL_BOARDING_BANKS["expedition_cruise_450"]["pooled"][
+        "analytic_stratum_probabilities"
+    ]
+    # 20 sym rows (A5 = 6.0: pax_ar=0.06, crew_ar=0.01) + 10 asym rows (A5 = 2.0: pax_ar=0.02, crew_ar=0.01)
+    # Unweighted 2:1 pool would yield (20*18 + 10*6)/(30*300) / (30*1.5/(30*150)) = 4.67.
+    # Exact analytic IW uses P(sym)=0.116245 vs P(asym)=0.733949 -> (0.116245*0.06 + 0.733949*0.02) / ((0.116245+0.733949)*0.01) = 2.5469.
+    rows: list[dict[str, Any]] = []
+    for i in range(20):
+        rows.append({
+            "cohort_type": "renewal_boarding_primary",
+            "hull_label": "expedition_cruise_450",
+            "stratum": "sym_founder_present",
+            "seed": 400001 + i,
+            "vsp_posted": True,
+            "n_pax": 300,
+            "n_crew": 150,
+            "reported_pax": 18,
+            "reported_crew": 1.5,
+            "a5_posted": 6.0,
+            "a3_1_pre_censoring_age_reportable": 0.40,
+            "a3_2_onboard_right_censored": 0.35,
+            "ever_infected": 40,
+            "ever_ill": 30,
+        })
+    for i in range(10):
+        rows.append({
+            "cohort_type": "renewal_boarding_primary",
+            "hull_label": "expedition_cruise_450",
+            "stratum": "asym_only_founder",
+            "seed": 402001 + i,
+            "vsp_posted": True,
+            "n_pax": 300,
+            "n_crew": 150,
+            "reported_pax": 6,
+            "reported_crew": 1.5,
+            "a5_posted": 2.0,
+            "a3_1_pre_censoring_age_reportable": 0.38,
+            "a3_2_onboard_right_censored": 0.31,
+            "ever_infected": 20,
+            "ever_ill": 12,
+        })
+    # Use integer counts preserving exact 6.0 and 2.0 ratios (36/300 / 3/150 = 6.0; 12/300 / 3/150 = 2.0).
+    for r in rows:
+        r["reported_pax"] = 36 if r["stratum"] == "sym_founder_present" else 12
+        r["reported_crew"] = 3
+    p_sym = float(exp_probs["sym_founder_present"])
+    p_asym = float(exp_probs["asym_only_founder"])
+    expected_a5 = (p_sym * (36 / 300) + p_asym * (12 / 300)) / ((p_sym + p_asym) * (3 / 150))
+
+    iw = importance_weighted_renewal_a5_with_bootstrap_ci(
+        rows,
+        {"expedition_cruise_450": exp_probs},
+        n_bootstrap=200,
+    )
+    assert iw["all_hulls_complete"] is True
+    assert iw["a5_posted"] == pytest.approx(expected_a5, rel=1e-9)
+    assert iw["a5_posted"] < 3.0  # Far below unweighted 2:1 pool (4.67)
+    exp_iw = iw["per_hull"]["expedition_cruise_450"]
+    assert exp_iw["posterior_posted_weights"]["sym_founder_present"] == pytest.approx(
+        p_sym / (p_sym + p_asym),
+    )
+    assert iw["bootstrap_ci_95"] is not None
+    assert iw["bootstrap_ci_95"][0] <= iw["a5_posted"] <= iw["bootstrap_ci_95"][1]
+
+    rep = red_mod.build_renewal_boarding_report(rows, [], n_bootstrap=100)
+    assert "importance_weighted_a5_posted" in rep
+    assert "complement_weighted_a5_active" not in rep
+    exp_rep = rep["per_hull"]["expedition_cruise_450"]
+    assert exp_rep["importance_weighted_a5_posted"]["a5_posted"] == pytest.approx(expected_a5)
+    assert exp_rep["by_stratum"]["sym_founder_present"]["a5_posted_complement_weighted"] == pytest.approx(6.0)
+    assert exp_rep["by_stratum"]["asym_only_founder"]["a5_posted_complement_weighted"] == pytest.approx(2.0)
+
+
+def test_outbreak_disinfection_telemetry_tracks_active_override(tmp_path: Path) -> None:
+    cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell_outbreak")
+    design = _load_campaign_module("design.py", "test_noro_opt_a_design_outbreak")
+    spec = cell_mod.build_spec(
+        design.cell_for_index(60),
+        REPO_ROOT / ".tmp_outbreak_tel_ll.json",
+        epochs_override=2,
+    )
+    with materialized_picard_spec(spec, REPO_ROOT) as picard_spec:
+        sim = ShipSimulation(picard_spec, display=False)
+        sim.initialize()
+    tx = sim.tx_core
+    zone = str(getattr(sim.engine.agents[0], "location", "dining_buffet"))
+    tx._record_secondary_fomite_cascade_event(24, zone, "fomite:norwalk_gi")
+    tx.set_outbreak_disinfection(4.29)
+    tx._record_secondary_fomite_cascade_event(80, zone, "fomite:norwalk_gi")
+    tel = tx.secondary_fomite_cascade_telemetry
+    states = tel["by_outbreak_disinfection_state"]
+    assert states["routine_only"]["total"] == 1
+    assert any(k.startswith("outbreak:") for k in states)
+    assert any(k.startswith("outbreak:") for k in tel["by_cleaning_cadence"])
+    agg = summarize_secondary_fomite_hubs_across_cells([tel])
+    assert agg["by_outbreak_disinfection_state"]["routine_only"]["total"] == 1
+
+
+def test_live_nonzero_infection_route_accounting_parity(tmp_path: Path) -> None:
+    cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell_live_parity")
+    out_dir = tmp_path / "live_parity"
+    out_dir.mkdir()
+    json_path, _ = cell_mod.run_cell(0, out_dir, epochs_override=120)
+    artifact = json.loads(json_path.read_text(encoding="utf-8"))
+    row = artifact["row"]
+    parity = artifact["diagnostics"]["route_accounting_parity"]
+    assert int(row["ever_infected"]) > 0
+    assert parity["parity_ok"] is True
+    assert parity["dropped_events"] == 0
+    assert parity["mismatches"] == {}
+    assert parity["telemetry_total"] == parity["row_route_total"]
+
+
+def test_live_nonzero_infection_block_b_renewal_route_accounting_parity(tmp_path: Path) -> None:
+    cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell_live_parity_b")
+    out_dir = tmp_path / "live_parity_b"
+    out_dir.mkdir()
+    # Index 60 is Block B expedition_cruise_450 sym_founder_present (boarding_enabled=True, food off).
+    json_path, _ = cell_mod.run_cell(60, out_dir, epochs_override=168)
+    artifact = json.loads(json_path.read_text(encoding="utf-8"))
+    row = artifact["row"]
+    parity = artifact["diagnostics"]["route_accounting_parity"]
+    assert row["boarding_enabled"] is True
+    assert int(row["ever_infected"]) > 0
+    assert int(parity["secondary_total"]) > 0
+    assert int(parity["food_common_source"]) == 0
+    assert parity["parity_ok"] is True
+    assert parity["dropped_events"] == 0
+    assert parity["mismatches"] == {}
+    assert parity["telemetry_total"] == parity["row_route_total"]
+
+
+def test_campaign_design_and_fail_closed_pins() -> None:
+    design = _load_campaign_module("design.py", "test_noro_opt_a_design")
+    spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
+    assert len(design.MATRIX) == 220
+    assert design.FOOD_POSITIVE_CELL_COUNT == 50
+    assert design.FOOD_NULL_CELL_COUNT == 10
+    assert design.BOARDING_ACTIVE_CELL_COUNT == 150
+    assert design.BOARDING_NULL_CELL_COUNT == 10
+    assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["image_digest"] is None
+    assert spec["engine_git_sha"] is None
+    assert spec["engine_tree_sha256"] is None
+    assert spec["require_image_digest"] is True
+    assert design.HOLDOUT_PROTECTIONS["day5_cabinmate_or_scored"] is False
+    assert design.HOLDOUT_PROTECTIONS["greg_mortimer_sealed"] is True
+    assert design.HOLDOUT_PROTECTIONS["production_config_untouched"] is True
+
+    active_order = design.canary_ordered_renewal_active_indexes()
+    first24 = [design.cell_for_index(idx) for idx in active_order[:24]]
+    assert len({c["hull"]["hull_label"] for c in first24}) == 5
+    exp_cells = [c for c in first24 if c["hull"]["hull_label"] == "expedition_cruise_450"]
+    assert len(exp_cells) == 20
+    assert len({c["seed"] for c in exp_cells}) == 20
+
+
+def test_option_a_renewal_end_to_end_local_smoke(tmp_path: Path) -> None:
+    cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell")
+    val_mod = _load_campaign_module("validate.py", "test_noro_opt_a_val")
+    red_mod = _load_campaign_module("reduce.py", "test_noro_opt_a_red")
+    design = _load_campaign_module("design.py", "test_noro_opt_a_design_smoke")
+
+    out_dir = tmp_path / "cells"
+    out_dir.mkdir()
+    red_dir = tmp_path / "reduced"
+    red_dir.mkdir()
+
+    # 0 = Block A positive (expedition), 50 = Block A null (expedition),
+    # 60 = Block B sym_founder_present (expedition), 210 = Block B null_no_founder (expedition).
+    for idx in (0, 50, 60, 210):
+        json_path, zip_path = cell_mod.run_cell(idx, out_dir, epochs_override=2)
+        assert json_path.is_file()
+        assert zip_path.is_file()
+        artifact = json.loads(json_path.read_text(encoding="utf-8"))
+        assert artifact["diagnostics"]["route_accounting_parity"]["parity_ok"] is True
+        assert artifact["diagnostics"]["route_accounting_parity"]["dropped_events"] == 0
+        if idx in (60, 210):
+            witness = artifact["diagnostics"]["boarding_count_stream_witness"]
+            expected = design.BOARDING_EXPECTED_DETAIL[
+                (artifact["cell"]["hull_label"], int(artifact["cell"]["seed"]))
+            ]
+            assert witness["sym_pax"] == expected["sym_pax"]
+            assert witness["asym_pax"] == expected["asym_pax"]
+            assert witness["sym_crew"] == expected["sym_crew"]
+            assert witness["asym_crew"] == expected["asym_crew"]
+
+    validation = val_mod.validate_directory(out_dir, allow_short_epochs=True)
+    assert validation["valid"] is True, validation["errors"]
+    assert validation["cells_checked"] == 4
+
+    reduced = red_mod.reduce_directory(
+        out_dir, red_dir, allow_partial=True, allow_short_epochs=True, n_bootstrap=50,
+    )
+    ev = reduced["evaluation"]
+    assert ev["route_accounting_parity_audit"]["all_exact"] is True
+    assert ev["route_accounting_parity_audit"]["dropped_events_total"] == 0
+    assert ev["food_option_a"]["option_a_contract"]["contract_id"] == "FOOD-1-OPTION-A"
+    assert ev["renewal_boarding"]["rows_total"] == 2
+    assert "importance_weighted_a5_posted" in ev["renewal_boarding"]
+    assert "by_stratum" in ev["renewal_boarding"]["per_hull"]["expedition_cruise_450"]

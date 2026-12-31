@@ -409,6 +409,9 @@ def compute_food3_telemetry(
         "by_cleaning_cadence": dict(sf.get("by_cleaning_cadence") or {}),
         "by_pathway": dict(sf.get("by_pathway") or {}),
     }
+    sf_outbreak = sf.get("by_outbreak_disinfection_state")
+    if isinstance(sf_outbreak, Mapping):
+        cascade["by_outbreak_disinfection_state"] = dict(sf_outbreak)
     sf_pathway_family = sf.get("by_pathway_family")
     if isinstance(sf_pathway_family, Mapping):
         cascade["by_pathway_family"] = dict(sf_pathway_family)
@@ -423,6 +426,7 @@ def compute_food3_telemetry(
         "objects_provisioned_lot": _int_field(cs, "objects_provisioned_lot"),
         "exposures": _int_field(cs, "exposures"),
         "infections": _int_field(cs, "infections"),
+        "handler_food_infections": _int_field(cs, "handler_food_infections"),
         "primary_food_onsets": primary_food_onsets,
         "day0_2_food_onsets": day0_2_food_onsets,
         "day0_2_food_share": _safe_ratio(day0_2_food_onsets, primary_food_onsets),
@@ -873,6 +877,7 @@ def summarize_secondary_fomite_hubs_across_cells(
     day3_6_ff = 0
     hubs: dict[str, dict[str, Any]] = {}
     cadences: dict[str, dict[str, int]] = {}
+    outbreak_states: dict[str, dict[str, int]] = {}
     pathways: dict[str, dict[str, int]] = {}
     pathway_families: dict[str, dict[str, int]] = {}
     for tel in fomite_telemetries:
@@ -884,6 +889,7 @@ def summarize_secondary_fomite_hubs_across_cells(
         day3_6_ff += _int_field(tel, "day3_6_fomite_flush_events")
         _merge_spatial_hubs(hubs, tel.get("by_spatial_hub"))
         _merge_count_buckets(cadences, tel.get("by_cleaning_cadence"))
+        _merge_count_buckets(outbreak_states, tel.get("by_outbreak_disinfection_state"))
         _merge_count_buckets(pathways, tel.get("by_pathway"))
         family_buckets = tel.get("by_pathway_family")
         if not isinstance(family_buckets, Mapping):
@@ -900,8 +906,333 @@ def summarize_secondary_fomite_hubs_across_cells(
         "day3_6_fomite_flush_events": day3_6_ff,
         "ranked_spatial_hubs": _rank_hub_breakdown(hubs, day3_6_ff),
         "by_cleaning_cadence": cadences,
+        "by_outbreak_disinfection_state": outbreak_states,
         "by_pathway": pathways,
         "by_pathway_family": pathway_families,
+    }
+
+
+_PARITY_FAMILY_TO_ROW_COL: tuple[tuple[str, str], ...] = (
+    ("fomite", "route_count_fomite"),
+    ("direct_contact", "route_count_direct_contact"),
+    ("caregiver", "route_count_caregiver"),
+    ("emesis_aerosol", "route_count_emesis_aerosol"),
+    ("flush_aerosol", "route_count_flush_aerosol"),
+    ("hvac_airborne", "route_count_hvac_airborne"),
+    ("droplet", "route_count_droplet"),
+    ("aerosol", "route_count_aerosol"),
+    ("environmental_source", "route_count_environmental_source"),
+)
+
+_PARITY_FAMILY_ALIAS: dict[str, str] = {
+    "direct": "direct_contact",
+    "droplet_contact": "direct_contact",
+    "service_to_host": "caregiver",
+    "environmental": "environmental_source",
+}
+
+
+def _canonical_parity_family(raw_family: str) -> str:
+    return _PARITY_FAMILY_ALIAS.get(raw_family, raw_family)
+
+
+def check_route_accounting_parity(
+    row: Mapping[str, Any],
+    common_source_telemetry: Mapping[str, Any] | None,
+    secondary_fomite_telemetry: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    """Verify exact cross-channel parity between cumulative route counts and cascade/food telemetry.
+
+    Enforces zero dropped handler-food events and zero single-epoch vs.
+    cumulative drift across every route family.
+    """
+    cs = common_source_telemetry if isinstance(common_source_telemetry, Mapping) else {}
+    sf = secondary_fomite_telemetry if isinstance(secondary_fomite_telemetry, Mapping) else {}
+    cs_food = _int_field(cs, "infections")
+    handler_food = _int_field(cs, "handler_food_infections")
+    food_tel_total = cs_food + handler_food
+    food_row = _int_field(row, "route_count_food")
+
+    by_fam_raw = sf.get("by_pathway_family") if isinstance(sf.get("by_pathway_family"), Mapping) else {}
+    fam_totals: dict[str, int] = {}
+    for fam, entry in by_fam_raw.items():
+        if isinstance(entry, Mapping):
+            canon = _canonical_parity_family(str(fam))
+            fam_totals[canon] = fam_totals.get(canon, 0) + _int_field(entry, "total")
+
+    mismatches: dict[str, dict[str, int]] = {}
+    if food_tel_total != food_row:
+        mismatches["food"] = {"telemetry": food_tel_total, "row": food_row, "delta": food_row - food_tel_total}
+
+    row_total = food_row + _int_field(row, "route_count_other")
+    for fam, col in _PARITY_FAMILY_TO_ROW_COL:
+        r_val = _int_field(row, col)
+        t_val = fam_totals.get(fam, 0)
+        row_total += r_val
+        if t_val != r_val:
+            mismatches[fam] = {"telemetry": t_val, "row": r_val, "delta": r_val - t_val}
+
+    sec_total = _int_field(sf, "total_secondary_events")
+    tel_total = food_tel_total + sec_total
+    dropped_events = row_total - tel_total
+    return {
+        "parity_ok": (not mismatches) and dropped_events == 0,
+        "row_route_total": row_total,
+        "telemetry_total": tel_total,
+        "dropped_events": dropped_events,
+        "food_common_source": cs_food,
+        "food_handler": handler_food,
+        "food_row": food_row,
+        "secondary_total": sec_total,
+        "mismatches": mismatches,
+    }
+
+
+OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR = 0.65
+OPTION_A_UNCONDITIONAL_POSTING_CEILING = 0.01
+
+
+def evaluate_option_a_food_contract(
+    rows: Sequence[Mapping[str, Any]],
+    *,
+    unconditional_posting_estimate: Mapping[str, Any] | None,
+    parity_checks: Sequence[Mapping[str, Any]] | None = None,
+    expected_positive_rows: int | None = None,
+    expected_null_rows: int | None = None,
+    full_length_epochs: bool = True,
+) -> dict[str, Any]:
+    """Option A FOOD-1 contract: primary-vehicle timing witness + unconditional posting + parity.
+
+    Separates unconditional food-driven VSP posting (estimated via exact
+    zero-epoch ``0xF00D`` analytic importance weighting) from primary-vehicle
+    onset attribution on receipt-positive voyages, while preserving the legacy
+    frozen ``food_only_parity`` readout alongside it unchanged.
+    """
+    pos_rows = [
+        r for r in rows
+        if str(r.get("cohort_type") or "") == "food_only_receipt_conditioned"
+    ]
+    null_rows = [
+        r for r in rows
+        if str(r.get("cohort_type") or "") == "food_only_receipt_null"
+    ]
+    prim_onsets = sum(_food3_row_field(r, "food3_primary_food_onsets", "primary_food_onsets") for r in pos_rows)
+    d02_onsets = sum(_food3_row_field(r, "food3_day0_2_food_onsets", "day0_2_food_onsets") for r in pos_rows)
+    d02_share = _safe_ratio(d02_onsets, prim_onsets)
+    age_inelig = sum(_int_field(r, "age_ineligible_reported_count") for r in pos_rows)
+    hvac_cum = sum(_int_field(r, "route_count_hvac_airborne") for r in pos_rows)
+
+    uncond_mean = (
+        _parse_float(unconditional_posting_estimate.get("unconditional_mean"))
+        if isinstance(unconditional_posting_estimate, Mapping)
+        else None
+    )
+    parity_list = list(parity_checks or ())
+    parity_failures = sum(1 for item in parity_list if not bool(item.get("parity_ok")))
+    dropped_total = sum(int(item.get("dropped_events", 0)) for item in parity_list)
+
+    pos_complete = expected_positive_rows is None or len(pos_rows) == int(expected_positive_rows)
+    null_complete = expected_null_rows is None or len(null_rows) == int(expected_null_rows)
+    block_complete = pos_complete and null_complete
+    checks = {
+        "positive_rows_present": len(pos_rows) > 0,
+        "food_block_complete": block_complete,
+        "food_cells_full_length": bool(full_length_epochs),
+        "primary_day0_2_share_ge_floor": (
+            d02_share is not None and d02_share >= OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR
+        ),
+        "unconditional_posting_le_ceiling": (
+            uncond_mean is not None and uncond_mean <= OPTION_A_UNCONDITIONAL_POSTING_CEILING
+        ),
+        "age_ineligible_zero": age_inelig == 0,
+        "cumulative_hvac_zero": hvac_cum == 0,
+        "route_accounting_parity_exact": parity_failures == 0 and dropped_total == 0,
+    }
+    return {
+        "contract_id": "FOOD-1-OPTION-A",
+        "positive_rows": len(pos_rows),
+        "null_rows": len(null_rows),
+        "expected_positive_rows": expected_positive_rows,
+        "expected_null_rows": expected_null_rows,
+        "primary_food_onsets_total": prim_onsets,
+        "day0_2_food_onsets_total": d02_onsets,
+        "day0_2_food_share": d02_share,
+        "unconditional_posting_mean": uncond_mean,
+        "age_ineligible_reported_total": age_inelig,
+        "cumulative_hvac_food_total": hvac_cum,
+        "route_accounting_parity_checked_rows": len(parity_list),
+        "route_accounting_parity_failures": parity_failures,
+        "route_accounting_dropped_events": dropped_total,
+        "thresholds": {
+            "min_day0_2_primary_food_share": OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR,
+            "max_unconditional_posting_rate": OPTION_A_UNCONDITIONAL_POSTING_CEILING,
+        },
+        "checks": checks,
+        "pass": all(checks.values()),
+    }
+
+
+def _posted_row_quad(row: Mapping[str, Any]) -> tuple[float, float, float, float]:
+    """Return ``(pax_rep, pax_denom, crew_rep, crew_denom)`` gated on ``vsp_posted``."""
+    if not _is_true(row.get("vsp_posted")):
+        return (0.0, 0.0, 0.0, 0.0)
+    return (
+        float(_int_field(row, "reported_pax")),
+        float(_int_field(row, "n_pax")),
+        float(_int_field(row, "reported_crew")),
+        float(_int_field(row, "n_crew")),
+    )
+
+
+def _ratio_from_quad(quad: Sequence[float]) -> dict[str, float | None]:
+    pax_rep, pax_den, crew_rep, crew_den = (float(quad[0]), float(quad[1]), float(quad[2]), float(quad[3]))
+    pax_ar = (pax_rep / pax_den) if pax_den > 0.0 else None
+    crew_ar = (crew_rep / crew_den) if crew_den > 0.0 else None
+    a5 = (pax_ar / crew_ar) if (pax_ar is not None and crew_ar is not None and crew_ar > 0.0) else None
+    return {
+        "posted_pax_ar": pax_ar,
+        "posted_crew_ar": crew_ar,
+        "a5_posted": a5,
+    }
+
+
+def _weighted_hull_quad(
+    stratum_arrays: Mapping[str, np.ndarray],
+    analytic_probs: Mapping[str, float],
+    active_strata: Sequence[str],
+) -> tuple[np.ndarray | None, dict[str, float | None]]:
+    """Compute Horvitz-Thompson weighted posted 4-tuple and posterior posted weights."""
+    if any(s not in stratum_arrays or len(stratum_arrays[s]) == 0 for s in active_strata):
+        return None, {s: None for s in active_strata}
+    total = np.zeros(4, dtype=float)
+    post_mass: dict[str, float] = {}
+    for stratum in active_strata:
+        prob = float(analytic_probs.get(stratum, 0.0))
+        arr = stratum_arrays[stratum]
+        mean_quad = arr.mean(axis=0)
+        total += prob * mean_quad
+        post_rate = float(np.mean(arr[:, 1] > 0.0))
+        post_mass[stratum] = prob * post_rate
+    denom_mass = sum(post_mass.values())
+    post_weights = {
+        s: (post_mass[s] / denom_mass if denom_mass > 0.0 else None)
+        for s in active_strata
+    }
+    return total, post_weights
+
+
+def _stratified_bootstrap_a5_ci(
+    complete_hulls: Sequence[str],
+    arrays_by_hull: Mapping[str, Mapping[str, np.ndarray]],
+    analytic_probs_by_hull: Mapping[str, Mapping[str, float]],
+    active_strata: Sequence[str],
+    *,
+    n_bootstrap: int,
+    bootstrap_seed: int,
+) -> list[float] | None:
+    if not complete_hulls or n_bootstrap <= 0:
+        return None
+    rng = np.random.default_rng(int(bootstrap_seed))
+    totals = np.zeros((n_bootstrap, 4), dtype=float)
+    for hull in complete_hulls:
+        probs = analytic_probs_by_hull[hull]
+        for stratum in active_strata:
+            prob = float(probs.get(stratum, 0.0))
+            arr = arrays_by_hull[hull][stratum]
+            n = len(arr)
+            idx = rng.integers(0, n, size=(n_bootstrap, n))
+            means = arr[idx].mean(axis=1)
+            totals += prob * means
+    valid = (totals[:, 1] > 0.0) & (totals[:, 3] > 0.0) & (totals[:, 2] > 0.0)
+    if not np.any(valid):
+        return None
+    pax_ar = totals[valid, 0] / totals[valid, 1]
+    crew_ar = totals[valid, 2] / totals[valid, 3]
+    ratios = pax_ar / crew_ar
+    lo, hi = np.percentile(ratios, [2.5, 97.5])
+    return [float(lo), float(hi)]
+
+
+def importance_weighted_renewal_a5_with_bootstrap_ci(
+    rows: Sequence[Mapping[str, Any]],
+    analytic_probs_by_hull: Mapping[str, Mapping[str, float]],
+    *,
+    active_strata: Sequence[str] = ("sym_founder_present", "asym_only_founder"),
+    n_bootstrap: int = 2000,
+    bootstrap_seed: int = 20261231,
+) -> dict[str, Any]:
+    """Compute analytic-stratum importance-weighted renewal ``A5_posted`` per hull and pooled.
+
+    Weights each ``(hull, stratum)`` cell's posted passenger/crew reported counts
+    and complements by its exact zero-epoch analytic probability ``P_h(stratum)``,
+    eliminating the 2:1 stratification bias of unweighted pooling. Null strata
+    have zero postings by physical conservation and contribute zero mass.
+    """
+    grouped: dict[str, dict[str, list[tuple[float, float, float, float]]]] = {}
+    for row in rows:
+        hull = str(row.get("hull_label") or "")
+        stratum = str(row.get("stratum") or "")
+        if hull in analytic_probs_by_hull and stratum in active_strata:
+            grouped.setdefault(hull, {}).setdefault(stratum, []).append(_posted_row_quad(row))
+
+    arrays_by_hull: dict[str, dict[str, np.ndarray]] = {
+        hull: {
+            s: np.asarray(quads, dtype=float)
+            for s, quads in strata_map.items()
+        }
+        for hull, strata_map in grouped.items()
+    }
+    per_hull: dict[str, Any] = {}
+    complete_hulls: list[str] = []
+    pooled_quad = np.zeros(4, dtype=float)
+
+    for hull in sorted(analytic_probs_by_hull):
+        stratum_arrays = arrays_by_hull.get(hull, {})
+        quad, post_weights = _weighted_hull_quad(
+            stratum_arrays, analytic_probs_by_hull[hull], active_strata,
+        )
+        counts = {s: len(stratum_arrays.get(s, ())) for s in active_strata}
+        if quad is None:
+            per_hull[hull] = {
+                "status": "incomplete_strata",
+                "replicate_counts": counts,
+                "posterior_posted_weights": post_weights,
+                "a5_posted": None,
+            }
+            continue
+        complete_hulls.append(hull)
+        pooled_quad += quad
+        per_hull[hull] = {
+            "status": "complete",
+            "replicate_counts": counts,
+            "posterior_posted_weights": post_weights,
+            **_ratio_from_quad(quad),
+        }
+
+    pooled_ratios = _ratio_from_quad(pooled_quad) if complete_hulls else {
+        "posted_pax_ar": None,
+        "posted_crew_ar": None,
+        "a5_posted": None,
+    }
+    ci = _stratified_bootstrap_a5_ci(
+        complete_hulls,
+        arrays_by_hull,
+        analytic_probs_by_hull,
+        active_strata,
+        n_bootstrap=n_bootstrap,
+        bootstrap_seed=bootstrap_seed,
+    )
+    all_complete = len(complete_hulls) == len(analytic_probs_by_hull) and bool(complete_hulls)
+    return {
+        "estimand": "importance_weighted_complement_pooled_a5_posted",
+        "weighting": "per_hull_exact_analytic_boarding_stratum_probabilities",
+        "active_strata": list(active_strata),
+        "complete_hulls": complete_hulls,
+        "all_hulls_complete": all_complete,
+        **pooled_ratios,
+        "bootstrap_ci_95": ci,
+        "n_bootstrap": int(n_bootstrap),
+        "per_hull": per_hull,
     }
 
 

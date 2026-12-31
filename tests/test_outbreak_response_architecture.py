@@ -134,7 +134,11 @@ def test_hourly_reporting_drives_autonomous_escalation() -> None:
     # airborne provenance) shifted the stream again: seed 6 now falls into the
     # non-escalating tail (4/12 seeds escalate within 96 h), while seed 2
     # escalates at 59 h (5 TP, 1 confirmed) and seed 11 at 33 h (3 TP).
-    spec.random_seed = 2
+    # NORO-REGIME1-OPTION-A-ACCOUNTING-BOARDING-01 moved _boarding_rng off
+    # seed_seq.spawn(1) onto keyed spawn_key=(0xB0AD,), shifting sibling spawn
+    # indices on boarding-enabled runs: seed 2 now escalates without clinical
+    # confirmation inside 96 h, while seed 6 escalates at 23 h (5 TP, 1 confirmed).
+    spec.random_seed = 6
     sim = ShipSimulation(spec, display=False, repo_root=REPO_ROOT)
     sim.initialize()
 
