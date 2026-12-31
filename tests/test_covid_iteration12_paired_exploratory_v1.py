@@ -1727,3 +1727,18 @@ def test_loader_projected_smoke_readout_passes_end_to_end(tmp_path: Path) -> Non
     report = evaluate_iteration12_covid(loaded, campaign_path=pinned_path, smoke_sample=True)
     assert report["valid"] is False
     assert any("duplicate seeds" in error for error in report["errors"])
+
+    stray_copy.unlink()
+    unknown_payload = json.loads(source.read_text(encoding="utf-8"))
+    unknown_payload["block_id"] = "unfrozen_block"
+    unknown_payload["cell"]["block_id"] = "unfrozen_block"
+    unknown_path = cells_dir / "stray" / f"cell_unfrozen_block_{SEED_BASE}.json"
+    unknown_path.write_text(json.dumps(unknown_payload, indent=2) + "\n", encoding="utf-8")
+    loaded = _load_cells_by_block(cells_dir, list(BLOCK_SPECS))
+    report = evaluate_iteration12_covid(loaded, campaign_path=pinned_path, smoke_sample=True)
+    assert report["valid"] is False
+    assert any("unrecognized cell artifacts outside frozen block payload contract" in error for error in report["errors"])
+    assert report["input_artifact_audit"]["unrecognized_cells"] == 1
+    assert report["input_artifact_audit"]["unrecognized_paths"] == [
+        f"stray/cell_unfrozen_block_{SEED_BASE}.json",
+    ]

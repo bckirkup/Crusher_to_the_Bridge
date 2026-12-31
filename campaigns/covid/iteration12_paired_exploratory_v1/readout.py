@@ -297,6 +297,9 @@ def _cell_evidence_issues(
     return issues
 
 
+_INPUT_ERROR_BLOCK = "_unrecognized_input_cells"
+
+
 _PREPROJECTION_VALIDATION_MARKER_KEYS = (
     "infection_truth_preprojection_contract_issues",
     "generation_time_preprojection_contract_issues",
@@ -325,6 +328,28 @@ def _load_iteration12_projected_cell(path: Path) -> dict[str, Any]:
     )
 
 
+def _unrecognized_input_marker(cell: Mapping[str, Any], path: Path, cells_dir: Path) -> dict[str, Any]:
+    meta = cell.get("cell")
+    if not isinstance(meta, Mapping):
+        meta = {}
+    try:
+        input_path = str(path.relative_to(cells_dir))
+    except ValueError:
+        input_path = path.name
+    return {
+        "block_id": str(cell.get("block_id") or meta.get("block_id") or ""),
+        "biology_seed": _cell_seed(cell),
+        "cell": {
+            "block_id": str(cell.get("block_id") or meta.get("block_id") or ""),
+            "seed": _cell_seed(cell),
+            "biology_seed": _cell_seed(cell),
+        },
+        "malformed_or_unreadable_artifact": bool(cell.get("malformed_or_unreadable_artifact")),
+        "unrecognized_input_artifact": True,
+        "input_path": input_path,
+    }
+
+
 def _load_cells_by_block(cells_dir: Path, block_ids: Sequence[str]) -> dict[str, list[dict[str, Any]]]:
     canonical_paths = {
         bid: _block_cell_paths(cells_dir, bid)
@@ -334,6 +359,8 @@ def _load_cells_by_block(cells_dir: Path, block_ids: Sequence[str]) -> dict[str,
         bid: [_load_iteration12_projected_cell(p) for p in paths]
         for bid, paths in canonical_paths.items()
     }
+    grouped[_INPUT_ERROR_BLOCK] = []
+    valid_block_ids = set(block_ids)
     loaded_paths = {
         path.resolve()
         for paths in canonical_paths.values()
@@ -347,8 +374,10 @@ def _load_cells_by_block(cells_dir: Path, block_ids: Sequence[str]) -> dict[str,
         if not isinstance(meta, Mapping):
             meta = {}
         bid = str(cell.get("block_id") or meta.get("block_id") or "")
-        if bid in grouped:
+        if bid in valid_block_ids:
             grouped[bid].append(cell)
+        else:
+            grouped[_INPUT_ERROR_BLOCK].append(_unrecognized_input_marker(cell, path, cells_dir))
     return grouped
 
 
@@ -761,11 +790,21 @@ def evaluate_iteration12_covid(
         )
         for bid, bspec in blocks_cfg.items()
     }
+    unrecognized_input_cells = list(cells_by_block.get(_INPUT_ERROR_BLOCK, ()))
+    unrecognized_input_paths = [
+        str(cell.get("input_path") or "<unknown>")
+        for cell in unrecognized_input_cells
+    ]
     errors = [
         f"{bid}: {error}"
         for bid, audit in completeness.items()
         for error in audit["errors"]
     ]
+    if unrecognized_input_cells:
+        errors.append(
+            f"{len(unrecognized_input_cells)} unrecognized cell artifacts outside frozen block payload contract: "
+            f"{unrecognized_input_paths[:10]}",
+        )
     errors.extend(f"execution evidence: {error}" for error in execution_errors)
     if forbidden_references:
         errors.append(f"holdout firewall references forbidden tokens {forbidden_references}")
@@ -800,6 +839,10 @@ def evaluate_iteration12_covid(
         "status": "complete_structural_evidence" if complete_evidence else "incomplete_or_invalid_evidence",
         "errors": errors,
         "completeness": completeness,
+        "input_artifact_audit": {
+            "unrecognized_cells": len(unrecognized_input_cells),
+            "unrecognized_paths": unrecognized_input_paths,
+        },
         "theta_selection_performed": False,
         "blocks": block_summaries,
         "contrasts": _contrast_summaries(cells_by_block),
