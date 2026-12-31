@@ -1,6 +1,6 @@
 # `covid_iteration12_paired_exploratory_v1` — Iteration 1.2 Paired COVID Exploratory Campaign
 
-> **Lifecycle status:** `canary_measured_preproduction`. PR #1655 pinned the immutable image/source/tree provenance in `campaign.json`; the bounded four-block operational canaries and 20-cell scientific canary have executed and passed canonical validation. Production fan-out remains unauthorized: `execution_lock.production_fanout_authorized` is `false`, and this design never self-authorizes production. Measured canary evidence is in `docs/covid/covid_iteration12_paired_exploratory_v1_canary_readout.md` and `docs/ledger/COVID-ITERATION12-PAIRED-CANARY-01.md`.
+> **Lifecycle status:** `production_authorized_unsubmitted`. PR #1655 pinned the immutable image/source/tree provenance in `campaign.json`; the bounded four-block operational canaries and 20-cell scientific canary have executed and passed canonical validation. Production fan-out is owner-authorized only through `docs/ledger/COVID-ITERATION12-PRODUCTION-AUTHORIZATION-01.md`; no production array has executed, and this design never self-authorized production. Measured canary evidence is in `docs/covid/covid_iteration12_paired_exploratory_v1_canary_readout.md` and `docs/ledger/COVID-ITERATION12-PAIRED-CANARY-01.md`.
 
 ## 1. Purpose and governance boundary
 
@@ -99,11 +99,11 @@ Artifacts are per-cell canonical pretty-printed JSON objects, not zip archives. 
 
 ## 8. Canary and execution gates
 
-The canonical scientific canary is the first 20 seeds of `c1sym_disembark_on_end34_empirical_t2320`. That block exercises the newest forward-looking schedule/disembarkation coupling and the strictest witness surface. Before any multi-child array for a block, a one-cell operational canary for that block is required. `execution_lock` machine-authorizes only index-0 single-child operational canaries for the four blocks and only the 20-child scientific array in the canonical block; `production_fanout_authorized` remains false.
+The canonical scientific canary is the first 20 seeds of `c1sym_disembark_on_end34_empirical_t2320`. That block exercises the newest forward-looking schedule/disembarkation coupling and the strictest witness surface. Before any multi-child array for a block, a one-cell operational canary for that block is required. Before production authorization, `execution_lock` machine-authorized only index-0 single-child operational canaries for the four blocks and only the 20-child scientific array in the canonical block. `production_fanout_authorized` was false throughout canary execution and is true only because `docs/ledger/COVID-ITERATION12-PRODUCTION-AUTHORIZATION-01.md` records the separate owner decision.
 
 The declaration-time pre-pin state was deliberate: null image/source/tree pins failed closed, Tier 1 static validation of the committed manifest failed closed only on those null pins, Tier 1.5 anti-cheat/provenance validation passed all four blocks, and the full Tier 1/1.5/2/3 Launch Gate chain passed all four blocks only on synthetically pinned in-memory copies with `dry_run_epochs=0`. PR #1655 then recorded the actual post-merge immutable digest/source/tree pins.
 
-The execution gate has proceeded only through the pre-production canary stage: one-cell operational canaries for all four blocks followed by the 20-seed scientific canary. Both stages passed canonical validation. The next gate is explicit human production authorization; no production array is licensed by this design or by the canary receipts.
+The execution gate has proceeded only through the pre-production canary stage: one-cell operational canaries for all four blocks followed by the 20-seed scientific canary. Both stages passed canonical validation. Explicit human production authorization is now separately recorded in `docs/ledger/COVID-ITERATION12-PRODUCTION-AUTHORIZATION-01.md`; no production array has executed, and neither this design nor the canary receipts self-authorized production.
 
 ## 9. Non-goals and limitations
 
