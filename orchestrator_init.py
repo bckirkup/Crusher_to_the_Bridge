@@ -3179,7 +3179,7 @@ def _seed_legacy_infections(
             n_init = prof.get("initial_infected", 1) or 0
             candidates = [
                 a for a in engine.agents
-                if not a.immune
+                if not a.is_embarkation_immune(pid)
                 and not a.is_infected_with(pid)
                 and a.infection_status != InfectionStatus.RECOVERED
             ]
@@ -3242,16 +3242,45 @@ def _run_initiation(
     )
 
 
+def _pathogen_uses_genetic_nonsusceptibility(profile: dict[str, Any]) -> bool:
+    """True when a pathogen replaces sterile embarkation immunity with genetic gating.
+
+    Pathogens declaring ``nonsusceptible_mechanism == 'fut2_partial'`` or a
+    positive secretor-negative / innate-nonsusceptible fraction model baseline
+    host protection directly through host susceptibility rather than stacking
+    the legacy 20% sterile ``IMMUNE_RATIO`` on top of genetic resistance
+    (ADV-147).
+    """
+    mech = str(profile.get("nonsusceptible_mechanism") or "").strip().lower()
+    if mech == "fut2_partial":
+        return True
+    frac, _ = _resolve_secretor_status(profile)
+    return frac > 0.0
+
+
+def _explicit_embarkation_immunity_configured(cfg: dict[str, Any] | None) -> bool:
+    """True when a run explicitly declares ship_graph embarkation immunity fractions."""
+    graph_cfg = (cfg or {}).get("ship_graph") or {}
+    return "immune_fraction" in graph_cfg or "crew_immune_fraction" in graph_cfg
+
+
 def _seed_host_susceptibility(
     engine: KorkinShipEngine,
     pathogen_profiles: dict[str, dict[str, Any]],
     genetics_rng: np.random.Generator,
+    cfg: dict[str, Any] | None = None,
 ) -> None:
-    """Seed per-agent susceptibility and the secretor-negative draw."""
+    """Seed per-agent susceptibility, secretor status, and pathogen-scoped immunity."""
     class_gate = {
         pid: _profile_has_class_secretor_gate(pid, prof)
         for pid, prof in pathogen_profiles.items()
     }
+    explicit_immune = _explicit_embarkation_immunity_configured(cfg)
+    genetic_by_pid = {
+        pid: _pathogen_uses_genetic_nonsusceptibility(prof)
+        for pid, prof in pathogen_profiles.items()
+    }
+    all_genetic = bool(genetic_by_pid) and all(genetic_by_pid.values())
     for agent in engine.agents:
         for pid, prof in pathogen_profiles.items():
             base_susc = prof.get("base_susceptibility", 1.0)
@@ -3265,6 +3294,14 @@ def _seed_host_susceptibility(
                 # risk 0.015 (Se-) vs 0.076 (Se+), and 4 of 8 secretor-negative
                 # challenges became ill at top dose in Rouphael's GII.2 trial.
                 agent.susceptibility_multiplier[pid] *= rel_susc
+            if not explicit_immune and genetic_by_pid.get(pid, False):
+                agent.set_pathogen_embarkation_immunity(pid, False)
+            else:
+                agent.set_pathogen_embarkation_immunity(pid, bool(agent.immune))
+        if not explicit_immune and all_genetic:
+            agent.immune = False
+            if agent.infection_status == InfectionStatus.IMMUNE:
+                agent.infection_status = InfectionStatus.SUSCEPTIBLE
 
 
 def _flag_immunocompromised(
@@ -3331,7 +3368,7 @@ def init_multi_pathogen(
     genetics_rng = _host_genetics_rng(rng, cfg)
     chronic_rng = _chronic_shedding_rng(rng, cfg)
 
-    _seed_host_susceptibility(engine, pathogen_profiles, genetics_rng)
+    _seed_host_susceptibility(engine, pathogen_profiles, genetics_rng, cfg=cfg)
 
     pharmacology = resolve_pharmacology(cfg)
     if pharmacology:

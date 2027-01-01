@@ -208,6 +208,19 @@ WAVE1C_CSV_COLUMNS: list[str] = [
     "route_count_emesis_aerosol", "route_count_environmental_source",
     "route_count_other", "day5_cabinmate_or_scored", "vsp_731_violations",
     "recon_ok", "wall_clock_s",
+    "n_crew_bridge",
+    "crew_duty_exclusion_enabled",
+    "crew_duty_exclusion_excluded_hosts",
+    "crew_duty_exclusion_food_hosts",
+    "crew_duty_exclusion_nonfood_hosts",
+    "crew_duty_exclusion_refused_events",
+    "crew_duty_exclusion_released_events",
+    "crew_duty_exclusion_off_duty_at_end",
+    "steward_deliveries_per_steward_day",
+    "steward_cleanups_per_steward_day",
+    "steward_mlc_load_hours_per_steward_day",
+    "steward_mlc_14h_utilization",
+    "steward_mlc_14h_exceeded",
 ]
 
 

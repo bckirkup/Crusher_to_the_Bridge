@@ -2000,7 +2000,8 @@ class ShipSimulation:
             # see the falling edge to release the in-force reduction.
             self.tx_core.set_outbreak_disinfection(
                 work.merged_mods.get("surface_disinfection_log10_reduction")
-                if work.merged_mods else None
+                if work.merged_mods else None,
+                defer_pass=True,
             )
         if self.engine is not None:
             # CREW-MESS-01: same falling-edge contract — the meal-service

@@ -169,9 +169,13 @@ class TestPassCounting:
 
 class TestGradedSensitivity:
     """Cabin events_per_day is a live knob: more sourced passes -> less
-    surviving emesis-patch mass after the same 24 simulated hours."""
+    surviving emesis-patch mass across a multi-day outbreak window."""
 
     def test_cabin_events_per_day_orders_surviving_mass(self) -> None:
+        # ADV-148 eliminates the rising-edge double-pass by crediting the
+        # immediate activation pass against the first metered slot, so over
+        # 24 h both 0.0/day and 1.0/day execute exactly 1 pass; over 48 h
+        # (0.0, 1.0, 4.0) execute (1, 2, 8) passes and order surviving mass.
         survivors: list[float] = []
         for cabin_events in (0.0, 1.0, 4.0):
             core = _core(
@@ -179,7 +183,7 @@ class TestGradedSensitivity:
                 cabin_events=cabin_events,
             )
             _seed_masses(core)
-            _run_sop_hours(core, 24.0)
+            _run_sop_hours(core, 48.0)
             survivors.append(_patch(core).mass)
         assert survivors[0] > survivors[1] > survivors[2]
         span = (survivors[0] - survivors[2]) / survivors[0]

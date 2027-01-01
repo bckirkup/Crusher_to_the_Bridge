@@ -5356,6 +5356,7 @@ class TransmissionCore:
         self.surface_pools: dict[str, float] = {}  # aggregate (legacy)
         self.surface_pools_by_pathogen: dict[str, dict[str, float]] = {}
         self.surface_pools_cleanable_by_pathogen: dict[str, dict[str, float]] = {}
+        self.surface_pools_outbreak_extra_by_pathogen: dict[str, dict[str, float]] = {}
         # Localised emesis patches per unit key per pathogen: the touchable
         # share of an emesis bolus stays in its footprint rather than
         # joining the zone-wide pool. Continuous hand deposition still uses
@@ -5372,6 +5373,8 @@ class TransmissionCore:
         self._outbreak_cleaning_accumulators: dict[str, float] = {}
         self._outbreak_cleaning_event_counts: dict[str, int] = {}
         self._outbreak_disinfection_in_force: float | None = None
+        self._outbreak_pass_pending: bool = False
+        self._outbreak_rising_edge_pending: bool = False
         self._surface_last_deposition_epoch: dict[str, int] = {}
 
         # Persistent state: airborne aerosol pools per zone per pathogen
@@ -6151,6 +6154,8 @@ class TransmissionCore:
         if not math.isfinite(mass) or mass <= 0.0:
             return
         coverage, _ = self._routine_cleaning_schedule(zone_name)
+        outbreak_nom = self._outbreak_cleaning_nominal_coverage(zone_name)
+        outbreak_extra_frac = max(0.0, outbreak_nom - coverage)
         self.surface_pools[zone_name] = (
             self.surface_pools.get(zone_name, 0.0) + mass
         )
@@ -6160,6 +6165,10 @@ class TransmissionCore:
             pathogen_id, {},
         )
         cleanable[zone_name] = cleanable.get(zone_name, 0.0) + mass * coverage
+        ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
+            pathogen_id, {},
+        )
+        ob_extra[zone_name] = ob_extra.get(zone_name, 0.0) + mass * outbreak_extra_frac
         self._routine_cleaning_accumulators.setdefault(zone_name, 0.0)
         if self._per_surface is None:
             return
@@ -6173,9 +6182,13 @@ class TransmissionCore:
             rng, n_touches = placement
             self._per_surface.deposit_instances(
                 zone_name, pathogen_id, mass, inv, n_touches, rng,
+                outbreak_coverage=outbreak_nom,
             )
             return
-        self._per_surface.deposit(zone_name, pathogen_id, mass, inv)
+        self._per_surface.deposit(
+            zone_name, pathogen_id, mass, inv,
+            outbreak_coverage=outbreak_nom,
+        )
 
     def _deposit_surface_mass_to_classes(
         self,
@@ -6203,13 +6216,22 @@ class TransmissionCore:
         inv = self._per_surface_inventory(
             zone_name, self._fomite_surface_area_pooled(zone_name),
         )
+        outbreak_nom = self._outbreak_cleaning_nominal_coverage(zone_name)
         deposited = self._per_surface.deposit_to_classes(
             zone_name, pathogen_id, class_masses, inv,
+            outbreak_coverage=outbreak_nom,
         )
         if deposited <= 0.0:
             return 0.0
         cleanable_inc = sum(
             float(m) * inv.coverage[c]
+            for c, m in class_masses.items()
+            if math.isfinite(float(m))
+            and float(m) > 0.0
+            and inv.counts.get(c, 0.0) > 0.0
+        )
+        ob_extra_inc = sum(
+            float(m) * max(0.0, outbreak_nom - inv.coverage[c])
             for c, m in class_masses.items()
             if math.isfinite(float(m))
             and float(m) > 0.0
@@ -6224,6 +6246,10 @@ class TransmissionCore:
             pathogen_id, {},
         )
         cleanable[zone_name] = cleanable.get(zone_name, 0.0) + cleanable_inc
+        ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
+            pathogen_id, {},
+        )
+        ob_extra[zone_name] = ob_extra.get(zone_name, 0.0) + ob_extra_inc
         self._routine_cleaning_accumulators.setdefault(zone_name, 0.0)
         return deposited
 
@@ -6256,6 +6282,14 @@ class TransmissionCore:
             remaining,
             max(0.0, float(cleanable.get(zone_name, 0.0))) * factor,
         )
+        ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
+            pathogen_id, {},
+        )
+        rem_after_clean = max(0.0, remaining - cleanable[zone_name])
+        ob_extra[zone_name] = min(
+            rem_after_clean,
+            max(0.0, float(ob_extra.get(zone_name, 0.0))) * factor,
+        )
         if self._per_surface is not None:
             self._per_surface.scale(zone_name, pathogen_id, factor)
 
@@ -6276,12 +6310,26 @@ class TransmissionCore:
                         pathogen_id, {},
                     )
                 )
+                ob_extra = (
+                    self.surface_pools_outbreak_extra_by_pathogen.setdefault(
+                        pathogen_id, {},
+                    )
+                )
                 old_cleanable = min(
                     total, max(0.0, float(cleanable.get(zone_name, 0.0))),
                 )
+                old_extra = min(
+                    total - old_cleanable,
+                    max(0.0, float(ob_extra.get(zone_name, 0.0))),
+                )
                 retention = 1.0 - (old_cleanable / total) * (1.0 - multiplier)
                 self._scale_surface_mass(pathogen_id, zone_name, retention)
-                cleanable[zone_name] = old_cleanable * multiplier
+                new_total = max(0.0, float(pools.get(zone_name, 0.0)))
+                cleanable[zone_name] = min(new_total, old_cleanable * multiplier)
+                ob_extra[zone_name] = min(
+                    max(0.0, new_total - cleanable[zone_name]),
+                    old_extra,
+                )
                 self._decay_provenance_reservoir(
                     retention,
                     ReservoirComposition.key(
@@ -6360,6 +6408,12 @@ class TransmissionCore:
         cleanable[zone_name] = self._per_surface.cleanable_total(
             zone_name, pathogen_id,
         )
+        ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
+            pathogen_id, {},
+        )
+        ob_extra[zone_name] = self._per_surface.outbreak_extra_total(
+            zone_name, pathogen_id,
+        )
         self._decay_provenance_reservoir(
             retention,
             ReservoirComposition.key(
@@ -6427,19 +6481,19 @@ class TransmissionCore:
         coverage: float,
         kill_multiplier: float,
     ) -> None:
-        """Apply one outbreak pass to a single zone's surface compartments."""
-        cleanable_factor, missed_factor = self._nested_disinfection_factors(
-            self._routine_cleaning_schedule(zone_name)[0],
-            coverage,
-            kill_multiplier,
+        """Apply one 3-compartment nested outbreak pass to a zone (ADV-148)."""
+        routine_cov = self._routine_cleaning_schedule(zone_name)[0]
+        outbreak_nom = self._outbreak_cleaning_nominal_coverage(zone_name)
+        clean_f, extra_f, refuge_f = self._nested_disinfection_factors_3comp(
+            routine_cov, outbreak_nom, coverage, kill_multiplier,
         )
         if self._per_surface is not None:
             self._disinfect_zone_by_class(
-                zone_name, cleanable_factor, missed_factor,
+                zone_name, clean_f, extra_f, refuge_f,
             )
         else:
             self._disinfect_zone_pools(
-                zone_name, cleanable_factor, missed_factor,
+                zone_name, clean_f, extra_f, refuge_f,
             )
         for _pid, patches_by_unit in (
             self.emesis_patch_pools_by_pathogen.items()
@@ -6449,16 +6503,17 @@ class TransmissionCore:
                 continue
             patches_by_unit[zone_name] = [
                 p for p in patches
-                if self._scale_emesis_patch(p, cleanable_factor) > 0.0
+                if self._scale_emesis_patch(p, clean_f) > 0.0
             ]
 
     def _disinfect_zone_pools(
         self,
         zone_name: str,
         cleanable_factor: float,
-        missed_factor: float,
+        extra_factor: float,
+        refuge_factor: float = 1.0,
     ) -> None:
-        """Pooled outbreak pass over each pathogen's surface compartments."""
+        """Pooled 3-compartment outbreak pass conserving uncleaned refuge (ADV-148)."""
         for pathogen_id, pools in self.surface_pools_by_pathogen.items():
             value = pools.get(zone_name)
             total = max(0.0, float(value)) if value is not None else 0.0
@@ -6467,16 +6522,28 @@ class TransmissionCore:
             cleanable = self.surface_pools_cleanable_by_pathogen.setdefault(
                 pathogen_id, {},
             )
+            ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
+                pathogen_id, {},
+            )
             old_cleanable = min(
                 total, max(0.0, float(cleanable.get(zone_name, 0.0))),
             )
-            old_missed = total - old_cleanable
-            retention = (
-                old_cleanable * cleanable_factor
-                + old_missed * missed_factor
-            ) / total
+            old_extra = min(
+                total - old_cleanable,
+                max(0.0, float(ob_extra.get(zone_name, 0.0))),
+            )
+            old_refuge = max(0.0, total - old_cleanable - old_extra)
+            new_cleanable = old_cleanable * cleanable_factor
+            new_extra = old_extra * extra_factor
+            new_refuge = old_refuge * refuge_factor
+            retention = (new_cleanable + new_extra + new_refuge) / total
             self._scale_surface_mass(pathogen_id, zone_name, retention)
-            cleanable[zone_name] = old_cleanable * cleanable_factor
+            new_total = max(0.0, float(pools.get(zone_name, 0.0)))
+            cleanable[zone_name] = min(new_total, new_cleanable)
+            ob_extra[zone_name] = min(
+                max(0.0, new_total - cleanable[zone_name]),
+                new_extra,
+            )
             self._decay_provenance_reservoir(
                 retention,
                 ReservoirComposition.key(
@@ -6488,38 +6555,46 @@ class TransmissionCore:
         self,
         zone_name: str,
         cleanable_factor: float,
-        missed_factor: float,
+        extra_factor: float,
+        refuge_factor: float = 1.0,
     ) -> None:
-        """Outbreak pass over the per-item-class sub-pools (per-surface arm).
-
-        Same roll-up contract as ``_routine_cleaning_event_by_class``: the
-        class retentions roll up to the pooled compartments, and
-        ``_scale_surface_mass`` is deliberately not called -- it would
-        re-scale the classes.
-        """
+        """Outbreak pass over the per-item-class sub-pools (per-surface arm)."""
         for pathogen_id, pools in self.surface_pools_by_pathogen.items():
             total = max(0.0, float(pools.get(zone_name, 0.0)))
             if total <= 0.0:
                 continue
             retention = self._per_surface.disinfect(
-                zone_name, pathogen_id, cleanable_factor, missed_factor,
+                zone_name, pathogen_id,
+                cleanable_factor, extra_factor, refuge_factor,
             )
             self._roll_up_per_surface_zone(
                 pathogen_id, zone_name, total, retention,
                 decay_requires_registry=True,
             )
 
-    def _outbreak_cleaning_schedule(self, zone_name: str) -> tuple[float, float]:
-        """Return outbreak coverage and passes-per-day for a zone."""
+    def _outbreak_cleaning_nominal_coverage(self, zone_name: str) -> float:
+        """Return unscaled outbreak surface coverage for a zone's physical geometry."""
         zone_class = self._fomite_zone_class(zone_name)
         schedule = self.outbreak_cleaning_by_zone_class.get(zone_class)
+        raw = (
+            self.outbreak_cleaning_coverage
+            if schedule is None
+            else schedule["coverage"]
+        )
+        return self._bounded_fraction(raw)
+
+    def _outbreak_cleaning_schedule(self, zone_name: str) -> tuple[float, float]:
+        """Return labor-scaled outbreak coverage and passes-per-day for a zone (ADV-148)."""
+        zone_class = self._fomite_zone_class(zone_name)
+        schedule = self.outbreak_cleaning_by_zone_class.get(zone_class)
+        scale = self.cleaning_coverage_scale
         if schedule is None:
             return (
-                self._bounded_fraction(self.outbreak_cleaning_coverage),
+                self._bounded_fraction(self.outbreak_cleaning_coverage * scale),
                 self.outbreak_cleaning_events_per_day,
             )
         return (
-            self._bounded_fraction(schedule["coverage"]),
+            self._bounded_fraction(schedule["coverage"] * scale),
             schedule["events_per_day"],
         )
 
@@ -6533,57 +6608,98 @@ class TransmissionCore:
             10.0 ** -reduction,
         )
 
-    def set_outbreak_disinfection(self, log10_reduction: float | None) -> None:
-        """Arm or clear the outbreak-response pass meter for this epoch.
-
-        Called every epoch with the SOP's log10 reduction while a
-        disinfection modifier is in force, and with ``None`` once it is not.
-        A rising edge fires one immediate ship-wide round -- an outbreak
-        declaration does trigger an immediate pass, and one pass per
-        activation edge is epoch-length independent. While armed, per-zone
-        accumulators advance by ``events_per_day(zone_class) *
-        clock.day_fraction_per_epoch`` and fire whole passes, the same
-        discrete-event contract as routine housekeeping; the epoch is not
-        the pass's unit.
-        """
-        if log10_reduction is None:
-            if self._outbreak_disinfection_in_force is not None:
-                self._outbreak_disinfection_in_force = None
-                self._outbreak_cleaning_accumulators.clear()
-            return
-        if self._outbreak_disinfection_in_force is None:
-            self.disinfect_surfaces(
-                float(log10_reduction),
-                self.outbreak_cleaning_coverage,
-            )
-        # An escalation mid-outbreak updates the reduction metered passes
-        # use; only the inactive->active edge fires an immediate pass.
-        self._outbreak_disinfection_in_force = float(log10_reduction)
+    def _outbreak_cleaning_active_zones(self) -> set[str]:
         zones = set(self._outbreak_cleaning_accumulators)
         for pools in self.surface_pools_by_pathogen.values():
             zones.update(pools)
         for pools in self.emesis_patch_pools_by_pathogen.values():
             zones.update(pools)
-        for zone_name in zones:
+        return zones
+
+    def _step_outbreak_surface_cleaning(self) -> None:
+        """Execute pending outbreak passes after same-epoch deposition (ADV-148)."""
+        if (
+            not self._outbreak_pass_pending
+            or self._outbreak_disinfection_in_force is None
+        ):
+            return
+        is_rising_edge = self._outbreak_rising_edge_pending
+        self._outbreak_pass_pending = False
+        self._outbreak_rising_edge_pending = False
+        for zone_name in self._outbreak_cleaning_active_zones():
             events_per_day = self._outbreak_cleaning_schedule(zone_name)[1]
             increment = (
                 max(0.0, events_per_day)
                 * self.clock.day_fraction_per_epoch
             )
-            if increment <= 0.0:
-                continue
-            self._outbreak_cleaning_accumulators.setdefault(zone_name, 0.0)
-            accumulator = (
-                self._outbreak_cleaning_accumulators[zone_name] + increment
-            )
+            if is_rising_edge:
+                self._outbreak_cleaning_event(zone_name)
+                self._outbreak_cleaning_event_counts[zone_name] = (
+                    self._outbreak_cleaning_event_counts.get(zone_name, 0) + 1
+                )
+                if increment <= 0.0:
+                    self._outbreak_cleaning_accumulators[zone_name] = 0.0
+                    continue
+                accumulator = -1.0 + increment
+            else:
+                if increment <= 0.0:
+                    continue
+                accumulator = (
+                    self._outbreak_cleaning_accumulators.get(zone_name, 0.0)
+                    + increment
+                )
             while accumulator + 1e-12 >= 1.0:
                 self._outbreak_cleaning_event(zone_name)
                 self._outbreak_cleaning_event_counts[zone_name] = (
                     self._outbreak_cleaning_event_counts.get(zone_name, 0) + 1
                 )
                 accumulator -= 1.0
-            accumulator = max(0.0, accumulator)
             self._outbreak_cleaning_accumulators[zone_name] = accumulator
+
+    def set_outbreak_disinfection(
+        self,
+        log10_reduction: float | None,
+        *,
+        defer_pass: bool = False,
+    ) -> None:
+        """Arm or clear the outbreak-response pass meter for this epoch (ADV-148)."""
+        if log10_reduction is None:
+            if self._outbreak_disinfection_in_force is not None:
+                self._outbreak_disinfection_in_force = None
+                self._outbreak_cleaning_accumulators.clear()
+            self._outbreak_pass_pending = False
+            self._outbreak_rising_edge_pending = False
+            return
+        if self._outbreak_disinfection_in_force is None:
+            self._outbreak_rising_edge_pending = True
+        self._outbreak_disinfection_in_force = float(log10_reduction)
+        self._outbreak_pass_pending = True
+        if not defer_pass:
+            self._step_outbreak_surface_cleaning()
+
+    @classmethod
+    def _nested_disinfection_factors_3comp(
+        cls,
+        routine_coverage: float,
+        nominal_outbreak_coverage: float,
+        coverage: float,
+        kill_multiplier: float,
+    ) -> tuple[float, float, float]:
+        """Return ``(cleanable_f, outbreak_extra_f, refuge_f)`` for 3-compartment mass balance."""
+        c_r = cls._bounded_fraction(routine_coverage)
+        c_hi = max(c_r, cls._bounded_fraction(nominal_outbreak_coverage))
+        cov = cls._bounded_fraction(coverage)
+        k = cls._bounded_fraction(kill_multiplier)
+        p_r = min(cov, c_r) / c_r if c_r > 0.0 else 0.0
+        w_o = c_hi - c_r
+        p_o = max(0.0, min(cov, c_hi) - c_r) / w_o if w_o > 0.0 else 0.0
+        w_u = 1.0 - c_hi
+        p_u = max(0.0, cov - c_hi) / w_u if w_u > 0.0 else 0.0
+        return (
+            cls._bounded_fraction(1.0 - p_r * (1.0 - k)),
+            cls._bounded_fraction(1.0 - p_o * (1.0 - k)),
+            cls._bounded_fraction(1.0 - p_u * (1.0 - k)),
+        )
 
     @classmethod
     def _nested_disinfection_factors(
@@ -6833,7 +6949,7 @@ class TransmissionCore:
         genotype can escape it. Also written to the immune history, so standing
         immunity and immunity earned aboard read the same way downstream.
         """
-        if not agent.immune:
+        if not agent.is_embarkation_immune(pathogen_id):
             return None
         cached = agent.prior_genotypes.get(pathogen_id)
         if cached is None:
@@ -6964,7 +7080,7 @@ class TransmissionCore:
         an immunity that a homologous strain would not.
         """
         config = self.strain_configs.get(pathogen_id)
-        legacy = 1.0 if agent.immune else 0.0
+        legacy = 1.0 if agent.is_embarkation_immune(pathogen_id) else 0.0
         legacy = max(
             legacy,
             self._unlabeled_resolution_protection(agent, pathogen_id, epoch),
@@ -7177,11 +7293,13 @@ class TransmissionCore:
         carries this very lineage, whose inoculum is absorbed rather than
         counted as a transmission event.
         """
-        if agent.immune and not resident:
-            # Breakthrough: genotype-specific immunity was breached, so the host
-            # leaves the immune compartment and takes the ordinary legacy path.
-            agent.immune = False
-            agent.infection_status = InfectionStatus.SUSCEPTIBLE
+        if agent.is_embarkation_immune(pathogen_id) and not resident:
+            # Breakthrough: genotype-specific immunity was breached for this
+            # pathogen only; clear pathogen-scoped immunity without bleeding
+            # onto co-circulating pathogens (ADV-147).
+            agent.clear_pathogen_embarkation_immunity(pathogen_id)
+            if agent.infection_status == InfectionStatus.IMMUNE:
+                agent.infection_status = InfectionStatus.SUSCEPTIBLE
         if resident:
             strain_id = acquired_strain_id or self._unresolved_founder(pathogen_id)
             established = agent.superinfect_with_strain(
@@ -11897,7 +12015,7 @@ class TransmissionCore:
     ) -> bool:
         """Whether a fixed-ring partner can still form dose this epoch."""
         return (
-            not agent.immune
+            not agent.is_embarkation_immune(pathogen_id)
             and not agent.is_infected_with(pathogen_id)
             and not agent.has_departed(epoch)
             and not getattr(agent, "ashore", False)
@@ -12535,19 +12653,32 @@ class TransmissionCore:
 
     # ── Pathway 4: Fomite Deposition & Surface Touch ─────────────────
 
+    def _resolve_zone_function(self, zone_name: str) -> str:
+        """Return normalized zone_function from zone_functions or zone_metadata."""
+        zf = str(getattr(self, "zone_functions", {}).get(zone_name, "") or "").strip()
+        if not zf:
+            parent = self.compartment_parent(zone_name)
+            meta = self.zone_metadata.get(zone_name) or self.zone_metadata.get(parent) or {}
+            zf = str(meta.get("zone_function") or "").strip()
+        return zf.lower()
+
     def _fomite_zone_class(self, zone_name: str) -> str:
-        """Map an existing ship zone classification to the fomite table."""
+        """Map an existing ship zone classification to the fomite table (ADV-157)."""
         zone_type = self.zone_types.get(zone_name, "")
+        zone_func = self._resolve_zone_function(zone_name)
         lowered = zone_name.lower()
-        if "galley" in lowered or "service" in lowered:
+        if zone_func == "galley" or "galley" in lowered or "service" in lowered:
             return "galley"
-        if "crew" in lowered and ("mess" in lowered or "berth" in lowered):
+        if (
+            zone_func == "crew_mess"
+            or ("crew" in lowered and ("mess" in lowered or "berth" in lowered))
+        ):
             return "crew_mess"
         if zone_type == "Cabin_Corridor" or zone_type == "Room":
             return "cabin"
         if zone_type == "Dining":
             return "dining"
-        if zone_type == "Sanitary":
+        if zone_type == "Sanitary" or zone_func.startswith("sanitary"):
             return "sanitary"
         return "public"
 
@@ -18458,26 +18589,38 @@ class TransmissionCore:
         food0 = {zone: float(food_pools.get(zone, 0.0)) for zone in food_zones}
         hours = self.clock.hours_per_epoch
         steps = max(8, min(48, int(math.ceil(24.0 * hours))))  # clock-exempt: RK4 substep density, not time conversion
+        (
+            ode_units,
+            ode_surface0,
+            ode_deposit,
+            ode_pickup,
+            ode_removal,
+            split_keys,
+        ) = self._prepare_outbreak_split_flow(
+            pathogen_id, surface_units, surface0, surface_deposit, surface_pickup,
+        )
         result = integrate_hand_flow(
             hours=hours,
             agent_ids=agent_ids,
-            surface_units=surface_units,
+            surface_units=ode_units,
             food_zones=food_zones,
             hand0=hand0,
-            surface0=surface0,
+            surface0=ode_surface0,
             food0=food0,
             rates=HandFlowRates(
-                surface_deposit=surface_deposit,
-                surface_pickup=surface_pickup,
+                surface_deposit=ode_deposit,
+                surface_pickup=ode_pickup,
                 food_deposit=food["deposits"],
                 mouth_rate=mouth_rate,
                 food_growth_rate=food["growth"],
                 food_removal_rate=food["removal"],
                 food_dose_rate=food["dose"],
                 food_dose_denominator=food["denominator"],
+                surface_removal_rate=ode_removal,
             ),
             steps=steps,
         )
+        surface_clean_end = self._merge_outbreak_split_flow(result, split_keys)
         self._deposit_flow_reservoir_strains(
             pathogen_id, surface_deposit, food["deposits"],
             agents_by_id, hand0, result.hand, hours,
@@ -18490,7 +18633,169 @@ class TransmissionCore:
             agent_pathway_doses, result, agents_by_id, primary_unit,
             primary_food_zone, surface0, food0, food["zone_occupants"],
             pickup_unit=pickup_unit,
+            surface_clean_end=surface_clean_end,
         )
+
+    _FLOW_CLEAN_SUFFIX: str = "\x1eclean"
+    _FLOW_REFUGE_SUFFIX: str = "\x1erefuge"
+
+    def _outbreak_within_epoch_removal_rate(self, unit_name: str) -> tuple[float, float]:
+        """Return ``(covered_fraction, clean_removal_rate_per_hour)`` while outbreak SOP is active."""
+        if self._outbreak_disinfection_in_force is None or self.clock.hours_per_epoch <= 0.0:
+            return 0.0, 0.0
+        cov_o, events_per_day = self._outbreak_cleaning_schedule(unit_name)
+        if cov_o <= 0.0 or events_per_day <= 0.0:
+            return 0.0, 0.0
+        kill = 1.0 - 10.0 ** -max(0.0, float(self._outbreak_disinfection_in_force))
+        passes_per_hour = (
+            max(0.0, events_per_day) * self.clock.day_fraction_per_epoch
+        ) / self.clock.hours_per_epoch
+        return cov_o, passes_per_hour * kill
+
+    def _initial_clean_subpool_mass(
+        self,
+        pathogen_id: str,
+        skey: str,
+        m_total: float,
+        cov_o: float,
+    ) -> float:
+        """Initial mass residing on the outbreak-covered surface fraction ``[0, cov_o]``."""
+        if m_total <= 0.0 or cov_o <= 0.0:
+            return 0.0
+        if self._per_surface is not None and self._FLOW_CLASS_SEP in skey:
+            unit_name, item_class = skey.split(self._FLOW_CLASS_SEP, 1)
+            key = (unit_name, pathogen_id, item_class)
+            m_r = min(m_total, max(0.0, float(self._per_surface.cleanable.get(key, 0.0))))
+            m_o = min(
+                m_total - m_r,
+                max(0.0, float(self._per_surface.outbreak_extra.get(key, 0.0))),
+            )
+            inv = self._per_surface.inventory(unit_name)
+            c_r = (
+                inv.coverage.get(item_class, inv.mean_coverage)
+                if inv is not None
+                else self._routine_cleaning_schedule(unit_name)[0]
+            )
+            c_hi = max(c_r, self._outbreak_cleaning_nominal_coverage(unit_name))
+        else:
+            unit_name = skey
+            m_r = min(
+                m_total,
+                max(
+                    0.0,
+                    float(
+                        self.surface_pools_cleanable_by_pathogen.get(
+                            pathogen_id, {},
+                        ).get(unit_name, 0.0),
+                    ),
+                ),
+            )
+            m_o = min(
+                m_total - m_r,
+                max(
+                    0.0,
+                    float(
+                        self.surface_pools_outbreak_extra_by_pathogen.get(
+                            pathogen_id, {},
+                        ).get(unit_name, 0.0),
+                    ),
+                ),
+            )
+            c_r = self._routine_cleaning_schedule(unit_name)[0]
+            c_hi = max(c_r, self._outbreak_cleaning_nominal_coverage(unit_name))
+        if cov_o <= c_r:
+            return m_r * (cov_o / c_r) if c_r > 0.0 else 0.0
+        if cov_o <= c_hi:
+            w_o = c_hi - c_r
+            return m_r + (m_o * ((cov_o - c_r) / w_o) if w_o > 0.0 else 0.0)
+        w_u = 1.0 - c_hi
+        m_u = max(0.0, m_total - m_r - m_o)
+        return m_r + m_o + (m_u * ((cov_o - c_hi) / w_u) if w_u > 0.0 else 0.0)
+
+    def _prepare_outbreak_split_flow(
+        self,
+        pathogen_id: str,
+        surface_units: list[str],
+        surface0: dict[str, float],
+        surface_deposit: dict[tuple[int, str], float],
+        surface_pickup: dict[tuple[int, str], float],
+    ) -> tuple[
+        list[str],
+        dict[str, float],
+        dict[tuple[int, str], float],
+        dict[tuple[int, str], float],
+        dict[str, float],
+        dict[str, tuple[str, str]],
+    ]:
+        """Split active-outbreak surface nodes into cleanable + refuge ODE nodes (ADV-148)."""
+        if self._outbreak_disinfection_in_force is None or not surface_units:
+            return surface_units, surface0, surface_deposit, surface_pickup, {}, {}
+        ode_units: list[str] = []
+        ode_surface0: dict[str, float] = {}
+        ode_removal: dict[str, float] = {}
+        split_keys: dict[str, tuple[str, str]] = {}
+        cov_by_skey: dict[str, float] = {}
+        for skey in surface_units:
+            unit_name = skey.split(self._FLOW_CLASS_SEP, 1)[0]
+            cov_o, k_clean = self._outbreak_within_epoch_removal_rate(unit_name)
+            if k_clean <= 0.0:
+                ode_units.append(skey)
+                ode_surface0[skey] = surface0.get(skey, 0.0)
+                continue
+            ckey = f"{skey}{self._FLOW_CLEAN_SUFFIX}"
+            rkey = f"{skey}{self._FLOW_REFUGE_SUFFIX}"
+            split_keys[skey] = (ckey, rkey)
+            cov_by_skey[skey] = cov_o
+            m_tot = max(0.0, float(surface0.get(skey, 0.0)))
+            m_clean = min(m_tot, self._initial_clean_subpool_mass(pathogen_id, skey, m_tot, cov_o))
+            ode_units.extend((ckey, rkey))
+            ode_surface0[ckey] = m_clean
+            ode_surface0[rkey] = max(0.0, m_tot - m_clean)
+            ode_removal[ckey] = k_clean
+            ode_removal[rkey] = 0.0
+        if not split_keys:
+            return surface_units, surface0, surface_deposit, surface_pickup, {}, {}
+        ode_deposit = self._split_flow_rates(surface_deposit, split_keys, cov_by_skey, is_deposit=True)
+        ode_pickup = self._split_flow_rates(surface_pickup, split_keys, cov_by_skey, is_deposit=False)
+        return ode_units, ode_surface0, ode_deposit, ode_pickup, ode_removal, split_keys
+
+    @staticmethod
+    def _split_flow_rates(
+        rates: dict[tuple[int, str], float],
+        split_keys: dict[str, tuple[str, str]],
+        cov_by_skey: dict[str, float],
+        *,
+        is_deposit: bool,
+    ) -> dict[tuple[int, str], float]:
+        out: dict[tuple[int, str], float] = {}
+        for (aid, skey), rate in rates.items():
+            pair = split_keys.get(skey)
+            if pair is None:
+                out[(aid, skey)] = rate
+            elif is_deposit:
+                cov_o = cov_by_skey[skey]
+                out[(aid, pair[0])] = rate * cov_o
+                out[(aid, pair[1])] = rate * (1.0 - cov_o)
+            else:
+                out[(aid, pair[0])] = rate
+                out[(aid, pair[1])] = rate
+        return out
+
+    @staticmethod
+    def _merge_outbreak_split_flow(
+        result: Any,
+        split_keys: dict[str, tuple[str, str]],
+    ) -> dict[str, float] | None:
+        """Recombine split ODE surface endpoints and return cleanable sub-totals."""
+        if not split_keys:
+            return None
+        clean_end: dict[str, float] = {}
+        for skey, (ckey, rkey) in split_keys.items():
+            m_clean = max(0.0, float(result.surface.pop(ckey, 0.0)))
+            m_refuge = max(0.0, float(result.surface.pop(rkey, 0.0)))
+            result.surface[skey] = m_clean + m_refuge
+            clean_end[skey] = m_clean
+        return clean_end
 
     def _flow_surface_deposit_rates(
         self,
@@ -18973,6 +19278,7 @@ class TransmissionCore:
         food_zone_occupants: dict[str, list[KorkinAgent]],
         *,
         pickup_unit: dict[int, str] | None = None,
+        surface_clean_end: dict[str, float] | None = None,
     ) -> None:
         """Write integrated masses back and book mouth/food doses."""
         del profile, food_zone_occupants
@@ -18995,7 +19301,10 @@ class TransmissionCore:
                 food0.get(primary_food_zone.get(agent_id, ""), 0.0),
                 agent_doses, matrix, agent_pathway_doses, ledger,
             )
-        self._write_flow_surface(pathogen_id, result.surface, surface0)
+        self._write_flow_surface(
+            pathogen_id, result.surface, surface0,
+            surface_clean_end=surface_clean_end,
+        )
         self._write_flow_food(pathogen_id, result.food, food0)
         self._update_flow_agent_hands(
             pathogen_id, result, agents_by_id, active_pickup,
@@ -19081,15 +19390,22 @@ class TransmissionCore:
         pathogen_id: str,
         final: dict[str, float],
         initial: dict[str, float],
+        *,
+        surface_clean_end: dict[str, float] | None = None,
     ) -> None:
         """Write per-class RK4 surface endpoints back and roll up unit mirrors."""
         grouped: dict[str, dict[str, tuple[float, float]]] = {}
+        clean_grouped: dict[str, dict[str, float]] = {}
         for key, final_mass in final.items():
             unit_name, item_class = key.split(self._FLOW_CLASS_SEP, 1)
             grouped.setdefault(unit_name, {})[item_class] = (
                 float(initial.get(key, 0.0)),
                 float(final_mass),
             )
+            if surface_clean_end is not None and key in surface_clean_end:
+                clean_grouped.setdefault(unit_name, {})[item_class] = (
+                    float(surface_clean_end[key])
+                )
         for unit_name, class_updates in grouped.items():
             previous_total = self._per_surface.total(unit_name, pathogen_id)
             inv = self._per_surface_inventory(
@@ -19097,6 +19413,8 @@ class TransmissionCore:
             )
             self._per_surface.apply_flow_update(
                 unit_name, pathogen_id, class_updates, inv,
+                outbreak_coverage=self._outbreak_cleaning_nominal_coverage(unit_name),
+                class_clean_totals=clean_grouped.get(unit_name),
             )
             new_total = self._per_surface.total(unit_name, pathogen_id)
             retention = (
@@ -19109,14 +19427,44 @@ class TransmissionCore:
                 decay_requires_registry=True,
             )
 
+    def _sync_pooled_clean_split(
+        self,
+        pathogen_id: str,
+        unit_name: str,
+        clean_end_mass: float,
+    ) -> None:
+        pools = self.surface_pools_by_pathogen.setdefault(pathogen_id, {})
+        actual_end = max(0.0, float(pools.get(unit_name, 0.0)))
+        clean_tot = min(actual_end, max(0.0, float(clean_end_mass)))
+        c_r = self._routine_cleaning_schedule(unit_name)[0]
+        c_extra = max(0.0, self._outbreak_cleaning_nominal_coverage(unit_name) - c_r)
+        denom = c_r + c_extra
+        cleanable = self.surface_pools_cleanable_by_pathogen.setdefault(
+            pathogen_id, {},
+        )
+        ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
+            pathogen_id, {},
+        )
+        if denom > 0.0:
+            cleanable[unit_name] = clean_tot * (c_r / denom)
+            ob_extra[unit_name] = clean_tot * (c_extra / denom)
+        else:
+            cleanable[unit_name] = 0.0
+            ob_extra[unit_name] = 0.0
+
     def _write_flow_surface(
         self,
         pathogen_id: str,
         final: dict[str, float],
         initial: dict[str, float],
+        *,
+        surface_clean_end: dict[str, float] | None = None,
     ) -> None:
         if self._per_surface is not None:
-            self._write_flow_surface_per_class(pathogen_id, final, initial)
+            self._write_flow_surface_per_class(
+                pathogen_id, final, initial,
+                surface_clean_end=surface_clean_end,
+            )
             return
         for unit_name, final_mass in final.items():
             start = max(0.0, float(initial.get(unit_name, 0.0)))
@@ -19135,6 +19483,10 @@ class TransmissionCore:
             else:
                 delta = end - start
                 self._deposit_surface_mass(pathogen_id, unit_name, delta)
+            if surface_clean_end is not None and unit_name in surface_clean_end:
+                self._sync_pooled_clean_split(
+                    pathogen_id, unit_name, surface_clean_end[unit_name],
+                )
 
     def _write_flow_food(
         self,
@@ -22469,7 +22821,7 @@ class TransmissionCore:
         result = []
         challengeable = pathogen_id != "_default" and self.strain_registry is not None
         for a in occupants:
-            if a.immune and not (
+            if a.is_embarkation_immune(pathogen_id) and not (
                 challengeable and self._genotype_aware(pathogen_id)
             ):
                 continue
@@ -22584,6 +22936,7 @@ class TransmissionCore:
                 )
         self._decay_surface_composition()
         self._step_routine_surface_cleaning()
+        self._step_outbreak_surface_cleaning()
 
     def _update_prev_occupancy(
         self, zone_occupants: dict[str, list[KorkinAgent]],

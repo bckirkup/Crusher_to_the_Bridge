@@ -1052,7 +1052,7 @@ class KorkinAgent:
     """
 
     __slots__ = (
-        "agent_id", "role", "agent_class", "gender", "immune",
+        "agent_id", "role", "agent_class", "gender", "immune", "embarkation_immune_by_pathogen",
         "infection_status", "illness_status",
         "time_infected", "acquired_particles",
         "home_zone", "dining_zone", "work_zone", "free_zone",
@@ -1132,6 +1132,11 @@ class KorkinAgent:
         self.agent_class = agent_class or role
         self.gender = gender
         self.immune = immune
+        # Pathogen-scoped embarkation immunity (ADV-147): entries override the
+        # legacy scalar ``self.immune`` for the named pathogen so disabling or
+        # clearing embarkation immunity on one pathogen never bleeds onto any
+        # co-circulating pathogen.
+        self.embarkation_immune_by_pathogen: dict[str, bool] = {}
         self.infection_status = InfectionStatus.IMMUNE if immune else InfectionStatus.SUSCEPTIBLE
         self.illness_status = IllnessStatus.NOT_ILL
         # Host biology conditioning the incubation draw. Populated by the
@@ -1354,6 +1359,25 @@ class KorkinAgent:
         if self.time_infected is None:
             return -1
         return self.clock.day_index(self.time_infected)
+
+    def is_embarkation_immune(self, pathogen_id: str | None = None) -> bool:
+        """Whether this host carries sterile embarkation immunity to ``pathogen_id``."""
+        if (
+            pathogen_id is not None
+            and pathogen_id in self.embarkation_immune_by_pathogen
+        ):
+            return bool(self.embarkation_immune_by_pathogen[pathogen_id])
+        return bool(self.immune)
+
+    def set_pathogen_embarkation_immunity(
+        self, pathogen_id: str, immune: bool,
+    ) -> None:
+        """Set sterile embarkation immunity for one pathogen without cross-bleed."""
+        self.embarkation_immune_by_pathogen[pathogen_id] = bool(immune)
+
+    def clear_pathogen_embarkation_immunity(self, pathogen_id: str) -> None:
+        """Clear sterile embarkation immunity for one pathogen only (ADV-147)."""
+        self.embarkation_immune_by_pathogen[pathogen_id] = False
 
     @property
     def is_infected(self) -> bool:

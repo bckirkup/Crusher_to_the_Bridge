@@ -269,12 +269,7 @@ def _validate_null_controls(
 
 def _declared_scientific_payload_canonicalizer() -> Any:
     contract = _load_this_campaign_spec().get("scientific_payload_contract")
-    if contract is None:
-        return None
-    canonicalizer = _base.canonical_scientific_payload_realization_v2
-    if contract == getattr(canonicalizer, "scientific_payload_contract", None):
-        return canonicalizer
-    raise RuntimeError(f"unsupported scientific_payload_contract: {contract}")
+    return _base.resolve_scientific_payload_canonicalizer(contract)
 
 
 def _base_validate_cells_bound(
