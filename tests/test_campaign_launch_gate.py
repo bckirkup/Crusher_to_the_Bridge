@@ -2849,3 +2849,76 @@ def test_adv141_register_integrity_requires_canonical_rows_and_scans_plaintext_q
     assert "Severity / asymptomatic fraction" in plain_audit.detail
     assert "barred holdout-calibrated source" in plain_audit.detail
 
+
+
+def test_adv159_verify_real_entrypoint_zero_epoch_cwd_parity_repo_vs_tmp(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADV-159: verify_real_entrypoint_zero_epoch passes identically from cwd=repo_root and cwd=/tmp."""
+    fake_repo = tmp_path / "repo_fixture"
+    (fake_repo / "campaigns").mkdir(parents=True)
+    (fake_repo / "relative_data").mkdir(parents=True)
+    (fake_repo / "relative_data" / "sentinel.txt").write_text("ok", encoding="utf-8")
+
+    worker = fake_repo / "relative_worker.py"
+    worker.write_text(
+        "import argparse, json\n"
+        "from pathlib import Path\n"
+        "def main(argv=None):\n"
+        "    p = argparse.ArgumentParser()\n"
+        "    p.add_argument('--out', required=True)\n"
+        "    p.add_argument('--epochs-override', type=int, default=840)\n"
+        "    a, _ = p.parse_known_args(argv)\n"
+        "    marker = Path('relative_data/sentinel.txt').read_text(encoding='utf-8')\n"
+        "    (Path(a.out) / 'cell_101.json').write_text(\n"
+        "        json.dumps({'num_epochs': a.epochs_override, 'marker': marker}),\n"
+        "        encoding='utf-8',\n"
+        "    )\n"
+        "    return 0\n",
+        encoding="utf-8",
+    )
+    spec = {
+        "name": "adv159_cwd_parity_fixture",
+        "blocks": {
+            "rel_block": {
+                "worker": "relative_worker.py",
+                "seeds": [101],
+                "artifact": "cell_{seed}.json",
+            },
+        },
+    }
+
+    monkeypatch.chdir(fake_repo)
+    res_repo = verify_real_entrypoint_zero_epoch(
+        spec, "rel_block", campaign_dir=fake_repo / "campaigns", repo_root=fake_repo,
+    )
+    assert Path.cwd().resolve() == fake_repo.resolve()
+
+    tmp_dir = Path("/tmp").resolve()
+    monkeypatch.chdir(tmp_dir)
+    res_tmp = verify_real_entrypoint_zero_epoch(
+        spec, "rel_block", campaign_dir=fake_repo / "campaigns", repo_root=fake_repo,
+    )
+    assert Path.cwd().resolve() == tmp_dir
+
+    assert res_repo.passed is True, res_repo.detail
+    assert res_tmp.passed is True, res_tmp.detail
+    assert res_repo.metrics == res_tmp.metrics
+
+    # Real production campaign block parity from cwd=REPO_ROOT vs cwd=/tmp
+    i12_dir = REPO_ROOT / "campaigns/covid/iteration12_paired_exploratory_v1"
+    i12_spec = json.loads((i12_dir / "campaign.json").read_text(encoding="utf-8"))
+    i12_block = "c1sym_disembark_on_end34_empirical_t2320"
+
+    monkeypatch.chdir(REPO_ROOT)
+    real_repo = verify_real_entrypoint_zero_epoch(
+        i12_spec, i12_block, campaign_dir=i12_dir, repo_root=REPO_ROOT,
+    )
+    monkeypatch.chdir(tmp_dir)
+    real_tmp = verify_real_entrypoint_zero_epoch(
+        i12_spec, i12_block, campaign_dir=i12_dir, repo_root=REPO_ROOT,
+    )
+    assert real_repo.passed is True, real_repo.detail
+    assert real_tmp.passed is True, real_tmp.detail
+    assert real_repo.metrics.get("mode") == real_tmp.metrics.get("mode")

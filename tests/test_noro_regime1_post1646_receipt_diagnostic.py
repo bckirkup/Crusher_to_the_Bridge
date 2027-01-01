@@ -99,7 +99,7 @@ def test_post1646_campaign_spec_is_pinned_and_structurally_compatible() -> None:
 
     directory, spec = cli_mod._load_spec("noro/regime1_post1646_receipt_diagnostic_v1")
     assert directory == CAMPAIGN_DIR
-    assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["lifecycle_status"] == "executed_matrix_complete_gate_failed"
     assert spec["image_digest"] is not None
     assert spec["engine_git_sha"] is not None
     assert spec["engine_tree_sha256"] is not None
@@ -130,7 +130,11 @@ def test_post1646_campaign_spec_is_pinned_and_structurally_compatible() -> None:
     assert zero_bound is not None
     assert zero_bound[-2:] == ["--epochs-override", "0"]
 
+    with pytest.raises(SystemExit, match="executed_matrix_complete_gate_failed"):
+        cli_mod._render_jobdef(spec, "123456789012", "us-east-1")
+
     unpinned = copy.deepcopy(spec)
+    unpinned["lifecycle_status"] = "active"
     unpinned["image_digest"] = None
     unpinned["engine_git_sha"] = None
     unpinned["engine_tree_sha256"] = None

@@ -63,7 +63,7 @@ The 12-block, 1,200-cell Wave 1B COVID Regime 1 exploratory production fan-out e
 
 - Wall clock first submission to last terminal child: `83.5706` minutes.
 - Final-attempt child compute: `152.028` hours including fast reuse checks (`152.022` excluding them); total measured child attempt-hours `154.656`.
-- Metered AWS dollar cost available: `false`. Dollar figures in the production readout are proportional price-model estimates, not invoice measurements; the production readout reports both child-attempt scaling and a gross first-to-last host-span lower approximation that includes whole-instance underutilization. Canonical validation/readout postprocessing ran as one non-simulation AWS Batch job `957323f0-c76d-4ed5-be44-fcf57d908777` in the pinned production image; it ran no simulation cells and is excluded from production cell-hours/ETA.
+- Metered AWS dollar cost available: `false`. From `docs/covid/covid_regime1_exploratory_v1_production_readout.md` (proportional price-model estimates, not invoice measurements): child-attempt scaling gives Spot-average **`$5.409–$9.143`** and on-demand-equivalent **`$13.14–$15.88`**; gross first-to-last host-span lower approximation including whole-instance underutilization gives Spot-average **`$12.4–$20.96`** and on-demand-equivalent **`$30.12–$36.38`**. Canonical validation/readout postprocessing ran as one non-simulation AWS Batch job `957323f0-c76d-4ed5-be44-fcf57d908777` in the pinned production image; it ran no simulation cells and is excluded from production cell-hours/ETA.
 
 ## Limits and open questions
 
@@ -72,3 +72,16 @@ The 12-block, 1,200-cell Wave 1B COVID Regime 1 exploratory production fan-out e
 - Host occupancy is inferred from Batch-visible task/container-instance identifiers and is a lower approximation, not measured instance billing.
 - `inconclusive_not_proof_of_null` and `insufficient_*` are explicit evidence statuses, not proof of null effects and not grounds for post hoc tuning.
 - Regime 2 power/design work must use measured founder and zero-infection denominators and freeze any new gate before fan-out.
+
+### AWS Billing Verification Note (ADV-157)
+
+- **Metered invoice status:** `estimate_not_metered_cost: true` (Cost Explorer query not executed in-band; dollar figures above/below are price-model references, not AWS invoices).
+- **AWS Cost Explorer query command (account `994254241749`, region `us-east-1`, S3 prefix `campaign/covid_regime1_exploratory_v1_platform_erratum_20261230/`):**
+```bash
+aws ce get-cost-and-usage \
+  --time-period Start=2026-12-30,End=2026-12-31 \
+  --granularity DAILY \
+  --metrics UnblendedCost BlendedCost UsageQuantity \
+  --filter '{"And":[{"Dimensions":{"Key":"REGION","Values":["us-east-1"]}},{"Dimensions":{"Key":"SERVICE","Values":["Amazon Elastic Compute Cloud - Compute","AWS Batch","Amazon Simple Storage Service"]}}]}' \
+  --group-by Type=DIMENSION,Key=SERVICE Type=DIMENSION,Key=USAGE_TYPE
+```

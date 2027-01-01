@@ -17,7 +17,7 @@
   "readout": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/readout.py",
   "readout_design": "campaigns/covid/dp_route_decomp_02b_pass1_ablation/design.json",
   "runtime_block_args": true,
-  "status": "pre_registered_unexecuted",
+  "status": "completed",
   "campaign_class": "exploratory_diagnostic",
   "firewall": {
     "gm_blind_val_02_sealed": true,
@@ -1678,5 +1678,6 @@
         "dp_feb19_21_disembarkation": true
       }
     }
-  }
+  },
+  "lifecycle_status": "executed_matrix_complete"
 }

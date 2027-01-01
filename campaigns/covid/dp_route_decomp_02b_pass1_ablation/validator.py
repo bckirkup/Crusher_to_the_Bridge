@@ -45,7 +45,7 @@ PRIOR_MANIFEST_RELS = {
     "dp_union_04_reserve": "campaigns/covid/dp_union_04/campaign.json",
     "sealed_external_validation": "campaigns/covid/gm_blind_val_02/campaign.json",
 }
-CAMPAIGN_STATUSES = {"declared_pre_execution", "pre_registered_unexecuted"}
+CAMPAIGN_STATUSES = {"declared_pre_execution", "pre_registered_unexecuted", "completed"}
 DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 GIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 TREE_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -195,7 +195,7 @@ def _verify_campaign_identity(spec: Mapping[str, Any], failures: list[str]) -> N
         failures.append("campaign name mismatch")
     status = str(spec.get("status") or "")
     if status not in CAMPAIGN_STATUSES:
-        failures.append("campaign status must be declared_pre_execution or pre_registered_unexecuted")
+        failures.append("campaign status must be declared_pre_execution, pre_registered_unexecuted, or completed")
     else:
         _verify_campaign_pinning(spec, status, failures)
     if spec.get("require_image_digest") is not True:

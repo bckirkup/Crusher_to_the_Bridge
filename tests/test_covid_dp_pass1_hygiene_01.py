@@ -404,7 +404,7 @@ def test_campaign_execution_lock_blocks_unauthorized_canary_and_production_shape
         "--bucket", "campaign-bucket",
         "--canary", "--size", "20", "--dry-run",
     ])
-    with pytest.raises(SystemExit, match="multi-child canary"):
+    with pytest.raises(SystemExit, match="executed_canary_complete_halted_preproduction"):
         launcher.cmd_submit(submit_args)
 
 

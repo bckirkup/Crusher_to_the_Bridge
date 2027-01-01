@@ -45,3 +45,16 @@ Measured production submit-to-last-stop wall clock was `18.913` minutes, within 
 ## Limits and open questions
 
 A telemetry classification defect/contract mismatch was measured in the ADV-134 spatial-hub cascade channel and is reported above without repair. The production measurement does not access or score sealed/holdout anchors, does not change `crusher_labs/config.yaml`, does not promote an operating point, and does not authorize Regime 2. Regime 2 readiness depends on owner adjudication of the canonical nondegeneracy failure, the unexercised unconditional-food stratum, the failed food hard-parity gates, hull-specific A5 exceedances, and a separate decision on repairing/recomputing or rerunning the defective cascade telemetry channel.
+
+### AWS Billing Verification Note (ADV-157)
+
+- **Metered invoice status:** `estimate_not_metered_cost: true` (Cost Explorer query not executed in-band; dollar figures above/below are price-model references, not AWS invoices).
+- **AWS Cost Explorer query command (account `994254241749`, region `us-east-1`, S3 prefix `campaign/noro_regime1_exploratory_v1/`):**
+```bash
+aws ce get-cost-and-usage \
+  --time-period Start=2026-12-30,End=2026-12-31 \
+  --granularity DAILY \
+  --metrics UnblendedCost BlendedCost UsageQuantity \
+  --filter '{"And":[{"Dimensions":{"Key":"REGION","Values":["us-east-1"]}},{"Dimensions":{"Key":"SERVICE","Values":["Amazon Elastic Compute Cloud - Compute","AWS Batch","Amazon Simple Storage Service"]}}]}' \
+  --group-by Type=DIMENSION,Key=SERVICE Type=DIMENSION,Key=USAGE_TYPE
+```

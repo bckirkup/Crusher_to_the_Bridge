@@ -1,6 +1,6 @@
 # Fujimoto et al. (2026) Demographics, Variable Cabin Occupancy, and Age-Segregated Rhythm Design
 
-> **Status:** Implemented (mechanisms, schema, catalog gating, CLIA-2024 profile, and invariant tests in-tree); AWS factorial sweeps pre-registered below, not yet executed.
+> **Status (synced 2026-12-31, post-Wave 0 PRs #1673–#1674):** Implemented and active on `main` (merged in `PR #1629`: opt-in `cabin_occupancy_distribution`, `solo_stays_singleton`, zero-RNG `ensure_age_coherent_cabins`, `standard_cruise_clia2024.json`, always-on age-segregated rhythm gating, and invariant tests in-tree; fleet hull layouts subsequently locked in Wave 0 `PR #1674` `8149a901`). Proposed AWS factorial sweeps below (`COVID-DEMO-OCC-01`, `NORO-DEMO-OCC-01`) remain deferred/unexecuted under the Cycle 10 governance moratorium (`ADV-048`).
 
 ## 1. Purpose and Provenance Basis
 
@@ -82,9 +82,9 @@ All four refusals are recorded in `docs/parameter_provenance_register.md` §3.4:
 
 ---
 
-## 4. Pre-Registered AWS Factorial Sweep Specifications (Deferred to Follow-Up Campaign PR)
+## 4. Proposed AWS Factorial Sweep Specifications (Deferred Under `ADV-048`)
 
-Per project guardrails, large multi-seed parameter sweeps run on AWS Batch rather than locally. Campaign manifests (`campaigns/`) are intentionally excluded from this mechanism PR and will be authored from the frozen matrices below once this PR merges.
+Per project guardrails, large multi-seed parameter sweeps run on AWS Batch rather than locally. The underlying mechanisms merged in `PR #1629` and fleet hull layouts were locked in Wave 0 `PR #1674` (`8149a901`); campaign manifests (`campaigns/`) for the matrices below remain unauthored/unexecuted pending Cycle 10+ governance authorization under `ADV-048`.
 
 ### 4.1 Study A — COVID-19 Occupancy, Demographics & Age-Segregated Rhythm (`COVID-DEMO-OCC-01`)
 

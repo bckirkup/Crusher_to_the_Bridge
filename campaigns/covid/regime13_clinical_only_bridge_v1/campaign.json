@@ -17,7 +17,7 @@
   "require_image_digest": true,
   "require_engine_git_sha": true,
   "require_engine_tree_sha256": true,
-  "lifecycle_status": "declared_pre_execution",
+  "lifecycle_status": "executed_matrix_complete",
   "execution_lock": {
     "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
     "production_fanout_authorized": true,
@@ -39,7 +39,7 @@
       ]
     }
   },
-  "status": "pre_registered_unexecuted",
+  "status": "completed",
   "campaign_class": "exploratory_diagnostic",
   "s3_prefix": "campaign/covid_regime13_clinical_only_bridge_v1/",
   "readout": "campaigns/covid/regime13_clinical_only_bridge_v1/readout.py",

@@ -749,16 +749,21 @@ def test_pr1632_regime1_campaign_registration_and_pre_execution_lock() -> None:
     directory, spec = cli_mod._load_spec("noro/regime1_exploratory_v1")
     assert directory == R1_DIR
     assert spec["name"] == "noro_regime1_exploratory_v1"
-    assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["lifecycle_status"] == "executed_matrix_complete_gate_failed"
     assert spec["image_digest"] == "sha256:dda165a03506c0d799aa84ef1184022c79ba17f8da66eefbc0cccff96daaf090"
     assert spec["engine_git_sha"] == "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26"
     assert spec["engine_tree_sha256"] == "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9"
     all_seeds = [s for blk in spec["blocks"].values() for s in blk["seeds"]]
     assert sorted(all_seeds) == list(range(580))
-    rendered = cli_mod._render_jobdef(spec, "123456789012", "us-east-1")
+    with pytest.raises(SystemExit, match="executed_matrix_complete_gate_failed"):
+        cli_mod._render_jobdef(spec, "123456789012", "us-east-1")
+
+    submittable = copy.deepcopy(spec)
+    submittable["lifecycle_status"] = "active"
+    rendered = cli_mod._render_jobdef(submittable, "123456789012", "us-east-1")
     assert rendered["containerProperties"]["image"].endswith("@" + spec["image_digest"])
 
-    unpinned = copy.deepcopy(spec)
+    unpinned = copy.deepcopy(submittable)
     unpinned["image_digest"] = None
     unpinned["engine_git_sha"] = None
     unpinned["engine_tree_sha256"] = None

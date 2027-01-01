@@ -92,7 +92,8 @@ def test_manifest_and_design_structure_and_execution_lock() -> None:
 
     assert spec["name"] == CAMPAIGN_NAME
     assert spec["campaign_class"] == "exploratory_diagnostic"
-    assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["lifecycle_status"] == "executed_matrix_complete"
+    assert spec["status"] == "completed"
     assert spec["require_image_digest"] is True
     assert re.fullmatch(r"sha256:[0-9a-f]{64}", spec["image_digest"])
     assert re.fullmatch(r"[0-9a-f]{40}", spec["engine_git_sha"])
@@ -252,14 +253,19 @@ def test_committed_manifest_renders_jobdef_after_post_erratum_repinned() -> None
     loader.exec_module(launcher)
     campaign = json.loads(CAMPAIGN_PATH.read_text(encoding="utf-8"))
 
-    rendered = launcher._render_jobdef(campaign, "123456789012", "us-east-1")
+    with pytest.raises(SystemExit, match="executed_matrix_complete"):
+        launcher._render_jobdef(campaign, "123456789012", "us-east-1")
+
+    submittable = copy.deepcopy(campaign)
+    submittable["lifecycle_status"] = "active"
+    rendered = launcher._render_jobdef(submittable, "123456789012", "us-east-1")
     image = rendered["containerProperties"]["image"]
     assert image == f"123456789012.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@{campaign['image_digest']}"
     environment = rendered["containerProperties"]["environment"]
     campaign_image = next(row["value"] for row in environment if row["name"] == "CAMPAIGN_IMAGE")
     assert campaign_image == image
 
-    unpinned = copy.deepcopy(campaign)
+    unpinned = copy.deepcopy(submittable)
     unpinned["image_digest"] = None
     with pytest.raises(SystemExit, match="image_digest is required"):
         launcher._render_jobdef(unpinned, "123456789012", "us-east-1")

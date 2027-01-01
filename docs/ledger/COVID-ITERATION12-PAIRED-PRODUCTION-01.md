@@ -92,3 +92,16 @@ Open questions affecting Iteration 1.2/Regime 2 readiness:
 6. whether exact rather than price-model-inferred cost measurement is required for the next production-scale fan-out.
 
 The single next decision is human adjudication of the Iteration 1.2 exploratory evidence and design of any Regime 2 leg. This entry does not select theta, promote constants, open the sealed holdout, or authorize further AWS execution.
+
+### AWS Billing Verification Note (ADV-157)
+
+- **Metered invoice status:** `estimate_not_metered_cost: true` (Cost Explorer query not executed in-band; dollar figures above/below are price-model references, not AWS invoices).
+- **AWS Cost Explorer query command (account `994254241749`, region `us-east-1`, S3 prefix `campaign/covid_iteration12_paired_exploratory_v1/`):**
+```bash
+aws ce get-cost-and-usage \
+  --time-period Start=2026-12-31,End=2027-01-01 \
+  --granularity DAILY \
+  --metrics UnblendedCost BlendedCost UsageQuantity \
+  --filter '{"And":[{"Dimensions":{"Key":"REGION","Values":["us-east-1"]}},{"Dimensions":{"Key":"SERVICE","Values":["Amazon Elastic Compute Cloud - Compute","AWS Batch","Amazon Simple Storage Service"]}}]}' \
+  --group-by Type=DIMENSION,Key=SERVICE Type=DIMENSION,Key=USAGE_TYPE
+```

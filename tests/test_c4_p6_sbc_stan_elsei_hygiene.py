@@ -906,9 +906,9 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
                 f"Invalid image_digest in {manifest_path}: {digest!r}"
             )
 
-    assert active_count == 30
+    assert active_count == 32
     assert archived_count == 17
-    assert pinned_declared_pre_execution_count == 2
+    assert pinned_declared_pre_execution_count == 0
     # noro_regime1_option_a_renewal_v2 is pinned/executed; no declared
     # non-COVID successor remains intentionally unpinned.
     assert unpinned_declared_pre_execution_count == 0

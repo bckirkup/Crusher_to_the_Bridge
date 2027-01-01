@@ -283,7 +283,8 @@ def test_regime13_design_and_campaign_contracts_and_fail_closed_locks() -> None:
     assert len(BLOCK_SPECS) == 3
     total_cells = sum(len(b["seeds"]) for b in campaign["blocks"].values())
     assert total_cells == 3 * N_PAIRED_SEEDS == 480
-    assert campaign["lifecycle_status"] == "declared_pre_execution"
+    assert campaign["lifecycle_status"] == "executed_matrix_complete"
+    assert campaign["status"] == "completed"
     assert campaign["image_digest"] is not None
     assert campaign["engine_git_sha"] is not None
     assert campaign["engine_tree_sha256"] is not None

@@ -16,7 +16,7 @@
   "s3_prefix": "campaign/covid_dp_route_decomp_02b_theta_bracket/",
   "readout": "campaigns/covid/dp_route_decomp_02b_theta_bracket/readout.py",
   "runtime_block_args": true,
-  "status": "pre_registered_unexecuted",
+  "status": "completed",
   "campaign_class": "exploratory_diagnostic",
   "firewall": {
     "gm_blind_val_02_sealed": true,
@@ -2191,5 +2191,6 @@
       ]
     }
   },
-  "manifest": null
+  "manifest": null,
+  "lifecycle_status": "executed_matrix_complete"
 }

@@ -1,7 +1,7 @@
 # ADV-114 & ADV-117 Audit: Syndromic Background Noise Reconciliation, GI Case-Definition Specificity, and 5-Hull Crew Sanitary-Head Layout Scaling
 
 **Scope:** Step 2 Track A (`ADV-114`, `ADV-117`, `ADV-118`, `ADV-054`)  
-**Status:** Reconciled for noise & GI specificity; read-only layout audit complete (no edits to `spatial_layout.json`, `air_flow_paths.json`, or `hvac_zones`; `crusher_labs/config.yaml` retains `sanitary_visit_mode: "none"`).
+**Status (synced 2026-12-31, post-PR #1633 & Wave 0 PR #1674 `8149a901`):** `ADV-114` noise & GI specificity reconciliation is active on `main`. The pre-PR-#1633 `4`-vs-`19` mid-size crew sanitary-head discontinuity audited in §3.1–§3.2 was subsequently remediated on `main` (PR `#1633` crew sanitary-head harmonization and Wave 0 One-Time Fleet Hull Lock PR `#1674` `8149a901`); §3.3 records the live locked `spatial_layout.json` head inventory across all 5 canonical cruise hulls plus `diamond_princess` (100% parity; this documentation sync makes zero edits to `data/platforms/` or `crusher_labs/config.yaml`).
 
 ---
 
@@ -40,8 +40,7 @@ Using `crusher_labs.stoplight.poisson_fwer_threshold()` and `poisson_upper_tail_
 
 ## 2. Clinical GI Case-Definition Specificity & Sporadic Non-Outbreak AGE Sensitivity (`ADV-114`)
 
-Under the shipped default `gi_specificity = 1.0`, non-pathogen healthy sick calls (including `seasickness` at `0.0042/day`) remain in `ever_reported_noise_ids` and never enter VSP AGE counts (`ever_reported_ids`). To bound residual risk if `0.1%–0.3%` of aboard complements experience sporadic non-outbreak AGE misclassified as outbreak AGE over a 7-day voyage, exact binomial upper-tail probabilities $P(\text{Binomial}(N, p_{7\text{d}}) \ge \lceil r N 
-ceil)$ were evaluated across all 5 canonical cruise hulls:
+Under the shipped default `gi_specificity = 1.0`, non-pathogen healthy sick calls (including `seasickness` at `0.0042/day`) remain in `ever_reported_noise_ids` and never enter VSP AGE counts (`ever_reported_ids`). To bound residual risk if `0.1%–0.3%` of aboard complements experience sporadic non-outbreak AGE misclassified as outbreak AGE over a 7-day voyage, exact binomial upper-tail probabilities $P(\text{Binomial}(N, p_{7\text{d}}) \ge \lceil r N \rceil)$ were evaluated across all 5 canonical cruise hulls:
 
 | Hull | Pax / Crew | VSP 2% / 3% Pax Cutoffs ($k$) | VSP 2% / 3% Crew Cutoffs ($k$) | $p_{7\text{d}} = 0.1\%$ Pax $\ge 2\%$ / Crew $\ge 2\%$ | $p_{7\text{d}} = 0.2\%$ Pax $\ge 2\%$ / Crew $\ge 2\%$ | $p_{7\text{d}} = 0.3\%$ Pax $\ge 2\%$ / Crew $\ge 2\%$ | $p_{7\text{d}} = 0.3\%$ Pax $\ge 3\%$ / Crew $\ge 3\%$ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -59,7 +58,7 @@ ceil)$ were evaluated across all 5 canonical cruise hulls:
 
 Read-only inventory of `data/platforms/<hull>/spatial_layout.json` across all 5 canonical cruise hulls (all `Sanitary` zones share `ceiling_height_m = 2.3 m`, `base_ach = 19.2/h`, `2.7 m^2/WC`, and `6.21 m^3/WC`; `air_flow_paths.json` and `hvac_zones` were audited read-only and NOT modified):
 
-### 3.1 `sanitary_crew` vs `sanitary_passenger` Capacity Scaling
+### 3.1 Historical Pre-PR #1633 Baseline: `sanitary_crew` vs `sanitary_passenger` Capacity Scaling
 
 | Hull | Pax / Crew | Crew Head Blocks (`M/F`) | Crew WCs | Crew Area ($\text{m}^2$) | Crew Vol ($\text{m}^3$) | Served Zones | Crew / Block | Crew / WC | $\text{m}^3$ / Crew | Pax Head Blocks (`M/F`) | Pax WCs | Pax / WC | $\text{m}^3$ / Pax |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -69,7 +68,7 @@ Read-only inventory of `data/platforms/<hull>/spatial_layout.json` across all 5 
 | `explorer_seas_06` | 3,245 / 1,183 | **4** (`3M/1F`) | 12 | 32.40 | 74.52 | 7 | 295.75 | 98.58 | 0.0630 | 30 (`13M/17F`) | 171 | 18.98 | 0.3272 |
 | `mega_cruise_5000` | 5,000 / 2,000 | **19** (`11M/8F`) | 43 | 116.10 | 267.03 | 11 | 105.26 | 46.51 | 0.1335 | 42 (`18M/24F`) | 308 | 16.23 | 0.3825 |
 
-### 3.2 Structural Diagnosis of the `4`-vs-`19` Discontinuity
+### 3.2 Historical Pre-PR #1633 Structural Diagnosis of the `4`-vs-`19` Discontinuity
 1. **Passenger heads scale smoothly; crew heads do not:** Across the `16.7x` passenger span (`300 -> 5,000`), `sanitary_passenger` scales consistently from `6` to `42` blocks (`24 -> 308` WCs), keeping fixture loading within `12.50–21.43 pax/WC` and volume within `0.2898–0.4968 m^3/pax`.
 2. **Mid-size hulls (`classic`, `spirit`, `explorer`) are frozen at `4` crew head blocks (`3M/1F`):**
    - `classic_cruise_1900` (`560` crew), `spirit_cruise_3000` (`900` crew), and `explorer_seas_06` (`1,183` crew) each have only `4` `sanitary_crew` zones: `HD_0E_M` (1 WC, Engine Room), `HD_10B_M`/`HD_13B_M` (1 WC, Bridge), and a single pair of shared crew-deck heads (`HD_1C_M/F` or `HD_1S_M/F`) serving `3–5` crew zones each.
@@ -85,3 +84,21 @@ Read-only inventory of `data/platforms/<hull>/spatial_layout.json` across all 5 
    - Do **not** alter `air_flow_paths.json` or `hvac_zones` in Step 2.
    - First execute the bounded `<= 160`-cell `c9_orthogonal_ablation` study on `explorer_seas_06` vs `mega_cruise_5000` (`N0`–`N3`) to isolate the relative contributions of post-restroom handwashing (`N1`), wet-unit-exhausted flush aerosol across the registered Johnson/Boles bracket (`N2`), and dining rotation (`N3`) against the `4`-vs-`19` crew head baseline (`N0`).
    - Only after orthogonal mechanism attribution is quantified, evaluate harmonizing mid-size hull (`classic`/`spirit`/`explorer`) crew sanitary-head fixture densities in a dedicated platform-geometry PR with full HVAC/CONTAM regression verification.
+
+### 3.3 Post-PR #1633 & Wave 0 PR #1674 Live Locked Sanitary-Head Inventory (`spatial_layout.json` Parity)
+
+Following crew sanitary-head harmonization (`PR #1633`) and the Wave 0 One-Time Fleet Hull Lock (`PR #1674`, commit `8149a901`, `docs/fleet_hull_lock_handoff_2026_12_31.md`), the live locked `data/platforms/<hull>/spatial_layout.json` inventories across all 5 canonical cruise hulls plus `diamond_princess` (`ceiling_height_m = 2.3 m`, `base_ach = 19.2/h`, `2.7 m^2/WC`, `6.21 m^3/WC`) are:
+
+| Hull | Pax / Crew | Crew Head Blocks (`M/F`) | Crew WCs | Crew Area ($\text{m}^2$) | Crew Vol ($\text{m}^3$) | Served Zones | Crew / Block | Crew / WC | $\text{m}^3$ / Crew | Pax Head Blocks (`M/F`) | Pax WCs | Pax / WC | $\text{m}^3$ / Pax |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `expedition_cruise_450` | 300 / 150 | **5** (`3M/2F`) | 8 | 21.60 | 49.68 | 6 | 30.00 | 18.75 | 0.3312 | 6 (`3M/3F`) | 24 | 12.50 | 0.4968 |
+| `classic_cruise_1900` | 1,350 / 560 | **8** (`5M/3F`) | 12 | 32.40 | 74.52 | 5 | 70.00 | 46.67 | 0.1331 | 11 (`5M/6F`) | 63 | 21.43 | 0.2898 |
+| `spirit_cruise_3000` | 2,100 / 900 | **10** (`6M/4F`) | 22 | 59.40 | 136.62 | 6 | 90.00 | 40.91 | 0.1518 | 22 (`10M/12F`) | 103 | 20.39 | 0.3046 |
+| `explorer_seas_06` | 3,245 / 1,183 | **12** (`7M/5F`) | 28 | 75.60 | 173.88 | 7 | 98.58 | 42.25 | 0.1470 | 30 (`13M/17F`) | 171 | 18.98 | 0.3272 |
+| `mega_cruise_5000` | 5,000 / 2,000 | **19** (`11M/8F`) | 43 | 116.10 | 267.03 | 11 | 105.26 | 46.51 | 0.1335 | 42 (`18M/24F`) | 308 | 16.23 | 0.3825 |
+| `diamond_princess` | 2,710 / 1,100 | **12** (`7M/5F`) | 24 | 64.80 | 149.04 | 7 | 91.67 | 45.83 | 0.1355 | 29 (`13M/16F`) | 203 | 13.35 | 0.4652 |
+
+**Live locked reconciliation summary (`ADV-157`):**
+- Mid-size canonical hulls harmonized from the historical `4` crew head blocks to **`classic_cruise_1900`: `8` blocks (`12` WCs, `46.67` crew/WC)**, **`spirit_cruise_3000`: `10` blocks (`22` WCs, `40.91` crew/WC)**, and **`explorer_seas_06`: `12` blocks (`28` WCs, `42.25` crew/WC)**, bringing all mid/large hulls into a consistent `40.91–46.67` crew/WC band alongside `mega_cruise_5000` (`19` blocks / `43` WCs, `46.51` crew/WC) and `diamond_princess` (`12` blocks / `24` WCs, `45.83` nominal crew/WC at 1,100 nominal crew or `43.54` crew/WC at 1,045 DP-2020 crew).
+- `expedition_cruise_450` remains locked at `5` crew head blocks / `8` WCs (`18.75` crew/WC).
+- `data/platforms/` and `crusher_labs/config.yaml` remain locked and untouched by this documentation sync.
