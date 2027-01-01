@@ -10,7 +10,10 @@
         "Bridge",
         "Solarium",
         "SpaFitness",
-        "Main_Theater"
+        "Main_Theater",
+        "ConferenceCtr",
+        "SchoonerLounge",
+        "CinemaLounge"
       ],
       "ach": 8.0,
       "description": "Forward public venues and theater complex. High ACH for large assembly."
@@ -22,7 +25,18 @@
         "ShopRetail",
         "Casino",
         "LibraryCard",
-        "ComedyClub"
+        "ComedyClub",
+        "BolerosLounge",
+        "OnAirClub",
+        "PromenadePub",
+        "RisingTide",
+        "ChampagneLounge",
+        "PhotoGallery",
+        "MusicHall",
+        "JazzClub",
+        "BlazeLounge",
+        "ArtGallery",
+        "VideoArcade"
       ],
       "ach": 6.0,
       "description": "Midship multi-deck atrium, promenade, and enclosed public spaces."
@@ -1855,7 +1869,7 @@
       "zone": "Main_Pool_Deck",
       "type": "open_deck",
       "area_m2": 328.634,
-      "exchange_m3h": 212766.1,
+      "exchange_m3h": 213896.1,
       "wind_speed_m_s": 1.0,
       "schedule": "always_open",
       "description": "Open weather deck exchange with ambient (CONTAM-AMBIENT-WEATHER-CRUISE-01). area_m2 is ASSUMED-OPEN-DECK-FACE-AREA, Grade C: no drawing gives the deck edge, so it is the two opposite side faces of a square-plan deck of this zone's volume at the exporter's 3 m zone height, 2 * sqrt(V / 3) * 3. wind_speed_m_s is the declared relative-wind axis [0, 10] m/s at its committed point 1 m/s (the exporter's wind-pressure-test speed), Grade C, not a measured wind. exchange_m3h is the ContamX-solved outward flow through the opening at that point, commissioned lane (D5)."
@@ -1864,7 +1878,7 @@
       "zone": "Sports_Court",
       "type": "open_deck",
       "area_m2": 146.969,
-      "exchange_m3h": 96819.7,
+      "exchange_m3h": 96944.5,
       "wind_speed_m_s": 1.0,
       "schedule": "always_open",
       "description": "Open weather deck exchange with ambient (CONTAM-AMBIENT-WEATHER-CRUISE-01). area_m2 is ASSUMED-OPEN-DECK-FACE-AREA, Grade C: no drawing gives the deck edge, so it is the two opposite side faces of a square-plan deck of this zone's volume at the exporter's 3 m zone height, 2 * sqrt(V / 3) * 3. wind_speed_m_s is the declared relative-wind axis [0, 10] m/s at its committed point 1 m/s (the exporter's wind-pressure-test speed), Grade C, not a measured wind. exchange_m3h is the ContamX-solved outward flow through the opening at that point, commissioned lane (D5)."
@@ -1873,7 +1887,7 @@
       "zone": "Waterpark",
       "type": "open_deck",
       "area_m2": 207.846,
-      "exchange_m3h": 137280.0,
+      "exchange_m3h": 137406.3,
       "wind_speed_m_s": 1.0,
       "schedule": "always_open",
       "description": "Open weather deck exchange with ambient (CONTAM-AMBIENT-WEATHER-CRUISE-01). area_m2 is ASSUMED-OPEN-DECK-FACE-AREA, Grade C: no drawing gives the deck edge, so it is the two opposite side faces of a square-plan deck of this zone's volume at the exporter's 3 m zone height, 2 * sqrt(V / 3) * 3. wind_speed_m_s is the declared relative-wind axis [0, 10] m/s at its committed point 1 m/s (the exporter's wind-pressure-test speed), Grade C, not a measured wind. exchange_m3h is the ContamX-solved outward flow through the opening at that point, commissioned lane (D5)."
@@ -1882,7 +1896,7 @@
       "zone": "CentralPark",
       "type": "open_deck",
       "area_m2": 657.267,
-      "exchange_m3h": 421387.1,
+      "exchange_m3h": 420029.9,
       "wind_speed_m_s": 1.0,
       "schedule": "always_open",
       "description": "Open weather deck exchange with ambient (CONTAM-AMBIENT-WEATHER-CRUISE-01). area_m2 is ASSUMED-OPEN-DECK-FACE-AREA, Grade C: no drawing gives the deck edge, so it is the two opposite side faces of a square-plan deck of this zone's volume at the exporter's 3 m zone height, 2 * sqrt(V / 3) * 3. wind_speed_m_s is the declared relative-wind axis [0, 10] m/s at its committed point 1 m/s (the exporter's wind-pressure-test speed), Grade C, not a measured wind. exchange_m3h is the ContamX-solved outward flow through the opening at that point, commissioned lane (D5)."
@@ -1891,7 +1905,7 @@
       "zone": "Aqua_Theater",
       "type": "open_deck",
       "area_m2": 464.758,
-      "exchange_m3h": 309433.6,
+      "exchange_m3h": 309430.4,
       "wind_speed_m_s": 1.0,
       "schedule": "always_open",
       "description": "Open weather deck exchange with ambient (CONTAM-AMBIENT-WEATHER-CRUISE-01). area_m2 is ASSUMED-OPEN-DECK-FACE-AREA, Grade C: no drawing gives the deck edge, so it is the two opposite side faces of a square-plan deck of this zone's volume at the exporter's 3 m zone height, 2 * sqrt(V / 3) * 3. wind_speed_m_s is the declared relative-wind axis [0, 10] m/s at its committed point 1 m/s (the exporter's wind-pressure-test speed), Grade C, not a measured wind. exchange_m3h is the ContamX-solved outward flow through the opening at that point, commissioned lane (D5)."
@@ -2907,6 +2921,76 @@
       "from": "CC_D4_M",
       "to": "MainDining_L",
       "type": "service_stairwell"
+    },
+    {
+      "from": "Royal_Promenade",
+      "to": "BolerosLounge",
+      "type": "open_front"
+    },
+    {
+      "from": "Royal_Promenade",
+      "to": "OnAirClub",
+      "type": "open_front"
+    },
+    {
+      "from": "Royal_Promenade",
+      "to": "PromenadePub",
+      "type": "open_front"
+    },
+    {
+      "from": "Royal_Promenade",
+      "to": "RisingTide",
+      "type": "open_front"
+    },
+    {
+      "from": "Royal_Promenade",
+      "to": "ChampagneLounge",
+      "type": "open_front"
+    },
+    {
+      "from": "Royal_Promenade",
+      "to": "PhotoGallery",
+      "type": "open_front"
+    },
+    {
+      "from": "Casino",
+      "to": "MusicHall",
+      "type": "passageway"
+    },
+    {
+      "from": "Casino",
+      "to": "JazzClub",
+      "type": "passageway"
+    },
+    {
+      "from": "Casino",
+      "to": "BlazeLounge",
+      "type": "passageway"
+    },
+    {
+      "from": "Casino",
+      "to": "ArtGallery",
+      "type": "passageway"
+    },
+    {
+      "from": "Casino",
+      "to": "VideoArcade",
+      "type": "passageway"
+    },
+    {
+      "from": "Main_Theater",
+      "to": "ConferenceCtr",
+      "type": "passageway"
+    },
+    {
+      "from": "Main_Theater",
+      "to": "SchoonerLounge",
+      "type": "passageway"
+    },
+    {
+      "from": "Main_Theater",
+      "to": "CinemaLounge",
+      "type": "passageway"
     }
   ]
 }

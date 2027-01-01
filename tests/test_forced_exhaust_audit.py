@@ -19,8 +19,10 @@ def test_sanitary_makeup_links_are_oneway_with_no_native_reverse() -> None:
     # ADV-117 crew-head harmonization adds 4 links on classic_cruise_1900,
     # 6 on spirit_cruise_3000 (the two HD_2O officer-mess heads preserve the
     # existing HD_2C medical heads), and 8 on explorer_seas_06 -> 684.
-    assert len(sanitary) == 684
-    assert summary["fleet"]["sanitary_makeup_links"] == 684
+    # ADV-158 crew-head harmonization adds 4 net links on diamond_princess
+    # (12 crew head blocks / 24 WCs, preserving HD_4G medical heads) -> 688.
+    assert len(sanitary) == 688
+    assert summary["fleet"]["sanitary_makeup_links"] == 688
     assert all(row["direction_declared"] == "oneway" for row in sanitary)
     assert all(row["native_reverse_paths"] == 0 for row in sanitary)
     assert not any(

@@ -907,7 +907,7 @@
         1.0
       ],
       "hvac_groups": 83,
-      "path_map_entries": 2198,
+      "path_map_entries": 2447,
       "r_base": [
         0.4
       ],
@@ -926,7 +926,7 @@
         0.2
       ],
       "volume_m3": 403554.55,
-      "zones": 192
+      "zones": 206
     },
     "spirit_cruise_3000": {
       "committed_prj": true,
@@ -1888,7 +1888,7 @@
       },
       "pool": [
         {
-          "adjacency_degree": 13,
+          "adjacency_degree": 19,
           "category": "large_venue",
           "hvac_duty": 0.5,
           "hvac_group_id": "AHU_Network_Midship_Atrium",
@@ -1897,17 +1897,6 @@
           "served": true,
           "type": "Free",
           "volume_m3": 42000.0
-        },
-        {
-          "adjacency_degree": 3,
-          "category": "large_venue",
-          "hvac_duty": 0.5,
-          "hvac_group_id": "AHU_Network_Forward_Public",
-          "id": "Main_Theater",
-          "occupancy": 2000.0,
-          "served": true,
-          "type": "Free",
-          "volume_m3": 30000.0
         },
         {
           "adjacency_degree": 6,
@@ -1930,6 +1919,17 @@
           "served": true,
           "type": "Dining",
           "volume_m3": 10500.0
+        },
+        {
+          "adjacency_degree": 6,
+          "category": "large_venue",
+          "hvac_duty": 0.5,
+          "hvac_group_id": "AHU_Network_Forward_Public",
+          "id": "Main_Theater",
+          "occupancy": 1400.0,
+          "served": true,
+          "type": "Free",
+          "volume_m3": 24000.0
         },
         {
           "adjacency_degree": 0,
@@ -1998,7 +1998,7 @@
           "volume_m3": 18000.0
         }
       ],
-      "zone_count": 192
+      "zone_count": 206
     },
     "spirit_cruise_3000": {
       "counts": {

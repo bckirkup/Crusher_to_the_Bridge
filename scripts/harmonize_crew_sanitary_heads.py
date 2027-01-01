@@ -120,12 +120,40 @@ HARMONIZATION_PLANS: dict[str, dict[str, Any]] = {
             CrewHeadSpec("HD_4G_F", "4_Public", "female", 4, ("MainGalley",), "high", 120.0, 68.0),
         ),
     },
+    # ADV-158: bring diamond_princess from 8 blocks / 12 WCs (91.67 nominal / 87.08
+    # DP-2020 crew/WC) to 12 blocks / 24 WCs (45.83 nominal / 43.54 DP-2020 crew/WC),
+    # splitting monolithic HD_3C_M/F (Laundry/Stores/MainGalley) and preserving
+    # HD_0E_M, HD_18B_M, and deck-4 medical heads HD_4G_M/F (VSP Sec. 7.3.1).
+    "diamond_princess": {
+        "crew_complement": 1100,
+        "replace_head_ids": (
+            "HD_1C_M",
+            "HD_1C_F",
+            "HD_2C_M",
+            "HD_2C_F",
+            "HD_3C_M",
+            "HD_3C_F",
+        ),
+        "blocks": (
+            CrewHeadSpec("HD_1C_M", "1_Crew", "male", 3, ("CrewMess",), "high", 68.0, 91.0),
+            CrewHeadSpec("HD_1C_F", "1_Crew", "female", 3, ("CrewMess",), "high", 72.0, 91.0),
+            CrewHeadSpec("HD_2C_M", "2_Crew", "male", 2, ("CrewMessOff",), "medium", 68.0, 80.0),
+            CrewHeadSpec("HD_2C_F", "2_Crew", "female", 2, ("CrewMessOff",), "medium", 72.0, 80.0),
+            CrewHeadSpec("HD_3L_M", "3_Crew", "male", 2, ("Laundry",), "medium", 108.0, 68.0),
+            CrewHeadSpec("HD_3L_F", "3_Crew", "female", 2, ("Laundry",), "medium", 112.0, 68.0),
+            CrewHeadSpec("HD_3ST_M", "3_Crew", "male", 1, ("Stores",), "low", 128.0, 68.0),
+            CrewHeadSpec("HD_3ST_F", "3_Crew", "female", 1, ("Stores",), "low", 132.0, 68.0),
+            CrewHeadSpec("HD_5G_M", "5_Plaza", "male", 3, ("MainGalley",), "high", 28.0, 52.0),
+            CrewHeadSpec("HD_5G_F", "5_Plaza", "female", 3, ("MainGalley",), "high", 32.0, 52.0),
+        ),
+    },
 }
 
 REFERENCE_HULL_CREW_COMPLEMENTS: dict[str, int] = {
     "expedition_cruise_450": 150,
     "classic_cruise_1900": 560,
     "spirit_cruise_3000": 900,
+    "diamond_princess": 1100,
     "explorer_seas_06": 1183,
     "mega_cruise_5000": 2000,
 }
@@ -432,7 +460,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="append",
         dest="platforms",
         choices=tuple(HARMONIZATION_PLANS),
-        help="Target hull(s) to harmonize (default: all 3 mid-size canonical cruise hulls).",
+        help="Target hull(s) to harmonize (default: all planned cruise hulls).",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(

@@ -131,6 +131,325 @@ def _crew_display(deck: int, section: str) -> dict[str, float]:
     return {"x": 300 + x_off, "y": CREW_DECK_Y[deck]}
 
 
+# ADV-149: Cross-hull modern large/extra-large/mega cruise crew berthing rule
+# (matching spirit_cruise_3000, diamond_princess, and explorer_seas_06):
+# ratings/hotel/galley share 3-berth crew cabins; technical/medical officers
+# berth 2 per cabin (MLC 2006 Standard A3.1.9 stratification).
+CREW_CABIN_SIZE = 3
+CREW_CABIN_SIZE_BY_CLASS: dict[str, int] = {
+    "crew_engineering": 2,
+    "crew_medical": 2,
+}
+
+# ADV-149: Explicit physical floor_area_m2 + ceiling_height_m (preserving exact
+# volume_m3 = floor_area_m2 * ceiling_height_m) and conservative disaggregation
+# of the three monolithic assembly hubs (ShopRetail, Casino, Main_Theater) so
+# mega_cruise_5000 matches the cruise fleet on both pax/zone (~227 vs 203-225)
+# and floor area/occupant (~1.81 vs 1.58-1.93 m^2/occ) with exact deck-level
+# volume and occupancy conservation.
+MEGA_PUBLIC_ENT_OVERRIDES: dict[str, dict[str, Any]] = {
+    "Solarium": {
+        "floor_area_m2": 1000.0,
+        "ceiling_height_m": 4.2,
+    },
+    "Kids_Club": {
+        "floor_area_m2": 500.0,
+        "ceiling_height_m": 3.6,
+    },
+    "Teen_Zone": {
+        "floor_area_m2": 300.0,
+        "ceiling_height_m": 4.0,
+    },
+    "LibraryCard": {
+        "floor_area_m2": 140.0,
+        "ceiling_height_m": 3.0,
+    },
+    "Ice_Rink_Studio": {
+        "floor_area_m2": 1575.0,
+        "ceiling_height_m": 8.0,
+    },
+    "ShopRetail": {
+        "volume_m3": 1400.0,
+        "floor_area_m2": 350.0,
+        "ceiling_height_m": 4.0,
+        "max_occupancy": 200,
+        "description": (
+            "Royal Promenade duty-free shops and boutiques (ADV-149 disaggregated "
+            "from monolithic 900-occ retail hub; Deck 5 Promenade)."
+        ),
+    },
+    "Casino": {
+        "volume_m3": 1968.75,
+        "floor_area_m2": 525.0,
+        "ceiling_height_m": 3.75,
+        "max_occupancy": 300,
+        "description": (
+            "Casino Royale main gaming floor (ADV-149 disaggregated from "
+            "monolithic 800-occ Deck 4 Entertainment hub)."
+        ),
+    },
+    "Main_Theater": {
+        "volume_m3": 24000.0,
+        "floor_area_m2": 2400.0,
+        "ceiling_height_m": 10.0,
+        "max_occupancy": 1400,
+        "description": (
+            "Royal Theater 3-deck main auditorium (~1,400 seats, 10 m ceiling; "
+            "ADV-149 explicit floor area and Deck 4 Theater disaggregation)."
+        ),
+    },
+}
+
+MEGA_PUBLIC_ENT_SUBVENUES: tuple[dict[str, Any], ...] = (
+    # Deck 5_Promenade (conserves ShopRetail 900 occ, 6,300 m^3, 1,575 m^2)
+    {
+        "id": "BolerosLounge",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "high",
+        "volume_m3": 1050.0,
+        "floor_area_m2": 262.5,
+        "ceiling_height_m": 4.0,
+        "deck": "5_Promenade",
+        "max_occupancy": 150,
+        "display": {"x": 212, "y": 55},
+        "description": "Latin music and dance lounge off Royal Promenade (Deck 5; ADV-149).",
+    },
+    {
+        "id": "OnAirClub",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "medium",
+        "volume_m3": 1050.0,
+        "floor_area_m2": 262.5,
+        "ceiling_height_m": 4.0,
+        "deck": "5_Promenade",
+        "max_occupancy": 150,
+        "display": {"x": 221, "y": 52},
+        "description": "Karaoke and sports lounge off Royal Promenade (Deck 5; ADV-149).",
+    },
+    {
+        "id": "PromenadePub",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "high",
+        "volume_m3": 840.0,
+        "floor_area_m2": 210.0,
+        "ceiling_height_m": 4.0,
+        "deck": "5_Promenade",
+        "max_occupancy": 120,
+        "display": {"x": 221, "y": 58},
+        "description": "English pub and tavern on Royal Promenade (Deck 5; ADV-149).",
+    },
+    {
+        "id": "RisingTide",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "medium",
+        "volume_m3": 700.0,
+        "floor_area_m2": 175.0,
+        "ceiling_height_m": 4.0,
+        "deck": "5_Promenade",
+        "max_occupancy": 100,
+        "display": {"x": 238, "y": 52},
+        "description": "Promenade atrium lounge venue (Deck 5; ADV-149).",
+    },
+    {
+        "id": "ChampagneLounge",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "medium",
+        "volume_m3": 700.0,
+        "floor_area_m2": 175.0,
+        "ceiling_height_m": 4.0,
+        "deck": "5_Promenade",
+        "max_occupancy": 100,
+        "display": {"x": 238, "y": 58},
+        "description": "Champagne and wine lounge on Royal Promenade (Deck 5; ADV-149).",
+    },
+    {
+        "id": "PhotoGallery",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "low",
+        "volume_m3": 560.0,
+        "floor_area_m2": 140.0,
+        "ceiling_height_m": 4.0,
+        "deck": "5_Promenade",
+        "max_occupancy": 80,
+        "display": {"x": 247, "y": 55},
+        "description": "Focus photo gallery and retail venue (Deck 5; ADV-149).",
+    },
+    # Deck 4_Entertainment (conserves Casino 800 occ, 5,250 m^3, 1,400 m^2)
+    {
+        "id": "MusicHall",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "high",
+        "volume_m3": 1050.0,
+        "floor_area_m2": 280.0,
+        "ceiling_height_m": 3.75,
+        "deck": "4_Entertainment",
+        "max_occupancy": 160,
+        "display": {"x": 132, "y": 60},
+        "description": "Live music and dance hall in Entertainment Place (Deck 4; ADV-149).",
+    },
+    {
+        "id": "JazzClub",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "medium",
+        "volume_m3": 656.25,
+        "floor_area_m2": 175.0,
+        "ceiling_height_m": 3.75,
+        "deck": "4_Entertainment",
+        "max_occupancy": 100,
+        "display": {"x": 132, "y": 65},
+        "description": "Jazz on 4 lounge in Entertainment Place (Deck 4; ADV-149).",
+    },
+    {
+        "id": "BlazeLounge",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "medium",
+        "volume_m3": 656.25,
+        "floor_area_m2": 175.0,
+        "ceiling_height_m": 3.75,
+        "deck": "4_Entertainment",
+        "max_occupancy": 100,
+        "display": {"x": 166, "y": 60},
+        "description": "Late-night lounge in Entertainment Place (Deck 4; ADV-149).",
+    },
+    {
+        "id": "ArtGallery",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "low",
+        "volume_m3": 525.0,
+        "floor_area_m2": 140.0,
+        "ceiling_height_m": 3.75,
+        "deck": "4_Entertainment",
+        "max_occupancy": 80,
+        "display": {"x": 166, "y": 65},
+        "description": "Art gallery in Entertainment Place (Deck 4; ADV-149).",
+    },
+    {
+        "id": "VideoArcade",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "low",
+        "volume_m3": 393.75,
+        "floor_area_m2": 105.0,
+        "ceiling_height_m": 3.75,
+        "deck": "4_Entertainment",
+        "max_occupancy": 60,
+        "display": {"x": 176, "y": 62},
+        "description": "Arcade and games venue in Entertainment Place (Deck 4; ADV-149).",
+    },
+    # Deck 4_Theater (conserves Main_Theater 2,000 occ, 30,000 m^3)
+    {
+        "id": "ConferenceCtr",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "medium",
+        "volume_m3": 3000.0,
+        "floor_area_m2": 600.0,
+        "ceiling_height_m": 5.0,
+        "deck": "4_Theater",
+        "max_occupancy": 300,
+        "display": {"x": 300, "y": 57},
+        "description": "Forward conference and lecture hall (Deck 4 Theater; ADV-149).",
+    },
+    {
+        "id": "SchoonerLounge",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "medium",
+        "volume_m3": 1500.0,
+        "floor_area_m2": 300.0,
+        "ceiling_height_m": 5.0,
+        "deck": "4_Theater",
+        "max_occupancy": 150,
+        "display": {"x": 300, "y": 63},
+        "description": "Forward piano and trivia lounge (Deck 4 Theater; ADV-149).",
+    },
+    {
+        "id": "CinemaLounge",
+        "type": "Free",
+        "zone_function": "public_entertainment",
+        "traffic": "low",
+        "volume_m3": 1500.0,
+        "floor_area_m2": 300.0,
+        "ceiling_height_m": 5.0,
+        "deck": "4_Theater",
+        "max_occupancy": 150,
+        "display": {"x": 330, "y": 60},
+        "description": "Forward screening and lecture lounge (Deck 4 Theater; ADV-149).",
+    },
+)
+
+MEGA_PUBLIC_ENT_AHU_ROOMS: dict[str, tuple[str, ...]] = {
+    "AHU_Network_Midship_Atrium": (
+        "BolerosLounge",
+        "OnAirClub",
+        "PromenadePub",
+        "RisingTide",
+        "ChampagneLounge",
+        "PhotoGallery",
+        "MusicHall",
+        "JazzClub",
+        "BlazeLounge",
+        "ArtGallery",
+        "VideoArcade",
+    ),
+    "AHU_Network_Forward_Public": (
+        "ConferenceCtr",
+        "SchoonerLounge",
+        "CinemaLounge",
+    ),
+}
+
+MEGA_PUBLIC_ENT_ADJACENCIES: tuple[dict[str, str], ...] = (
+    {"from": "Royal_Promenade", "to": "BolerosLounge", "type": "open_front"},
+    {"from": "Royal_Promenade", "to": "OnAirClub", "type": "open_front"},
+    {"from": "Royal_Promenade", "to": "PromenadePub", "type": "open_front"},
+    {"from": "Royal_Promenade", "to": "RisingTide", "type": "open_front"},
+    {"from": "Royal_Promenade", "to": "ChampagneLounge", "type": "open_front"},
+    {"from": "Royal_Promenade", "to": "PhotoGallery", "type": "open_front"},
+    {"from": "Casino", "to": "MusicHall", "type": "passageway"},
+    {"from": "Casino", "to": "JazzClub", "type": "passageway"},
+    {"from": "Casino", "to": "BlazeLounge", "type": "passageway"},
+    {"from": "Casino", "to": "ArtGallery", "type": "passageway"},
+    {"from": "Casino", "to": "VideoArcade", "type": "passageway"},
+    {"from": "Main_Theater", "to": "ConferenceCtr", "type": "passageway"},
+    {"from": "Main_Theater", "to": "SchoonerLounge", "type": "passageway"},
+    {"from": "Main_Theater", "to": "CinemaLounge", "type": "passageway"},
+)
+
+MEGA_SUBVENUES_BY_DECK: dict[str, tuple[str, ...]] = {
+    "5_Promenade": (
+        "BolerosLounge",
+        "OnAirClub",
+        "PromenadePub",
+        "RisingTide",
+        "ChampagneLounge",
+        "PhotoGallery",
+    ),
+    "4_Entertainment": (
+        "MusicHall",
+        "JazzClub",
+        "BlazeLounge",
+        "ArtGallery",
+        "VideoArcade",
+    ),
+    "4_Theater": (
+        "ConferenceCtr",
+        "SchoonerLounge",
+        "CinemaLounge",
+    ),
+}
+
+
 def _public_zones(legacy: dict[str, Any]) -> list[dict[str, Any]]:
     skip_prefixes = ("Passenger_Cabins_", "Crew_Quarters_")
     zones = [
@@ -198,18 +517,94 @@ def _crew_corridor_zones() -> list[dict[str, Any]]:
                 "max_occupancy": 170,
                 "display": _crew_display(deck, section),
                 "cabin_ventilation_type": "interior_hvac",
-                "cabin_size": 2,
+                "cabin_size": CREW_CABIN_SIZE,
+                "cabin_size_by_class": dict(CREW_CABIN_SIZE_BY_CLASS),
                 "description": (
                     f"Crew cabin corridor, Deck {deck} {section}. "
-                    "~35 shared cabins, higher density, interior HVAC."
+                    "~35 shared cabins (3-berth base; 2-berth engineering/medical), "
+                    "higher density, interior HVAC."
                 ),
             })
     return zones
 
 
+def _reconcile_mega_spatial_zones(zones: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Apply ADV-149 berthing & public_entertainment reconciliation to zone dicts."""
+    out: list[dict[str, Any]] = []
+    sub_ids = {s["id"] for s in MEGA_PUBLIC_ENT_SUBVENUES}
+    insert_after = {"ShopRetail": "5_Promenade", "Casino": "4_Entertainment", "Main_Theater": "4_Theater"}
+    subs_by_deck: dict[str, list[dict[str, Any]]] = {}
+    for sub in MEGA_PUBLIC_ENT_SUBVENUES:
+        subs_by_deck.setdefault(sub["deck"], []).append(deepcopy(sub))
+
+    for zone in zones:
+        zid = zone["id"]
+        if zid in sub_ids:
+            continue
+        updated = deepcopy(zone)
+        if updated.get("zone_function") == "cabin_crew" or zid.startswith("CC_"):
+            updated["cabin_size"] = CREW_CABIN_SIZE
+            updated["cabin_size_by_class"] = dict(CREW_CABIN_SIZE_BY_CLASS)
+        if zid in MEGA_PUBLIC_ENT_OVERRIDES:
+            updated.update(MEGA_PUBLIC_ENT_OVERRIDES[zid])
+        if updated.get("type") == "Sanitary" and updated.get("deck") in MEGA_SUBVENUES_BY_DECK:
+            serves = list(updated.get("serves") or [])
+            for extra_id in MEGA_SUBVENUES_BY_DECK[updated["deck"]]:
+                if extra_id not in serves:
+                    serves.append(extra_id)
+            updated["serves"] = serves
+        out.append(updated)
+        if zid in insert_after:
+            out.extend(subs_by_deck.get(insert_after[zid], ()))
+    return out
+
+
+def _reconcile_mega_airflow(airflow: dict[str, Any]) -> dict[str, Any]:
+    """Wire ADV-149 public_entertainment subvenues into existing AHUs and adjacency."""
+    updated = deepcopy(airflow)
+    for grp in updated.get("hvac_zones", []):
+        extra_rooms = MEGA_PUBLIC_ENT_AHU_ROOMS.get(str(grp.get("id")))
+        if not extra_rooms:
+            continue
+        rooms = list(grp.get("rooms") or [])
+        for rid in extra_rooms:
+            if rid not in rooms:
+                rooms.append(rid)
+        grp["rooms"] = rooms
+
+    adj = list(updated.get("adjacency") or [])
+    existing_pairs = {(a["from"], a["to"]) for a in adj}
+    for edge in MEGA_PUBLIC_ENT_ADJACENCIES:
+        pair = (edge["from"], edge["to"])
+        if pair not in existing_pairs:
+            adj.append(dict(edge))
+            existing_pairs.add(pair)
+    updated["adjacency"] = adj
+    return updated
+
+
+def reconcile_committed_mega_platform(
+    spatial: dict[str, Any],
+    airflow: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Idempotently apply ADV-149 crew berthing & entertainment reconciliation."""
+    new_spatial = deepcopy(spatial)
+    new_spatial["zones"] = _reconcile_mega_spatial_zones(spatial["zones"])
+    new_airflow = _reconcile_mega_airflow(airflow)
+    return new_spatial, new_airflow
+
+
+def _base_unsplit_zones(legacy: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return unsplit mega_cruise_5000 zones prior to sanitary provisioning and ADV-149 splits."""
+    return _public_zones(legacy) + _pax_corridor_zones() + _crew_corridor_zones()
+
+
 def build_spatial_layout(legacy: dict[str, Any]) -> dict[str, Any]:
-    zones = _public_zones(legacy) + _pax_corridor_zones() + _crew_corridor_zones()
-    zones += sanitary_zone_dicts(zones)
+    # Provision sanitary blocks on the unsplit layout first so deck-level
+    # fixture rounding preserves the 63 committed head blocks (including
+    # HD_4E_F), then apply ADV-149 venue splits and extend their serves lists.
+    base_zones = _base_unsplit_zones(legacy)
+    zones = _reconcile_mega_spatial_zones(base_zones + sanitary_zone_dicts(base_zones))
     return {
         "platform": "mega_cruise_5000",
         "description": (
@@ -308,11 +703,17 @@ def _public_adjacency(legacy_airflow: dict[str, Any]) -> list[dict[str, str]]:
         {"from": "SpaFitness", "to": "PC_D14_C_M", "type": "elevator_bank"},
         {"from": "Main_Pool_Deck", "to": "PC_D14_C_M", "type": "elevator_bank"},
         {"from": "Windjammer", "to": "PC_D10_C_M", "type": "elevator_bank"},
+        *(dict(edge) for edge in MEGA_PUBLIC_ENT_ADJACENCIES),
     ])
     return out
 
 
-def build_air_flow_paths(legacy_airflow: dict[str, Any], zone_ids: set[str]) -> dict[str, Any]:
+def build_air_flow_paths(
+    legacy_airflow: dict[str, Any],
+    zone_ids: set[str],
+    *,
+    legacy_layout: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     public_hvac: list[dict[str, Any]] = []
     for hz in legacy_airflow["hvac_zones"]:
         if hz["id"].startswith("AHU_Network_Cabins"):
@@ -329,6 +730,8 @@ def build_air_flow_paths(legacy_airflow: dict[str, Any], zone_ids: set[str]) -> 
             entry["rooms"] = [
                 r for r in entry["rooms"] if r in {"Crew_Mess_Main", "CrewMess_Fwd"}
             ]
+        extra_rooms = MEGA_PUBLIC_ENT_AHU_ROOMS.get(entry["id"], ())
+        entry["rooms"].extend(r for r in extra_rooms if r not in entry["rooms"])
         public_hvac.append(entry)
 
     pax_hvac = [{
@@ -393,10 +796,14 @@ def build_air_flow_paths(legacy_airflow: dict[str, Any], zone_ids: set[str]) -> 
         if a["from"] in zone_ids and a["to"] in zone_ids
     ]
 
-    # Sanitary head blocks: exhaust-only group + one-way makeup link each.
-    with open(LEGACY_LAYOUT, encoding="utf-8") as fh:
-        mega_zones = build_spatial_layout(json.load(fh))["zones"]
-    augmented = sanitary_airflow_augment(mega_zones, {
+    # Sanitary head blocks: exhaust-only group + one-way makeup link each,
+    # derived from the same unsplit base zone list as build_spatial_layout so
+    # head AHU IDs and fixture exhaust flows match the locked 63-block inventory.
+    if legacy_layout is None:
+        with open(LEGACY_LAYOUT, encoding="utf-8") as fh:
+            legacy_layout = json.load(fh)
+    base_zones = _base_unsplit_zones(legacy_layout)
+    augmented = sanitary_airflow_augment(base_zones, {
         "hvac_zones": public_hvac + pax_hvac + crew_hvac,
         "cross_zone_links": cross_links,
     })
@@ -443,7 +850,7 @@ def main(argv: list[str] | None = None) -> int:
 
     spatial = build_spatial_layout(legacy)
     zone_ids = {z["id"] for z in spatial["zones"]}
-    airflow = build_air_flow_paths(legacy_airflow, zone_ids)
+    airflow = build_air_flow_paths(legacy_airflow, zone_ids, legacy_layout=legacy)
 
     print(f"zones: {len(spatial['zones'])}")
     if args.dry_run:
