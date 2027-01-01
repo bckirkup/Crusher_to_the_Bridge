@@ -126,7 +126,8 @@ def test_design_validator_fails_closed_on_goalpost_shift(tmp_path: Path) -> None
 
 def test_manifest_geometry_and_fresh_seed_reuse_contract() -> None:
     spec = _load_json(CAMPAIGN_PATH)
-    assert spec["status"] == "pre_registered_unexecuted"
+    assert spec["status"] == "completed"
+    assert spec["lifecycle_status"] == "executed_matrix_complete"
     assert spec["pathogen_id"] == PATHOGEN_ID
     assert isinstance(spec["image_digest"], str) and spec["image_digest"].startswith("sha256:")
     assert isinstance(spec["engine_git_sha"], str) and len(spec["engine_git_sha"]) == 40

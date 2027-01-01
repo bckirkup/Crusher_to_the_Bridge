@@ -46,3 +46,16 @@ The active residue is one independent zero-outcome replicate triple: expedition 
 This measured leg establishes clean AWS execution/provenance, exact route-accounting parity, a passing Option A food receipt estimator, and complete exploratory renewal-boarding outcome estimates under fresh seeds. It does not establish a fully valid canonical closure witness because the predeclared v2 active-payload nondegeneracy clause failed. No production config, epidemiological constant, mechanism, sealed holdout, C5 evidence, Day-5 cabinmate OR scoring, or Greg Mortimer lock was touched.
 
 The single open adjudication is whether a successor contract may predeclare additional non-identity realization detail for sparse renewal-boarding inputs, or whether this measured duplicate-realization class should remain fail-closed. That decision cannot be retrofitted to this measured v2 leg.
+
+### AWS Billing Verification Note (ADV-157)
+
+- **Metered invoice status:** `estimate_not_metered_cost: true` (Cost Explorer query not executed in-band; dollar figures above/below are price-model references, not AWS invoices).
+- **AWS Cost Explorer query command (account `994254241749`, region `us-east-1`, S3 prefix `campaign/noro_regime1_option_a_renewal_v2/`):**
+```bash
+aws ce get-cost-and-usage \
+  --time-period Start=2026-12-31,End=2027-01-01 \
+  --granularity DAILY \
+  --metrics UnblendedCost BlendedCost UsageQuantity \
+  --filter '{"And":[{"Dimensions":{"Key":"REGION","Values":["us-east-1"]}},{"Dimensions":{"Key":"SERVICE","Values":["Amazon Elastic Compute Cloud - Compute","AWS Batch","Amazon Simple Storage Service"]}}]}' \
+  --group-by Type=DIMENSION,Key=SERVICE Type=DIMENSION,Key=USAGE_TYPE
+```

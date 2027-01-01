@@ -26,7 +26,7 @@ import shutil
 import sys
 import time
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -217,21 +217,34 @@ def _run_zero_epoch_via_tier_manifest(
     return [], {"mode": "tier_zero_epoch", "result_type": type(run_result).__name__}
 
 
+@contextlib.contextmanager
+def _working_directory(cwd: Path | None) -> Iterator[None]:
+    """Run a block with an explicit working directory when provided."""
+    if cwd is None:
+        yield
+        return
+    with contextlib.chdir(cwd):
+        yield
+
+
 def _invoke_worker_zero_epoch(
     worker_path: Path,
     argv: list[str],
     expected_artifact: Path,
     extra_artifacts: Sequence[Path] = (),
+    *,
+    cwd: Path | None = None,
 ) -> tuple[list[str], dict[str, Any]]:
     """Invoke a real production worker main() in-process at 0 epochs."""
     mod_name = f"launch_gate_t2_{uuid.uuid4().hex[:8]}"
-    module = _load_python_module(worker_path, mod_name)
+    with _working_directory(cwd):
+        module = _load_python_module(worker_path, mod_name)
     main_fn = getattr(module, "main", None)
     if not callable(main_fn):
         return [f"worker {worker_path.name} has no callable main(argv)"], {}
     buf = io.StringIO()
     try:
-        with contextlib.redirect_stdout(buf):
+        with _working_directory(cwd), contextlib.redirect_stdout(buf):
             rc = main_fn(argv)
     except SystemExit as exc:
         code = exc.code if isinstance(exc.code, int) else 1
@@ -305,11 +318,14 @@ def verify_real_entrypoint_zero_epoch(
     if err is not None or block is None or worker_path is None or first_seed is None:
         return err or CheckResult("real_entrypoint_zero_epoch", False, "invalid worker target")
 
+    resolved_repo_root = Path(repo_root).resolve()
+
     if block.get("tier") and spec.get("manifest"):
-        manifest_path = resolve_repo_path_strict(str(spec["manifest"]), repo_root)
-        violations, metrics = _run_zero_epoch_via_tier_manifest(
-            manifest_path, str(block["tier"]), first_seed, repo_root,
-        )
+        manifest_path = resolve_repo_path_strict(str(spec["manifest"]), resolved_repo_root)
+        with _working_directory(resolved_repo_root):
+            violations, metrics = _run_zero_epoch_via_tier_manifest(
+                manifest_path, str(block["tier"]), first_seed, resolved_repo_root,
+            )
         return CheckResult(
             "real_entrypoint_zero_epoch",
             not violations,
@@ -319,15 +335,16 @@ def verify_real_entrypoint_zero_epoch(
 
     from deploy.aws import campaign_entrypoint as ep
 
-    resolved_dir = campaign_dir or (repo_root / "campaigns")
+    resolved_dir = campaign_dir or (resolved_repo_root / "campaigns")
     entry_args = _build_entry_args(str(spec.get("name") or block_name), spec, block_name)
-    worker_text = read_confined_text(worker_path, allowed_roots=(str(repo_root.resolve()),))
+    worker_text = read_confined_text(worker_path, allowed_roots=(str(resolved_repo_root),))
 
-    with make_confined_tempdir(repo_root, "launch_gate_t2_") as tmp_path:
+    with make_confined_tempdir(resolved_repo_root, "launch_gate_t2_") as tmp_path:
         try:
-            command, artifact, extra_artifacts = ep.resolve_entry_command(
-                resolved_dir, dict(spec), dict(block), first_seed, tmp_path, entry_args,
-            )
+            with _working_directory(resolved_repo_root):
+                command, artifact, extra_artifacts = ep.resolve_entry_command(
+                    resolved_dir, dict(spec), dict(block), first_seed, tmp_path, entry_args,
+                )
         except SystemExit as exc:
             return CheckResult(
                 "real_entrypoint_zero_epoch",
@@ -344,13 +361,21 @@ def verify_real_entrypoint_zero_epoch(
                 "or --epochs for 0-epoch preflight",
             )
         violations, metrics = _invoke_worker_zero_epoch(
-            worker_path, zero_argv, artifact, extra_artifacts=extra_artifacts,
+            worker_path,
+            zero_argv,
+            artifact,
+            extra_artifacts=extra_artifacts,
+            cwd=resolved_repo_root,
         )
         if violations and _is_schema_min_one_epoch_rejection(violations):
             one_argv = bind_epoch_override_argv(list(raw_argv), worker_text, 1)
             if one_argv is not None:
                 violations, metrics = _invoke_worker_zero_epoch(
-                    worker_path, one_argv, artifact, extra_artifacts=extra_artifacts,
+                    worker_path,
+                    one_argv,
+                    artifact,
+                    extra_artifacts=extra_artifacts,
+                    cwd=resolved_repo_root,
                 )
                 if not violations:
                     metrics["mode"] = "worker_schema_min_epoch"

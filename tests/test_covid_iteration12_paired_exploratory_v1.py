@@ -500,8 +500,8 @@ def test_manifest_and_design_pinned_pre_execution_structure() -> None:
     assert spec["name"] == CAMPAIGN_NAME
     assert design["campaign_id"] == CAMPAIGN_ID
     assert spec["campaign_class"] == "exploratory_diagnostic"
-    assert spec["lifecycle_status"] == "declared_pre_execution"
-    assert spec["status"] == "pre_registered_unexecuted"
+    assert spec["lifecycle_status"] == "executed_matrix_complete"
+    assert spec["status"] == "completed"
     assert spec["require_image_digest"] is True
     assert spec["require_engine_git_sha"] is True
     assert spec["require_engine_tree_sha256"] is True
@@ -1825,3 +1825,99 @@ def test_loader_projected_smoke_readout_passes_end_to_end(tmp_path: Path) -> Non
     assert report["input_artifact_audit"]["unrecognized_paths"] == [
         f"stray/cell_unfrozen_block_{SEED_BASE}.json",
     ]
+
+
+def _make_missing_incubation_cell(
+    *,
+    num_epochs: int = 840,
+    missing_agent_epoch: int = 839,
+    add_outgoing_edge_from_missing: bool = False,
+) -> dict[str, Any]:
+    tree = [
+        {"epoch": 40, "source_agent_id": 1, "target_agent_id": 2, "route": "aerosol", "superinfection": False},
+        {
+            "epoch": missing_agent_epoch,
+            "source_agent_id": 2,
+            "target_agent_id": 3,
+            "route": "aerosol",
+            "superinfection": False,
+        },
+    ]
+    if add_outgoing_edge_from_missing:
+        tree.append(
+            {
+                "epoch": missing_agent_epoch,
+                "source_agent_id": 3,
+                "target_agent_id": 4,
+                "route": "aerosol",
+                "superinfection": False,
+            },
+        )
+    episode_counts = {"1": 1, "2": 1, "3": 1}
+    incubation = {"1": 5.8, "2": 3.0}
+    if add_outgoing_edge_from_missing:
+        episode_counts["4"] = 1
+        incubation["4"] = 4.1
+    return {
+        "num_epochs": num_epochs,
+        "seed_ring": {
+            "seeded_count": 1,
+            "seeded_hosts": [{"agent_id": 1}],
+            "aboard_window_acquisitions": 1,
+        },
+        "passive_transmission_tree": tree,
+        "infection_truth": {
+            "schema": "crusher/covid-infection-truth/v1",
+            "pathogen_id": "sars_cov2_resp",
+            "n_infection_records": len(episode_counts),
+            "n_infection_records_with_incubation": len(incubation),
+            "n_infection_records_missing_incubation": len(episode_counts) - len(incubation),
+            "n_multi_episode_infection_records": 0,
+            "incubation_days_by_agent": incubation,
+            "episode_count_by_agent": episode_counts,
+        },
+    }
+
+
+def test_adv159_missing_incubation_rejects_non_final_epoch_acquisition() -> None:
+    """ADV-159: missing incubation on a non-final-epoch acquisition must fail closed."""
+    from campaigns.covid.iteration12_paired_exploratory_v1.validate import (
+        _infection_truth_contract_issues,
+    )
+
+    cell = _make_missing_incubation_cell(
+        num_epochs=840,
+        missing_agent_epoch=120,
+        add_outgoing_edge_from_missing=False,
+    )
+    issues = _infection_truth_contract_issues(cell)
+    assert any("acquisition_epoch=120 != final_epoch=839" in item for item in issues), issues
+
+
+def test_adv159_missing_incubation_rejects_nonzero_outgoing_edges() -> None:
+    """ADV-159: missing incubation on an agent with outgoing_edges > 0 must fail closed."""
+    from campaigns.covid.iteration12_paired_exploratory_v1.validate import (
+        _infection_truth_contract_issues,
+    )
+
+    cell = _make_missing_incubation_cell(
+        num_epochs=840,
+        missing_agent_epoch=839,
+        add_outgoing_edge_from_missing=True,
+    )
+    issues = _infection_truth_contract_issues(cell)
+    assert any("outgoing_edges=1 > 0" in item for item in issues), issues
+
+
+def test_adv159_missing_incubation_accepts_benign_final_epoch_leaf() -> None:
+    """ADV-159: missing incubation strictly at final_epoch with outgoing_edges == 0 is allowed."""
+    from campaigns.covid.iteration12_paired_exploratory_v1.validate import (
+        _infection_truth_contract_issues,
+    )
+
+    cell = _make_missing_incubation_cell(
+        num_epochs=840,
+        missing_agent_epoch=839,
+        add_outgoing_edge_from_missing=False,
+    )
+    assert _infection_truth_contract_issues(cell) == []

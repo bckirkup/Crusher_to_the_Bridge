@@ -18,7 +18,7 @@
   "engine_git_sha": "d48b5a224b5dc46a4136f7c6ddc521a7c31e1c26",
   "engine_tree_sha256": "9f3ffbc2ac63990703b51bd770c34cb081dcbacccc8a5fa2076293cb273329e9",
   "require_image_digest": true,
-  "lifecycle_status": "declared_pre_execution",
+  "lifecycle_status": "executed_matrix_complete_gate_failed",
   "execution_lock": {
     "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true
   },

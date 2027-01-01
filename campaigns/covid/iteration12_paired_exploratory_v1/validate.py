@@ -637,6 +637,66 @@ def _seed_ring_contract_issues(cell: Mapping[str, Any]) -> list[str]:
     return issues
 
 
+def _tree_acquisition_and_outgoing_maps(
+    cell: Mapping[str, Any],
+) -> tuple[dict[int, int], dict[int, int]]:
+    tree = cell.get("passive_transmission_tree")
+    if not isinstance(tree, list):
+        tree = cell.get("transmission_tree")
+    if not isinstance(tree, list):
+        return {}, {}
+    acquisition_epoch_by_agent: dict[int, int] = {}
+    outgoing_edges_by_agent: dict[int, int] = {}
+    for row in tree:
+        if not isinstance(row, Mapping):
+            continue
+        source_id = row.get("source_agent_id")
+        if _valid_nonnegative_int(source_id):
+            outgoing_edges_by_agent[int(source_id)] = outgoing_edges_by_agent.get(int(source_id), 0) + 1
+        if row.get("superinfection"):
+            continue
+        target_id = row.get("target_agent_id")
+        epoch = row.get("epoch")
+        if _valid_nonnegative_int(target_id) and _valid_nonnegative_int(epoch):
+            acquisition_epoch_by_agent.setdefault(int(target_id), int(epoch))
+    return acquisition_epoch_by_agent, outgoing_edges_by_agent
+
+
+def _missing_incubation_boundary_issues(
+    cell: Mapping[str, Any],
+    episode_counts: Mapping[str, Any],
+    incubation: Mapping[str, Any],
+) -> list[str]:
+    parsed_episode_ids, malformed_ep = _parsed_episode_ids(episode_counts)
+    parsed_incubation_ids, malformed_inc = _parsed_episode_ids(incubation)
+    if malformed_ep or malformed_inc:
+        return []
+    missing_ids = sorted(parsed_episode_ids - parsed_incubation_ids)
+    if not missing_ids:
+        return []
+    num_epochs = cell.get("num_epochs")
+    if not _valid_nonnegative_int(num_epochs) or int(num_epochs) < 1:
+        return ["infection truth missing-incubation check requires positive integer num_epochs"]
+    final_epoch = int(num_epochs) - 1
+    seeded_ids = _seeded_host_agent_ids(cell)
+    acquisition_epochs, outgoing_counts = _tree_acquisition_and_outgoing_maps(cell)
+    issues = []
+    for agent_id in missing_ids:
+        acquisition_epoch = 0 if agent_id in seeded_ids else acquisition_epochs.get(agent_id)
+        if acquisition_epoch != final_epoch:
+            issues.append(
+                f"infection truth missing-incubation agent {agent_id} "
+                f"acquisition_epoch={acquisition_epoch} != final_epoch={final_epoch}",
+            )
+        outgoing_edges = outgoing_counts.get(agent_id, 0)
+        if outgoing_edges != 0:
+            issues.append(
+                f"infection truth missing-incubation agent {agent_id} "
+                f"has outgoing_edges={outgoing_edges} > 0",
+            )
+    return issues
+
+
 def _infection_truth_contract_issues(cell: Mapping[str, Any]) -> list[str]:
     truth = cell.get("infection_truth")
     if not isinstance(truth, Mapping):
@@ -653,6 +713,7 @@ def _infection_truth_contract_issues(cell: Mapping[str, Any]) -> list[str]:
     issues.extend(_episode_count_shape_issues(episode_counts))
     if isinstance(episode_counts, Mapping):
         issues.extend(_episode_crosscheck_issues(cell, truth, episode_counts, incubation))
+        issues.extend(_missing_incubation_boundary_issues(cell, episode_counts, incubation))
     issues.extend(_incubation_coverage_issues(truth, incubation))
     return issues
 

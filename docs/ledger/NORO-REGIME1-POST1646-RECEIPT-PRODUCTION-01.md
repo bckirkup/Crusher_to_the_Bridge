@@ -68,3 +68,16 @@ Newly executed cells consumed `6.357528` inner cell-hours and `6.565557` success
 ## Limits and open decision
 
 No execution/provenance defect invalidating production execution was measured. No COVID submission, extra exploratory array, holdout access, target fitting, constant tuning, config change, code repair, or merge occurred. Iteration 1.2 / Regime 2 readiness is not established. The owner-facing decision is how to adjudicate the measured full-design hard-gate failure—high posting, low food-route share, high secondary fomite+flush amplification, and one crew-only leak—before any redesign/repair or Regime 2 authorization. The separate unresolved question is the one cascade-telemetry HVAC event beside zero cumulative HVAC route attribution.
+
+### AWS Billing Verification Note (ADV-157)
+
+- **Metered invoice status:** `estimate_not_metered_cost: true` (Cost Explorer query not executed in-band; dollar figures above/below are price-model references, not AWS invoices).
+- **AWS Cost Explorer query command (account `994254241749`, region `us-east-1`, S3 prefix `campaign/noro_regime1_post1646_receipt_diagnostic_v1/`):**
+```bash
+aws ce get-cost-and-usage \
+  --time-period Start=2026-12-30,End=2026-12-31 \
+  --granularity DAILY \
+  --metrics UnblendedCost BlendedCost UsageQuantity \
+  --filter '{"And":[{"Dimensions":{"Key":"REGION","Values":["us-east-1"]}},{"Dimensions":{"Key":"SERVICE","Values":["Amazon Elastic Compute Cloud - Compute","AWS Batch","Amazon Simple Storage Service"]}}]}' \
+  --group-by Type=DIMENSION,Key=SERVICE Type=DIMENSION,Key=USAGE_TYPE
+```

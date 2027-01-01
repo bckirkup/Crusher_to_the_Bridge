@@ -30,7 +30,8 @@ def test_theta_bracket_frozen_manifest_contract() -> None:
     design = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
 
     assert campaign["name"] == "covid_dp_route_decomp_02b_theta_bracket"
-    assert campaign["status"] == "pre_registered_unexecuted"
+    assert campaign["status"] == "completed"
+    assert campaign["lifecycle_status"] == "executed_matrix_complete"
     assert campaign["campaign_class"] == "exploratory_diagnostic"
     assert campaign["s3_prefix"] == "campaign/covid_dp_route_decomp_02b_theta_bracket/"
     assert campaign["protocols_path"] == "data/config/protocols_covid_dp_dedicated.json"

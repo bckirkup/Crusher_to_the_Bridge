@@ -125,7 +125,21 @@ This is diagnostic contract crosswalk evidence only; it does not redefine or rep
 
 Measured newly executed artifact-producing compute was `56.987386` cell-hours, mean `447.935786` seconds and max `630.138` seconds per cell. Measured all-production-attempt runtime including Spot-reclaim and fast-skip attempts was `59.520606` attempt-hours. Measured average effective parallelism by artifact-producing cell-time/batch span was `97.829810` newly executed cells. The pre-submission user-facing ETA was roughly 35–60 minutes; measured first-child-to-last-stop span was `34.950933` minutes, effectively at the lower edge of that inference.
 
-AWS-metered dollar cost was unavailable. No dollar figure in this entry is an invoice measurement or a price-model assertion.
+AWS-metered dollar cost was unavailable at execution time. Applying the repository's standard `$0.02–$0.04`/vCPU-hour Spot direct child-slot reference price model (`estimate_not_metered_cost: true`, consistent with `NORO-REGIME1-OPTION-A-PRODUCTION-01` and `NORO-REGIME1-POST1646-RECEIPT-PRODUCTION-01`; excludes whole-instance ramp/idle under-packing, EBS, and data transfer) to the measured compute totals gives **`$1.139748–$2.279495`** for `56.987386` newly executed artifact-producing cell-hours and **`$1.190412–$2.380824`** for `59.520606` all-production-attempt hours (including Spot-reclaim and fast-skip attempts). No dollar figure in this entry is an AWS invoice measurement.
+
+### AWS Billing Verification Note (ADV-157)
+
+- **Metered invoice status:** `estimate_not_metered_cost: true` (Cost Explorer query not executed in-band; dollar figures above/below are price-model references, not AWS invoices).
+- **AWS Cost Explorer query command (account `994254241749`, region `us-east-1`, S3 prefix `campaign/covid_regime13_clinical_only_bridge_v1/`):**
+```bash
+aws ce get-cost-and-usage \
+  --time-period Start=2026-12-31,End=2027-01-01 \
+  --granularity DAILY \
+  --metrics UnblendedCost BlendedCost UsageQuantity \
+  --filter '{"And":[{"Dimensions":{"Key":"REGION","Values":["us-east-1"]}},{"Dimensions":{"Key":"SERVICE","Values":["Amazon Elastic Compute Cloud - Compute","AWS Batch","Amazon Simple Storage Service"]}}]}' \
+  --group-by Type=DIMENSION,Key=SERVICE Type=DIMENSION,Key=USAGE_TYPE
+```
+
 
 ## Governance boundaries
 

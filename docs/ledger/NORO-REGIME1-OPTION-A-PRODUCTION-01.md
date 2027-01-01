@@ -16,7 +16,7 @@ The owner-authorized `noro_regime1_option_a_renewal_v1` 220-cell production matr
 - Final AWS Batch children succeeded `220/220` in `221` attempts: food-positive `50/50` (`02429476-5dcd-4f4a-9451-9c2aba4ecf29`, jobdef rev 17), food-null `10/10` (`e9955eca-57a6-41fc-9dbe-570e6af996ba`, rev 18), renewal-active `150/150` (`b8b4d671-0b56-4a50-8745-a97718dd75da`, rev 19), and renewal-null `10/10` (`da06c03d-a774-474c-b9a9-1194e90f1f27`, rev 20). One food-positive child had a Spot reclaim retry; final failures, OOMs, timeouts, and other failures are zero.
 - Exact artifact lineage is `181` newly executed unique cells plus `39` proven canary completion-marker no-op reuses. Every reused production child has CloudWatch skip evidence and origin provenance to the operational/canary job; every newly executed child has provenance to its production child.
 - S3 census is exact at `440` objects: `220` compact JSONs plus `220` evidence zips, with zero missing or unexpected keys. Raw JSON and zip SHA-256 values are unique `220/220`; provenance, zip contract, and timeseries mismatches are zero.
-- Measured wall clock was `10.21745` minutes from first parent creation to last child stop, inside the preflight `10–30` minute range. Newly executed all-attempt occupation was `6.095541` child-hours.
+- Measured wall clock was `10.21745` minutes from first parent creation to last child stop, inside the preflight `10–30` minute range. Newly executed all-attempt occupation was `6.095541` child-hours (`5.982503` successful newly executed + `0.016815` reused no-op child-hours). From committed receipt `campaigns/noro/regime1_option_a_renewal_v1/receipts/production_cost_eta_accuracy.json` at the frozen `$0.02–$0.04`/vCPU-hour direct child-slot reference model (`estimate_not_metered_cost: true`), reference direct child-slot cost is **`$0.121911–$0.243822`** newly executed all-attempt and **`$0.122247–$0.244494`** including reused no-ops (not an AWS invoice; excludes 1-vCPU/4096-MiB instance under-packing).
 - Canonical machine evidence is committed under `campaigns/noro/regime1_option_a_renewal_v1/receipts/`; the canonical scientific writeup is `docs/norovirus/regime1_option_a_renewal_v1_production_readout.md`.
 
 ## Validation outcome
@@ -34,3 +34,16 @@ The owner-authorized `noro_regime1_option_a_renewal_v1` 220-cell production matr
 ## Consequence
 
 This measured leg establishes clean AWS execution/provenance, exact route-accounting parity, a passing Option A food receipt estimator, and complete exploratory renewal-boarding outcome estimates. It does not establish a fully valid canonical closure witness because the frozen active-payload nondegeneracy clause failed. No production config, epidemiological constant, sealed holdout, C5 evidence, or Greg Mortimer lock was touched. The single open adjudication is whether the strict active-payload nondegeneracy contract remains appropriate for independent low-outcome replicate collisions; until adjudicated, the validation gate remains failed.
+
+### AWS Billing Verification Note (ADV-157)
+
+- **Metered invoice status:** `estimate_not_metered_cost: true` (Cost Explorer query not executed in-band; dollar figures above/below are price-model references, not AWS invoices).
+- **AWS Cost Explorer query command (account `994254241749`, region `us-east-1`, S3 prefix `campaign/noro_regime1_option_a_renewal_v1/`):**
+```bash
+aws ce get-cost-and-usage \
+  --time-period Start=2026-12-31,End=2027-01-01 \
+  --granularity DAILY \
+  --metrics UnblendedCost BlendedCost UsageQuantity \
+  --filter '{"And":[{"Dimensions":{"Key":"REGION","Values":["us-east-1"]}},{"Dimensions":{"Key":"SERVICE","Values":["Amazon Elastic Compute Cloud - Compute","AWS Batch","Amazon Simple Storage Service"]}}]}' \
+  --group-by Type=DIMENSION,Key=SERVICE Type=DIMENSION,Key=USAGE_TYPE
+```
