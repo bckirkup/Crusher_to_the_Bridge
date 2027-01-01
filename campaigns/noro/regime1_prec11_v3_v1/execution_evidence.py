@@ -198,6 +198,16 @@ def batch_manifest(args: argparse.Namespace, spec: dict[str, Any], submissions: 
             "image_digest": digest,
             "matches_campaign_digest": digest == spec.get("image_digest"),
         })
+    requested_revisions = sorted(set(revisions))
+    returned_revisions = sorted(int(row["revision"]) for row in jobdef_rows)
+    missing_revisions = sorted(set(requested_revisions) - set(returned_revisions))
+    unexpected_revisions = sorted(set(returned_revisions) - set(requested_revisions))
+    all_images_match = (
+        not missing_revisions
+        and not unexpected_revisions
+        and len(jobdef_rows) == len(requested_revisions)
+        and all(row["matches_campaign_digest"] for row in jobdef_rows)
+    )
     return {
         "schema": "crusher/noro-regime1-prec11-v3-v1-stage2a-batch-manifest/v1",
         "generated_at_utc": utc_now(),
@@ -219,7 +229,11 @@ def batch_manifest(args: argparse.Namespace, spec: dict[str, Any], submissions: 
             "work_runtime_seconds_total": round(sum(float(row["runtime_seconds"] or 0.0) for row in all_children), 3),
         },
         "job_definition_image_readback": {
-            "all_images_match_campaign_digest": all(row["matches_campaign_digest"] for row in jobdef_rows),
+            "requested_revisions": requested_revisions,
+            "returned_revisions": returned_revisions,
+            "missing_revisions": missing_revisions,
+            "unexpected_revisions": unexpected_revisions,
+            "all_images_match_campaign_digest": all_images_match,
             "rows": jobdef_rows,
         },
     }
@@ -435,6 +449,35 @@ def artifact_audit(
     }
 
 
+def s3_local_hash_mismatches(
+    args: argparse.Namespace,
+    census: dict[str, Any],
+) -> list[dict[str, Any]]:
+    mismatches = []
+    for row in census.get("objects", []):
+        if row.get("classification") == "unexpected":
+            continue
+        local_path = args.artifact_root / str(row["relative_key"])
+        if not local_path.is_file():
+            mismatches.append({
+                "relative_key": row["relative_key"],
+                "kind": row.get("classification"),
+                "error": "missing_local_file",
+                "s3_sha256": row.get("sha256"),
+            })
+            continue
+        local_sha256 = hashlib.sha256(local_path.read_bytes()).hexdigest()
+        if local_sha256 != row.get("sha256"):
+            mismatches.append({
+                "relative_key": row["relative_key"],
+                "kind": row.get("classification"),
+                "error": "sha256_mismatch",
+                "s3_sha256": row.get("sha256"),
+                "local_sha256": local_sha256,
+            })
+    return mismatches
+
+
 def image_pins(spec: dict[str, Any], batch_manifest_payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "schema": "crusher/noro-regime1-prec11-v3-v1-execution-image-pins/v1",
@@ -475,18 +518,41 @@ def main(argv: list[str] | None = None) -> int:
     manifest = batch_manifest(args, spec, submissions)
     census = s3_census(args, spec)
     audit = artifact_audit(args, spec, submissions, manifest)
+    hash_mismatches = s3_local_hash_mismatches(args, census)
+    audit["s3_local_byte_parity"] = {
+        "objects_checked": sum(row["classification"] != "unexpected" for row in census.get("objects", [])),
+        "mismatch_count": len(hash_mismatches),
+        "mismatches": hash_mismatches,
+        "all_exact": not hash_mismatches,
+    }
+    if hash_mismatches:
+        audit["valid"] = False
+    image_readback_ok = bool(manifest["job_definition_image_readback"]["all_images_match_campaign_digest"])
+    census_ok = not census["missing_expected_keys"] and not census["unexpected_keys"]
+    success = bool(audit["valid"]) and census_ok and image_readback_ok
+    summary = {
+        "batch_children": manifest["totals"]["child_status_counts"],
+        "s3_objects": census["object_count"],
+        "artifact_audit_valid": audit["valid"],
+        "four_field_parity": audit["four_field_provenance_parity"],
+        "s3_local_byte_parity_exact": not hash_mismatches,
+        "s3_local_hash_mismatch_count": len(hash_mismatches),
+        "job_definition_image_readback_exact": image_readback_ok,
+        "canonical_receipts_written": success,
+    }
+    if not success:
+        summary["verification_errors"] = audit.get("errors", [])[:20]
+        summary["missing_expected_keys"] = census["missing_expected_keys"][:20]
+        summary["unexpected_keys"] = census["unexpected_keys"][:20]
+        print(json.dumps(summary))
+        return 2
     pins = image_pins(spec, manifest)
     write_json(args.out_dir / "stage2a_batch_execution_manifest.json", manifest)
     write_json(args.out_dir / "stage2a_s3_census.json", census)
     write_json(args.out_dir / "stage2a_artifact_provenance_audit.json", audit)
     write_json(args.out_dir / "execution_image_pins.json", pins)
-    print(json.dumps({
-        "batch_children": manifest["totals"]["child_status_counts"],
-        "s3_objects": census["object_count"],
-        "artifact_audit_valid": audit["valid"],
-        "four_field_parity": audit["four_field_provenance_parity"],
-    }))
-    return 0 if audit["valid"] and not census["missing_expected_keys"] and not census["unexpected_keys"] else 2
+    print(json.dumps(summary))
+    return 0
 
 
 if __name__ == "__main__":

@@ -1216,3 +1216,103 @@ def test_stage2a_execution_evidence_mapping_covers_exact_panel() -> None:
     assert len(keys) == 148
     assert sum(row["kind"] == "primary_json" for row in keys.values()) == 74
     assert sum(row["kind"] == "evidence_zip" for row in keys.values()) == 74
+
+
+def _patch_execution_evidence_refresh(
+    monkeypatch: pytest.MonkeyPatch,
+    evidence: Any,
+    *,
+    audit_valid: bool,
+    census_objects: list[dict[str, Any]] | None = None,
+    image_readback_exact: bool = True,
+) -> None:
+    monkeypatch.setattr(evidence, "load_spec", lambda: {})
+    monkeypatch.setattr(evidence, "read_json", lambda _path: [])
+    monkeypatch.setattr(evidence, "batch_manifest", lambda *_args: {
+        "totals": {"child_status_counts": {}},
+        "job_definition_image_readback": {"all_images_match_campaign_digest": image_readback_exact},
+    })
+    monkeypatch.setattr(evidence, "s3_census", lambda *_args: {
+        "object_count": len(census_objects or []),
+        "objects": census_objects or [],
+        "missing_expected_keys": [],
+        "unexpected_keys": [],
+    })
+    monkeypatch.setattr(evidence, "artifact_audit", lambda *_args: {
+        "valid": audit_valid,
+        "errors": [] if audit_valid else ["missing artifact"],
+        "four_field_provenance_parity": {"all_exact": audit_valid},
+    })
+
+
+def test_execution_evidence_failed_refresh_preserves_committed_receipts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_module(
+        CAMPAIGN_DIR / "execution_evidence.py",
+        "noro_regime1_prec11_v3_v1_execution_evidence",
+    )
+    _patch_execution_evidence_refresh(monkeypatch, evidence, audit_valid=False)
+    out_dir = tmp_path / "receipts"
+    out_dir.mkdir()
+    canonical = out_dir / "stage2a_artifact_provenance_audit.json"
+    canonical.write_text('{"canonical": true}\n', encoding="utf-8")
+
+    rc = evidence.main(["--artifact-root", str(tmp_path), "--out-dir", str(out_dir)])
+
+    assert rc == 2
+    assert json.loads(canonical.read_text(encoding="utf-8")) == {"canonical": True}
+    assert not (out_dir / "stage2a_batch_execution_manifest.json").exists()
+    assert not (out_dir / "stage2a_s3_census.json").exists()
+    assert not (out_dir / "execution_image_pins.json").exists()
+
+
+def test_execution_evidence_s3_byte_mismatch_preserves_committed_receipts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_module(
+        CAMPAIGN_DIR / "execution_evidence.py",
+        "noro_regime1_prec11_v3_v1_execution_evidence",
+    )
+    artifact_root = tmp_path / "artifacts"
+    local = artifact_root / "block" / "cell.json"
+    local.parent.mkdir(parents=True)
+    local.write_text('{"local": true}\n', encoding="utf-8")
+    census_objects = [{
+        "relative_key": "block/cell.json",
+        "classification": "primary_json",
+        "sha256": "0" * 64,
+    }]
+    _patch_execution_evidence_refresh(monkeypatch, evidence, audit_valid=True, census_objects=census_objects)
+    out_dir = tmp_path / "receipts"
+    out_dir.mkdir()
+
+    rc = evidence.main(["--artifact-root", str(artifact_root), "--out-dir", str(out_dir)])
+
+    assert rc == 2
+    assert not (out_dir / "stage2a_artifact_provenance_audit.json").exists()
+
+
+def test_execution_evidence_missing_jobdef_readback_preserves_committed_receipts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence = _load_module(
+        CAMPAIGN_DIR / "execution_evidence.py",
+        "noro_regime1_prec11_v3_v1_execution_evidence",
+    )
+    _patch_execution_evidence_refresh(
+        monkeypatch,
+        evidence,
+        audit_valid=True,
+        image_readback_exact=False,
+    )
+    out_dir = tmp_path / "receipts"
+    out_dir.mkdir()
+
+    rc = evidence.main(["--artifact-root", str(tmp_path), "--out-dir", str(out_dir)])
+
+    assert rc == 2
+    assert not (out_dir / "execution_image_pins.json").exists()

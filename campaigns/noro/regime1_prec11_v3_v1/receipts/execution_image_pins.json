@@ -1,6 +1,6 @@
 {
   "schema": "crusher/noro-regime1-prec11-v3-v1-execution-image-pins/v1",
-  "generated_at_utc": "2027-01-01T17:06:12.403612Z",
+  "generated_at_utc": "2027-01-01T17:21:09.020116Z",
   "source": {
     "origin_main_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
     "clean_origin_main_verified_before_build": true,
@@ -19,6 +19,28 @@
   },
   "design_sha256": "cf230ce505578faa24ae2ceaa6837a0df576a3cd4460c1a913269a6a4646171f",
   "job_definition_readback": {
+    "requested_revisions": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "returned_revisions": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "missing_revisions": [],
+    "unexpected_revisions": [],
     "all_images_match_campaign_digest": true,
     "rows": [
       {
