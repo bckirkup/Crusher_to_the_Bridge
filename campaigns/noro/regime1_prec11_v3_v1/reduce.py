@@ -118,10 +118,20 @@ def _run_inherited_reduce(
     allow_partial: bool,
     allow_short_epochs: bool,
     n_bootstrap: int,
+    matrix: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     original_load_artifacts = _impl.load_artifacts
+    original_cell_for_index = _impl.cell_for_index
+    original_matrix = _impl.MATRIX
+
+    def _cell_for_index(index: int) -> dict[str, Any]:
+        return _design.cell_for_index(index, matrix=matrix)
+
     try:
         _impl.load_artifacts = load_artifacts
+        if matrix is not None:
+            _impl.cell_for_index = _cell_for_index
+            _impl.MATRIX = matrix
         return _impl.reduce_directory(
             input_dir,
             out_dir,
@@ -131,6 +141,8 @@ def _run_inherited_reduce(
         )
     finally:
         _impl.load_artifacts = original_load_artifacts
+        _impl.cell_for_index = original_cell_for_index
+        _impl.MATRIX = original_matrix
 
 
 def _rate(row: dict[str, Any], count_key: str) -> float | None:
@@ -490,17 +502,39 @@ def _resolve_stage(stage: str, observed_indexes: list[int]) -> str:
     return "stage2b"
 
 
+def _validation_covers_observed_indexes(
+    validation_receipt: dict[str, Any] | None,
+    ordered_indices: list[int],
+) -> bool | None:
+    """Return whether a receipt explicitly validates exactly the observed artifacts."""
+    if not isinstance(validation_receipt, dict) or "valid" not in validation_receipt:
+        return None
+    receipt_indexes = validation_receipt.get("expected_indexes")
+    return bool(
+        validation_receipt.get("valid")
+        and isinstance(receipt_indexes, list)
+        and all(isinstance(i, int) and not isinstance(i, bool) for i in receipt_indexes)
+        and sorted(receipt_indexes) == ordered_indices
+    )
+
+
 def reduce_directory(
     input_dir: Path,
     out_dir: Path,
     *,
     stage: str = "auto",
     validation_receipt: dict[str, Any] | None = None,
+    boarding_allocation: dict[str, dict[str, int]] | None = None,
     allow_partial: bool = False,
     allow_short_epochs: bool = False,
     n_bootstrap: int = 2000,
 ) -> dict[str, Any]:
     _refuse_inherited_output_collision(Path(out_dir))
+    active_matrix = (
+        _design.build_matrix(boarding_allocation)
+        if boarding_allocation is not None
+        else None
+    )
     cells = load_artifacts(input_dir)
     ordered_indices = sorted(cells)
     resolved_stage = _resolve_stage(stage, ordered_indices)
@@ -510,6 +544,7 @@ def reduce_directory(
         allow_partial=allow_partial or (resolved_stage == "stage2a"),
         allow_short_epochs=allow_short_epochs,
         n_bootstrap=n_bootstrap,
+        matrix=active_matrix,
     )
     rows = [dict(cells[idx]["row"]) for idx in ordered_indices]
     diags = [dict(cells[idx].get("diagnostics") or {}) for idx in ordered_indices]
@@ -587,6 +622,10 @@ def reduce_directory(
         renewal_boarding_report=boarding_report,
         route_parity_all_exact=route_parity_exact,
     )
+    validation_covers_observed = _validation_covers_observed_indexes(
+        validation_receipt,
+        ordered_indices,
+    )
     report["evaluation"]["stage2b_production_criteria"] = (
         _stage_gate.evaluate_stage2b_production_criteria(
             rows=rows,
@@ -594,11 +633,7 @@ def reduce_directory(
             food_option_a_report=food_report,
             renewal_boarding_report=boarding_report,
             route_parity_all_exact=route_parity_exact,
-            v3_validation_passed=(
-                bool(validation_receipt.get("valid"))
-                if isinstance(validation_receipt, dict) and "valid" in validation_receipt
-                else None
-            ),
+            v3_validation_passed=validation_covers_observed,
         )
     )
     eval_path = Path(out_dir) / _EVALUATION_FILENAME
@@ -619,6 +654,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default="auto",
     )
     parser.add_argument("--validation-receipt", type=Path, default=None)
+    parser.add_argument("--allocation-json", type=Path, default=None)
     parser.add_argument("--allow-partial", action="store_true")
     parser.add_argument("--smoke-sample", action="store_true")
     parser.add_argument("--bootstrap", type=int, default=2000)
@@ -632,11 +668,17 @@ def main(argv: list[str] | None = None) -> int:
         if args.validation_receipt is not None
         else None
     )
+    allocation = (
+        _design.load_boarding_allocation_json(args.allocation_json)
+        if args.allocation_json is not None
+        else None
+    )
     report = reduce_directory(
         args.input_dir,
         args.out,
         stage=args.stage,
         validation_receipt=receipt,
+        boarding_allocation=allocation,
         allow_partial=args.allow_partial or args.smoke_sample,
         allow_short_epochs=args.smoke_sample,
         n_bootstrap=args.bootstrap,
