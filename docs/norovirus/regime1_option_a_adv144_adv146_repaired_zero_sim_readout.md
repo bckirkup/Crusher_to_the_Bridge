@@ -1,6 +1,7 @@
 # Norovirus Option A v1 & v2 Repaired Zero-Sim Diagnostic Readout (`ADV-144` / `ADV-146`)
 
 > **Scope:** Additive, read-only, zero-simulation re-reduction of archived `noro_regime1_option_a_renewal_v1` and `noro_regime1_option_a_renewal_v2` `full_production_summary.csv` receipts under repaired Track A Cycle 10 Gate A-1 (`ADV-144`, `ADV-090`, `ADV-117`, `ADV-133`) and Gate A-2 (`ADV-146`, `ADV-134`) estimators.
+> **ADV-043 provenance tier:** [In-Sample Diagnostic]
 > **Immutability invariant:** All pre-existing committed `v1` and `v2` `valid: false` receipt artifacts under `campaigns/noro/regime1_option_a_renewal_{v1,v2}/receipts/` remain 100% bit-identical. Zero new simulations were executed, zero parameters or reporting hazards were retuned, `crusher_labs/config.yaml` and `data/platforms/` remain untouched, and all sealed holdouts (`GM-BLIND-VAL-02`, `covid.H5`, `covid.T3`, Isakbaeva Day-5 OR, `docs/norovirus/c5_confirmatory_n20_run_summary.csv`) remain untouched and unread.
 
 ## 1. Quantitative Exit Criteria Verification

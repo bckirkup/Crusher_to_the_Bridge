@@ -1,9 +1,11 @@
 # NORO-REGIME1-OPTION-A-ADV144-ADV146-REPAIR-01
 **Date:** 2026-12-31
-**Base Commit:** c42d56ea02498ebe2675399e4747ccdc11eeeacd
+**Commit:** 7d6e8a4479a3687760e65494097ed1f94c989bf9
 **Pathogens:** norwalk_gi
-**Status:** measured (zero-sim additive re-reduction)
-**Blockers Addressed:** ADV-144, ADV-090, ADV-117, ADV-133 (Gate A-1); ADV-146, ADV-134 (Gate A-2)
+**Status:** measured
+**Measured at:** 7d6e8a4479a3687760e65494097ed1f94c989bf9
+
+Base commit: `c42d56ea02498ebe2675399e4747ccdc11eeeacd`. Blockers addressed: `ADV-144`, `ADV-090`, `ADV-117`, `ADV-133` (Gate A-1); `ADV-146`, `ADV-134` (Gate A-2). The measurement is a zero-simulation additive re-reduction.
 
 ## Summary
 
