@@ -44,6 +44,7 @@ class HandFlowRates:
     food_removal_rate: dict[str, float]
     food_dose_rate: dict[tuple[Hashable, str], float]
     food_dose_denominator: dict[str, float]
+    surface_removal_rate: dict[str, float] = field(default_factory=dict)
 
     @classmethod
     def resolve(cls, rates: HandFlowRates | None, fields: dict[str, Any]) -> HandFlowRates:
@@ -250,6 +251,7 @@ def _build_flow_operator(
         cols=cols,
         vals=vals,
         agents=agents,
+        units=units,
         zones=zones,
         rates=rates,
         deposit_out=deposit_out,
@@ -297,6 +299,7 @@ def _append_surface_food_diagonal_terms(
     rows: list[int],
     cols: list[int],
     vals: list[float],
+    units: list[str],
     zones: list[str],
     rates: HandFlowRates,
     pickup_out: np.ndarray,
@@ -304,8 +307,9 @@ def _append_surface_food_diagonal_terms(
     u_count: int,
 ) -> float:
     max_diag = 0.0
+    surf_rem = rates.surface_removal_rate
     for u in range(u_count):
-        p_out = float(pickup_out[u])
+        p_out = float(pickup_out[u]) + max(0.0, float(surf_rem.get(units[u], 0.0)))
         if p_out > 0.0:
             idx = a_count + u
             rows.append(idx)
@@ -332,6 +336,7 @@ def _append_diagonal_terms(
     cols: list[int],
     vals: list[float],
     agents: list[Hashable],
+    units: list[str],
     zones: list[str],
     rates: HandFlowRates,
     deposit_out: np.ndarray,
@@ -344,7 +349,7 @@ def _append_diagonal_terms(
         rows, cols, vals, agents, rates, deposit_out, food_dep_out, mouth_offset,
     )
     pool_max = _append_surface_food_diagonal_terms(
-        rows, cols, vals, zones, rates, pickup_out, len(agents), u_count,
+        rows, cols, vals, units, zones, rates, pickup_out, len(agents), u_count,
     )
     return max(agent_max, pool_max)
 

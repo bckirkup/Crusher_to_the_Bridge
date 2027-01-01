@@ -28,6 +28,10 @@ if str(_CAMPAIGN_DIR) not in sys.path:
 from campaign_runner import engine_git_sha, make_picard_spec  # noqa: E402
 from design import BUNDLE_ID, CELL_SCHEMA, PATHOGEN_ID, cell_for_index, run_id_for_cell  # noqa: E402
 
+from picard_framework.analysis.cabin_occupancy_wiring import (  # noqa: E402
+    apply_cabin_occupancy_wiring,
+    realized_cabin_occupancy_witness,
+)
 from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
     compute_dual_a3_estimands,
     compute_food3_telemetry,
@@ -67,7 +71,11 @@ _C7 = _C10._C7
 
 
 def build_spec(
-    cell: dict[str, Any], line_list_path: Path, epochs_override: int | None = None,
+    cell: dict[str, Any],
+    line_list_path: Path,
+    epochs_override: int | None = None,
+    *,
+    occupancy_profile: str | None = None,
 ) -> dict[str, Any]:
     hull = cell["hull"]
     arm = cell["arm"]
@@ -78,10 +86,21 @@ def build_spec(
     initiation: dict[str, Any] = {"boarding": {"enabled": False}}
     if cell["explicit_seeds"]:
         initiation["explicit_seeds"] = copy.deepcopy(cell["explicit_seeds"])
+    occ_profile = (
+        occupancy_profile
+        if occupancy_profile is not None
+        else cell.get("cabin_occupancy_profile")
+    )
+    agent_classes, _ = apply_cabin_occupancy_wiring(
+        _C5._exact_agent_classes(passengers, crew),
+        occupancy_profile=occ_profile,
+        passenger_distribution=cell.get("cabin_occupancy_distribution"),
+        crew_distribution=cell.get("crew_cabin_occupancy_distribution"),
+    )
     overrides = {
         "ship_graph": {
             "num_agents": total,
-            "agent_classes": _C5._exact_agent_classes(passengers, crew),
+            "agent_classes": agent_classes,
         },
         "initiation": initiation,
         "syndromic": {
@@ -213,6 +232,10 @@ def run_cell(
     row["day3_6_fomite_flush_events"] = food3["secondary_fomite_cascade"][
         "day3_6_fomite_flush_events"
     ]
+    excl_telemetry, mlc_telemetry = _C7.enrich_operational_telemetry(
+        row, sim, float(context["voyage_days_exact"]),
+    )
+    occupancy_witness = realized_cabin_occupancy_witness(sim)
 
     exec_prov = execution_provenance()
     exec_prov["engine_git_sha"] = engine_git_sha()
@@ -248,6 +271,9 @@ def run_cell(
                 getattr(sim.tx_core, "common_source_receipt_planner_witness", {}) or {},
             ),
             "secondary_fomite_cascade_telemetry": sf_tel,
+            "crew_duty_exclusion_telemetry": excl_telemetry,
+            "steward_mlc_load_telemetry": mlc_telemetry,
+            "cabin_occupancy_witness": occupancy_witness,
             "caregiver_telemetry": sim.tx_core.caregiver_telemetry,
             "a3_expedite_telemetry": a3_telemetry,
             "sanitary_telemetry": dict(getattr(sim.tx_core, "sanitary_telemetry", {}) or {}),

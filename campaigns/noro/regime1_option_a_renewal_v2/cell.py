@@ -31,6 +31,10 @@ if str(_CAMPAIGN_DIR) not in sys.path:
 
 from _runtime import REPO_ROOT, load_local_design, load_regime1_module  # noqa: E402
 
+from picard_framework.analysis.cabin_occupancy_wiring import (  # noqa: E402
+    apply_cabin_occupancy_wiring,
+    realized_cabin_occupancy_witness,
+)
 from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
     check_route_accounting_parity,
     compute_dual_a3_estimands,
@@ -46,6 +50,7 @@ from tools.noro_diag.per_host_dose_challenge import _attach_voyage_blocks  # noq
 _design = load_local_design()
 _base = load_regime1_module("cell.py", "noro_regime1_option_a_renewal_v2_base_cell")
 _C5 = _base._C5
+_C7 = _base._C7
 _C10 = _base._C10
 
 
@@ -53,6 +58,8 @@ def build_spec(
     cell: dict[str, Any],
     line_list_path: Path,
     epochs_override: int | None = None,
+    *,
+    occupancy_profile: str | None = None,
 ) -> dict[str, Any]:
     hull = cell["hull"]
     arm = cell["arm"]
@@ -64,10 +71,21 @@ def build_spec(
     initiation: dict[str, Any] = {"boarding": {"enabled": boarding_enabled}}
     if cell["explicit_seeds"]:
         initiation["explicit_seeds"] = copy.deepcopy(cell["explicit_seeds"])
+    occ_profile = (
+        occupancy_profile
+        if occupancy_profile is not None
+        else cell.get("cabin_occupancy_profile")
+    )
+    agent_classes, _ = apply_cabin_occupancy_wiring(
+        _C5._exact_agent_classes(passengers, crew),
+        occupancy_profile=occ_profile,
+        passenger_distribution=cell.get("cabin_occupancy_distribution"),
+        crew_distribution=cell.get("crew_cabin_occupancy_distribution"),
+    )
     overrides = {
         "ship_graph": {
             "num_agents": total,
-            "agent_classes": _C5._exact_agent_classes(passengers, crew),
+            "agent_classes": agent_classes,
         },
         "initiation": initiation,
         "syndromic": {
@@ -284,6 +302,10 @@ def run_cell(
         row, sim.tx_core.common_source_telemetry, sf_tel,
     )
     _populate_flat_row(row, cell, payload, a3_telemetry, dual_a3, food3, parity)
+    excl_telemetry, mlc_telemetry = _C7.enrich_operational_telemetry(
+        row, sim, float(context["voyage_days_exact"]),
+    )
+    occupancy_witness = realized_cabin_occupancy_witness(sim)
 
     exec_prov = execution_provenance()
     exec_prov["engine_git_sha"] = _base.engine_git_sha()
@@ -324,6 +346,9 @@ def run_cell(
                 getattr(sim.tx_core, "common_source_receipt_planner_witness", {}) or {},
             ),
             "secondary_fomite_cascade_telemetry": sf_tel,
+            "crew_duty_exclusion_telemetry": excl_telemetry,
+            "steward_mlc_load_telemetry": mlc_telemetry,
+            "cabin_occupancy_witness": occupancy_witness,
             "caregiver_telemetry": sim.tx_core.caregiver_telemetry,
             "a3_expedite_telemetry": a3_telemetry,
             "sanitary_telemetry": dict(getattr(sim.tx_core, "sanitary_telemetry", {}) or {}),

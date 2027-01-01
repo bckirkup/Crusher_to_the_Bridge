@@ -27,6 +27,8 @@ for what each configured coordinate means.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 from dataclasses import dataclass
 from typing import Any
@@ -258,6 +260,8 @@ class BoardingReport:
     preboarding: dict[str, Any] | None = None
     preboarding_reportable_ids: tuple[int, ...] = ()
     count_stream_witness: dict[str, Any] | None = None
+    host_draw_witness: tuple[dict[str, Any], ...] = ()
+    cleared_reconciliation: dict[str, Any] | None = None
 
 
 # ── Configuration resolution ─────────────────────────────────────────────
@@ -1121,12 +1125,18 @@ def resolve_initiation_plan(
 # ── The boarding draw ────────────────────────────────────────────────────
 
 def _eligible(agent: Any, pathogen_id: str, role: str | None = None) -> bool:
-    """Whether this host can be given a boarding or seeded infection."""
+    """Whether this host can be given a boarding or seeded infection (ADV-147).
+
+    Aligned with ``_prevalence_boarding_eligible`` so ``prevalence``,
+    ``party``, and ``explicit_seeds`` draw over identical role-complement
+    denominators (``cross_mode_denominator_parity == 1.000``); pathogen-scoped
+    embarkation immunity is overridden on admission rather than shrinking the
+    eligible denominator.
+    """
     if role is not None and str(getattr(agent, "role", "")) != role:
         return False
     return not (
-        agent.immune
-        or agent.is_infected_with(pathogen_id)
+        agent.is_infected_with(pathogen_id)
         or agent.infection_status == InfectionStatus.RECOVERED
     )
 
@@ -1179,6 +1189,37 @@ def _host_duration(
     return float(profile.get("shedding_duration_days", recovery_day))
 
 
+def _host_susceptibility(
+    agent: Any, pathogen_id: str, profile: dict[str, Any],
+) -> float:
+    """Host relative acquisition susceptibility for boarding founder weighting (ADV-147).
+
+    Prevalent founders are sampled from prior incidence, which scales with host
+    susceptibility (e.g. FUT2 non-secretors carry 0.20 relative susceptibility
+    so their biological incidence share is 0.04 / 0.84 = 4.76%, not 20.0%).
+    """
+    susc_map = getattr(agent, "susceptibility_multiplier", None)
+    base_susc = float(profile.get("base_susceptibility", 1.0) or 1.0)
+    if isinstance(susc_map, dict) and pathogen_id in susc_map:
+        susc = float(susc_map[pathogen_id])
+    else:
+        susc = base_susc
+    sec_map = getattr(agent, "secretor_negative_by_pathogen", None)
+    is_sec_neg = bool(isinstance(sec_map, dict) and sec_map.get(pathogen_id, False))
+    if is_sec_neg and "secretor_negative_fraction" in profile:
+        rel = float(
+            profile.get("secretor_negative_relative_susceptibility", 0.0) or 0.0,
+        )
+        if abs(susc - base_susc) <= 1e-12 and not math.isclose(
+            rel, 1.0, rel_tol=0.0, abs_tol=1e-12,
+        ):
+            susc = base_susc * rel
+    elif is_sec_neg and "innate_nonsusceptible_fraction" in profile:
+        if abs(susc - base_susc) <= 1e-12:
+            susc = 0.0
+    return max(0.0, susc)
+
+
 def _select_prevalent(
     pool: list[Any],
     count: int,
@@ -1186,25 +1227,22 @@ def _select_prevalent(
     profile: dict[str, Any],
     rng: np.random.Generator,
 ) -> Any:
-    """Choose which of the eligible hosts board, weighted by episode length.
+    """Choose which of the eligible hosts board, weighted by susceptibility and episode length.
 
-    A prevalent sample over-represents long episodes in proportion to their
-    length: a host shedding for 218 days sits in the boarding population for
-    about fifteen times as much calendar time as one shedding for 15 days, so
-    it is that much likelier to be caught mid-episode. The Binomial fixes how
-    many board; this fixes who, with probability proportional to each host's
-    own already-assigned duration. That is the prevalent-sample construction
-    itself rather than an approximation to it, and it introduces no
-    distribution and reinterprets no fraction: the weights are host properties
-    the run already had. Under the stationary age model the strict length-bias
-    weight would be detectable duration, not shedding duration; the two
-    coincide only for chronic hosts. Keeping the existing shedding weight is
-    deliberate: changing it here would conflate who boards with how long they
-    shed, and is out of scope.
+    A prevalent sample weights hosts by prior acquisition incidence (host
+    pathogen susceptibility, ADV-147) multiplied by episode length (chronic
+    length bias): a non-secretor with 0.20 relative susceptibility enters at
+    0.20x weight per unit shedding duration, landing non-secretor founder share
+    at the biological incidence share (4.76% for 20% Se- at 0.20 relative
+    susceptibility).
     """
     size = min(count, len(pool))
     weights = np.asarray(
-        [_host_duration(agent, pathogen_id, profile) for agent in pool],
+        [
+            _host_duration(agent, pathogen_id, profile)
+            * _host_susceptibility(agent, pathogen_id, profile)
+            for agent in pool
+        ],
         dtype=float,
     )
     positive = int((weights > 0.0).sum())
@@ -1435,9 +1473,95 @@ def _assess_boarder(
     return True
 
 
-def _boarding_infection_overrides_immunity(agent: Any) -> None:
-    """Move an immune host into infection when the prevalence draw selects it."""
+def _boarding_infection_overrides_immunity(
+    agent: Any, pathogen_id: str | None = None,
+) -> None:
+    """Clear embarkation immunity for ``pathogen_id`` without cross-pathogen bleed (ADV-147)."""
+    if pathogen_id is not None and hasattr(agent, "clear_pathogen_embarkation_immunity"):
+        agent.clear_pathogen_embarkation_immunity(pathogen_id)
+        return
+    scoped = getattr(agent, "embarkation_immune_by_pathogen", None)
+    if pathogen_id is not None and isinstance(scoped, dict):
+        scoped[pathogen_id] = False
+        return
     agent.immune = False
+
+
+def _host_draw_record(
+    *,
+    stream: str,
+    role: str,
+    agent: Any,
+    drawn_state: str,
+    outcome_state: str,
+    incubation_days: float,
+    shedding_duration_days: float,
+    detectable_duration_days: float | None,
+    infection_age_days: float,
+) -> dict[str, Any]:
+    """Build one seed-free host-level boarding draw realization record."""
+    return {
+        "stream": str(stream),
+        "role": str(role),
+        "agent_id": int(getattr(agent, "agent_id", -1)),
+        "agent_class": str(getattr(agent, "agent_class", "") or ""),
+        "home_zone": str(getattr(agent, "home_zone", "") or ""),
+        "secretor_negative": bool(getattr(agent, "secretor_negative", False)),
+        "drawn_state": str(drawn_state),
+        "outcome_state": str(outcome_state),
+        "admitted_infectious": outcome_state not in (
+            STATE_CLEARED, STATE_SCREENED_OUT,
+        ),
+        "incubation_days": float(incubation_days),
+        "shedding_duration_days": float(shedding_duration_days),
+        "detectable_duration_days": (
+            float(detectable_duration_days)
+            if detectable_duration_days is not None
+            else None
+        ),
+        "infection_age_days": float(infection_age_days),
+        "cleared_detectable_tail": outcome_state == STATE_CLEARED,
+    }
+
+
+def _host_draws_sha256(records: tuple[dict[str, Any], ...] | list[dict[str, Any]]) -> str:
+    canonical = json.dumps(list(records), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _build_cleared_reconciliation(
+    spec: BoardingSpec,
+    profile: dict[str, Any],
+    records: list[dict[str, Any]],
+) -> dict[str, Any]:
+    shedding_days = float(
+        profile.get(
+            "shedding_duration_days",
+            profile.get("recovery_day", DEFAULT_RECOVERY_DAY),
+        ),
+    )
+    detectable_days = (
+        float(spec.detectable_duration_days)
+        if spec.detectable_duration_days is not None
+        else float(profile.get("detectable_duration_days", shedding_days))
+    )
+    admitted = sum(1 for rec in records if rec.get("admitted_infectious"))
+    cleared = sum(1 for rec in records if rec.get("cleared_detectable_tail"))
+    screened = sum(
+        1 for rec in records if rec.get("outcome_state") == STATE_SCREENED_OUT
+    )
+    return {
+        "age_draw": str(spec.age_draw),
+        "detectable_duration_days": float(detectable_days),
+        "shedding_duration_days": float(shedding_days),
+        "post_shedding_detectable_tail_days": float(
+            max(0.0, detectable_days - shedding_days),
+        ),
+        "drawn_total": len(records),
+        "admitted_infectious_total": admitted,
+        "cleared_post_shedding_total": cleared,
+        "screened_out_total": screened,
+    }
 
 
 def _board_one_host(
@@ -1449,6 +1573,8 @@ def _board_one_host(
     role: str = ROLE_PASSENGER,
     tallies: _PreboardingTallies | None = None,
     screen_rng: np.random.Generator | None = None,
+    draw_records: list[dict[str, Any]] | None = None,
+    stream: str = "prevalent",
 ) -> str | None:
     """Give one host a boarding infection; returns its state, or ``None``.
 
@@ -1492,6 +1618,15 @@ def _board_one_host(
         spec.age_draw == AGE_DRAW_STATIONARY_DETECTABLE
         and age_days > incubation_days + duration_days
     ):
+        if draw_records is not None:
+            draw_records.append(_host_draw_record(
+                stream=stream, role=role, agent=agent,
+                drawn_state=state, outcome_state=STATE_CLEARED,
+                incubation_days=incubation_days,
+                shedding_duration_days=duration_days,
+                detectable_duration_days=detectable_duration_days,
+                infection_age_days=age_days,
+            ))
         return STATE_CLEARED
     if (
         spec.preboarding is not None
@@ -1503,8 +1638,26 @@ def _board_one_host(
             _screen_rng(rng) if screen_rng is None else screen_rng,
         )
     ):
+        if draw_records is not None:
+            draw_records.append(_host_draw_record(
+                stream=stream, role=role, agent=agent,
+                drawn_state=state, outcome_state=STATE_SCREENED_OUT,
+                incubation_days=incubation_days,
+                shedding_duration_days=duration_days,
+                detectable_duration_days=detectable_duration_days,
+                infection_age_days=age_days,
+            ))
         return STATE_SCREENED_OUT
-    _boarding_infection_overrides_immunity(agent)
+    if draw_records is not None:
+        draw_records.append(_host_draw_record(
+            stream=stream, role=role, agent=agent,
+            drawn_state=state, outcome_state=state,
+            incubation_days=incubation_days,
+            shedding_duration_days=duration_days,
+            detectable_duration_days=detectable_duration_days,
+            infection_age_days=age_days,
+        ))
+    _boarding_infection_overrides_immunity(agent, pathogen_id)
     agent.infect_with_pathogen(
         pathogen_id, 0.0, 0,
         time_infected=int(round(clock.epochs_for_days(age_days))),
@@ -1534,6 +1687,7 @@ def _board_one_symptomatic_host(
     role: str = ROLE_PASSENGER,
     tallies: _PreboardingTallies | None = None,
     screen_rng: np.random.Generator | None = None,
+    draw_records: list[dict[str, Any]] | None = None,
 ) -> str:
     """Give one host an in-flight illness; returns ``symptomatic`` or ``cleared``.
 
@@ -1566,6 +1720,15 @@ def _board_one_symptomatic_host(
     if elapsed_days >= duration_days:
         # Beyond the authored shedding window: the same representability
         # boundary the stationary age draw uses.
+        if draw_records is not None:
+            draw_records.append(_host_draw_record(
+                stream="symptomatic", role=role, agent=agent,
+                drawn_state=STATE_SYMPTOMATIC, outcome_state=STATE_CLEARED,
+                incubation_days=incubation_days,
+                shedding_duration_days=duration_days,
+                detectable_duration_days=illness_days,
+                infection_age_days=incubation_days + elapsed_days,
+            ))
         return STATE_CLEARED
     if (
         spec.preboarding is not None
@@ -1575,8 +1738,26 @@ def _board_one_symptomatic_host(
             _screen_rng(rng) if screen_rng is None else screen_rng,
         )
     ):
+        if draw_records is not None:
+            draw_records.append(_host_draw_record(
+                stream="symptomatic", role=role, agent=agent,
+                drawn_state=STATE_SYMPTOMATIC, outcome_state=STATE_SCREENED_OUT,
+                incubation_days=incubation_days,
+                shedding_duration_days=duration_days,
+                detectable_duration_days=illness_days,
+                infection_age_days=incubation_days + elapsed_days,
+            ))
         return STATE_SCREENED_OUT
-    _boarding_infection_overrides_immunity(agent)
+    if draw_records is not None:
+        draw_records.append(_host_draw_record(
+            stream="symptomatic", role=role, agent=agent,
+            drawn_state=STATE_SYMPTOMATIC, outcome_state=STATE_SYMPTOMATIC,
+            incubation_days=incubation_days,
+            shedding_duration_days=duration_days,
+            detectable_duration_days=illness_days,
+            infection_age_days=incubation_days + elapsed_days,
+        ))
+    _boarding_infection_overrides_immunity(agent, pathogen_id)
     agent.infect_with_pathogen(
         pathogen_id, 0.0, 0,
         time_infected=int(
@@ -1757,6 +1938,7 @@ def _draw_symptomatic_role(
     screen_rng: np.random.Generator | None = None,
     *,
     pre_drawn_count: int | None = None,
+    draw_records: list[dict[str, Any]] | None = None,
 ) -> None:
     """The ill-at-embarkation share of one role's renewal prevalence.
 
@@ -1782,10 +1964,23 @@ def _draw_symptomatic_role(
         count = int(rng.binomial(len(pool), prevalence))
     if count <= 0:
         return
-    chosen = rng.choice(pool, size=min(count, len(pool)), replace=False)
+    size = min(count, len(pool))
+    weights = np.asarray(
+        [_host_susceptibility(agent, spec.pathogen_id, profile) for agent in pool],
+        dtype=float,
+    )
+    positive = int((weights > 0.0).sum())
+    total = float(weights[weights > 0.0].sum())
+    if total <= 0.0 or positive == 0 or np.allclose(weights, weights[0]):
+        chosen = rng.choice(pool, size=size, replace=False)
+    else:
+        chosen = rng.choice(
+            pool, size=min(size, positive), replace=False, p=weights / total,
+        )
     for agent in chosen:
         state = _board_one_symptomatic_host(
             spec, agent, profile, clock, rng, role, tallies, screen_rng,
+            draw_records=draw_records,
         )
         if state == STATE_SCREENED_OUT:
             continue
@@ -1846,16 +2041,24 @@ def _draw_party_cohort(
         agent for agent in agents
         if _eligible(agent, spec.pathogen_id, party.role)
     ]
+    draw_records: list[dict[str, Any]] = []
     for agent in _select_party(pool, party.size, rng):
         state = _board_one_host(
             spec, agent, profile, clock, rng, party.role, tallies, screen_rng,
+            draw_records=draw_records, stream="party",
         )
         if state is None:
             continue
         if state != STATE_CLEARED:
             drawn_by_role[party.role] += 1
         composition[state] += 1
-    return BoardingReport(spec.pathogen_id, drawn_by_role, composition)
+    return BoardingReport(
+        spec.pathogen_id, drawn_by_role, composition,
+        host_draw_witness=tuple(draw_records),
+        cleared_reconciliation=_build_cleared_reconciliation(
+            spec, profile, draw_records,
+        ),
+    )
 
 
 def draw_boarding_cohort(
@@ -1924,6 +2127,7 @@ def draw_boarding_cohort(
         "asym_total": int(asym_pax + asym_crew),
         "total_boarded_drawn": int(sym_pax + asym_pax + sym_crew + asym_crew),
     }
+    draw_records: list[dict[str, Any]] = []
     for role in _ROLES:
         sym_count, asym_count = role_counts[role]
         _draw_prevalence_role(
@@ -1931,13 +2135,17 @@ def draw_boarding_cohort(
             prevalence_by_role[role], drawn_by_role, composition,
             tallies, screen_rng,
             pre_drawn_counts=(sym_count, asym_count),
+            draw_records=draw_records,
         )
+    reconciliation = _build_cleared_reconciliation(spec, profile, draw_records)
     if spec.preboarding is None or tallies is None:
         return BoardingReport(
             spec.pathogen_id,
             drawn_by_role,
             composition,
             count_stream_witness=count_witness,
+            host_draw_witness=tuple(draw_records),
+            cleared_reconciliation=reconciliation,
         )
     return BoardingReport(
         spec.pathogen_id, drawn_by_role, composition,
@@ -1946,6 +2154,8 @@ def draw_boarding_cohort(
             tallies.reportable[ROLE_PASSENGER] | tallies.reportable[ROLE_CREW],
         )),
         count_stream_witness=count_witness,
+        host_draw_witness=tuple(draw_records),
+        cleared_reconciliation=reconciliation,
     )
 
 
@@ -1965,6 +2175,7 @@ def _draw_prevalence_role(
     screen_rng: np.random.Generator | None,
     *,
     pre_drawn_counts: tuple[int, int] | None = None,
+    draw_records: list[dict[str, Any]] | None = None,
 ) -> None:
     """One role's prevalence draw: pool, Binomial count, without-replacement who."""
     if spec.symptomatic_stream:
@@ -1977,6 +2188,7 @@ def _draw_prevalence_role(
             pre_drawn_count=(
                 pre_drawn_counts[0] if pre_drawn_counts is not None else None
             ),
+            draw_records=draw_records,
         )
     pool = [
         agent for agent in agents
@@ -1997,6 +2209,7 @@ def _draw_prevalence_role(
     for agent in chosen:
         state = _board_one_host(
             spec, agent, profile, clock, rng, role, tallies, screen_rng,
+            draw_records=draw_records, stream="prevalent",
         )
         if state is None or state == STATE_SCREENED_OUT:
             continue
@@ -2061,6 +2274,7 @@ def _apply_one_seed(
     )
     for agent in chosen:
         agent.departure_epoch = departure_epoch
+        _boarding_infection_overrides_immunity(agent, seed.pathogen_id)
         agent.infect_with_pathogen(
             seed.pathogen_id, dose, epoch,
             time_infected=time_infected, rng=rng, profile=profile,
@@ -2315,6 +2529,11 @@ def record_boarding_reports(engine: Any, reports: list[BoardingReport]) -> None:
             entry["preboarding_assessment"] = report.preboarding
         if report.count_stream_witness is not None:
             entry["count_stream_witness"] = dict(report.count_stream_witness)
+        if report.host_draw_witness or report.cleared_reconciliation is not None:
+            entry["host_draw_witness"] = [dict(rec) for rec in report.host_draw_witness]
+            entry["host_draws_sha256"] = _host_draws_sha256(report.host_draw_witness)
+        if report.cleared_reconciliation is not None:
+            entry["cleared_reconciliation"] = dict(report.cleared_reconciliation)
         boarding[report.pathogen_id] = entry
         ids.update(report.preboarding_reportable_ids)
 
@@ -2363,6 +2582,22 @@ def build_initiation_manifest(
                 **(
                     {"count_stream_witness": dict(report.count_stream_witness)}
                     if report.count_stream_witness is not None else {}
+                ),
+                **(
+                    {
+                        "host_draw_witness": [
+                            dict(rec) for rec in report.host_draw_witness
+                        ],
+                        "host_draws_sha256": _host_draws_sha256(
+                            report.host_draw_witness,
+                        ),
+                    }
+                    if (report.host_draw_witness or report.cleared_reconciliation is not None)
+                    else {}
+                ),
+                **(
+                    {"cleared_reconciliation": dict(report.cleared_reconciliation)}
+                    if report.cleared_reconciliation is not None else {}
                 ),
             }
             for report in reports

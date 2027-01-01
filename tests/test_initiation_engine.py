@@ -319,7 +319,14 @@ class TestFullComplementPrevalence:
             agent for agent in engine.agents if PATHOGEN in agent.infections
         ]
         assert infected
-        assert all(agent.immune is False for agent in infected)
+        # ADV-147: boarding clears pathogen-scoped embarkation immunity without
+        # mutating the pathogen-blind scalar ``agent.immune`` (zero bleed).
+        assert all(not agent.is_embarkation_immune(PATHOGEN) for agent in infected)
+        assert all(agent.immune is True for agent in infected)
+        assert all(
+            agent.is_embarkation_immune("orthogonal_pathogen")
+            for agent in infected
+        )
         assert all(
             agent.infection_status == InfectionStatus.INFECTED
             for agent in infected

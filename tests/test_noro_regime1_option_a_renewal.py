@@ -386,21 +386,21 @@ def test_realization_witness_v2_separates_sparse_outcome_collision(tmp_path: Pat
     out_dir.mkdir()
 
     cells: dict[int, dict[str, Any]] = {}
-    for idx in (83, 89):
+    for idx in (113, 118):
         json_path, _ = cell_mod.run_cell(idx, out_dir, epochs_override=2)
         cells[idx] = json.loads(json_path.read_text(encoding="utf-8"))
 
-    # These two independent expedition asym-only seeds have the same two-epoch
-    # outcome row, matching the collision class measured in production.  The
+    # These two independent classic asym-only seeds (one of the exact measured
+    # production collision pairs) have the same two-epoch outcome row.  The
     # legacy outcome-only canonicalizer therefore collides, while v2 separates
     # their distinct attested boarding-count realizations.
-    assert val_mod._base._canonical_scientific_payload(cells[83]) == val_mod._base._canonical_scientific_payload(cells[89])
-    assert val_mod._base.canonical_scientific_payload_realization_v2(cells[83]) != val_mod._base.canonical_scientific_payload_realization_v2(cells[89])
+    assert val_mod._base._canonical_scientific_payload(cells[113]) == val_mod._base._canonical_scientific_payload(cells[118])
+    assert val_mod._base.canonical_scientific_payload_realization_v2(cells[113]) != val_mod._base.canonical_scientific_payload_realization_v2(cells[118])
 
     legacy_validation = val_mod.validate_cells(
         cells,
         2,
-        expected_indexes=(83, 89),
+        expected_indexes=(113, 118),
         allow_short_epochs=True,
         operational_receipt=True,
     )
@@ -416,7 +416,7 @@ def test_realization_witness_v2_separates_sparse_outcome_collision(tmp_path: Pat
     validation = val_mod.validate_cells(
         cells,
         2,
-        expected_indexes=(83, 89),
+        expected_indexes=(113, 118),
         allow_short_epochs=True,
         operational_receipt=True,
     )
@@ -432,29 +432,29 @@ def test_realization_witness_v2_separates_sparse_outcome_collision(tmp_path: Pat
         "--output", str(receipt_path),
         "--campaign-queue", "queue",
         "--campaign-s3-prefix", "campaign/test/",
-        "--matrix-indexes", "83,89",
+        "--matrix-indexes", "113,118",
         "--operational-receipt",
         "--allow-short-epochs",
     ]) == 0
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     assert receipt["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v2"
 
-    replayed_identity = copy.deepcopy(cells[89])
-    replayed_identity["row"]["seed"] = cells[83]["row"]["seed"]
-    replayed_identity["row"]["run_id"] = cells[83]["row"]["run_id"]
-    replayed_identity["row"]["wall_clock_s"] = cells[83]["row"]["wall_clock_s"]
-    assert val_mod._base.canonical_scientific_payload_realization_v2(replayed_identity) == val_mod._base.canonical_scientific_payload_realization_v2(cells[89])
+    replayed_identity = copy.deepcopy(cells[118])
+    replayed_identity["row"]["seed"] = cells[113]["row"]["seed"]
+    replayed_identity["row"]["run_id"] = cells[113]["row"]["run_id"]
+    replayed_identity["row"]["wall_clock_s"] = cells[113]["row"]["wall_clock_s"]
+    assert val_mod._base.canonical_scientific_payload_realization_v2(replayed_identity) == val_mod._base.canonical_scientific_payload_realization_v2(cells[118])
 
-    duplicate_a = copy.deepcopy(cells[89])
-    duplicate_b = copy.deepcopy(cells[89])
-    duplicate_b["row"]["seed"] = int(cells[89]["row"]["seed"]) + 1
-    duplicate_b["row"]["run_id"] = f"{cells[89]['row']['run_id']}-copy"
-    duplicate_b["row"]["wall_clock_s"] = float(cells[89]["row"]["wall_clock_s"]) + 1.0
+    duplicate_a = copy.deepcopy(cells[118])
+    duplicate_b = copy.deepcopy(cells[118])
+    duplicate_b["row"]["seed"] = int(cells[118]["row"]["seed"]) + 1
+    duplicate_b["row"]["run_id"] = f"{cells[118]['row']['run_id']}-copy"
+    duplicate_b["row"]["wall_clock_s"] = float(cells[118]["row"]["wall_clock_s"]) + 1.0
     monkeypatch.setattr(val_mod._base, "validate_cell_payload", lambda *args, **kwargs: [])
     duplicate_validation = val_mod._base.validate_cells(
-        {83: duplicate_a, 89: duplicate_b},
+        {113: duplicate_a, 118: duplicate_b},
         2,
-        expected_indexes=(83, 89),
+        expected_indexes=(113, 118),
         operational_receipt=True,
         scientific_payload_canonicalizer=val_mod._base.canonical_scientific_payload_realization_v2,
     )
@@ -681,8 +681,8 @@ def test_live_nonzero_infection_block_b_renewal_route_accounting_parity(tmp_path
     cell_mod = _load_campaign_module("cell.py", "test_noro_opt_a_cell_live_parity_b")
     out_dir = tmp_path / "live_parity_b"
     out_dir.mkdir()
-    # Index 60 is Block B expedition_cruise_450 sym_founder_present (boarding_enabled=True, food off).
-    json_path, _ = cell_mod.run_cell(60, out_dir, epochs_override=168)
+    # Index 63 is Block B expedition_cruise_450 sym_founder_present (boarding_enabled=True, food off).
+    json_path, _ = cell_mod.run_cell(63, out_dir, epochs_override=168)
     artifact = json.loads(json_path.read_text(encoding="utf-8"))
     row = artifact["row"]
     parity = artifact["diagnostics"]["route_accounting_parity"]

@@ -117,9 +117,10 @@ def test_fomite_representation_arg_rejects_unknown_value():
 def test_run_seed_resolves_the_fomite_arm_and_witnesses_delivery(arm):
     # PR-06: hand_reservoir_mode="spike_decay" is retired; keyed 0xB0AD
     # count-first renewal boarding stream (NORO-REGIME1-OPTION-A-ACCOUNTING-BOARDING-01)
-    # re-dealt seed 9002; seed 9001 witnesses positive fomite delivery on both
+    # re-dealt seed 9002, and ADV-147 susceptibility-weighted founder selection
+    # re-dealt seed 9001; seed 9000 witnesses positive fomite delivery on both
     # pooled and per_surface arms under sole active hygiene_cycle in 20 epochs.
-    spec = _spec(seed=9001, fomite_representation=arm)
+    spec = _spec(seed=9000, fomite_representation=arm)
     spec["config_overrides"]["rhythm"] = {"enabled": False}
     spec["config_overrides"].setdefault("transmission", {})
     spec["config_overrides"]["transmission"]["caregiver"] = {"mode": "off"}
@@ -127,7 +128,7 @@ def test_run_seed_resolves_the_fomite_arm_and_witnesses_delivery(arm):
         "sars_cov2_resp": {"presymptomatic_shedding_days": 2.0},
     }
     summary = pdc.run_seed(
-        seed=9001, platform="classic_cruise_1900",
+        seed=9000, platform="classic_cruise_1900",
         bundle="active_profiles", epochs=20, pathogen_id="norwalk_gi",
         top_hosts=4,
         options=pdc.RunSeedOptions(

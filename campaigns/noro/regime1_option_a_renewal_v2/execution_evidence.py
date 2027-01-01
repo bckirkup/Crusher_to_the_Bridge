@@ -737,7 +737,11 @@ def nondegeneracy_report(args: argparse.Namespace) -> int:
             "cohort_type": cohort,
             "seed": int(design.cell_for_index(index)["seed"]),
             "scientific_payload_sha256": digest,
-            "mechanism_input_witness": validate._base.scientific_mechanism_input_witness(payload),
+            "mechanism_input_witness": (
+                validate._base.scientific_mechanism_input_witness_v3(payload)
+                if canonicalizer.scientific_payload_contract == validate._base._REALIZATION_NONDEGENERACY_CONTRACT_V3
+                else validate._base.scientific_mechanism_input_witness(payload)
+            ),
             "outcome_summary": {
                 key: outcome_row.get(key)
                 for key in (

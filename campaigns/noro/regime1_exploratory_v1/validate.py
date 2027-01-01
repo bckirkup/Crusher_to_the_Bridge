@@ -280,6 +280,116 @@ canonical_scientific_payload_realization_v2.scientific_payload_contract = (
     _REALIZATION_NONDEGENERACY_CONTRACT
 )
 
+_REALIZATION_NONDEGENERACY_CONTRACT_V3 = "crusher/scientific-realization-nondegeneracy/v3"
+_HOST_DRAW_WITNESS_KEYS = (
+    "stream",
+    "role",
+    "agent_id",
+    "agent_class",
+    "home_zone",
+    "secretor_negative",
+    "drawn_state",
+    "outcome_state",
+    "admitted_infectious",
+    "incubation_days",
+    "shedding_duration_days",
+    "detectable_duration_days",
+    "infection_age_days",
+    "cleared_detectable_tail",
+)
+_CLEARED_RECONCILIATION_KEYS = (
+    "age_draw",
+    "detectable_duration_days",
+    "shedding_duration_days",
+    "post_shedding_detectable_tail_days",
+    "drawn_total",
+    "admitted_infectious_total",
+    "cleared_post_shedding_total",
+    "screened_out_total",
+)
+
+
+def _boarding_host_draw_witnesses(diagnostics: dict[str, Any]) -> dict[str, Any]:
+    """Extract non-identity host-level boarding draws and clearance reconciliation."""
+    manifest = diagnostics.get("initiation_manifest")
+    boarding = manifest.get("boarding") if isinstance(manifest, dict) else None
+    if not isinstance(boarding, dict):
+        return {}
+    host_draws: dict[str, Any] = {}
+    for pathogen_id, entry in sorted(boarding.items()):
+        if not isinstance(entry, dict):
+            continue
+        raw_records = entry.get("host_draw_witness")
+        cleaned_records = [
+            _selected_keys(rec, _HOST_DRAW_WITNESS_KEYS)
+            for rec in raw_records
+            if isinstance(rec, dict)
+        ] if isinstance(raw_records, list) else []
+        reconciliation = _selected_keys(
+            entry.get("cleared_reconciliation"),
+            _CLEARED_RECONCILIATION_KEYS,
+        )
+        block: dict[str, Any] = {}
+        if cleaned_records or isinstance(raw_records, list):
+            block["host_draw_witness"] = cleaned_records
+            block["host_draws_sha256"] = hashlib.sha256(
+                _canonical_json(cleaned_records).encode("utf-8"),
+            ).hexdigest()
+        if reconciliation:
+            block["cleared_reconciliation"] = reconciliation
+        if block:
+            host_draws[pathogen_id] = block
+    return host_draws
+
+
+def scientific_mechanism_input_witness_v3(payload: dict[str, Any]) -> dict[str, Any]:
+    """Non-identity v3 mechanism-input witness adding host-level boarding realizations.
+
+    Extends v2's aggregate mechanism witness with per-host boarding draw tuples
+    (captured prior to ``STATE_CLEARED`` / ``STATE_SCREENED_OUT`` returns) and
+    explicit 28 d detectable vs. 15 d shedding clearance reconciliation.
+    Deliberately excludes seed, run_id, matrix_index, hull_label, wall-clock,
+    and Batch identity fields so genuine seed/artifact duplication still fails closed.
+    """
+    witness = scientific_mechanism_input_witness(payload)
+    diagnostics = payload.get("diagnostics")
+    if not isinstance(diagnostics, dict):
+        return witness
+    host_draws = _boarding_host_draw_witnesses(diagnostics)
+    if host_draws:
+        boarding = dict(witness.get("renewal_boarding") or {})
+        boarding["host_draws"] = host_draws
+        witness["renewal_boarding"] = boarding
+    return witness
+
+
+def canonical_scientific_payload_realization_v3(payload: dict[str, Any]) -> str:
+    """Canonicalize scientific outcome plus v3 host-level realization witness."""
+    return _canonical_json({
+        "schema": _REALIZATION_NONDEGENERACY_CONTRACT_V3,
+        "outcome": _coordinate_stripped_scientific_payload(payload),
+        "mechanism_input_witness": scientific_mechanism_input_witness_v3(payload),
+    })
+
+
+canonical_scientific_payload_realization_v3.scientific_payload_contract = (
+    _REALIZATION_NONDEGENERACY_CONTRACT_V3
+)
+
+
+def resolve_scientific_payload_canonicalizer(
+    contract: str | None,
+) -> Callable[[dict[str, Any]], str] | None:
+    """Resolve a predeclared scientific_payload_contract fail-closed."""
+    if contract is None:
+        return None
+    if contract == _REALIZATION_NONDEGENERACY_CONTRACT:
+        return canonical_scientific_payload_realization_v2
+    if contract == _REALIZATION_NONDEGENERACY_CONTRACT_V3:
+        return canonical_scientific_payload_realization_v3
+    raise RuntimeError(f"unsupported scientific_payload_contract: {contract}")
+
+
 
 def _parse_nonneg_int(value: Any) -> int | None:
     if isinstance(value, bool):
