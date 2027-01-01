@@ -442,7 +442,9 @@ def test_adv152_growth_rate_window_ignores_post_day15_acquisitions() -> None:
     }
 
     scored = score_cell_gt_edges(payload, kernel=[])
+    custom_cohort = score_cell_gt_edges(payload, kernel=[], cohort_max_day=15)
     assert scored["r_cell_d5_to_d15"] == pytest.approx(math.log(2.0) / 10.0)
+    assert custom_cohort["r_cell_d5_to_d15"] == pytest.approx(math.log(2.0) / 10.0)
 
 
 def test_adv152_zone_class_recognizes_archived_hull_cabin_prefixes() -> None:

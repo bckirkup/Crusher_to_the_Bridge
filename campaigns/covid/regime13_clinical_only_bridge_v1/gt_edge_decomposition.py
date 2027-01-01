@@ -68,6 +68,8 @@ SCHEMA = "crusher/covid-regime13-gt-edge-decomposition/v1"
 DEFAULT_COHORT_MAX_DAY = 5
 DEFAULT_FOLLOW_THROUGH_DAY = DEFAULT_FORWARD_GT_FOLLOW_THROUGH_DAY
 _EPOCHS_PER_DAY = 24.0
+_GROWTH_RATE_START_DAY = 5
+_GROWTH_RATE_END_DAY = 15
 
 
 def _load_sars_emission_kernel() -> list[tuple[int, float]]:
@@ -285,10 +287,11 @@ def score_cell_gt_edges(
                 unweighted_src_k_sum += ku
                 unweighted_src_k_n += 1
 
-    # Estimate cell exponential growth rate r on Days 0..15 for analytic growth-contraction term
+    # Estimate cell exponential growth rate r on Days 5..15 for analytic growth-contraction term
     # r = ln(I_15 / max(1, I_5)) / 10 (bounded in [0.0, 0.45] /day)
-    day15_max_epoch = int(16 * epochs_per_day) - 1
-    n_by_day5 = sum(1 for ep in acq_map.values() if 0 <= ep <= cohort_max_epoch)
+    day5_max_epoch = int((_GROWTH_RATE_START_DAY + 1) * epochs_per_day) - 1
+    day15_max_epoch = int((_GROWTH_RATE_END_DAY + 1) * epochs_per_day) - 1
+    n_by_day5 = sum(1 for ep in acq_map.values() if 0 <= ep <= day5_max_epoch)
     n_by_day15 = sum(1 for ep in acq_map.values() if 0 <= ep <= day15_max_epoch)
     if n_by_day15 > max(n_by_day5, 1):
         r_cell = min(0.45, max(0.0, math.log(n_by_day15 / max(n_by_day5, 1)) / 10.0))
