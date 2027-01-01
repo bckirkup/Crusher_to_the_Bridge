@@ -1,0 +1,100 @@
+{
+  "schema": "crusher/noro-regime1-prec11-v3-v1-stage2a-preflight-authorization/v1",
+  "generated_at_utc": "2027-01-01T17:07:40.899967Z",
+  "authorization_inputs": {
+    "origin_main_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
+    "clean_git_status_verified_before_build": true,
+    "merged_design_prs": {
+      "PR-B2-design": 1679,
+      "PR-A3-design": 1681
+    },
+    "image_tag": "wave2-14bd9e93",
+    "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+    "engine_git_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
+    "engine_tree_sha256": "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920",
+    "design_sha256": "cf230ce505578faa24ae2ceaa6837a0df576a3cd4460c1a913269a6a4646171f",
+    "queue": "picard-campaign-queue",
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "s3_prefix": "campaign/noro_regime1_prec11_v3_v1/",
+    "s3_prefix_empty_before_execution": true,
+    "launch_gate": "PASS",
+    "local_launch_gate_dryrun_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/local_launch_gate_dryrun.log"
+  },
+  "verbatim_user_authorization": "Run Stage 2a Scientific Canary (~60\u201375 cells across all 5 hulls + food strata + pathogen-free null), validate under `crusher/scientific-realization-nondegeneracy/v3`, and reduce under repaired `A-1`/`A-2` (`joint_conditional_unconditional_v2`).\n**Decision Fork before launching Stage 2b:**\n- **Case A \u2014 Canary passes `valid == true` under `v3` AND `FOOD-1-OPTION-A` passes (or is narrowly marginal):** Use the measured per-hull strict passenger posting rate to size Stage 2b generously so EVERY hull achieves `>= 10` strict passenger-posted voyages (`0` zero-posting hulls), fleet `A5_posted in [2.0, 4.5]` (95% CI half-width `<= 0.75`), and `max/min` hull ratio `<= 3.0x`; run Stage 2b on the exact same ECR image and open `PR-A3-receipts`.\n- **Case B \u2014 `FOOD-1-OPTION-A` fails closed decisively in Stage 2a** (e.g., `~80\u2013100%` conditional posting and `~65%` secondary fomite share, as PR #1678's probes warned) OR `v3` fails validation: **STOP before launching Stage 2b** (do NOT burn a 1,000+-cell fan-out), commit the Stage 2a canary receipts/readout PR, and report exact canary diagnostics so we can adjudicate the food-fomite amplification finding first.",
+  "operational_single_child_canaries": [
+    {
+      "block": "food_receipt_positive",
+      "job_id": "f2740fc1-4074-4998-b81e-59c1a684bf79",
+      "jobdef_revision": 1,
+      "matrix_index": 0,
+      "validation_receipt": "campaigns/noro/regime1_prec11_v3_v1/receipts/operational_food_receipt_positive_validation.json"
+    },
+    {
+      "block": "food_receipt_null",
+      "job_id": "ae9d78e5-c7ce-4266-bd9f-c044f63db231",
+      "jobdef_revision": 2,
+      "matrix_index": 50,
+      "validation_receipt": "campaigns/noro/regime1_prec11_v3_v1/receipts/operational_food_receipt_null_validation.json"
+    },
+    {
+      "block": "renewal_boarding_null",
+      "job_id": "9dde3d87-9c06-4c09-87b5-d84b01dbb570",
+      "jobdef_revision": 3,
+      "matrix_index": 60,
+      "validation_receipt": "campaigns/noro/regime1_prec11_v3_v1/receipts/operational_renewal_boarding_null_validation.json"
+    },
+    {
+      "block": "renewal_boarding_active",
+      "job_id": "3a5c3947-9736-45af-8ca0-1fd2514b2e35",
+      "jobdef_revision": 4,
+      "matrix_index": 70,
+      "validation_receipt": "campaigns/noro/regime1_prec11_v3_v1/receipts/operational_renewal_boarding_active_validation.json"
+    }
+  ],
+  "stage2a_scientific_canary_arrays": [
+    {
+      "block": "food_receipt_positive",
+      "array_size": 30,
+      "array_job_id": "a45c6e28-2146-4a20-b3a9-a582e4821e73",
+      "jobdef_revision": 5,
+      "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/stage2a_submit_food_receipt_positive.log"
+    },
+    {
+      "block": "food_receipt_null",
+      "array_size": 10,
+      "array_job_id": "3859c2eb-93b0-4be5-923a-daf0cad6e2b2",
+      "jobdef_revision": 6,
+      "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/stage2a_submit_food_receipt_null.log"
+    },
+    {
+      "block": "renewal_boarding_null",
+      "array_size": 2,
+      "array_job_id": "821b7fd6-77bc-4518-8209-5b1d42463935",
+      "jobdef_revision": 7,
+      "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/stage2a_submit_renewal_boarding_null.log"
+    },
+    {
+      "block": "renewal_boarding_active",
+      "array_size": 32,
+      "array_job_id": "38263dcf-2a39-45b2-b180-59be34d0ec44",
+      "jobdef_revision": 8,
+      "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/stage2a_submit_renewal_boarding_active.log"
+    }
+  ],
+  "canonical_scientific_canary_receipt": "campaigns/noro/regime1_prec11_v3_v1/receipts/stage2a_scientific_canary_validation.json",
+  "measured_decision": {
+    "validation_valid": true,
+    "validation_errors": [],
+    "canary_nondegenerate": true,
+    "go_for_stage2b": false,
+    "blocking_reasons": [
+      "food_option_a_passed",
+      "all_hulls_positive_strict_posting_yield",
+      "stage2b_sizing_within_bank_capacity",
+      "five_hull_a5_range_measured"
+    ],
+    "decision_fork_case": "Case B \u2014 FOOD-1-OPTION-A failed closed decisively",
+    "stage2b_submitted": false,
+    "stage2b_cell_count": 0
+  }
+}

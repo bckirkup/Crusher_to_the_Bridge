@@ -1,0 +1,112 @@
+{
+  "schema": "crusher/noro-regime1-prec11-v3-v1-execution-image-pins/v1",
+  "generated_at_utc": "2027-01-01T17:21:09.020116Z",
+  "source": {
+    "origin_main_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
+    "clean_origin_main_verified_before_build": true,
+    "merged_design_prs": [
+      "PR-B2-design",
+      "PR-A3-design"
+    ]
+  },
+  "campaign_image": {
+    "ecr_repository": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign",
+    "tag": "wave2-14bd9e93",
+    "digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+    "engine_git_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
+    "engine_tree_sha256": "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920",
+    "runtime_tree_sha256": "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920"
+  },
+  "design_sha256": "cf230ce505578faa24ae2ceaa6837a0df576a3cd4460c1a913269a6a4646171f",
+  "job_definition_readback": {
+    "requested_revisions": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "returned_revisions": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "missing_revisions": [],
+    "unexpected_revisions": [],
+    "all_images_match_campaign_digest": true,
+    "rows": [
+      {
+        "revision": 1,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-v1:1",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 2,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-v1:2",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 3,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-v1:3",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 4,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-v1:4",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 5,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-v1:5",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 6,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-v1:6",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 7,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-v1:7",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 8,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-v1:8",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      }
+    ]
+  }
+}

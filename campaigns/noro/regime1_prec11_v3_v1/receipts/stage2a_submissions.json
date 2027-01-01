@@ -1,0 +1,90 @@
+[
+  {
+    "stage": "operational_single_child",
+    "block": "food_receipt_positive",
+    "job_id": "f2740fc1-4074-4998-b81e-59c1a684bf79",
+    "job_name": "picard-noro-regime1-prec11-v3-v1-food_receipt_positive-20270101-164122-canary",
+    "jobdef_revision": 1,
+    "index": 0,
+    "matrix_index": 0,
+    "array_size": null,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/operational_submit_food_receipt_positive.log"
+  },
+  {
+    "stage": "operational_single_child",
+    "block": "food_receipt_null",
+    "job_id": "ae9d78e5-c7ce-4266-bd9f-c044f63db231",
+    "job_name": "picard-noro-regime1-prec11-v3-v1-food_receipt_null-20270101-164127-canary",
+    "jobdef_revision": 2,
+    "index": 0,
+    "matrix_index": 50,
+    "array_size": null,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/operational_submit_food_receipt_null.log"
+  },
+  {
+    "stage": "operational_single_child",
+    "block": "renewal_boarding_null",
+    "job_id": "9dde3d87-9c06-4c09-87b5-d84b01dbb570",
+    "job_name": "picard-noro-regime1-prec11-v3-v1-renewal_boarding_null-20270101-164132-canary",
+    "jobdef_revision": 3,
+    "index": 0,
+    "matrix_index": 60,
+    "array_size": null,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/operational_submit_renewal_boarding_null.log"
+  },
+  {
+    "stage": "operational_single_child",
+    "block": "renewal_boarding_active",
+    "job_id": "3a5c3947-9736-45af-8ca0-1fd2514b2e35",
+    "job_name": "picard-noro-regime1-prec11-v3-v1-renewal_boarding_active-20270101-164138-canary",
+    "jobdef_revision": 4,
+    "index": 0,
+    "matrix_index": 70,
+    "array_size": null,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/operational_submit_renewal_boarding_active.log"
+  },
+  {
+    "stage": "stage2a_scientific_canary",
+    "block": "food_receipt_positive",
+    "job_id": "a45c6e28-2146-4a20-b3a9-a582e4821e73",
+    "job_name": "picard-noro-regime1-prec11-v3-v1-food_receipt_positive-20270101-164550-first30-canary",
+    "jobdef_revision": 5,
+    "index": null,
+    "matrix_index": null,
+    "array_size": 30,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/stage2a_submit_food_receipt_positive.log"
+  },
+  {
+    "stage": "stage2a_scientific_canary",
+    "block": "food_receipt_null",
+    "job_id": "3859c2eb-93b0-4be5-923a-daf0cad6e2b2",
+    "job_name": "picard-noro-regime1-prec11-v3-v1-food_receipt_null-20270101-164556-canary",
+    "jobdef_revision": 6,
+    "index": null,
+    "matrix_index": null,
+    "array_size": 10,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/stage2a_submit_food_receipt_null.log"
+  },
+  {
+    "stage": "stage2a_scientific_canary",
+    "block": "renewal_boarding_null",
+    "job_id": "821b7fd6-77bc-4518-8209-5b1d42463935",
+    "job_name": "picard-noro-regime1-prec11-v3-v1-renewal_boarding_null-20270101-164602-first2-canary",
+    "jobdef_revision": 7,
+    "index": null,
+    "matrix_index": null,
+    "array_size": 2,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/stage2a_submit_renewal_boarding_null.log"
+  },
+  {
+    "stage": "stage2a_scientific_canary",
+    "block": "renewal_boarding_active",
+    "job_id": "38263dcf-2a39-45b2-b180-59be34d0ec44",
+    "job_name": "picard-noro-regime1-prec11-v3-v1-renewal_boarding_active-20270101-164607-first32-canary",
+    "jobdef_revision": 8,
+    "index": null,
+    "matrix_index": null,
+    "array_size": 32,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_v1/receipts/stage2a_submit_renewal_boarding_active.log"
+  }
+]
