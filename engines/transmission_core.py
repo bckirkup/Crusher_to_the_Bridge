@@ -72,6 +72,24 @@ from engines.environmental_hazards import (
     CUMULATIVE_TOXICITY_MODEL,
     cumulative_toxicity_spec,
 )
+from dataclasses import replace as _dataclass_replace
+from engines.mechanistic_telemetry import (
+    SURFACE_COMPARTMENT_EMESIS_PATCH,
+    SURFACE_COMPARTMENT_OUTBREAK_EXTRA,
+    SURFACE_COMPARTMENT_ROUTINE_CLEANABLE,
+    SURFACE_COMPARTMENT_UNATTRIBUTED,
+    SURFACE_COMPARTMENT_UNCLEANED_REFUGE,
+    accumulate_epoch_zone_occupancy,
+    accumulate_fomite_surface_compartment,
+    accumulate_sanitary_visit_person_time,
+    accumulate_secondary_role_and_day,
+    blend_compartment_shares,
+    classify_zone_group,
+    init_secondary_cascade_telemetry,
+    init_zone_occupancy_person_time_telemetry,
+    normalize_compartment_shares,
+    parse_diagnostic_ablations,
+)
 from engines.fomite_surfaces import (
     ITEM_AREA_M2,
     ZONE_ITEM_SETS,
@@ -4784,18 +4802,15 @@ class TransmissionCore:
             "objects_perished": 0,
         }
         self.common_source_lots_by_item_line: dict[str, int] = {}
-        self.secondary_fomite_cascade_telemetry: dict[str, Any] = {
-            "total_secondary_events": 0,
-            "day3_6_secondary_events": 0,
-            "total_fomite_flush_events": 0,
-            "day3_6_fomite_flush_events": 0,
-            "by_pathway": {},
-            "by_pathway_family": {},
-            "by_spatial_hub": {},
-            "by_zone": {},
-            "by_cleaning_cadence": {},
-            "by_outbreak_disinfection_state": {},
-        }
+        self.secondary_fomite_cascade_telemetry: dict[str, Any] = (
+            init_secondary_cascade_telemetry()
+        )
+        self.zone_occupancy_person_time_telemetry: dict[str, Any] = (
+            init_zone_occupancy_person_time_telemetry()
+        )
+        self._obs_hand_surface_compartments: dict[tuple[int, str], dict[str, float]] = {}
+        self._obs_cum_fomite_compartment_dose: dict[tuple[int, str], dict[str, float]] = {}
+        self._obs_flow_pickup_compartments: dict[int, dict[str, float]] = {}
         self._cs_dining_zones = [
             z for z, t in (self.zone_types or {}).items() if t == "Dining"
         ]
@@ -5240,7 +5255,18 @@ class TransmissionCore:
         # NORO-FOMITE-DISAGG-01: absent or ``pooled`` leaves every surface
         # hook inert (``self._per_surface is None`` guards), so the shipped
         # path is bit-identical to the pre-change tree.
+        self.diagnostic_ablations = parse_diagnostic_ablations(tx)
         self.per_surface_config = parse_per_surface_config(tx)
+        if (
+            self.diagnostic_ablations.non_operating_unity_disinfection_zero_refuge
+            and self.per_surface_config is not None
+        ):
+            self.per_surface_config = _dataclass_replace(
+                self.per_surface_config,
+                cleaning_coverage_by_item_class={
+                    k: 1.0 for k in self.per_surface_config.cleaning_coverage_by_item_class
+                },
+            )
         self._per_surface = None
         if self.per_surface_config is not None:
             state_cls = (
@@ -5349,6 +5375,15 @@ class TransmissionCore:
         self.outbreak_cleaning_by_zone_class: dict[str, dict[str, float]] = (
             cleaning_cfg["outbreak_by_zone_class"]
         )
+        if getattr(self, "diagnostic_ablations", None) is None:
+            self.diagnostic_ablations = parse_diagnostic_ablations(tx)
+        if self.diagnostic_ablations.non_operating_unity_disinfection_zero_refuge:
+            self.routine_cleaning_coverage = 1.0
+            self.outbreak_cleaning_coverage = 1.0
+            for sched in self.routine_cleaning_by_zone_class.values():
+                sched["coverage"] = 1.0
+            for sched in self.outbreak_cleaning_by_zone_class.values():
+                sched["coverage"] = 1.0
         # Dining-type zones or Galley IDs: crew contact multiplier applies here
         self._service_zones: set[str] = {
             z
@@ -6583,8 +6618,14 @@ class TransmissionCore:
                 decay_requires_registry=True,
             )
 
+    def diagnostic_ablation_witness(self) -> dict[str, Any]:
+        """Expose active non-operating diagnostic ablation status (fail-closed witness)."""
+        return self.diagnostic_ablations.to_witness()
+
     def _outbreak_cleaning_nominal_coverage(self, zone_name: str) -> float:
         """Return unscaled outbreak surface coverage for a zone's physical geometry."""
+        if self.diagnostic_ablations.non_operating_unity_disinfection_zero_refuge:
+            return 1.0
         zone_class = self._fomite_zone_class(zone_name)
         schedule = self.outbreak_cleaning_by_zone_class.get(zone_class)
         raw = (
@@ -6598,16 +6639,16 @@ class TransmissionCore:
         """Return labor-scaled outbreak coverage and passes-per-day for a zone (ADV-148)."""
         zone_class = self._fomite_zone_class(zone_name)
         schedule = self.outbreak_cleaning_by_zone_class.get(zone_class)
-        scale = self.cleaning_coverage_scale
-        if schedule is None:
-            return (
-                self._bounded_fraction(self.outbreak_cleaning_coverage * scale),
-                self.outbreak_cleaning_events_per_day,
-            )
-        return (
-            self._bounded_fraction(schedule["coverage"] * scale),
-            schedule["events_per_day"],
+        events = (
+            self.outbreak_cleaning_events_per_day
+            if schedule is None
+            else schedule["events_per_day"]
         )
+        if self.diagnostic_ablations.non_operating_unity_disinfection_zero_refuge:
+            return 1.0, events
+        scale = self.cleaning_coverage_scale
+        cov = self.outbreak_cleaning_coverage if schedule is None else schedule["coverage"]
+        return self._bounded_fraction(cov * scale), events
 
     def _outbreak_cleaning_event(self, zone_name: str) -> None:
         """Apply one metered outbreak pass to a single zone."""
@@ -8744,6 +8785,7 @@ class TransmissionCore:
 
         # Build zone occupancy maps
         zone_occupants = self._epoch_zone_occupants(agents, epoch)
+        self._tally_zone_occupancy_person_time(epoch, agents)
 
         # Emitters deposit their epoch output into the zone pools first, so
         # the growth pass and exposure read the same level the scalar arm
@@ -8843,6 +8885,22 @@ class TransmissionCore:
                 )
         self._room_air_witness_person_hours += (
             len(hosts) * self.clock.hours_per_epoch
+        )
+
+    def _tally_zone_occupancy_person_time(
+        self,
+        epoch: int,
+        agents: list[KorkinAgent],
+    ) -> None:
+        """Accumulate observational passenger vs. crew person-hours by zone group (zero RNG)."""
+        accumulate_epoch_zone_occupancy(
+            self.zone_occupancy_person_time_telemetry,
+            epoch=epoch,
+            hours_per_epoch=self.clock.hours_per_epoch,
+            agents=agents,
+            caregiver_absorbed_ids=self._cg_absorbed_ids,
+            resolve_hub=self._spatial_hub_label,
+            resolve_zone_type=lambda z: self.zone_types.get(z, ""),
         )
 
     def _tally_room_air_witness_dose(
@@ -9900,6 +9958,9 @@ class TransmissionCore:
             passive_edge=(passive_src, generation, emitter_class),
         )
         if not resident:
+            comp_doses = self._obs_cum_fomite_compartment_dose.pop(
+                (int(agent.agent_id), pathogen_id), None,
+            )
             canonical_dominant = self._canonical_dominant_route(
                 route_ledger, dominant,
             )
@@ -9909,8 +9970,16 @@ class TransmissionCore:
             elif canonical_family in ("food", "food_contamination"):
                 self.common_source_telemetry["handler_food_infections"] += 1
             else:
+                resolved_src = (
+                    source_agent_id if source_agent_id is not None else passive_src
+                )
                 self._record_secondary_fomite_cascade_event(
-                    epoch, str(agent.current_location), canonical_dominant,
+                    epoch,
+                    str(agent.current_location),
+                    canonical_dominant,
+                    susceptible_role=str(getattr(agent, "role", "unknown") or "unknown"),
+                    source_role=self._resolve_obs_source_role(resolved_src, emitter_class),
+                    compartment_doses=comp_doses,
                 )
 
     @staticmethod
@@ -10119,8 +10188,11 @@ class TransmissionCore:
         ledger: StrainDoseLedger | None,
         run_food: bool = True,
     ) -> None:
+        disable_sec = (
+            self.diagnostic_ablations.non_operating_disable_secondary_transmission
+        )
         fc = profile.get("food_contamination", {})
-        if run_food and fc.get("enabled", False):
+        if not disable_sec and run_food and fc.get("enabled", False):
             self._pathway_food_contamination(
                 epoch, zone_occupants, p_agent_doses, matrix,
                 p_agent_pw, pathogen_id=pathogen_id, profile=profile,
@@ -10132,13 +10204,13 @@ class TransmissionCore:
                 p_agent_pw, pathogen_id=pathogen_id, profile=profile,
                 ledger=ledger,
             )
-        if ec.get("enabled", False):
+        if not disable_sec and ec.get("enabled", False):
             self._pathway_environmental(
                 zone_occupants, p_agent_doses, matrix,
                 p_agent_pw, pathogen_id=pathogen_id, profile=profile,
                 ledger=ledger,
             )
-        if self.caregiver_mode == "on":
+        if not disable_sec and self.caregiver_mode == "on":
             self._caregiver_pathogen_epoch(
                 epoch,
                 pathogen_id,
@@ -10175,25 +10247,31 @@ class TransmissionCore:
         ec = profile.get("environmental_contamination", {})
         person_to_person = ec.get("person_to_person", True)
 
-        if person_to_person:
-            self._run_p2p_pathways_before_hvac(
-                epoch, zone_occupants, p_agent_doses, p_agent_pw,
-                p_agent_coop, matrix, events, pathogen_id, profile,
-                ledger, coop_arm,
+        disable_sec = (
+            self.diagnostic_ablations.non_operating_disable_secondary_transmission
+        )
+        if disable_sec:
+            use_flow, use_substeps = False, False
+        else:
+            if person_to_person:
+                self._run_p2p_pathways_before_hvac(
+                    epoch, zone_occupants, p_agent_doses, p_agent_pw,
+                    p_agent_coop, matrix, events, pathogen_id, profile,
+                    ledger, coop_arm,
+                )
+
+            self._pathway_hvac_airborne(
+                epoch, zone_occupants, p_mass,
+                hvac_downstream_zones or {},
+                p_agent_doses, matrix, events,
+                p_agent_pw, pathogen_id=pathogen_id, ledger=ledger,
             )
 
-        self._pathway_hvac_airborne(
-            epoch, zone_occupants, p_mass,
-            hvac_downstream_zones or {},
-            p_agent_doses, matrix, events,
-            p_agent_pw, pathogen_id=pathogen_id, ledger=ledger,
-        )
-
-        use_flow, use_substeps = self._run_post_hvac_p2p_pathways(
-            epoch, zone_occupants, p_agent_doses, p_agent_pw,
-            matrix, events, pathogen_id, profile, ledger,
-            person_to_person=person_to_person,
-        )
+            use_flow, use_substeps = self._run_post_hvac_p2p_pathways(
+                epoch, zone_occupants, p_agent_doses, p_agent_pw,
+                matrix, events, pathogen_id, profile, ledger,
+                person_to_person=person_to_person,
+            )
 
         self._run_supplemental_pathogen_pathways(
             epoch, zone_occupants, p_agent_doses, p_agent_pw,
@@ -12743,16 +12821,16 @@ class TransmissionCore:
         """Return routine coverage and frequency for a zone."""
         zone_class = self._fomite_zone_class(zone_name)
         schedule = self.routine_cleaning_by_zone_class.get(zone_class)
-        scale = self.cleaning_coverage_scale
-        if schedule is None:
-            return (
-                self._bounded_fraction(self.routine_cleaning_coverage * scale),
-                self.routine_cleaning_events_per_day,
-            )
-        return (
-            self._bounded_fraction(schedule["coverage"] * scale),
-            schedule["events_per_day"],
+        events = (
+            self.routine_cleaning_events_per_day
+            if schedule is None
+            else schedule["events_per_day"]
         )
+        if self.diagnostic_ablations.non_operating_unity_disinfection_zero_refuge:
+            return 1.0, events
+        scale = self.cleaning_coverage_scale
+        cov = self.routine_cleaning_coverage if schedule is None else schedule["coverage"]
+        return self._bounded_fraction(cov * scale), events
 
     def _spatial_hub_label(self, zone_name: str) -> str:
         """Return spatial hub label distinguishing crew vs passenger sanitary heads (ADV-134)."""
@@ -12793,24 +12871,203 @@ class TransmissionCore:
         if in_day3_6:
             bucket["day3_6"] += 1
 
+    def _resolve_obs_source_role(
+        self,
+        source_agent_id: int | None,
+        emitter_class: str,
+    ) -> str:
+        """Resolve observational source role for secondary cascade attribution (zero RNG)."""
+        if source_agent_id is not None:
+            src_agent = self._agents_by_id.get(int(source_agent_id))
+            if src_agent is not None:
+                return str(getattr(src_agent, "role", "unknown") or "unknown")
+        ec = str(emitter_class or "").strip().lower()
+        if ec in ("supply_chain", "environmental"):
+            return ec
+        return "unattributed"
+
+    def _obs_credit_fomite_compartment_dose(
+        self,
+        agent_id: int,
+        pathogen_id: str,
+        credited_dose: float,
+        shares: dict[str, float] | None,
+    ) -> None:
+        """Credit observational ADV-148 surface compartment shares on fomite dose."""
+        dose = float(credited_dose)
+        if not math.isfinite(dose) or dose <= 0.0:
+            return
+        bucket = self._obs_cum_fomite_compartment_dose.setdefault(
+            (int(agent_id), pathogen_id), {},
+        )
+        if not shares:
+            bucket[SURFACE_COMPARTMENT_UNATTRIBUTED] = (
+                bucket.get(SURFACE_COMPARTMENT_UNATTRIBUTED, 0.0) + dose
+            )
+            return
+        for comp, frac in shares.items():
+            if frac > 0.0:
+                bucket[comp] = bucket.get(comp, 0.0) + dose * float(frac)
+
+    def _surface_key_compartment_masses(
+        self,
+        pathogen_id: str,
+        skey: str,
+    ) -> tuple[float, float, float]:
+        """Return ``(routine_cleanable, outbreak_extra, uncleaned_refuge)`` masses."""
+        if self._per_surface is not None and self._FLOW_CLASS_SEP in skey:
+            unit_name, item_class = skey.split(self._FLOW_CLASS_SEP, 1)
+            key = (unit_name, pathogen_id, item_class)
+            m_tot = max(0.0, float(self._per_surface.mass.get(key, 0.0)))
+            m_r = min(m_tot, max(0.0, float(self._per_surface.cleanable.get(key, 0.0))))
+            m_o = min(
+                m_tot - m_r,
+                max(0.0, float(self._per_surface.outbreak_extra.get(key, 0.0))),
+            )
+            return m_r, m_o, max(0.0, m_tot - m_r - m_o)
+        if self._per_surface is not None:
+            m_tot = max(0.0, float(self._per_surface.total(skey, pathogen_id)))
+            m_r = min(m_tot, max(0.0, float(self._per_surface.cleanable_total(skey, pathogen_id))))
+            m_o = min(
+                m_tot - m_r,
+                max(0.0, float(self._per_surface.outbreak_extra_total(skey, pathogen_id))),
+            )
+            return m_r, m_o, max(0.0, m_tot - m_r - m_o)
+        m_tot = max(
+            0.0,
+            float(self.surface_pools_by_pathogen.get(pathogen_id, {}).get(skey, 0.0)),
+        )
+        m_r = min(
+            m_tot,
+            max(
+                0.0,
+                float(
+                    self.surface_pools_cleanable_by_pathogen.get(
+                        pathogen_id, {},
+                    ).get(skey, 0.0),
+                ),
+            ),
+        )
+        m_o = min(
+            m_tot - m_r,
+            max(
+                0.0,
+                float(
+                    self.surface_pools_outbreak_extra_by_pathogen.get(
+                        pathogen_id, {},
+                    ).get(skey, 0.0),
+                ),
+            ),
+        )
+        return m_r, m_o, max(0.0, m_tot - m_r - m_o)
+
+    def _surface_unit_compartment_shares(
+        self,
+        pathogen_id: str,
+        unit_name: str | None,
+    ) -> dict[str, float]:
+        if not unit_name:
+            return {}
+        m_r, m_o, m_u = self._surface_key_compartment_masses(pathogen_id, unit_name)
+        return normalize_compartment_shares(m_r, m_o, m_u)
+
+    def _clean_subpool_routine_extra_fractions(
+        self,
+        skey: str,
+    ) -> tuple[float, float]:
+        """Split clean ODE sub-node mass between routine_cleanable and outbreak_extra."""
+        if self._per_surface is not None and self._FLOW_CLASS_SEP in skey:
+            unit_name, item_class = skey.split(self._FLOW_CLASS_SEP, 1)
+            inv = self._per_surface.inventory(unit_name)
+            c_r = (
+                inv.coverage.get(item_class, inv.mean_coverage)
+                if inv is not None
+                else self._routine_cleaning_schedule(unit_name)[0]
+            )
+        else:
+            unit_name = skey
+            c_r = self._routine_cleaning_schedule(unit_name)[0]
+        c_extra = max(0.0, self._outbreak_cleaning_nominal_coverage(unit_name) - c_r)
+        denom = c_r + c_extra
+        if denom <= 0.0:
+            return 1.0, 0.0
+        return c_r / denom, c_extra / denom
+
+    def _compute_flow_pickup_compartment_shares(
+        self,
+        pathogen_id: str,
+        ode_pickup: dict[tuple[int, str], float],
+        ode_surface0: dict[str, float],
+        result_surface: dict[str, float],
+        split_keys: dict[str, tuple[str, str]],
+    ) -> dict[int, dict[str, float]]:
+        """Compute flux-weighted ADV-148 surface compartment shares per agent (zero RNG)."""
+        clean_node_to_base = {ckey: skey for skey, (ckey, _rkey) in split_keys.items()}
+        refuge_nodes = {rkey for _ckey, rkey in split_keys.values()}
+        acc: dict[int, list[float]] = {}
+        for (agent_id, ode_key), rate in ode_pickup.items():
+            if rate <= 0.0:
+                continue
+            mid = 0.5 * (
+                max(0.0, float(ode_surface0.get(ode_key, 0.0)))
+                + max(0.0, float(result_surface.get(ode_key, 0.0)))
+            )
+            flux = float(rate) * mid
+            if flux <= 0.0:
+                continue
+            vec = acc.setdefault(agent_id, [0.0, 0.0, 0.0])
+            if ode_key in refuge_nodes:
+                vec[2] += flux
+            elif ode_key in clean_node_to_base:
+                f_r, f_o = self._clean_subpool_routine_extra_fractions(
+                    clean_node_to_base[ode_key],
+                )
+                vec[0] += flux * f_r
+                vec[1] += flux * f_o
+            else:
+                m_r, m_o, m_u = self._surface_key_compartment_masses(pathogen_id, ode_key)
+                shares = normalize_compartment_shares(m_r, m_o, m_u)
+                if shares:
+                    vec[0] += flux * shares[SURFACE_COMPARTMENT_ROUTINE_CLEANABLE]
+                    vec[1] += flux * shares[SURFACE_COMPARTMENT_OUTBREAK_EXTRA]
+                    vec[2] += flux * shares[SURFACE_COMPARTMENT_UNCLEANED_REFUGE]
+        return {
+            aid: normalize_compartment_shares(vec[0], vec[1], vec[2])
+            for aid, vec in acc.items()
+            if (vec[0] + vec[1] + vec[2]) > 0.0
+        }
+
     def _record_secondary_fomite_cascade_event(
         self,
         epoch: int,
         zone_name: str,
         dominant_pathway: str,
+        *,
+        susceptible_role: str = "unknown",
+        source_role: str = "unattributed",
+        compartment_doses: dict[str, float] | None = None,
     ) -> None:
-        """Accumulate Days 3-6 secondary fomite cascade by spatial hub & cleaning cadence (ADV-134)."""
+        """Accumulate Days 3-6 secondary fomite cascade by spatial hub, role, & compartment."""
         pathway_family = pathway_family_from_key(dominant_pathway)
         if pathway_family in SECONDARY_CASCADE_FOOD_PATHWAY_FAMILIES:
             return
         tel = self.secondary_fomite_cascade_telemetry
         day = self.clock.days_elapsed(epoch)
+        day_idx = int(self.clock.day_index(epoch))
         in_day3_6 = 3.0 <= day < 7.0
         tel["total_secondary_events"] += 1
         if in_day3_6:
             tel["day3_6_secondary_events"] += 1
         self._bump_cascade_bucket(tel["by_pathway"], dominant_pathway, in_day3_6)
         self._bump_cascade_bucket(tel["by_pathway_family"], pathway_family, in_day3_6)
+        accumulate_secondary_role_and_day(
+            tel,
+            day_index=day_idx,
+            in_day3_6=in_day3_6,
+            pathway_family=pathway_family,
+            susceptible_role=susceptible_role,
+            source_role=source_role,
+        )
         if pathway_family not in SECONDARY_CASCADE_FOMITE_FLUSH_PATHWAY_FAMILIES:
             return
         tel["total_fomite_flush_events"] += 1
@@ -12837,6 +13094,17 @@ class TransmissionCore:
             tel.setdefault("by_outbreak_disinfection_state", {}),
             outbreak_key,
             in_day3_6,
+        )
+        zgroup = classify_zone_group(
+            zone_name, hub, str(self.zone_types.get(zone_name, "")),
+        )
+        accumulate_fomite_surface_compartment(
+            tel,
+            pathway_family=pathway_family,
+            in_day3_6=in_day3_6,
+            zone_group=zgroup,
+            outbreak_state_key=outbreak_key,
+            compartment_doses=compartment_doses,
         )
 
     def _fomite_surface_area(self, zone_name: str) -> float:
@@ -14017,6 +14285,14 @@ class TransmissionCore:
             agent.agent_id, "fomite", dose,
             agent_doses, agent_pathway_doses,
         )
+        self._obs_credit_fomite_compartment_dose(
+            agent.agent_id,
+            pathogen_id,
+            credited,
+            self._obs_hand_surface_compartments.get((agent.agent_id, pathogen_id)),
+        )
+        if agent.hand_load_by_pathogen.get(pathogen_id, 0.0) <= 0.0:
+            self._obs_hand_surface_compartments.pop((agent.agent_id, pathogen_id), None)
         self._record_passive_hand_mouth_dose(
             pathogen_id,
             agent.agent_id,
@@ -16492,6 +16768,8 @@ class TransmissionCore:
         agent_pathway_doses: dict[int, dict[str, float]] | None,
         pathogen_id: str,
         surface_attribution: DoseAttribution | None,
+        *,
+        is_emesis_patch: bool = False,
     ) -> float:
         """Scale simultaneous requests to the mass and deliver to hands.
 
@@ -16513,6 +16791,7 @@ class TransmissionCore:
                 prev_occupant_ids, prev_shedders,
                 agent_doses, matrix, agent_pathway_doses, pathogen_id,
                 surface_attribution,
+                is_emesis_patch=is_emesis_patch,
             )
             delivered_total += delivered
         # A pool whose demand exceeds its supply is emptied exactly: the
@@ -16567,6 +16846,8 @@ class TransmissionCore:
         agent_pathway_doses: dict[int, dict[str, float]] | None,
         pathogen_id: str,
         surface_attribution: DoseAttribution | None,
+        *,
+        is_emesis_patch: bool = False,
     ) -> float:
         """Hand one target its delivered mass and ingest the hand->mouth dose.
 
@@ -16592,6 +16873,22 @@ class TransmissionCore:
         target.hand_load_by_pathogen[pathogen_id] = (
             hand + delivered - dose
         )
+        new_shares = (
+            {SURFACE_COMPARTMENT_EMESIS_PATCH: 1.0}
+            if is_emesis_patch
+            else self._surface_unit_compartment_shares(pathogen_id, zone_name)
+        )
+        hand_key = (target.agent_id, pathogen_id)
+        blended = blend_compartment_shares(
+            self._obs_hand_surface_compartments.get(hand_key),
+            hand,
+            new_shares,
+            delivered,
+        )
+        if target.hand_load_by_pathogen[pathogen_id] <= 0.0:
+            self._obs_hand_surface_compartments.pop(hand_key, None)
+        elif blended:
+            self._obs_hand_surface_compartments[hand_key] = blended
         self._hand_partition_add(
             pathogen_id, "source_delivered", delivered,
         )
@@ -16803,6 +17100,7 @@ class TransmissionCore:
             prev_occupant_ids, prev_shedders,
             agent_doses, matrix, agent_pathway_doses, pathogen_id,
             surface_attribution,
+            is_emesis_patch=True,
         )
         if delivered > 0.0 and total > 0.0:
             # The unit's composition bucket holds the zone pool's deposits as
@@ -16886,6 +17184,13 @@ class TransmissionCore:
         credited_dose = self._accumulate(
             target.agent_id, "fomite", dose,
             agent_doses, agent_pathway_doses, surface_attribution,
+        )
+        obs_shares = (
+            self._obs_hand_surface_compartments.get((target.agent_id, pathogen_id))
+            or self._surface_unit_compartment_shares(pathogen_id, zone_name)
+        )
+        self._obs_credit_fomite_compartment_dose(
+            target.agent_id, pathogen_id, credited_dose, obs_shares,
         )
 
         is_trailing = (
@@ -17585,6 +17890,15 @@ class TransmissionCore:
                 self.sanitary_telemetry["unresolved"] += 1
                 continue
             resolved += 1
+            parent_venue = self.compartment_parent(venue)
+            accumulate_sanitary_visit_person_time(
+                self.zone_occupancy_person_time_telemetry,
+                role=str(getattr(agent, "role", "unknown") or "unknown"),
+                venue_zone=parent_venue,
+                spatial_hub=self._spatial_hub_label(parent_venue),
+                zone_type=str(self.zone_types.get(parent_venue, "")),
+                dwell_seconds=self._sanitary_dwell_seconds(agent),
+            )
             if venue != own_key:
                 self._sanitary_visits.setdefault(
                     agent.agent_id, [],
@@ -18677,6 +18991,11 @@ class TransmissionCore:
             ),
             steps=steps,
         )
+        self._obs_flow_pickup_compartments = (
+            self._compute_flow_pickup_compartment_shares(
+                pathogen_id, ode_pickup, ode_surface0, result.surface, split_keys,
+            )
+        )
         surface_clean_end = self._merge_outbreak_split_flow(result, split_keys)
         self._deposit_flow_reservoir_strains(
             pathogen_id, surface_deposit, food["deposits"],
@@ -19406,6 +19725,23 @@ class TransmissionCore:
             self._record_flow_hand_partition(
                 agent, pathogen_id, previous, resolved,
             )
+            hand_key = (agent_id, pathogen_id)
+            if resolved <= 0.0:
+                self._obs_hand_surface_compartments.pop(hand_key, None)
+            else:
+                pickup_shares = self._obs_flow_pickup_compartments.get(agent_id)
+                if not pickup_shares:
+                    pickup_shares = self._surface_unit_compartment_shares(
+                        pathogen_id, active_pickup.get(agent_id),
+                    )
+                blended = blend_compartment_shares(
+                    self._obs_hand_surface_compartments.get(hand_key),
+                    previous,
+                    pickup_shares,
+                    net_acquired,
+                )
+                if blended:
+                    self._obs_hand_surface_compartments[hand_key] = blended
 
     def _record_flow_hand_pickup_source(
         self,
@@ -19589,6 +19925,18 @@ class TransmissionCore:
         credited = self._accumulate(
             agent_id, "fomite", dose, agent_doses, agent_pathway_doses,
             source_attribution,
+        )
+        pickup_shares = self._obs_flow_pickup_compartments.get(agent_id)
+        if not pickup_shares:
+            pickup_shares = self._surface_unit_compartment_shares(pathogen_id, unit_name)
+        blended_shares = blend_compartment_shares(
+            self._obs_hand_surface_compartments.get((agent_id, pathogen_id)),
+            previous_hand,
+            pickup_shares,
+            net_acquired,
+        )
+        self._obs_credit_fomite_compartment_dose(
+            agent_id, pathogen_id, credited, blended_shares,
         )
         source_weights = self._mix_source_weights(mix, agent_id)
         record: dict[str, Any] = {
@@ -20473,7 +20821,7 @@ class TransmissionCore:
             self._cs_plan_objects()
         self._cs_expire_windows(epoch, pathogen_id)
         day = self.clock.day_index(epoch)
-        if (
+        if not self.diagnostic_ablations.non_operating_disable_secondary_transmission and (
             self._cs_handler_mode == "object"
             or self._cs_diner_mode == "object"
         ):
@@ -21538,6 +21886,8 @@ class TransmissionCore:
             ):
                 continue
             if obj["source_kind"] != "provisioned_lot":
+                if self.diagnostic_ablations.non_operating_disable_secondary_transmission:
+                    continue
                 self._cs_agent_object_serve(
                     obj, state, epoch, zone_name, token, occupant_ids,
                     members, pathogen_id, profile, matrix,
@@ -22119,6 +22469,8 @@ class TransmissionCore:
             zone_name, token, key[3],
         ):
             return ("provisioned_lot", None)
+        if self.diagnostic_ablations.non_operating_disable_secondary_transmission:
+            return None
         rates = self._cs_rates.get(pathogen_id, {})
         source = None
         if self._cs_handler_mode == "independent":

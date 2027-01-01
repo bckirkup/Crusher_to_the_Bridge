@@ -1,0 +1,127 @@
+{
+  "campaign": "noro_regime1_prec11_v3_ablation_v1",
+  "campaign_class": "exploratory_diagnostic",
+  "schema": "crusher/noro-regime1-prec11-v3-ablation-v1-manifest/v1",
+  "description": "Pre-registered 24-cell paired AWS mechanistic ablation campaign following PR #1686 (NORO-REGIME1-PREC11-V3-STAGE2A-FORENSIC-01). Measures ADV-148 cleaned vs. uncleaned surface refuge attribution, primary-only vs. secondary cascade food posting, and crew-inclusive vs. passenger-only renewal founders with role/day cascade and zone-occupancy person-time telemetry. Intentionally unpinned pre-execution; non-operating ablation controls default strictly to False and fail closed against FOOD-1-OPTION-A and Stage 2b operating gates.",
+  "total_cells": 24,
+  "food_leg_cells": 12,
+  "renewal_leg_cells": 12,
+  "design_file": "campaigns/noro/regime1_prec11_v3_ablation_v1/design.py",
+  "validator_file": "campaigns/noro/regime1_prec11_v3_ablation_v1/validate.py",
+  "reducer_file": "campaigns/noro/regime1_prec11_v3_ablation_v1/reduce.py",
+  "stage2a_seed_bank_file": "campaigns/noro/regime1_prec11_v3_v1/seed_bank.json",
+  "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v3",
+  "hulls": [
+    "explorer_seas_06",
+    "mega_cruise_5000"
+  ],
+  "legs": {
+    "food_mechanistic_ablation": {
+      "matrix_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "anchors": [
+        {
+          "pair_id": "food_pair_01_salad_explorer_s640446",
+          "stratum": "salad_leaf",
+          "hull": "explorer_seas_06",
+          "seed": 640446
+        },
+        {
+          "pair_id": "food_pair_02_salad_mega_s643523",
+          "stratum": "salad_leaf",
+          "hull": "mega_cruise_5000",
+          "seed": 643523
+        },
+        {
+          "pair_id": "food_pair_03_produce_explorer_s683108",
+          "stratum": "fresh_produce",
+          "hull": "explorer_seas_06",
+          "seed": 683108
+        },
+        {
+          "pair_id": "food_pair_04_produce_mega_s685655",
+          "stratum": "fresh_produce",
+          "hull": "mega_cruise_5000",
+          "seed": 685655
+        }
+      ],
+      "paired_treatments": [
+        "baseline_full_cascade",
+        "ablation_primary_only",
+        "ablation_unity_disinfection_zero_refuge"
+      ]
+    },
+    "renewal_founder_ablation": {
+      "matrix_indexes": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "anchors": [
+        {
+          "pair_id": "renewal_pair_01_explorer_s890004",
+          "hull": "explorer_seas_06",
+          "seed": 890004
+        },
+        {
+          "pair_id": "renewal_pair_02_explorer_s890017",
+          "hull": "explorer_seas_06",
+          "seed": 890017
+        },
+        {
+          "pair_id": "renewal_pair_03_explorer_s890021",
+          "hull": "explorer_seas_06",
+          "seed": 890021
+        },
+        {
+          "pair_id": "renewal_pair_04_mega_s900001",
+          "hull": "mega_cruise_5000",
+          "seed": 900001
+        },
+        {
+          "pair_id": "renewal_pair_05_mega_s900005",
+          "hull": "mega_cruise_5000",
+          "seed": 900005
+        },
+        {
+          "pair_id": "renewal_pair_06_mega_s900008",
+          "hull": "mega_cruise_5000",
+          "seed": 900008
+        }
+      ],
+      "paired_treatments": [
+        "renewal_crew_inclusive",
+        "renewal_pax_only"
+      ]
+    }
+  },
+  "governance": {
+    "stage2b_authorized": false,
+    "production_fanout_authorized": false,
+    "aws_submission_authorized": false,
+    "parameter_tuning_authorized": false,
+    "operating_thresholds_modified": false,
+    "holdout_firewall_preserved": true
+  }
+}
