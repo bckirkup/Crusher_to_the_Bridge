@@ -77,6 +77,7 @@ def _evaluate_sensitivity_arms(
                 require_kagoshima_balance=False,
                 require_crew_exemption_window=True,
                 arm_id=arm_id,
+                require_clinical_only_predicate=False,
             )
             rows.append({k: v for k, v in row.items() if k != "_samples"})
         summaries[arm_id] = rows
@@ -110,6 +111,7 @@ def evaluate_decomp_02b_v5(
             require_kagoshima_balance=True,
             require_crew_exemption_window=True,
             arm_id=PRIMARY_ARM_ID,
+            require_clinical_only_predicate=False,
         )
         primary_rungs.append({k: v for k, v in row.items() if k != "_samples"})
 

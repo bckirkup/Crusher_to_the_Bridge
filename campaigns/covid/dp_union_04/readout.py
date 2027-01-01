@@ -1637,6 +1637,7 @@ def evaluate_rung(
     require_crew_exemption_window: bool = False,
     crew_exempt_share_range: tuple[float, float] = CREW_EXEMPT_SHARE_RANGE,
     arm_id: str = PRIMARY_ARM_ID,
+    require_clinical_only_predicate: bool = True,
 ) -> dict[str, Any]:
     """Evaluate all 4 DP-UNION-04 scored legs and Cycle 5 fail-closed audits on one theta rung."""
     _assert_unique_seeds(theta, arm_id, cells)
@@ -1690,7 +1691,10 @@ def evaluate_rung(
         and bool(kagoshima["balanced"])
         and bool(crew_exemption["ok"])
         and not bool(founder_saturation["saturated"])
-        and bool(role_stratified_t4["clinical_only_enforced"])
+        and (
+            not require_clinical_only_predicate
+            or bool(role_stratified_t4["clinical_only_enforced"])
+        )
     )
     return {
         "theta": float(theta),

@@ -229,6 +229,7 @@ def evaluate_theta_bracket(
             require_kagoshima_balance=False,
             require_crew_exemption_window=not smoke_sample,
             arm_id="arm_2_3_agnostic",
+            require_clinical_only_predicate=False,
         )
         samples = _founder_metric_samples(cells)
         uncertainty = {

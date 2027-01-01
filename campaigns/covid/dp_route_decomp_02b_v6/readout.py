@@ -646,6 +646,7 @@ def evaluate_decomp_02b_v6(
             require_kagoshima_balance=True,
             require_crew_exemption_window=True,
             arm_id=arm_id,
+            require_clinical_only_predicate=False,
         )
         cleaned = {k: v for k, v in row.items() if k != "_samples"}
         cleaned["t4_mizumoto_day31"] = audit_mizumoto_day31_t4(group_cells)

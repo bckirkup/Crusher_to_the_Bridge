@@ -899,6 +899,7 @@ def evaluate_decomp_02b_v7(
             require_kagoshima_balance=False,
             require_crew_exemption_window=not smoke_sample,
             arm_id=arm_id,
+            require_clinical_only_predicate=False,
         )
         cleaned = {k: v for k, v in row.items() if k != "_samples"}
         cleaned["stratum"] = stratum
@@ -919,6 +920,7 @@ def evaluate_decomp_02b_v7(
             require_kagoshima_balance=(not smoke_sample) and strata_present == {"ashore", "aboard"},
             require_crew_exemption_window=not smoke_sample,
             arm_id=KAGOSHIMA_PAIRED_CONTRAST_ARM,
+            require_clinical_only_predicate=False,
         )
         cleaned = {k: v for k, v in row.items() if k != "_samples"}
         cleaned["strata_present"] = sorted(strata_present)

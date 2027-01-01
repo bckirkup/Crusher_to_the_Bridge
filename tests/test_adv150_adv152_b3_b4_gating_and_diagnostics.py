@@ -249,6 +249,15 @@ def test_adv150_adv152_dp_union_04_role_stratified_t4_and_founder_saturation_gat
     assert rung_legacy['role_stratified_t4_clinical_only']["clinical_only_enforced"] is False
     assert rung_legacy["admissible"] is False
 
+    operational_legacy = evaluate_rung(
+        1944.0,
+        legacy_cells,
+        arm_id="arm_2_3_agnostic",
+        require_clinical_only_predicate=False,
+    )
+    assert operational_legacy['role_stratified_t4_clinical_only']["clinical_only_enforced"] is False
+    assert operational_legacy["admissible"] is True
+
     clean_cells = [
         _dp04_cell(theta=1944.0, seed=5000 + i, founder=True, pre_day16_ar=0.12 if i < 18 else 0.27, kagoshima_ashore=(i % 2 == 0))
         for i in range(20)

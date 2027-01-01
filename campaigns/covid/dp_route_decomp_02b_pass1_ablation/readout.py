@@ -288,6 +288,7 @@ def evaluate_formal_joint_admissibility(
                 require_kagoshima_balance=False,
                 require_crew_exemption_window=not smoke_sample,
                 arm_id=arm_id,
+                require_clinical_only_predicate=False,
             )
             core = {key: value for key, value in core.items() if key != "_samples"}
             boundary = audit_mizumoto_day31_t4(cohort)
