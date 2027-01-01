@@ -547,6 +547,54 @@ def test_adv149_mega_cruise_berthing_and_public_entertainment_lock() -> None:
     assert re_airflow == airflow
 
 
+def test_adv149_mega_regeneration_preserves_locked_sanitary_inventory() -> None:
+    """Regenerating mega_cruise_5000 preserves all 63 committed sanitary IDs, fixtures, and AHUs."""
+    import scripts.generate_mega_cruise_cabin_layout as mega_mod
+
+    legacy_dir = REPO_ROOT / "data" / "platforms" / "messy_cruise_500"
+    committed_dir = REPO_ROOT / "data" / "platforms" / "mega_cruise_5000"
+    legacy_spatial = json.loads((legacy_dir / "spatial_layout.json").read_text(encoding="utf-8"))
+    legacy_airflow = json.loads((legacy_dir / "air_flow_paths.json").read_text(encoding="utf-8"))
+    committed_spatial = json.loads((committed_dir / "spatial_layout.json").read_text(encoding="utf-8"))
+    committed_airflow = json.loads((committed_dir / "air_flow_paths.json").read_text(encoding="utf-8"))
+
+    gen_spatial = mega_mod.build_spatial_layout(legacy_spatial)
+    gen_zone_ids = {z["id"] for z in gen_spatial["zones"]}
+    gen_airflow = mega_mod.build_air_flow_paths(
+        legacy_airflow, gen_zone_ids, legacy_layout=legacy_spatial,
+    )
+
+    assert gen_zone_ids == {z["id"] for z in committed_spatial["zones"]}
+
+    gen_san = {z["id"]: z for z in gen_spatial["zones"] if z.get("type") == "Sanitary"}
+    com_san = {z["id"]: z for z in committed_spatial["zones"] if z.get("type") == "Sanitary"}
+    assert len(gen_san) == 63
+    assert set(gen_san) == set(com_san)
+    assert "HD_4E_F" in gen_san
+    for hid, com_zone in com_san.items():
+        gen_zone = gen_san[hid]
+        assert gen_zone["max_occupancy"] == com_zone["max_occupancy"], hid
+        assert gen_zone["volume_m3"] == pytest.approx(com_zone["volume_m3"]), hid
+        assert set(gen_zone["serves"]) == set(com_zone["serves"]), hid
+
+    gen_head_ahus = {g["id"] for g in gen_airflow["hvac_zones"] if str(g["id"]).startswith("AHU_HD_")}
+    com_head_ahus = {g["id"] for g in committed_airflow["hvac_zones"] if str(g["id"]).startswith("AHU_HD_")}
+    assert gen_head_ahus == com_head_ahus
+    gen_makeup = {
+        c["to"]: float(c["flow_rate_m3h"])
+        for c in gen_airflow["cross_zone_links"]
+        if c.get("path") == "Sanitary_Makeup"
+    }
+    com_makeup = {
+        c["to"]: float(c["flow_rate_m3h"])
+        for c in committed_airflow["cross_zone_links"]
+        if c.get("path") == "Sanitary_Makeup"
+    }
+    assert set(gen_makeup) == set(com_makeup)
+    for target, flow in com_makeup.items():
+        assert gen_makeup[target] == pytest.approx(flow), target
+
+
 def test_adv117_spirit_preserves_medical_heads_and_detects_isolation_gap() -> None:
     """Spirit officer-mess harmonization must not consume the MedCenter/IsolWard heads."""
     import scripts.harmonize_crew_sanitary_heads as hmod

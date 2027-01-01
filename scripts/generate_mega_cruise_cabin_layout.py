@@ -463,11 +463,6 @@ def _public_zones(legacy: dict[str, Any]) -> list[dict[str, Any]]:
     for zone in zones:
         zone["id"] = LEGACY_TO_MEGA_ZONE.get(zone["id"], zone["id"])
         zone.update(DINING_FIELD_OVERRIDES.get(zone["id"], {}))
-        zone.update(MEGA_PUBLIC_ENT_OVERRIDES.get(zone["id"], {}))
-    existing_ids = {z["id"] for z in zones}
-    for sub in MEGA_PUBLIC_ENT_SUBVENUES:
-        if sub["id"] not in existing_ids:
-            zones.append(deepcopy(sub))
     return zones
 
 
@@ -599,9 +594,17 @@ def reconcile_committed_mega_platform(
     return new_spatial, new_airflow
 
 
+def _base_unsplit_zones(legacy: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return unsplit mega_cruise_5000 zones prior to sanitary provisioning and ADV-149 splits."""
+    return _public_zones(legacy) + _pax_corridor_zones() + _crew_corridor_zones()
+
+
 def build_spatial_layout(legacy: dict[str, Any]) -> dict[str, Any]:
-    zones = _public_zones(legacy) + _pax_corridor_zones() + _crew_corridor_zones()
-    zones += sanitary_zone_dicts(zones)
+    # Provision sanitary blocks on the unsplit layout first so deck-level
+    # fixture rounding preserves the 63 committed head blocks (including
+    # HD_4E_F), then apply ADV-149 venue splits and extend their serves lists.
+    base_zones = _base_unsplit_zones(legacy)
+    zones = _reconcile_mega_spatial_zones(base_zones + sanitary_zone_dicts(base_zones))
     return {
         "platform": "mega_cruise_5000",
         "description": (
@@ -705,7 +708,12 @@ def _public_adjacency(legacy_airflow: dict[str, Any]) -> list[dict[str, str]]:
     return out
 
 
-def build_air_flow_paths(legacy_airflow: dict[str, Any], zone_ids: set[str]) -> dict[str, Any]:
+def build_air_flow_paths(
+    legacy_airflow: dict[str, Any],
+    zone_ids: set[str],
+    *,
+    legacy_layout: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     public_hvac: list[dict[str, Any]] = []
     for hz in legacy_airflow["hvac_zones"]:
         if hz["id"].startswith("AHU_Network_Cabins"):
@@ -788,10 +796,14 @@ def build_air_flow_paths(legacy_airflow: dict[str, Any], zone_ids: set[str]) -> 
         if a["from"] in zone_ids and a["to"] in zone_ids
     ]
 
-    # Sanitary head blocks: exhaust-only group + one-way makeup link each.
-    with open(LEGACY_LAYOUT, encoding="utf-8") as fh:
-        mega_zones = build_spatial_layout(json.load(fh))["zones"]
-    augmented = sanitary_airflow_augment(mega_zones, {
+    # Sanitary head blocks: exhaust-only group + one-way makeup link each,
+    # derived from the same unsplit base zone list as build_spatial_layout so
+    # head AHU IDs and fixture exhaust flows match the locked 63-block inventory.
+    if legacy_layout is None:
+        with open(LEGACY_LAYOUT, encoding="utf-8") as fh:
+            legacy_layout = json.load(fh)
+    base_zones = _base_unsplit_zones(legacy_layout)
+    augmented = sanitary_airflow_augment(base_zones, {
         "hvac_zones": public_hvac + pax_hvac + crew_hvac,
         "cross_zone_links": cross_links,
     })
@@ -838,7 +850,7 @@ def main(argv: list[str] | None = None) -> int:
 
     spatial = build_spatial_layout(legacy)
     zone_ids = {z["id"] for z in spatial["zones"]}
-    airflow = build_air_flow_paths(legacy_airflow, zone_ids)
+    airflow = build_air_flow_paths(legacy_airflow, zone_ids, legacy_layout=legacy)
 
     print(f"zones: {len(spatial['zones'])}")
     if args.dry_run:
