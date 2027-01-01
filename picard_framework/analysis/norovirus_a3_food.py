@@ -672,6 +672,35 @@ def evaluate_food_posting_by_conditioning(
     return out
 
 
+def _effective_pax_reported_ar(row: Mapping[str, Any]) -> float | None:
+    """Resolve passenger reported attack rate from ``pax_reported_ar`` or counts."""
+    pax_ar = _parse_float(row.get("pax_reported_ar"))
+    if pax_ar is not None and math.isfinite(pax_ar):
+        return pax_ar
+    rp = _parse_float(row.get("reported_pax"))
+    npax = _parse_float(row.get("n_pax"))
+    if rp is None or npax is None or not math.isfinite(rp) or not math.isfinite(npax):
+        return None
+    return (rp / npax) if npax > 0.0 else None
+
+
+def is_strict_vsp_passenger_posted(row: Mapping[str, Any]) -> bool:
+    """Return True iff the voyage is VSP-posted AND passes passenger >= 3% AR."""
+    if not _is_true(row.get("vsp_posted")):
+        return False
+    pax_ar = _effective_pax_reported_ar(row)
+    if pax_ar is None or not math.isfinite(pax_ar):
+        return False
+    return passes_vsp_passenger_posting_rule(
+        {"reported_case_attack_rate_passenger": pax_ar},
+    )
+
+
+def is_crew_only_vsp_posting(row: Mapping[str, Any]) -> bool:
+    """Return True iff ``vsp_posted`` is True without passenger >= 3% posting."""
+    return _is_true(row.get("vsp_posted")) and not is_strict_vsp_passenger_posted(row)
+
+
 def _pax_driven(row: Mapping[str, Any]) -> bool:
     if not _is_true(row.get("vsp_posted")):
         return False
@@ -990,6 +1019,235 @@ def check_route_accounting_parity(
 
 OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR = 0.65
 OPTION_A_UNCONDITIONAL_POSTING_CEILING = 0.01
+OPTION_A_CONDITIONAL_POSTING_CEILING = FOOD_PARITY_MAX_POSTING_RATE
+OPTION_A_MAX_HULL_CONDITIONAL_POSTING_CEILING = FOOD_PARITY_MAX_HULL_POSTING_RATE
+OPTION_A_MIN_FOOD_ROUTE_SHARE = FOOD_PARITY_MIN_FOOD_SHARE
+OPTION_A_MAX_SECONDARY_FOMITE_FLUSH_SHARE = FOOD_PARITY_MAX_SECONDARY_FOMITE_FLUSH_SHARE
+
+
+def _resolve_positive_food_probs(
+    unconditional_posting_estimate: Mapping[str, Any] | None,
+    food_analytic_probs: Mapping[str, float] | None,
+) -> dict[str, float]:
+    raw: Mapping[str, Any] | None = food_analytic_probs
+    if raw is None and isinstance(unconditional_posting_estimate, Mapping):
+        candidate = unconditional_posting_estimate.get("stratum_probabilities")
+        if isinstance(candidate, Mapping):
+            raw = candidate
+    if not isinstance(raw, Mapping):
+        return {}
+    out: dict[str, float] = {}
+    for key, val in raw.items():
+        label = str(key)
+        prob = _parse_float(val)
+        if label != "null" and prob is not None and math.isfinite(prob) and prob > 0.0:
+            out[label] = prob
+    return out
+
+
+def _food_row_stratum(
+    row: Mapping[str, Any],
+    food_stratum_by_seed: Mapping[int, str] | None,
+) -> str | None:
+    for key in ("stratum", "receipt_stratum"):
+        val = str(row.get(key) or "").strip()
+        if val and val != "null":
+            return val
+    if food_stratum_by_seed is None:
+        return None
+    seed = _parse_nonneg_int(row.get("seed"))
+    return food_stratum_by_seed.get(seed) if seed is not None else None
+
+
+def _summarize_option_a_food_posting(
+    pos_rows: Sequence[Mapping[str, Any]],
+    null_rows: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    per_hull_counts: dict[str, list[int]] = {}
+    strict_pos_posted = 0
+    raw_pos_posted = 0
+    crew_leaks_pos = 0
+    for row in pos_rows:
+        hull = str(row.get("hull_label") or "unknown")
+        bucket = per_hull_counts.setdefault(hull, [0, 0])
+        bucket[1] += 1
+        if _is_true(row.get("vsp_posted")):
+            raw_pos_posted += 1
+        if is_strict_vsp_passenger_posted(row):
+            strict_pos_posted += 1
+            bucket[0] += 1
+        elif is_crew_only_vsp_posting(row):
+            crew_leaks_pos += 1
+    crew_leaks_null = sum(1 for row in null_rows if is_crew_only_vsp_posting(row))
+    null_strict_posted = sum(1 for row in null_rows if is_strict_vsp_passenger_posted(row))
+    per_hull_rates = {
+        hull: counts[0] / counts[1]
+        for hull, counts in sorted(per_hull_counts.items())
+    }
+    cond_rate = (strict_pos_posted / len(pos_rows)) if pos_rows else None
+    max_hull_rate = max(per_hull_rates.values()) if per_hull_rates else None
+    return {
+        "raw_positive_posted_rows": raw_pos_posted,
+        "strict_positive_posted_rows": strict_pos_posted,
+        "null_strict_posted_rows": null_strict_posted,
+        "crew_only_leaks": crew_leaks_pos + crew_leaks_null,
+        "crew_only_leaks_positive": crew_leaks_pos,
+        "crew_only_leaks_null": crew_leaks_null,
+        "crew_only_posted_rows_in_food_option_a": 0,
+        "conditional_posting_rate": cond_rate,
+        "per_hull_conditional_posting_rate": per_hull_rates,
+        "max_hull_conditional_posting_rate": max_hull_rate,
+    }
+
+
+def _stratum_weighted_option_a_food_metrics(
+    pos_rows: Sequence[Mapping[str, Any]],
+    pos_probs: Mapping[str, float],
+    food_stratum_by_seed: Mapping[int, str] | None,
+) -> dict[str, Any]:
+    if not pos_probs or not pos_rows:
+        return {
+            "weighted": False,
+            "day0_2_food_share": None,
+            "secondary_per_primary_ratio": None,
+            "conditional_posting_rate": None,
+            "stratum_row_counts": {},
+        }
+    grouped: dict[str, list[Mapping[str, Any]]] = {}
+    for row in pos_rows:
+        label = _food_row_stratum(row, food_stratum_by_seed)
+        if label is not None and label in pos_probs:
+            grouped.setdefault(label, []).append(row)
+    counts = {s: len(grouped.get(s, ())) for s in sorted(pos_probs)}
+    if any(count == 0 for count in counts.values()):
+        return {
+            "weighted": False,
+            "day0_2_food_share": None,
+            "secondary_per_primary_ratio": None,
+            "conditional_posting_rate": None,
+            "stratum_row_counts": counts,
+        }
+    pos_mass = sum(pos_probs.values())
+    w_prim = 0.0
+    w_d02 = 0.0
+    w_sec = 0.0
+    w_post = 0.0
+    for stratum, prob in pos_probs.items():
+        s_rows = grouped[stratum]
+        n = float(len(s_rows))
+        w_prim += prob * (sum(_food3_row_field(r, "food3_primary_food_onsets", "primary_food_onsets") for r in s_rows) / n)
+        w_d02 += prob * (sum(_food3_row_field(r, "food3_day0_2_food_onsets", "day0_2_food_onsets") for r in s_rows) / n)
+        w_sec += prob * (sum(_food3_row_field(r, "food3_secondary_nonfood_onsets", "secondary_nonfood_onsets") for r in s_rows) / n)
+        w_post += prob * (sum(1.0 for r in s_rows if is_strict_vsp_passenger_posted(r)) / n)
+    return {
+        "weighted": True,
+        "day0_2_food_share": _safe_ratio(w_d02, w_prim),
+        "secondary_per_primary_ratio": _safe_ratio(w_sec, w_prim),
+        "conditional_posting_rate": _safe_ratio(w_post, pos_mass),
+        "stratum_row_counts": counts,
+    }
+
+
+def _option_a_effective_uncond_ceiling(pos_probs: Mapping[str, float]) -> tuple[float | None, float | None]:
+    if not pos_probs:
+        return None, None
+    pos_mass = float(sum(pos_probs.values()))
+    if not math.isfinite(pos_mass) or pos_mass <= 0.0:
+        return None, None
+    binding_ceiling = min(
+        OPTION_A_UNCONDITIONAL_POSTING_CEILING,
+        pos_mass * OPTION_A_CONDITIONAL_POSTING_CEILING,
+    )
+    return pos_mass, binding_ceiling
+
+
+def _option_a_contract_checks(
+    *,
+    pos_count: int,
+    block_complete: bool,
+    full_length_epochs: bool,
+    crew_only_leaks: int,
+    d02_share: float | None,
+    cond_post_rate: float | None,
+    cond_post_rate_sw: float | None,
+    max_hull_cond_post_rate: float | None,
+    uncond_mean: float | None,
+    effective_uncond_ceiling: float | None,
+    food_route_share: float,
+    sec_fomite_flush_share: float,
+    age_inelig: int,
+    hvac_cum: int,
+    parity_failures: int,
+    dropped_total: int,
+) -> dict[str, bool]:
+    cond_unweighted_ok = (
+        cond_post_rate is not None
+        and cond_post_rate <= OPTION_A_CONDITIONAL_POSTING_CEILING + 1e-15
+    )
+    cond_weighted_ok = (
+        cond_post_rate_sw is not None
+        and cond_post_rate_sw <= OPTION_A_CONDITIONAL_POSTING_CEILING + 1e-15
+    )
+    return {
+        "positive_rows_present": pos_count > 0,
+        "food_block_complete": block_complete,
+        "food_cells_full_length": bool(full_length_epochs),
+        "crew_only_leaks_zero": crew_only_leaks == 0,
+        "primary_day0_2_share_ge_floor": (
+            d02_share is not None and d02_share >= OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR
+        ),
+        "conditional_posting_le_ceiling": cond_unweighted_ok and cond_weighted_ok,
+        "max_hull_conditional_posting_le_ceiling": (
+            max_hull_cond_post_rate is not None
+            and max_hull_cond_post_rate <= OPTION_A_MAX_HULL_CONDITIONAL_POSTING_CEILING + 1e-15
+        ),
+        "unconditional_posting_le_ceiling": (
+            uncond_mean is not None
+            and effective_uncond_ceiling is not None
+            and uncond_mean <= effective_uncond_ceiling + 1e-15
+        ),
+        "food_route_share_ge_floor": food_route_share >= OPTION_A_MIN_FOOD_ROUTE_SHARE,
+        "secondary_fomite_flush_share_le_ceiling": (
+            sec_fomite_flush_share <= OPTION_A_MAX_SECONDARY_FOMITE_FLUSH_SHARE
+        ),
+        "age_ineligible_zero": age_inelig == 0,
+        "cumulative_hvac_zero": hvac_cum == 0,
+        "route_accounting_parity_exact": parity_failures == 0 and dropped_total == 0,
+    }
+
+
+def _option_a_route_and_parity_summary(
+    pos_rows: Sequence[Mapping[str, Any]],
+    parity_checks: Sequence[Mapping[str, Any]] | None,
+) -> dict[str, Any]:
+    route_totals = _food_route_totals(pos_rows)
+    route_denom = route_totals["total"]
+    food_route_share = (route_totals["food"] / route_denom) if route_denom > 0.0 else 0.0
+    sec_share = (route_totals["fomite_plus_flush"] / route_denom) if route_denom > 0.0 else 1.0
+    parity_list = list(parity_checks or ())
+    return {
+        "age_inelig": sum(_int_field(r, "age_ineligible_reported_count") for r in pos_rows),
+        "hvac_cum": sum(_int_field(r, "route_count_hvac_airborne") for r in pos_rows),
+        "food_route_share": food_route_share,
+        "sec_fomite_flush_share": sec_share,
+        "parity_checked": len(parity_list),
+        "parity_failures": sum(1 for item in parity_list if not bool(item.get("parity_ok"))),
+        "dropped_total": sum(int(item.get("dropped_events", 0)) for item in parity_list),
+    }
+
+
+def _select_weighted_or_fallback(weighted: bool, sw_val: float | None, fallback: float | None) -> float | None:
+    return sw_val if weighted else fallback
+
+
+def _extract_uncond_mean(est: Mapping[str, Any] | None) -> float | None:
+    if not isinstance(est, Mapping):
+        return None
+    return _parse_float(est.get("unconditional_mean"))
+
+
+def _matches_expected_count(observed: int, expected: int | None) -> bool:
+    return expected is None or observed == int(expected)
 
 
 def evaluate_option_a_food_contract(
@@ -1000,13 +1258,25 @@ def evaluate_option_a_food_contract(
     expected_positive_rows: int | None = None,
     expected_null_rows: int | None = None,
     full_length_epochs: bool = True,
+    food_analytic_probs: Mapping[str, float] | None = None,
+    food_stratum_by_seed: Mapping[int, str] | None = None,
 ) -> dict[str, Any]:
-    """Option A FOOD-1 contract: primary-vehicle timing witness + unconditional posting + parity.
+    """Option A FOOD-1 contract: jointly binding conditional + unconditional contract.
 
-    Separates unconditional food-driven VSP posting (estimated via exact
-    zero-epoch ``0xF00D`` analytic importance weighting) from primary-vehicle
-    onset attribution on receipt-positive voyages, while preserving the legacy
-    frozen ``food_only_parity`` readout alongside it unchanged.
+    Enforces (ADV-146 / ADV-134):
+    - Strict passenger >= 3% VSP posting with zero crew-only posting leaks
+      (``crew_only_leaks == 0``, ``crew_only_posted_rows_in_food_option_a == 0``).
+    - Jointly binding conditional posting ceilings (``<= 0.50`` fleet unweighted
+      and stratum-weighted, ``<= 0.625`` max hull) AND a binding unconditional
+      posting ceiling tied to positive receipt probability mass
+      (``min(0.01, P(receipt_positive) * 0.50)``), closing the tautological
+      ``<= 0.01`` loophole.
+    - Analytic positive-stratum-weighted ``day0_2_food_share >= 0.65`` (with
+      unweighted fallback only when strata are unannotated).
+    - Explicit conditional post-receipt fomite/amplification contract metrics
+      (``food_route_share >= 0.35``, ``secondary_fomite_flush_share <= 0.55``,
+      ``secondary_per_primary_ratio``) without relaxing frozen ``food_only_parity``
+      thresholds.
     """
     pos_rows = [
         r for r in rows
@@ -1016,56 +1286,106 @@ def evaluate_option_a_food_contract(
         r for r in rows
         if str(r.get("cohort_type") or "") == "food_only_receipt_null"
     ]
-    prim_onsets = sum(_food3_row_field(r, "food3_primary_food_onsets", "primary_food_onsets") for r in pos_rows)
-    d02_onsets = sum(_food3_row_field(r, "food3_day0_2_food_onsets", "day0_2_food_onsets") for r in pos_rows)
-    d02_share = _safe_ratio(d02_onsets, prim_onsets)
-    age_inelig = sum(_int_field(r, "age_ineligible_reported_count") for r in pos_rows)
-    hvac_cum = sum(_int_field(r, "route_count_hvac_airborne") for r in pos_rows)
+    food3 = _summarize_food3_totals(pos_rows)
+    prim_onsets = int(food3["primary_food_onsets_total"])
+    d02_onsets = int(food3["day0_2_food_onsets_total"])
+    sec_onsets = int(food3["secondary_nonfood_onsets_total"])
+    d02_share_unweighted = food3["day0_2_food_share"]
+    sec_per_prim_unweighted = food3["secondary_per_primary_ratio"]
 
-    uncond_mean = (
-        _parse_float(unconditional_posting_estimate.get("unconditional_mean"))
-        if isinstance(unconditional_posting_estimate, Mapping)
-        else None
+    rp_info = _option_a_route_and_parity_summary(pos_rows, parity_checks)
+    age_inelig = int(rp_info["age_inelig"])
+    hvac_cum = int(rp_info["hvac_cum"])
+    food_route_share = float(rp_info["food_route_share"])
+    sec_fomite_flush_share = float(rp_info["sec_fomite_flush_share"])
+    parity_failures = int(rp_info["parity_failures"])
+    dropped_total = int(rp_info["dropped_total"])
+
+    uncond_mean = _extract_uncond_mean(unconditional_posting_estimate)
+    pos_probs = _resolve_positive_food_probs(unconditional_posting_estimate, food_analytic_probs)
+    pos_mass, effective_uncond_ceiling = _option_a_effective_uncond_ceiling(pos_probs)
+    posting = _summarize_option_a_food_posting(pos_rows, null_rows)
+    sw = _stratum_weighted_option_a_food_metrics(pos_rows, pos_probs, food_stratum_by_seed)
+
+    is_weighted = bool(sw["weighted"])
+    d02_share = _select_weighted_or_fallback(is_weighted, sw["day0_2_food_share"], d02_share_unweighted)
+    sec_per_prim = _select_weighted_or_fallback(
+        is_weighted, sw["secondary_per_primary_ratio"], sec_per_prim_unweighted,
     )
-    parity_list = list(parity_checks or ())
-    parity_failures = sum(1 for item in parity_list if not bool(item.get("parity_ok")))
-    dropped_total = sum(int(item.get("dropped_events", 0)) for item in parity_list)
+    implied_cond_from_uncond = _safe_ratio(uncond_mean, pos_mass) if uncond_mean is not None else None
+    cond_post_rate_sw = _select_weighted_or_fallback(
+        is_weighted, sw["conditional_posting_rate"], implied_cond_from_uncond,
+    )
 
-    pos_complete = expected_positive_rows is None or len(pos_rows) == int(expected_positive_rows)
-    null_complete = expected_null_rows is None or len(null_rows) == int(expected_null_rows)
-    block_complete = pos_complete and null_complete
-    checks = {
-        "positive_rows_present": len(pos_rows) > 0,
-        "food_block_complete": block_complete,
-        "food_cells_full_length": bool(full_length_epochs),
-        "primary_day0_2_share_ge_floor": (
-            d02_share is not None and d02_share >= OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR
-        ),
-        "unconditional_posting_le_ceiling": (
-            uncond_mean is not None and uncond_mean <= OPTION_A_UNCONDITIONAL_POSTING_CEILING
-        ),
-        "age_ineligible_zero": age_inelig == 0,
-        "cumulative_hvac_zero": hvac_cum == 0,
-        "route_accounting_parity_exact": parity_failures == 0 and dropped_total == 0,
-    }
+    pos_complete = _matches_expected_count(len(pos_rows), expected_positive_rows)
+    null_complete = _matches_expected_count(len(null_rows), expected_null_rows)
+    checks = _option_a_contract_checks(
+        pos_count=len(pos_rows),
+        block_complete=pos_complete and null_complete,
+        full_length_epochs=full_length_epochs,
+        crew_only_leaks=int(posting["crew_only_leaks"]),
+        d02_share=d02_share,
+        cond_post_rate=posting["conditional_posting_rate"],
+        cond_post_rate_sw=cond_post_rate_sw,
+        max_hull_cond_post_rate=posting["max_hull_conditional_posting_rate"],
+        uncond_mean=uncond_mean,
+        effective_uncond_ceiling=effective_uncond_ceiling,
+        food_route_share=food_route_share,
+        sec_fomite_flush_share=sec_fomite_flush_share,
+        age_inelig=age_inelig,
+        hvac_cum=hvac_cum,
+        parity_failures=parity_failures,
+        dropped_total=dropped_total,
+    )
     return {
         "contract_id": "FOOD-1-OPTION-A",
+        "contract_version": "joint_conditional_unconditional_v2",
         "positive_rows": len(pos_rows),
         "null_rows": len(null_rows),
         "expected_positive_rows": expected_positive_rows,
         "expected_null_rows": expected_null_rows,
+        "positive_receipt_probability_mass": pos_mass,
         "primary_food_onsets_total": prim_onsets,
         "day0_2_food_onsets_total": d02_onsets,
+        "secondary_nonfood_onsets_total": sec_onsets,
         "day0_2_food_share": d02_share,
+        "day0_2_food_share_weighting": (
+            "analytic_positive_stratum_weighted" if is_weighted else "unweighted_fallback"
+        ),
+        "day0_2_food_share_stratum_weighted": sw["day0_2_food_share"],
+        "day0_2_food_share_unweighted": d02_share_unweighted,
+        "secondary_per_primary_ratio": sec_per_prim,
+        "secondary_per_primary_ratio_stratum_weighted": sw["secondary_per_primary_ratio"],
+        "secondary_per_primary_ratio_unweighted": sec_per_prim_unweighted,
+        "food_route_share": food_route_share,
+        "secondary_fomite_flush_share": sec_fomite_flush_share,
+        "conditional_posting_rate": posting["conditional_posting_rate"],
+        "conditional_posting_rate_stratum_weighted": cond_post_rate_sw,
+        "conditional_posting_rate_implied_from_unconditional": implied_cond_from_uncond,
+        "per_hull_conditional_posting_rate": posting["per_hull_conditional_posting_rate"],
+        "max_hull_conditional_posting_rate": posting["max_hull_conditional_posting_rate"],
+        "strict_positive_posted_rows": posting["strict_positive_posted_rows"],
+        "raw_positive_posted_rows": posting["raw_positive_posted_rows"],
+        "null_strict_posted_rows": posting["null_strict_posted_rows"],
+        "crew_only_leaks": posting["crew_only_leaks"],
+        "crew_only_posted_rows_in_food_option_a": posting["crew_only_posted_rows_in_food_option_a"],
         "unconditional_posting_mean": uncond_mean,
+        "effective_unconditional_posting_ceiling": effective_uncond_ceiling,
         "age_ineligible_reported_total": age_inelig,
         "cumulative_hvac_food_total": hvac_cum,
-        "route_accounting_parity_checked_rows": len(parity_list),
+        "route_accounting_parity_checked_rows": int(rp_info["parity_checked"]),
         "route_accounting_parity_failures": parity_failures,
         "route_accounting_dropped_events": dropped_total,
+        "stratum_row_counts": sw["stratum_row_counts"],
         "thresholds": {
             "min_day0_2_primary_food_share": OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR,
-            "max_unconditional_posting_rate": OPTION_A_UNCONDITIONAL_POSTING_CEILING,
+            "max_conditional_posting_rate": OPTION_A_CONDITIONAL_POSTING_CEILING,
+            "max_hull_conditional_posting_rate": OPTION_A_MAX_HULL_CONDITIONAL_POSTING_CEILING,
+            "max_unconditional_posting_rate_cap": OPTION_A_UNCONDITIONAL_POSTING_CEILING,
+            "max_unconditional_posting_rate_effective": effective_uncond_ceiling,
+            "min_food_route_share": OPTION_A_MIN_FOOD_ROUTE_SHARE,
+            "max_secondary_fomite_flush_share": OPTION_A_MAX_SECONDARY_FOMITE_FLUSH_SHARE,
+            "max_crew_only_leaks": 0,
         },
         "checks": checks,
         "pass": all(checks.values()),
@@ -1073,8 +1393,8 @@ def evaluate_option_a_food_contract(
 
 
 def _posted_row_quad(row: Mapping[str, Any]) -> tuple[float, float, float, float]:
-    """Return ``(pax_rep, pax_denom, crew_rep, crew_denom)`` gated on ``vsp_posted``."""
-    if not _is_true(row.get("vsp_posted")):
+    """Return ``(pax_rep, pax_denom, crew_rep, crew_denom)`` gated on strict passenger >= 3% VSP posting."""
+    if not is_strict_vsp_passenger_posted(row):
         return (0.0, 0.0, 0.0, 0.0)
     return (
         float(_int_field(row, "reported_pax")),
@@ -1085,10 +1405,17 @@ def _posted_row_quad(row: Mapping[str, Any]) -> tuple[float, float, float, float
 
 
 def _ratio_from_quad(quad: Sequence[float]) -> dict[str, float | None]:
-    pax_rep, pax_den, crew_rep, crew_den = (float(quad[0]), float(quad[1]), float(quad[2]), float(quad[3]))
+    pax_rep, pax_den, crew_rep, crew_den = (
+        float(quad[0]), float(quad[1]), float(quad[2]), float(quad[3]),
+    )
     pax_ar = (pax_rep / pax_den) if pax_den > 0.0 else None
     crew_ar = (crew_rep / crew_den) if crew_den > 0.0 else None
-    a5 = (pax_ar / crew_ar) if (pax_ar is not None and crew_ar is not None and crew_ar > 0.0) else None
+    if pax_ar is None or crew_ar is None:
+        a5: float | None = None
+    elif crew_ar > 0.0:
+        a5 = pax_ar / crew_ar
+    else:
+        a5 = math.inf if pax_ar > 0.0 else None
     return {
         "posted_pax_ar": pax_ar,
         "posted_crew_ar": crew_ar,
@@ -1121,7 +1448,41 @@ def _weighted_hull_quad(
     return total, post_weights
 
 
-def _stratified_bootstrap_a5_ci(
+def _bootstrap_summary_from_totals(totals: np.ndarray) -> dict[str, Any]:
+    """Summarize bootstrap 4-tuple totals while retaining zero-crew ``+inf`` draws."""
+    posted_mask = (totals[:, 1] > 0.0) & (totals[:, 3] > 0.0)
+    zero_posted_draws = int(np.sum(~posted_mask))
+    finite_mask = posted_mask & (totals[:, 2] > 0.0)
+    inf_mask = posted_mask & (totals[:, 2] == 0.0) & (totals[:, 0] > 0.0)
+
+    finite_ratios: list[float] = []
+    if np.any(finite_mask):
+        pax_ar = totals[finite_mask, 0] / totals[finite_mask, 1]
+        crew_ar = totals[finite_mask, 2] / totals[finite_mask, 3]
+        finite_ratios = sorted(float(v) for v in (pax_ar / crew_ar))
+
+    inf_draws = int(np.sum(inf_mask))
+    ordered = finite_ratios + [math.inf] * inf_draws
+    ci = (
+        [
+            _ordered_quantile_with_inf(ordered, 0.025),
+            _ordered_quantile_with_inf(ordered, 0.975),
+        ]
+        if ordered
+        else None
+    )
+    return {
+        "bootstrap_ci_95": ci,
+        "bootstrap_valid_draws": len(ordered),
+        "bootstrap_finite_draws": len(finite_ratios),
+        "bootstrap_inf_draws": inf_draws,
+        "bootstrap_inf_fraction": (inf_draws / len(ordered)) if ordered else None,
+        "bootstrap_zero_posted_draws": zero_posted_draws,
+        "dropped_inf_bootstrap_draws": 0,
+    }
+
+
+def _stratified_bootstrap_a5_summary(
     complete_hulls: Sequence[str],
     arrays_by_hull: Mapping[str, Mapping[str, np.ndarray]],
     analytic_probs_by_hull: Mapping[str, Mapping[str, float]],
@@ -1129,9 +1490,17 @@ def _stratified_bootstrap_a5_ci(
     *,
     n_bootstrap: int,
     bootstrap_seed: int,
-) -> list[float] | None:
+) -> dict[str, Any]:
     if not complete_hulls or n_bootstrap <= 0:
-        return None
+        return {
+            "bootstrap_ci_95": None,
+            "bootstrap_valid_draws": 0,
+            "bootstrap_finite_draws": 0,
+            "bootstrap_inf_draws": 0,
+            "bootstrap_inf_fraction": None,
+            "bootstrap_zero_posted_draws": 0,
+            "dropped_inf_bootstrap_draws": 0,
+        }
     rng = np.random.default_rng(int(bootstrap_seed))
     totals = np.zeros((n_bootstrap, 4), dtype=float)
     for hull in complete_hulls:
@@ -1143,14 +1512,51 @@ def _stratified_bootstrap_a5_ci(
             idx = rng.integers(0, n, size=(n_bootstrap, n))
             means = arr[idx].mean(axis=1)
             totals += prob * means
-    valid = (totals[:, 1] > 0.0) & (totals[:, 3] > 0.0) & (totals[:, 2] > 0.0)
-    if not np.any(valid):
-        return None
-    pax_ar = totals[valid, 0] / totals[valid, 1]
-    crew_ar = totals[valid, 2] / totals[valid, 3]
-    ratios = pax_ar / crew_ar
-    lo, hi = np.percentile(ratios, [2.5, 97.5])
-    return [float(lo), float(hi)]
+    return _bootstrap_summary_from_totals(totals)
+
+
+def _stratified_bootstrap_a5_ci(
+    complete_hulls: Sequence[str],
+    arrays_by_hull: Mapping[str, Mapping[str, np.ndarray]],
+    analytic_probs_by_hull: Mapping[str, Mapping[str, float]],
+    active_strata: Sequence[str],
+    *,
+    n_bootstrap: int,
+    bootstrap_seed: int,
+) -> list[float] | None:
+    return _stratified_bootstrap_a5_summary(
+        complete_hulls,
+        arrays_by_hull,
+        analytic_probs_by_hull,
+        active_strata,
+        n_bootstrap=n_bootstrap,
+        bootstrap_seed=bootstrap_seed,
+    )["bootstrap_ci_95"]
+
+
+def _group_renewal_rows(
+    rows: Sequence[Mapping[str, Any]],
+    analytic_probs_by_hull: Mapping[str, Mapping[str, float]],
+    active_strata: Sequence[str],
+) -> tuple[dict[str, dict[str, np.ndarray]], dict[str, int], dict[str, int]]:
+    grouped: dict[str, dict[str, list[tuple[float, float, float, float]]]] = {}
+    strict_counts: dict[str, int] = {h: 0 for h in analytic_probs_by_hull}
+    crew_only_counts: dict[str, int] = {h: 0 for h in analytic_probs_by_hull}
+    for row in rows:
+        hull = str(row.get("hull_label") or "")
+        stratum = str(row.get("stratum") or "")
+        if hull not in analytic_probs_by_hull or stratum not in active_strata:
+            continue
+        grouped.setdefault(hull, {}).setdefault(stratum, []).append(_posted_row_quad(row))
+        if is_strict_vsp_passenger_posted(row):
+            strict_counts[hull] += 1
+        elif is_crew_only_vsp_posting(row):
+            crew_only_counts[hull] += 1
+    arrays = {
+        hull: {s: np.asarray(quads, dtype=float) for s, quads in strata_map.items()}
+        for hull, strata_map in grouped.items()
+    }
+    return arrays, strict_counts, crew_only_counts
 
 
 def importance_weighted_renewal_a5_with_bootstrap_ci(
@@ -1163,25 +1569,15 @@ def importance_weighted_renewal_a5_with_bootstrap_ci(
 ) -> dict[str, Any]:
     """Compute analytic-stratum importance-weighted renewal ``A5_posted`` per hull and pooled.
 
-    Weights each ``(hull, stratum)`` cell's posted passenger/crew reported counts
+    Enforces strict passenger >= 3% VSP posting (``crew_only_posted_rows_in_renewal_a5 == 0``),
+    weights each ``(hull, stratum)`` cell's posted passenger/crew reported counts
     and complements by its exact zero-epoch analytic probability ``P_h(stratum)``,
-    eliminating the 2:1 stratification bias of unweighted pooling. Null strata
-    have zero postings by physical conservation and contribute zero mass.
+    and retains zero-crew ``+inf`` bootstrap draws via ordered extended-real
+    quantiles (``dropped_inf_bootstrap_draws == 0``).
     """
-    grouped: dict[str, dict[str, list[tuple[float, float, float, float]]]] = {}
-    for row in rows:
-        hull = str(row.get("hull_label") or "")
-        stratum = str(row.get("stratum") or "")
-        if hull in analytic_probs_by_hull and stratum in active_strata:
-            grouped.setdefault(hull, {}).setdefault(stratum, []).append(_posted_row_quad(row))
-
-    arrays_by_hull: dict[str, dict[str, np.ndarray]] = {
-        hull: {
-            s: np.asarray(quads, dtype=float)
-            for s, quads in strata_map.items()
-        }
-        for hull, strata_map in grouped.items()
-    }
+    arrays_by_hull, strict_by_hull, crew_only_by_hull = _group_renewal_rows(
+        rows, analytic_probs_by_hull, active_strata,
+    )
     per_hull: dict[str, Any] = {}
     complete_hulls: list[str] = []
     pooled_quad = np.zeros(4, dtype=float)
@@ -1196,17 +1592,34 @@ def importance_weighted_renewal_a5_with_bootstrap_ci(
             per_hull[hull] = {
                 "status": "incomplete_strata",
                 "replicate_counts": counts,
+                "strict_posted_rows": strict_by_hull[hull],
+                "crew_only_posted_rows_excluded": crew_only_by_hull[hull],
+                "crew_only_posted_rows_in_renewal_a5": 0,
                 "posterior_posted_weights": post_weights,
                 "a5_posted": None,
+                "bootstrap_ci_95": None,
+                "dropped_inf_bootstrap_draws": 0,
             }
             continue
         complete_hulls.append(hull)
         pooled_quad += quad
+        hull_boot = _stratified_bootstrap_a5_summary(
+            [hull],
+            arrays_by_hull,
+            analytic_probs_by_hull,
+            active_strata,
+            n_bootstrap=n_bootstrap,
+            bootstrap_seed=bootstrap_seed,
+        )
         per_hull[hull] = {
             "status": "complete",
             "replicate_counts": counts,
+            "strict_posted_rows": strict_by_hull[hull],
+            "crew_only_posted_rows_excluded": crew_only_by_hull[hull],
+            "crew_only_posted_rows_in_renewal_a5": 0,
             "posterior_posted_weights": post_weights,
             **_ratio_from_quad(quad),
+            **hull_boot,
         }
 
     pooled_ratios = _ratio_from_quad(pooled_quad) if complete_hulls else {
@@ -1214,7 +1627,7 @@ def importance_weighted_renewal_a5_with_bootstrap_ci(
         "posted_crew_ar": None,
         "a5_posted": None,
     }
-    ci = _stratified_bootstrap_a5_ci(
+    pooled_boot = _stratified_bootstrap_a5_summary(
         complete_hulls,
         arrays_by_hull,
         analytic_probs_by_hull,
@@ -1226,11 +1639,15 @@ def importance_weighted_renewal_a5_with_bootstrap_ci(
     return {
         "estimand": "importance_weighted_complement_pooled_a5_posted",
         "weighting": "per_hull_exact_analytic_boarding_stratum_probabilities",
+        "posting_rule": "strict_passenger_vsp_ge_3pct",
         "active_strata": list(active_strata),
         "complete_hulls": complete_hulls,
         "all_hulls_complete": all_complete,
+        "strict_posted_rows": sum(strict_by_hull.values()),
+        "crew_only_posted_rows_excluded": sum(crew_only_by_hull.values()),
+        "crew_only_posted_rows_in_renewal_a5": 0,
         **pooled_ratios,
-        "bootstrap_ci_95": ci,
+        **pooled_boot,
         "n_bootstrap": int(n_bootstrap),
         "per_hull": per_hull,
     }

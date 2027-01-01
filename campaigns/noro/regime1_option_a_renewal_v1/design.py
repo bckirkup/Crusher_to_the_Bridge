@@ -24,6 +24,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from simulation_utils.platform_complement import declared_complement
+
 CAMPAIGN_ID = "noro_regime1_option_a_renewal_v1"
 CAMPAIGN_CLASS = "exploratory_diagnostic"
 CELL_SCHEMA = "crusher/noro-regime1-option-a-renewal-v1-cell/v1"
@@ -51,47 +53,44 @@ ARMS: tuple[dict[str, Any], ...] = (
 )
 ARM_BY_ID: dict[str, dict[str, Any]] = {arm["arm_id"]: arm for arm in ARMS}
 
+def _hull_entry(hull_label: str, provenance_badge: str, epochs: int) -> dict[str, Any]:
+    passengers, crew = declared_complement(hull_label)
+    return {
+        "hull_label": hull_label,
+        "platform_id": hull_label,
+        "provenance_badge": provenance_badge,
+        "passengers": passengers,
+        "crew": crew,
+        "epochs": epochs,
+    }
+
+
 HULLS: tuple[dict[str, Any], ...] = (
-    {
-        "hull_label": "expedition_cruise_450",
-        "platform_id": "expedition_cruise_450",
-        "provenance_badge": "Fleet Expedition Reference (Small-Crew Bootstrap A5)",
-        "passengers": 300,
-        "crew": 150,
-        "epochs": 168,
-    },
-    {
-        "hull_label": "classic_cruise_1900",
-        "platform_id": "classic_cruise_1900",
-        "provenance_badge": "Fleet Classic Reference",
-        "passengers": 1340,
-        "crew": 560,
-        "epochs": 168,
-    },
-    {
-        "hull_label": "spirit_cruise_3000",
-        "platform_id": "spirit_cruise_3000",
-        "provenance_badge": "Fleet Spirit Reference",
-        "passengers": 2100,
-        "crew": 900,
-        "epochs": 168,
-    },
-    {
-        "hull_label": "explorer_seas_06",
-        "platform_id": "explorer_seas_06",
-        "provenance_badge": "[In-Sample Diagnostic]",
-        "passengers": 3245,
-        "crew": 1183,
-        "epochs": 176,
-    },
-    {
-        "hull_label": "mega_cruise_5000",
-        "platform_id": "mega_cruise_5000",
-        "provenance_badge": "Fleet Mega Reference",
-        "passengers": 5000,
-        "crew": 2000,
-        "epochs": 168,
-    },
+    _hull_entry(
+        "expedition_cruise_450",
+        "Fleet Expedition Reference (Small-Crew Bootstrap A5)",
+        168,
+    ),
+    _hull_entry(
+        "classic_cruise_1900",
+        "Fleet Classic Reference",
+        168,
+    ),
+    _hull_entry(
+        "spirit_cruise_3000",
+        "Fleet Spirit Reference",
+        168,
+    ),
+    _hull_entry(
+        "explorer_seas_06",
+        "[In-Sample Diagnostic]",
+        176,
+    ),
+    _hull_entry(
+        "mega_cruise_5000",
+        "Fleet Mega Reference",
+        168,
+    ),
 )
 HULL_BY_LABEL: dict[str, dict[str, Any]] = {h["hull_label"]: h for h in HULLS}
 

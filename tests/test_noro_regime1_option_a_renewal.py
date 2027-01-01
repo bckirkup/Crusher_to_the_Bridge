@@ -67,7 +67,7 @@ def test_boarding_stream_probe_analytic_probabilities_and_observability() -> Non
     profile = _norwalk_profile()
     hulls = (
         ("expedition_cruise_450", 300, 150, True),
-        ("classic_cruise_1900", 1340, 560, True),
+        ("classic_cruise_1900", 1350, 560, True),
         ("spirit_cruise_3000", 2100, 900, False),
         ("explorer_seas_06", 3245, 1183, False),
         ("mega_cruise_5000", 5000, 2000, False),
@@ -133,18 +133,56 @@ def test_evaluate_option_a_food_contract_uses_real_combine_conditional_estimates
     rows = [
         {
             "cohort_type": "food_only_receipt_conditioned",
+            "hull_label": "classic_cruise_1900",
+            "stratum": "shellfish",
+            "vsp_posted": True,
+            "pax_reported_ar": 0.04,
             "food3_primary_food_onsets": 80,
             "food3_day0_2_food_onsets": 64,
-            "age_ineligible_reported_count": 0,
+            "food3_secondary_nonfood_onsets": 40,
+            "route_count_food": 80,
+            "route_count_fomite": 40,
+            "route_count_flush_aerosol": 0,
             "route_count_hvac_airborne": 0,
+            "age_ineligible_reported_count": 0,
+        },
+        {
+            "cohort_type": "food_only_receipt_conditioned",
+            "hull_label": "classic_cruise_1900",
+            "stratum": "salad_leaf",
+            "vsp_posted": False,
+            "pax_reported_ar": 0.01,
+            "food3_primary_food_onsets": 40,
+            "food3_day0_2_food_onsets": 32,
+            "food3_secondary_nonfood_onsets": 20,
+            "route_count_food": 40,
+            "route_count_fomite": 20,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0,
+            "age_ineligible_reported_count": 0,
+        },
+        {
+            "cohort_type": "food_only_receipt_conditioned",
+            "hull_label": "classic_cruise_1900",
+            "stratum": "fresh_produce",
+            "vsp_posted": False,
+            "pax_reported_ar": 0.01,
+            "food3_primary_food_onsets": 40,
+            "food3_day0_2_food_onsets": 32,
+            "food3_secondary_nonfood_onsets": 20,
+            "route_count_food": 40,
+            "route_count_fomite": 20,
+            "route_count_flush_aerosol": 0,
+            "route_count_hvac_airborne": 0,
+            "age_ineligible_reported_count": 0,
         },
     ]
-    parity_ok = [{"parity_ok": True, "dropped_events": 0}]
+    parity_ok = [{"parity_ok": True, "dropped_events": 0} for _ in rows]
     real_low_est = combine_conditional_estimates(
         [
-            ConditionalStratumEstimate("shellfish", mean=0.75, variance=0.01),
-            ConditionalStratumEstimate("salad_leaf", mean=0.60, variance=0.01),
-            ConditionalStratumEstimate("fresh_produce", mean=0.50, variance=0.01),
+            ConditionalStratumEstimate("shellfish", mean=0.45, variance=0.01),
+            ConditionalStratumEstimate("salad_leaf", mean=0.30, variance=0.01),
+            ConditionalStratumEstimate("fresh_produce", mean=0.25, variance=0.01),
             ConditionalStratumEstimate("null", mean=0.0, variance=0.0),
         ],
         {"shellfish": 0.001, "salad_leaf": 0.0005, "fresh_produce": 0.0005, "null": 0.998},
@@ -158,12 +196,15 @@ def test_evaluate_option_a_food_contract_uses_real_combine_conditional_estimates
     assert passed["contract_id"] == "FOOD-1-OPTION-A"
     assert passed["pass"] is True
     assert passed["unconditional_posting_mean"] == pytest.approx(real_low_est["unconditional_mean"])
+    assert passed["effective_unconditional_posting_ceiling"] == pytest.approx(0.002 * 0.5)
     assert passed["day0_2_food_share"] == pytest.approx(0.8)
+    assert passed["crew_only_leaks"] == 0
+    assert passed["crew_only_posted_rows_in_food_option_a"] == 0
 
     # Wrong-key dict must fail closed (never silently accepted).
     wrong_key = evaluate_option_a_food_contract(
         rows,
-        unconditional_posting_estimate={"mean": 0.0022},
+        unconditional_posting_estimate={"mean": 0.0005},
         parity_checks=parity_ok,
     )
     assert wrong_key["unconditional_posting_mean"] is None
@@ -172,9 +213,11 @@ def test_evaluate_option_a_food_contract_uses_real_combine_conditional_estimates
     real_high_est = combine_conditional_estimates(
         [
             ConditionalStratumEstimate("shellfish", mean=0.90, variance=0.01),
+            ConditionalStratumEstimate("salad_leaf", mean=0.80, variance=0.01),
+            ConditionalStratumEstimate("fresh_produce", mean=0.70, variance=0.01),
             ConditionalStratumEstimate("null", mean=0.0, variance=0.0),
         ],
-        {"shellfish": 0.05, "null": 0.95},
+        {"shellfish": 0.001, "salad_leaf": 0.0005, "fresh_produce": 0.0005, "null": 0.998},
     )
     failed_posting = evaluate_option_a_food_contract(
         rows,
@@ -193,36 +236,61 @@ def test_evaluate_option_a_food_contract_uses_real_combine_conditional_estimates
     assert failed_parity["checks"]["route_accounting_parity_exact"] is False
 
 
+def _synthetic_food_cell_row(cell: dict[str, Any], *, strict_posted: bool) -> dict[str, Any]:
+    is_pos = cell["cohort_type"] == "food_only_receipt_conditioned"
+    scale = 1 if is_pos else 0
+    if strict_posted:
+        pax_ar = 0.045
+    elif is_pos:
+        pax_ar = 0.015
+    else:
+        pax_ar = 0.0
+    return {
+        "cohort_type": cell["cohort_type"],
+        "stratum": cell["stratum"],
+        "seed": cell["seed"],
+        "hull_label": cell["hull"]["hull_label"],
+        "num_epochs": cell["hull"]["epochs"],
+        "n_pax": cell["hull"]["passengers"],
+        "n_crew": cell["hull"]["crew"],
+        "ever_infected": 40 * scale,
+        "ever_ill": 30 * scale,
+        "vsp_posted": strict_posted,
+        "pax_reported_ar": pax_ar,
+        "food3_primary_food_onsets": 25 * scale,
+        "food3_day0_2_food_onsets": 20 * scale,
+        "food3_secondary_nonfood_onsets": 15 * scale,
+        "route_count_food": 25 * scale,
+        "route_count_fomite": 15 * scale,
+        "route_count_flush_aerosol": 0,
+        "age_ineligible_reported_count": 0,
+        "route_count_hvac_airborne": 0,
+    }
+
+
 def test_complete_food_stratum_reduction_resolves_option_a_unconditional_posting() -> None:
     design = _load_campaign_module("design.py", "test_noro_opt_a_design_complete_food")
     red_mod = _load_campaign_module("reduce.py", "test_noro_opt_a_red_complete_food")
     rows: list[dict[str, Any]] = []
     parity_checks: list[dict[str, Any]] = []
+    pos_seed_rank = {
+        seed: idx for idx, seed in enumerate(design.POSITIVE_RECEIPT_SEEDS)
+    }
     for cell in design.MATRIX[: design.FOOD_TOTAL_CELL_COUNT]:
         is_pos = cell["cohort_type"] == "food_only_receipt_conditioned"
-        rows.append({
-            "cohort_type": cell["cohort_type"],
-            "seed": cell["seed"],
-            "hull_label": cell["hull"]["hull_label"],
-            "num_epochs": cell["hull"]["epochs"],
-            "n_pax": cell["hull"]["passengers"],
-            "n_crew": cell["hull"]["crew"],
-            "ever_infected": 40 if is_pos else 0,
-            "ever_ill": 30 if is_pos else 0,
-            "vsp_posted": is_pos,
-            "food3_primary_food_onsets": 25 if is_pos else 0,
-            "food3_day0_2_food_onsets": 20 if is_pos else 0,
-            "age_ineligible_reported_count": 0,
-            "route_count_hvac_airborne": 0,
-        })
+        strict_posted = is_pos and (pos_seed_rank[int(cell["seed"])] % 5 < 2)
+        rows.append(_synthetic_food_cell_row(cell, strict_posted=strict_posted))
         parity_checks.append({"parity_ok": True, "dropped_events": 0})
     report = red_mod.build_food_option_a_report(rows, parity_checks, allow_short_epochs=False)
     contract = report["option_a_contract"]
     assert contract["unconditional_posting_mean"] is not None
-    assert 0.0 < contract["unconditional_posting_mean"] < 0.01
+    assert 0.0 < contract["unconditional_posting_mean"] <= contract["effective_unconditional_posting_ceiling"]
     assert contract["checks"]["food_block_complete"] is True
     assert contract["checks"]["food_cells_full_length"] is True
+    assert contract["checks"]["conditional_posting_le_ceiling"] is True
     assert contract["checks"]["unconditional_posting_le_ceiling"] is True
+    assert contract["checks"]["crew_only_leaks_zero"] is True
+    assert contract["crew_only_posted_rows_in_food_option_a"] == 0
     assert contract["pass"] is True
 
     # Pooled replicate counts must count distinct 5-hull seed panels (4/3/3/2), not hull rows (20/15/15/10).
