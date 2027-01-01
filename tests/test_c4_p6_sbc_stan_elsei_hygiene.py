@@ -851,6 +851,7 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
     archived_count = 0
     pinned_declared_pre_execution_count = 0
     unpinned_declared_pre_execution_count = 0
+    unpinned_declared_pre_execution_paths: list[str] = []
     for manifest_path in non_covid:
         spec = json.loads(manifest_path.read_text(encoding="utf-8"))
         is_archived = (
@@ -883,6 +884,7 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
                 assert rendered["containerProperties"]["image"].endswith("@" + digest), str(manifest_path)
             else:
                 unpinned_declared_pre_execution_count += 1
+                unpinned_declared_pre_execution_paths.append(str(manifest_path.relative_to(REPO)))
                 with pytest.raises(SystemExit, match="image_digest is required"):
                     campaign_cli._render_jobdef(spec, "123456789012", "us-east-1")
 
@@ -909,9 +911,12 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
     assert active_count == 32
     assert archived_count == 17
     assert pinned_declared_pre_execution_count == 0
-    # noro_regime1_option_a_renewal_v2 is pinned/executed; no declared
-    # non-COVID successor remains intentionally unpinned.
-    assert unpinned_declared_pre_execution_count == 0
+    # PR-A3 is the sole intentionally unpinned declared non-COVID successor;
+    # its jobdef rendering must remain fail-closed until post-merge pinning.
+    assert unpinned_declared_pre_execution_count == 1
+    assert unpinned_declared_pre_execution_paths == [
+        "campaigns/noro/regime1_prec11_v3_v1/campaign.json",
+    ]
     assert len(non_covid) == (
         active_count
         + archived_count

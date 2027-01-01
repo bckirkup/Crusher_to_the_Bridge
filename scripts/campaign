@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import importlib.util
 import json
 import math
 import os
@@ -765,6 +766,67 @@ def _submission_size(args: argparse.Namespace, block: dict) -> int | None:
     return size
 
 
+def _receipt_runtime_allocation(args: argparse.Namespace, spec: dict):
+    """Extract a campaign-declared production sizing object from a validated receipt path."""
+    lock = spec.get("execution_lock") or {}
+    path = lock.get("production_receipt_allocation_path")
+    if args.canary or not isinstance(path, str) or not path.strip():
+        return None
+    if not args.canary_receipt:
+        return None
+    allocation = _nested_receipt_value(_read_canary_receipt(args.canary_receipt), path.strip())
+    if not isinstance(allocation, dict) or not allocation:
+        raise _die(
+            "canary receipt is missing production allocation at "
+            f"execution_lock.production_receipt_allocation_path={path.strip()!r}",
+        )
+    return allocation
+
+
+def _inject_runtime_allocation(spec: dict, block: dict, allocation: dict) -> dict:
+    """Freeze receipt-derived production sizing into runtime-audited block args."""
+    lock = spec.get("execution_lock") or {}
+    arg_name = lock.get("production_allocation_block_arg")
+    if not isinstance(arg_name, str) or not arg_name.strip():
+        raise _die("execution_lock.production_allocation_block_arg is required with receipt allocation")
+    if spec.get("runtime_block_args") is not True:
+        raise _die("campaign runtime_block_args must be true for receipt-sized production")
+    updated = dict(block)
+    block_args = dict(updated.get("args") or {})
+    block_args[arg_name.strip()] = json.dumps(allocation, sort_keys=True, separators=(",", ":"))
+    updated["args"] = block_args
+    return updated
+
+
+def _resolve_campaign_block_seeds(directory: Path, block_name: str, block: dict) -> list[int] | None:
+    """Use a campaign entry hook's submit-time index resolver when it provides one."""
+    hook_path = directory / "entry.py"
+    if not hook_path.is_file():
+        return None
+    module_name = "campaign_submit_entry_" + re.sub(r"[^A-Za-z0-9_]", "_", str(directory))
+    spec = importlib.util.spec_from_file_location(module_name, hook_path)
+    if spec is None or spec.loader is None:
+        raise _die(f"cannot load campaign entry hook {hook_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(module_name, None)
+        raise
+    resolver = getattr(module, "resolve_block_seed_indexes", None)
+    if resolver is None:
+        return None
+    indexes = resolver(block_name, block)
+    if (
+        not isinstance(indexes, list)
+        or not indexes
+        or any(isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in indexes)
+    ):
+        raise _die("campaign entry hook returned invalid block seed indexes")
+    return indexes
+
+
 def _execution_lock_allowed(lock: dict, key: str, block_name: str) -> set[int]:
     raw = (lock.get(key) or {}).get(block_name) or []
     return {
@@ -847,16 +909,25 @@ def cmd_submit(args: argparse.Namespace) -> int:
     _enforce_campaign_submittable(spec)
     _resolve_pinned_image(spec)
     block = _block(spec, args.block)
-    # Validate the submission shape before registering anything: a
-    # rejected combination must not mint a job-definition revision.
-    size = _submission_size(args, block)
-    _enforce_execution_lock(args, spec, size)
+    if args.canary:
+        _submission_size(args, block)
     bucket = args.bucket or os.environ.get("CAMPAIGN_BUCKET")
     if not bucket:
         raise _die("--bucket (or CAMPAIGN_BUCKET) is required")
     region = args.region
     queue = args.queue or spec.get("queue", _DEFAULT_QUEUE)
     _enforce_canary_receipt(args, spec, queue)
+    allocation = _receipt_runtime_allocation(args, spec)
+    if allocation is not None:
+        block = _inject_runtime_allocation(spec, block, allocation)
+        resolved_seeds = _resolve_campaign_block_seeds(directory, args.block, block)
+        if resolved_seeds is None:
+            raise _die("campaign entry hook must resolve receipt-sized production indexes")
+        block = {**block, "seeds": resolved_seeds}
+    # Validate the submission shape before registering anything: a
+    # rejected combination must not mint a job-definition revision.
+    size = _submission_size(args, block)
+    _enforce_execution_lock(args, spec, size)
     _enforce_launch_gate(args.campaign, directory, spec, args.block)
     seeds = ",".join(str(s) for s in block["seeds"])
     s3_prefix = _s3_prefix(spec, bucket)

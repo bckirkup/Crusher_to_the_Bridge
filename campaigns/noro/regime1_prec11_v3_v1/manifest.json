@@ -1,0 +1,252 @@
+{
+  "campaign": "noro_regime1_prec11_v3_v1",
+  "campaign_class": "exploratory_diagnostic",
+  "description": "Declared pre-execution Norovirus Pre-C11 nondegeneracy/v3 two-stage AWS campaign built on the locked Wave 0 5-hull fleet (PR #1674) and merged Wave 1 Track A stack (PRs #1676 and #1678: N1_hand_wash, PR #1629 variable cabin occupancy, repaired ADV-147 non-stacked immunity, repaired ADV-148 nested disinfection + ADV-127 steward/duty-exclusion telemetry, ADV-144 strict pax >= 3% A5_posted with zero dropped +inf draws, and ADV-146 jointly binding FOOD-1-OPTION-A joint_conditional_unconditional_v2). Predeclares crusher/scientific-realization-nondegeneracy/v3 so sparse STATE_CLEARED realizations separate cleanly while duplicate execution-identity replays fail closed. Structured as Stage 2a (74-cell scientific canary with hard mechanical decision gate stage2a_decision_gate.go_for_stage2b) followed by Stage 2b (powered 5-hull production with configurable per-hull replicate scaling from Stage 2a strict passenger posting yields within 600 banked active boarding seeds, keeping all Stage 2a indexes invariant). Carries forward PR #1678's mechanistic falsification of emesis_aerosol >= 1% as telemetry-only without retuning Grade-B hvac_airborne = 0.20 or emesis_aerosol = 0.20. Intentionally unpinned until post-merge image rebuild.",
+  "schema": "crusher/noro-regime1-prec11-v3-v1-manifest/v1",
+  "matrix_rows_default": 268,
+  "stage2a_scientific_canary_cells": 74,
+  "block_a_food_cells": 60,
+  "block_b_renewal_boarding_cells_default": 208,
+  "block_b_renewal_boarding_active_banked_capacity": 600,
+  "design_file": "campaigns/noro/regime1_prec11_v3_v1/design.py",
+  "stage_gate_file": "campaigns/noro/regime1_prec11_v3_v1/stage_gate.py",
+  "seed_bank_file": "campaigns/noro/regime1_prec11_v3_v1/seed_bank.json",
+  "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v3",
+  "fixed_mechanism_arm": {
+    "arm_id": "N1_hand_wash",
+    "gi_specificity": 1.0,
+    "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1",
+    "solo_minor_cabins_ceiling": 0,
+    "hvac_airborne_multiplier_preserved": 0.2,
+    "emesis_aerosol_multiplier_preserved": 0.2,
+    "rationale": "Promoted Regime 1 baseline retained with gi_specificity=1.0 (unanchored 0.98 retired), PR #1629 variable cabin occupancy wired with zero solo-minor cabins, repaired ADV-147 non-stacked immunity and ADV-148 nested disinfection active on Wave 1 main, and Grade-B hvac_airborne=0.20 / emesis_aerosol=0.20 preserved untouched."
+  },
+  "food_option_a_contract": {
+    "contract_id": "FOOD-1-OPTION-A",
+    "contract_version": "joint_conditional_unconditional_v2",
+    "legacy_food_only_parity_untouched": true,
+    "primary_day0_2_share_floor": 0.65,
+    "conditional_posting_ceiling": 0.5,
+    "max_hull_conditional_posting_ceiling": 0.625,
+    "unconditional_posting_ceiling_cap": 0.01,
+    "unconditional_posting_ceiling_formula": "min(0.01, P(receipt_positive) * 0.50)",
+    "min_food_route_share": 0.35,
+    "max_secondary_fomite_flush_share": 0.55,
+    "strict_pax_posting_denominator": true,
+    "zero_crew_only_leaks": true,
+    "route_accounting_parity_exact": true
+  },
+  "emesis_aerosol_telemetry_contract": {
+    "mode": "telemetry_only_per_adv149",
+    "gating": false,
+    "falsified_legacy_floor": 0.01,
+    "pr1678_live_audit_share": 0.000315,
+    "pr1678_non_food_secondary_share": 0.000359,
+    "pr1678_fomite_to_emesis_ratio": 2242.0,
+    "rationale": "PR #1678 (docs/norovirus/ADV149_FOMITE_EMESIS_AEROSOL_AUDIT.md) mechanistically falsified emesis_aerosol >= 1% on post-ADV-147/148/157 physics (1/3,171 routed infections = 0.0315%) while confirming Grade-B hvac_airborne=0.20 and emesis_aerosol=0.20 must not be retuned."
+  },
+  "two_stage_execution_plan": {
+    "stage2a_scientific_canary": {
+      "total_cells": 74,
+      "blocks": {
+        "food_receipt_positive": 30,
+        "food_receipt_null": 10,
+        "renewal_boarding_null": 2,
+        "renewal_boarding_active": 32
+      },
+      "active_boarding_by_hull": {
+        "expedition_cruise_450": {
+          "sym": 12,
+          "asym": 8,
+          "total": 20
+        },
+        "classic_cruise_1900": {
+          "sym": 2,
+          "asym": 1,
+          "total": 3
+        },
+        "spirit_cruise_3000": {
+          "sym": 2,
+          "asym": 1,
+          "total": 3
+        },
+        "explorer_seas_06": {
+          "sym": 2,
+          "asym": 1,
+          "total": 3
+        },
+        "mega_cruise_5000": {
+          "sym": 2,
+          "asym": 1,
+          "total": 3
+        }
+      },
+      "hard_decision_gate_path": "stage2a_decision_gate.go_for_stage2b",
+      "measured_criteria": [
+        "nondegeneracy_v3_valid_and_zero_active_duplicates",
+        "post_adv147_148_strict_pax_posting_yield_per_hull_and_stage2b_sizing",
+        "five_hull_a5_posted_range_zero_dropped_posinf",
+        "adv127_steward_and_duty_exclusion_telemetry_100pct",
+        "food1_option_a_joint_conditional_unconditional_v2_pass_or_fail_closed",
+        "pr1629_variable_occupancy_and_zero_solo_minor_cabins",
+        "zero_pathogen_free_null_infections_and_exact_route_parity"
+      ]
+    },
+    "stage2b_powered_production": {
+      "configurable_per_hull_replicates": true,
+      "stage2a_index_invariance": true,
+      "default_active_boarding_by_hull": {
+        "expedition_cruise_450": {
+          "sym": 40,
+          "asym": 20,
+          "total": 60
+        },
+        "classic_cruise_1900": {
+          "sym": 28,
+          "asym": 14,
+          "total": 42
+        },
+        "spirit_cruise_3000": {
+          "sym": 24,
+          "asym": 12,
+          "total": 36
+        },
+        "explorer_seas_06": {
+          "sym": 20,
+          "asym": 10,
+          "total": 30
+        },
+        "mega_cruise_5000": {
+          "sym": 20,
+          "asym": 10,
+          "total": 30
+        }
+      },
+      "banked_capacity_per_hull": {
+        "sym": 80,
+        "asym": 40,
+        "total": 120
+      },
+      "production_acceptance_criteria": {
+        "min_strict_pax_posted_per_hull": 10,
+        "zero_posting_hulls_allowed": 0,
+        "fleet_a5_posted_range": [
+          2.0,
+          4.5
+        ],
+        "fleet_a5_ci_half_width_max": 0.75,
+        "per_hull_a5_max_min_ratio_max": 3.0,
+        "adv127_telemetry_coverage_required": 1.0,
+        "emesis_aerosol_gating": false
+      }
+    }
+  },
+  "zero_epoch_seed_bank_contract": {
+    "food_stream_key": "0xf00d",
+    "boarding_stream_key": "0xb0ad",
+    "boarding_count_subkey": "0xc001",
+    "outcome_peeking": "impossible_by_contract",
+    "min_observable_null_prob": 0.0001,
+    "bundle_sha256": "71161c4079e796e5619d24b21fd40c417b5d6493ca7353f76a20850bdd646be0",
+    "food_bank_sha256": "faeb752f52b96fb8eba55638a0c101aa2507d4dd140c09dd5a04d5da2008e3c3",
+    "food_scan_windows": {
+      "shellfish": [
+        600001,
+        640000
+      ],
+      "salad_leaf": [
+        640001,
+        680000
+      ],
+      "fresh_produce": [
+        680001,
+        720000
+      ],
+      "null": [
+        720001,
+        725000
+      ]
+    },
+    "boarding_scan_windows_by_hull": {
+      "expedition_cruise_450": {
+        "sym_founder_present": [
+          800001,
+          804000
+        ],
+        "asym_only_founder": [
+          804001,
+          806000
+        ],
+        "null_no_founder": [
+          806001,
+          808000
+        ]
+      },
+      "classic_cruise_1900": {
+        "sym_founder_present": [
+          810001,
+          814000
+        ],
+        "asym_only_founder": [
+          814001,
+          816000
+        ],
+        "null_no_founder": [
+          816001,
+          876000
+        ]
+      },
+      "spirit_cruise_3000": {
+        "sym_founder_present": [
+          880001,
+          884000
+        ],
+        "asym_only_founder": [
+          884001,
+          886000
+        ]
+      },
+      "explorer_seas_06": {
+        "sym_founder_present": [
+          890001,
+          894000
+        ],
+        "asym_only_founder": [
+          894001,
+          896000
+        ]
+      },
+      "mega_cruise_5000": {
+        "sym_founder_present": [
+          900001,
+          904000
+        ],
+        "asym_only_founder": [
+          904001,
+          906000
+        ]
+      }
+    }
+  },
+  "launch_gate_contract": {
+    "pre_execution_status": "declared_pre_execution",
+    "intentional_fail_closed_pins": {
+      "image_digest": null,
+      "engine_git_sha": null,
+      "engine_tree_sha256": null
+    },
+    "production_fanout_authorized": false,
+    "production_receipt_gate_path": "stage2a_decision_gate.go_for_stage2b",
+    "not_directly_submittable": true
+  },
+  "governance": {
+    "holdout_protections": {
+      "day5_cabinmate_or_scored": false,
+      "c5_confirmatory_read_prohibited": true,
+      "greg_mortimer_sealed": true,
+      "production_config_untouched": true
+    },
+    "aws_submission_authorized_by_this_declaration": false,
+    "production_fanout_authorized_by_this_declaration": false
+  }
+}
