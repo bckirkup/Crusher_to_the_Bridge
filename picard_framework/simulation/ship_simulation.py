@@ -552,11 +552,19 @@ class ShipSimulation:
                 float(raw_filter_eff) if raw_filter_eff is not None else None
             )
 
+        room_airflow_data = airflow_data
+        hvac_cfg = self.cfg.get("hvac") or {}
+        if airflow_data and "oa_fraction" in hvac_cfg:
+            room_airflow_data = {
+                **airflow_data,
+                "oa_fraction": float(hvac_cfg["oa_fraction"]),
+            }
+
         def _build_air_exchange_for_filter(
             eff: float | None,
         ) -> dict[str, float]:
             return build_zone_air_exchange_map(
-                airflow_data,
+                room_airflow_data,
                 zone_volumes=self.zone_volumes,
                 ambient_exchange_m3h=ambient_axis,
                 map_arm=self.room_air_map_arm,

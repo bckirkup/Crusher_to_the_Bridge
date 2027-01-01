@@ -30,12 +30,14 @@ import numpy as np
 import pytest
 
 from crusher_labs.protocol_engine import apply_hvac_modifiers, reset_modifiers
+from engines.py_contam_bridge import load_air_flow_paths, parse_ambient_exchange_axis
 from engines.infection_dynamics_bridge import (
     IllnessStatus,
     InfectionStatus,
     KorkinAgent,
 )
 from engines.sim_clock import SimClock
+from picard_framework import PicardRunSpec, ShipSimulation
 from engines.transmission_core import (
     ContactTracingMatrix,
     TransmissionCore,
@@ -220,6 +222,32 @@ def test_filter_efficiency_sweep_and_diamond_princess_mass_balance() -> None:
             for room in hz["rooms"]:
                 expected = base_expected + opening_ach.get(room, 0.0)
                 assert rates[room] == pytest.approx(expected, rel=0.0, abs=1e-12)
+
+
+def test_ship_simulation_hvac_oa_fraction_reaches_room_air_map() -> None:
+    """Runtime hvac.oa_fraction seeds undeclared zone OA fractions in room-air removal."""
+    spec = PicardRunSpec.from_legacy_yaml(str(REPO_ROOT), num_epochs=1)
+    spec.legacy_cfg.setdefault("hvac", {})["oa_fraction"] = 0.8
+    sim = ShipSimulation(spec, display=False, repo_root=str(REPO_ROOT))
+    sim.initialize()
+
+    raw_airflow = load_air_flow_paths(str(REPO_ROOT), sim.cfg)
+    effective_airflow = {**raw_airflow, "oa_fraction": 0.8}
+    initial_filter_eff = (
+        float(sim.contam_engine.filter_efficiency)
+        if sim.contam_engine is not None
+        else float((sim.cfg.get("hvac") or {}).get("filter_efficiency"))
+    )
+    expected = build_zone_air_exchange_map(
+        effective_airflow,
+        zone_volumes=sim.zone_volumes,
+        ambient_exchange_m3h=parse_ambient_exchange_axis(sim.cfg.get("hvac") or {}),
+        map_arm=sim.room_air_map_arm,
+        outdoor_air_fraction_override=sim.outdoor_air_fraction_override,
+        filter_efficiency=initial_filter_eff,
+    )
+    assert sim.tx_core.zone_air_exchange_per_hour == expected
+
 
 
 def test_single_room_far_field_dose_shift_oa_and_filter_sweeps() -> None:
