@@ -1,6 +1,6 @@
 {
   "schema": "crusher/covid-regime14-clean-air-bridge-v1-matrix-s3-census/v1",
-  "generated_at_utc": "2027-01-01T23:12:22.337459Z",
+  "generated_at_utc": "2027-01-01T23:25:30.650839Z",
   "bucket": "crusherbucket-994254241749-us-east-1-an",
   "prefix": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/",
   "object_count": 24,

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -26,6 +27,7 @@ from execution_evidence import (  # noqa: E402
 )
 
 PRODUCTION_SCHEMA_PREFIX = "crusher/covid-regime14-clean-air-bridge-v1-matrix"
+JOBDEF_REVISION_RE = re.compile(r":job-definition/[^:\s]+:(\d+)$")
 
 
 def describe_jobs(batch: Any, job_ids: list[str]) -> list[dict[str, Any]]:
@@ -70,6 +72,35 @@ def expand_targets(spec: dict[str, Any], submissions: list[dict[str, Any]]) -> d
     return targets
 
 
+def jobdef_revision_from_arn(value: Any) -> int | None:
+    match = JOBDEF_REVISION_RE.search(str(value or ""))
+    return int(match.group(1)) if match else None
+
+
+def jobdef_revision_observations(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    observations = []
+    for submission in rows:
+        reported = int(submission["jobdef_revision"])
+        jobs = [("parent", submission["parent"])]
+        jobs.extend(("child", child) for child in submission["children"])
+        for job_kind, job in jobs:
+            arn = job.get("job_definition")
+            actual = jobdef_revision_from_arn(arn)
+            observations.append({
+                "submission_job_id": submission["job_id"],
+                "block": submission["block"],
+                "stage": submission["stage"],
+                "job_kind": job_kind,
+                "batch_job_id": job.get("job_id"),
+                "array_index": job.get("array_index"),
+                "job_definition_arn": arn,
+                "batch_jobdef_revision": actual,
+                "reported_jobdef_revision": reported,
+                "matches_reported_revision": actual == reported,
+            })
+    return observations
+
+
 def batch_manifest(args: argparse.Namespace, spec: dict[str, Any], submissions: list[dict[str, Any]]) -> dict[str, Any]:
     batch = aws_client("batch", args.profile, args.region)
     rows = []
@@ -103,9 +134,14 @@ def batch_manifest(args: argparse.Namespace, spec: dict[str, Any], submissions: 
             "children_failed": sum(row["status"] == "FAILED" for row in children),
             "children": children,
         })
-    revisions = sorted({int(row["jobdef_revision"]) for row in submissions})
+    revision_observations = jobdef_revision_observations(rows)
+    revisions = sorted({
+        int(row["batch_jobdef_revision"])
+        for row in revision_observations
+        if row["batch_jobdef_revision"] is not None
+    })
     names = [f"picard-covid-regime14-clean-air-bridge-v1:{rev}" for rev in revisions]
-    jobdefs = batch.describe_job_definitions(jobDefinitions=names)["jobDefinitions"]
+    jobdefs = batch.describe_job_definitions(jobDefinitions=names)["jobDefinitions"] if names else {"jobDefinitions": []}
     jobdef_rows = []
     for jobdef in sorted(jobdefs, key=lambda row: int(row["revision"])):
         image = str((jobdef.get("containerProperties") or {}).get("image") or "")
@@ -120,6 +156,13 @@ def batch_manifest(args: argparse.Namespace, spec: dict[str, Any], submissions: 
         })
     requested = sorted(set(revisions))
     returned = sorted(int(row["revision"]) for row in jobdef_rows)
+    missing_identity = [row for row in revision_observations if row["batch_jobdef_revision"] is None]
+    mismatched_revisions = [
+        row
+        for row in revision_observations
+        if row["batch_jobdef_revision"] is not None and not row["matches_reported_revision"]
+    ]
+    job_definitions_match_reported = bool(revision_observations) and not missing_identity and not mismatched_revisions
     return {
         "schema": f"{PRODUCTION_SCHEMA_PREFIX}-batch-manifest/v1",
         "generated_at_utc": utc_now(),
@@ -140,12 +183,19 @@ def batch_manifest(args: argparse.Namespace, spec: dict[str, Any], submissions: 
         },
         "job_definition_image_readback": {
             "requested_revisions": requested,
+            "reported_revisions": sorted({int(row["jobdef_revision"]) for row in submissions}),
             "returned_revisions": returned,
             "missing_revisions": sorted(set(requested) - set(returned)),
             "unexpected_revisions": sorted(set(returned) - set(requested)),
-            "all_images_match_campaign_digest": requested == returned and all(
-                row["matches_campaign_digest"] for row in jobdef_rows
+            "missing_batch_job_definition_observations": missing_identity,
+            "reported_revision_mismatches": mismatched_revisions,
+            "batch_job_definitions_match_reported_revisions": job_definitions_match_reported,
+            "all_images_match_campaign_digest": (
+                requested == returned
+                and job_definitions_match_reported
+                and all(row["matches_campaign_digest"] for row in jobdef_rows)
             ),
+            "revision_observations": revision_observations,
             "rows": jobdef_rows,
         },
     }

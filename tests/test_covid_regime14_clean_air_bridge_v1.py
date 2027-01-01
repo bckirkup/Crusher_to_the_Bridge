@@ -346,6 +346,12 @@ def test_regime14_reexec_scientific_gate_evidence_is_terminal_and_exact() -> Non
     assert manifest["totals"]["child_status_counts"] == {"SUCCEEDED": 25}
     assert manifest["totals"]["attempt_count"] == 25
     assert manifest["job_definition_image_readback"]["all_images_match_campaign_digest"] is True
+    assert manifest["job_definition_image_readback"]["batch_job_definitions_match_reported_revisions"] is True
+    assert manifest["job_definition_image_readback"]["missing_batch_job_definition_observations"] == []
+    assert manifest["job_definition_image_readback"]["reported_revision_mismatches"] == []
+    revision_observations = manifest["job_definition_image_readback"]["revision_observations"]
+    assert {row["batch_jobdef_revision"] for row in revision_observations} == {6, 7, 8, 9, 10, 11}
+    assert all(row["matches_reported_revision"] for row in revision_observations)
     assert audit["valid"] is True
     assert audit["errors"] == []
     assert audit["artifacts_present"] == 24
