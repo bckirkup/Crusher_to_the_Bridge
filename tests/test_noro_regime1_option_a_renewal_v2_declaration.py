@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from simulation_utils.launch_gate import run_tier1_manifest_gate
+from simulation_utils.platform_complement import declared_complement
 from simulation_utils.witness_digest import canonical_json
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -301,6 +302,23 @@ def test_v2_seed_windows_are_disjoint_from_v1_and_at_least_v1_width() -> None:
     )
     for left, right in zip(ordered_windows, ordered_windows[1:]):
         assert int(left["end_seed"]) < int(right["start_seed"])
+
+
+def test_v1_v2_seed_bank_complements_match_locked_platform_declarations() -> None:
+    generators = (
+        _load_campaign_module(V1_DIR, "generate_seed_bank.py", "test_v1_seed_generator_complement"),
+        _load_v2_module("generate_seed_bank.py", "seed_generator_complement"),
+    )
+    bundles = (
+        _load_json(V1_DIR / "seed_bank.json"),
+        _load_json(V2_DIR / "seed_bank.json"),
+    )
+    for generator, bundle in zip(generators, bundles):
+        for hull, n_pax, n_crew in generator.HULL_COMPLEMENTS:
+            assert (n_pax, n_crew) == declared_complement(hull)
+            probe = bundle["renewal_boarding_banks"][hull]["probe"]
+            assert int(probe["n_pax"]) == n_pax
+            assert int(probe["n_crew"]) == n_crew
 
 
 def test_zero_epoch_probes_replay_selected_seeds_deterministically() -> None:

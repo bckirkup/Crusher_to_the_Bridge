@@ -33,6 +33,7 @@ from picard_framework.analysis.boarding_stream_probe import (  # noqa: E402
 )
 from picard_framework.analysis.norovirus_receipt_probe import FoodReceiptStreamProbe  # noqa: E402
 from picard_framework.analysis.pre_voyage_seed_bank import SeedScanWindow, scan_seed_bank  # noqa: E402
+from simulation_utils.platform_complement import declared_complement  # noqa: E402
 from simulation_utils.witness_digest import canonical_json  # noqa: E402
 
 BUNDLE_SCHEMA_VERSION = "crusher/noro-regime1-option-a-renewal-v2-seed-bank-bundle/v1"
@@ -47,12 +48,16 @@ FOOD_SCAN_WINDOWS: tuple[SeedScanWindow, ...] = (
     SeedScanWindow("null", 445001, 450000, 2),
 )
 
-HULL_COMPLEMENTS: tuple[tuple[str, int, int], ...] = (
-    ("expedition_cruise_450", 300, 150),
-    ("classic_cruise_1900", 1340, 560),
-    ("spirit_cruise_3000", 2100, 900),
-    ("explorer_seas_06", 3245, 1183),
-    ("mega_cruise_5000", 5000, 2000),
+HULL_LABELS: tuple[str, ...] = (
+    "expedition_cruise_450",
+    "classic_cruise_1900",
+    "spirit_cruise_3000",
+    "explorer_seas_06",
+    "mega_cruise_5000",
+)
+HULL_COMPLEMENTS: tuple[tuple[str, int, int], ...] = tuple(
+    (hull_label, *declared_complement(hull_label))
+    for hull_label in HULL_LABELS
 )
 
 BOARDING_SCAN_WINDOWS_BY_HULL: dict[str, tuple[SeedScanWindow, ...]] = {

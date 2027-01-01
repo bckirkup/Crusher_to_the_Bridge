@@ -12,6 +12,8 @@ import pytest
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 
+from simulation_utils.repo_scratch import repo_scratch_prefix  # noqa: E402
+
 
 class TestDashboardImports:
     def test_dashboard_module_imports(self) -> None:
@@ -492,6 +494,7 @@ class TestShipSpecOverrides:
         }
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".json", delete=False, dir=REPO_ROOT,
+            prefix=repo_scratch_prefix(),
         ) as fh:
             json.dump(preset, fh)
             path = fh.name
