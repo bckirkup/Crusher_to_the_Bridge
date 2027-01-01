@@ -3179,7 +3179,7 @@ def _seed_legacy_infections(
             n_init = prof.get("initial_infected", 1) or 0
             candidates = [
                 a for a in engine.agents
-                if not a.is_embarkation_immune(pid)
+                if not (a.is_embarkation_immune(pid) if callable(getattr(a, 'is_embarkation_immune', None)) else bool(getattr(a, 'immune', False)))
                 and not a.is_infected_with(pid)
                 and a.infection_status != InfectionStatus.RECOVERED
             ]

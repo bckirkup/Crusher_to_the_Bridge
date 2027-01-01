@@ -1510,14 +1510,14 @@ def _host_draw_record(
         "admitted_infectious": outcome_state not in (
             STATE_CLEARED, STATE_SCREENED_OUT,
         ),
-        "incubation_days": round(float(incubation_days), 6),
-        "shedding_duration_days": round(float(shedding_duration_days), 6),
+        "incubation_days": float(incubation_days),
+        "shedding_duration_days": float(shedding_duration_days),
         "detectable_duration_days": (
-            round(float(detectable_duration_days), 6)
+            float(detectable_duration_days)
             if detectable_duration_days is not None
             else None
         ),
-        "infection_age_days": round(float(infection_age_days), 6),
+        "infection_age_days": float(infection_age_days),
         "cleared_detectable_tail": outcome_state == STATE_CLEARED,
     }
 
@@ -1550,10 +1550,10 @@ def _build_cleared_reconciliation(
     )
     return {
         "age_draw": str(spec.age_draw),
-        "detectable_duration_days": round(detectable_days, 6),
-        "shedding_duration_days": round(shedding_days, 6),
-        "post_shedding_detectable_tail_days": round(
-            max(0.0, detectable_days - shedding_days), 6,
+        "detectable_duration_days": float(detectable_days),
+        "shedding_duration_days": float(shedding_days),
+        "post_shedding_detectable_tail_days": float(
+            max(0.0, detectable_days - shedding_days),
         ),
         "drawn_total": len(records),
         "admitted_infectious_total": admitted,

@@ -3715,6 +3715,14 @@ class _DropletUnitState:
     shedder_weights: dict[int, float] = field(default_factory=dict)
 
 
+def _agent_is_embarkation_immune(agent: Any, pathogen_id: str) -> bool:
+    """Return pathogen-scoped embarkation immunity with duck-typed fallback."""
+    checker = getattr(agent, "is_embarkation_immune", None)
+    if callable(checker):
+        return bool(checker(pathogen_id))
+    return bool(getattr(agent, "immune", False))
+
+
 @dataclass(frozen=True)
 class TransmissionRuntime:
     """Optional simulation services in their historical constructor order."""
@@ -6949,7 +6957,7 @@ class TransmissionCore:
         genotype can escape it. Also written to the immune history, so standing
         immunity and immunity earned aboard read the same way downstream.
         """
-        if not agent.is_embarkation_immune(pathogen_id):
+        if not _agent_is_embarkation_immune(agent, pathogen_id):
             return None
         cached = agent.prior_genotypes.get(pathogen_id)
         if cached is None:
@@ -7080,7 +7088,7 @@ class TransmissionCore:
         an immunity that a homologous strain would not.
         """
         config = self.strain_configs.get(pathogen_id)
-        legacy = 1.0 if agent.is_embarkation_immune(pathogen_id) else 0.0
+        legacy = 1.0 if _agent_is_embarkation_immune(agent, pathogen_id) else 0.0
         legacy = max(
             legacy,
             self._unlabeled_resolution_protection(agent, pathogen_id, epoch),
@@ -7293,7 +7301,7 @@ class TransmissionCore:
         carries this very lineage, whose inoculum is absorbed rather than
         counted as a transmission event.
         """
-        if agent.is_embarkation_immune(pathogen_id) and not resident:
+        if _agent_is_embarkation_immune(agent, pathogen_id) and not resident:
             # Breakthrough: genotype-specific immunity was breached for this
             # pathogen only; clear pathogen-scoped immunity without bleeding
             # onto co-circulating pathogens (ADV-147).
@@ -12015,7 +12023,7 @@ class TransmissionCore:
     ) -> bool:
         """Whether a fixed-ring partner can still form dose this epoch."""
         return (
-            not agent.is_embarkation_immune(pathogen_id)
+            not _agent_is_embarkation_immune(agent, pathogen_id)
             and not agent.is_infected_with(pathogen_id)
             and not agent.has_departed(epoch)
             and not getattr(agent, "ashore", False)
@@ -22821,7 +22829,7 @@ class TransmissionCore:
         result = []
         challengeable = pathogen_id != "_default" and self.strain_registry is not None
         for a in occupants:
-            if a.is_embarkation_immune(pathogen_id) and not (
+            if _agent_is_embarkation_immune(a, pathogen_id) and not (
                 challengeable and self._genotype_aware(pathogen_id)
             ):
                 continue
