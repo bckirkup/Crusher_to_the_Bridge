@@ -53,8 +53,8 @@
   "analysis_inputs": [
     {
       "repo_relative_path": "campaigns/noro/regime1_prec11_v3_v1/forensic_stage2a.py",
-      "sha256": "d1da69a6339a43a675aed247e618c91d79e8223e93ed7b12286fd5e549b770a0",
-      "size_bytes": 113924
+      "sha256": "53b67f544c79f419da34031b2f3a69682809638db024784d90dbc08584a9f0b7",
+      "size_bytes": 114062
     },
     {
       "repo_relative_path": "campaigns/noro/regime1_prec11_v3_v1/design.py",

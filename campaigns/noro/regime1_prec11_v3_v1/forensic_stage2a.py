@@ -288,7 +288,10 @@ def census_by_relative_key(census_path: Path | None) -> dict[str, dict[str, Any]
     if census_path is None:
         return {}
     census = read_json(census_path)
-    return {str(row["relative_key"]): row for row in census.get("objects", [])}
+    objects = census.get("objects")
+    if not isinstance(objects, list):
+        raise ValueError(f"artifact census lacks an objects list: {census_path}")
+    return {str(row["relative_key"]): row for row in objects}
 
 
 def artifact_file_manifest(files: list[Path], artifact_root: Path) -> tuple[dict[str, dict[str, Any]], int]:

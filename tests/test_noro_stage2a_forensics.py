@@ -157,6 +157,13 @@ def test_forensic_readout_end_to_end_is_deterministic(tmp_path: Path) -> None:
     assert sum(route_shares.values()) == pytest.approx(1.0)
 
 
+def test_census_without_objects_list_fails_closed(tmp_path: Path) -> None:
+    census = tmp_path / "invalid_census.json"
+    census.write_text(json.dumps({"schema": "not-an-object-census"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="objects list"):
+        forensic.census_by_relative_key(census)
+
+
 def test_food_gate_comparison_uses_full_canonical_contract() -> None:
     rows = [
         {"stratum": stratum, "hull_label": f"hull_{index}", "posted": False}
