@@ -1,6 +1,6 @@
 # Norovirus Pre-C11 `nondegeneracy/v3` Two-Stage Campaign (`noro_regime1_prec11_v3_v1`)
 
-**Status:** `declared_pre_execution` (intentionally unpinned: `image_digest = null`, `engine_git_sha = null`, `engine_tree_sha256 = null`, `production_fanout_authorized = false`, `aws_submission_authorized_by_this_declaration = false`). Direct AWS Batch submission fails closed until post-merge container rebuild and pin certification.
+**Status:** `executed_stage2a_canary_gate_failed_no_stage2b` (`image_digest = sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a`, `engine_git_sha = 14bd9e934e0d51b471d8b9cd096c5da5ac58716d`, `engine_tree_sha256 = e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920`, `production_fanout_authorized = false`). The 74-cell Stage 2a canary passed v3 validation but failed the hard FOOD-1/sizing gate decisively; no Stage 2b array was submitted. The original declaration was intentionally unpinned and authorized no AWS submission until post-merge container rebuild and pin certification.
 
 ---
 

@@ -441,7 +441,7 @@ def _make_synthetic_cell_payload(
     }
 
 
-def test_declaration_contract_and_pre_execution_pins() -> None:
+def test_execution_pin_contract_and_terminal_lifecycle() -> None:
     design, _, _, _, _ = _load_campaign_modules()
     spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
     manifest = json.loads((CAMPAIGN_DIR / "manifest.json").read_text(encoding="utf-8"))
@@ -451,12 +451,12 @@ def test_declaration_contract_and_pre_execution_pins() -> None:
     assert spec["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v3"
     assert manifest["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v3"
     assert spec["s3_prefix"] == "campaign/noro_regime1_prec11_v3_v1/"
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert spec["image_digest"] == "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a"
+    assert spec["engine_git_sha"] == "14bd9e934e0d51b471d8b9cd096c5da5ac58716d"
+    assert spec["engine_tree_sha256"] == "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920"
     assert spec["require_image_digest"] is True
     assert spec["require_engine_tree_sha256"] is True
-    assert spec["lifecycle_status"] == "declared_pre_execution"
+    assert spec["lifecycle_status"] == "executed_stage2a_canary_gate_failed_no_stage2b"
 
     lock = spec["execution_lock"]
     assert lock["production_fanout_authorized"] is False
@@ -991,9 +991,9 @@ def test_live_one_epoch_smoke_and_launch_gates(tmp_path: Path) -> None:
     )
 
     spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
-    unpinned_t1 = run_tier1_manifest_gate(spec, "renewal_boarding_active", campaign_dir=CAMPAIGN_DIR, repo_root=REPO_ROOT)
-    assert unpinned_t1.passed is False
-    assert [c.name for c in unpinned_t1.checks if not c.passed] == ["manifest_pins"]
+    pinned_t1 = run_tier1_manifest_gate(spec, "renewal_boarding_active", campaign_dir=CAMPAIGN_DIR, repo_root=REPO_ROOT)
+    assert pinned_t1.passed is True
+    assert [c.name for c in pinned_t1.checks if not c.passed] == []
 
     pinned = copy.deepcopy(spec)
     pinned["image_digest"] = "sha256:" + "a" * 64
@@ -1090,6 +1090,7 @@ def test_production_submit_uses_receipt_allocation_and_runtime_block_args(
     design, _, _, _, _ = _load_campaign_modules()
     launcher = _load_launcher_module()
     spec = copy.deepcopy(json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8")))
+    spec["lifecycle_status"] = "declared_pre_execution"
     spec["image_digest"] = "sha256:" + "a" * 64
     spec["engine_git_sha"] = "b" * 40
     spec["engine_tree_sha256"] = "c" * 64
@@ -1196,3 +1197,22 @@ def test_resized_production_reducer_reads_custom_matrix_and_rejects_default_matr
     assert report["evaluation"]["observed_cells"] == 1
     assert report["evaluation"]["expected_cells"] == len(scaled_matrix)
     assert report["execution_stage"] == "stage2b"
+
+def test_stage2a_execution_evidence_mapping_covers_exact_panel() -> None:
+    evidence = _load_module(
+        CAMPAIGN_DIR / "execution_evidence.py",
+        "noro_regime1_prec11_v3_v1_execution_evidence",
+    )
+    spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
+    submissions = json.loads((CAMPAIGN_DIR / "receipts" / "stage2a_submissions.json").read_text(encoding="utf-8"))
+
+    operational, arrays = evidence.submission_targets(spec, submissions)
+    assert sorted(operational) == [0, 50, 60, 70]
+    assert sorted(arrays) == evidence.STAGE2A_INDEXES
+    assert len(arrays) == 74
+    assert arrays[0]["expected_batch_identity"].endswith(":0")
+
+    keys = evidence.expected_keys(spec)
+    assert len(keys) == 148
+    assert sum(row["kind"] == "primary_json" for row in keys.values()) == 74
+    assert sum(row["kind"] == "evidence_zip" for row in keys.values()) == 74

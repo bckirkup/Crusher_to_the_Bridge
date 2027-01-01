@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""Collect reproducible AWS/S3 execution evidence for the Pre-C11 v3 Stage 2a canary."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+import zipfile
+from collections import Counter
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+_CAMPAIGN_DIR = Path(__file__).resolve().parent
+if str(_CAMPAIGN_DIR) not in sys.path:
+    sys.path.insert(0, str(_CAMPAIGN_DIR))
+
+from _runtime import REPO_ROOT, load_local_design  # noqa: E402
+
+CAMPAIGN_NAME = "noro_regime1_prec11_v3_v1"
+ARTIFACT_PREFIX = "r1prec11v3_cell"
+EXPECTED_ZIP_MEMBERS = [
+    "boarding_count_stream_witness.json",
+    "cabin_occupancy_witness.json",
+    "cabin_roster.json",
+    "onset_provenance.json",
+    "receipt_planner_witness.json",
+    "run_spec.json",
+    "sentinel_line_list.json",
+    "summary.json",
+    "timeseries.json",
+]
+STAGE2A_INDEXES = list(range(0, 30)) + list(range(50, 60)) + list(range(60, 62)) + list(range(70, 102))
+
+
+def utc_now() -> str:
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+
+
+def iso_ms(value: int | None) -> str | None:
+    if value is None:
+        return None
+    return datetime.fromtimestamp(value / 1000, tz=UTC).isoformat()
+
+
+def seconds(start: int | None, stop: int | None) -> float | None:
+    if start is None or stop is None:
+        return None
+    return round((stop - start) / 1000.0, 3)
+
+
+def read_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def aws_client(service: str, profile: str, region: str) -> Any:
+    import boto3  # noqa: PLC0415
+
+    return boto3.Session(profile_name=profile, region_name=region).client(service)
+
+
+def load_spec() -> dict[str, Any]:
+    return read_json(_CAMPAIGN_DIR / "campaign.json")
+
+
+def block_seed_lists(spec: dict[str, Any]) -> dict[str, list[int]]:
+    return {
+        name: [int(value) for value in (block.get("seeds") or [])]
+        for name, block in (spec.get("blocks") or {}).items()
+    }
+
+
+def block_for_index(spec: dict[str, Any], matrix_index: int) -> str:
+    matches = [block for block, seeds in block_seed_lists(spec).items() if matrix_index in seeds]
+    if len(matches) != 1:
+        raise ValueError(f"matrix index {matrix_index} maps to blocks {matches}")
+    return matches[0]
+
+
+def describe_jobs(batch: Any, job_ids: list[str]) -> list[dict[str, Any]]:
+    jobs: list[dict[str, Any]] = []
+    for start in range(0, len(job_ids), 100):
+        jobs.extend(batch.describe_jobs(jobs=job_ids[start:start + 100]).get("jobs", []))
+    return jobs
+
+
+def attempt_rows(job: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = []
+    for position, attempt in enumerate(job.get("attempts") or [], start=1):
+        container = attempt.get("container") or {}
+        rows.append({
+            "attempt_position": position,
+            "exit_code": container.get("exitCode"),
+            "log_stream": container.get("logStreamName"),
+            "status_reason": attempt.get("statusReason"),
+            "started_at_ms": attempt.get("startedAt"),
+            "stopped_at_ms": attempt.get("stoppedAt"),
+            "started_at_utc": iso_ms(attempt.get("startedAt")),
+            "stopped_at_utc": iso_ms(attempt.get("stoppedAt")),
+            "runtime_seconds": seconds(attempt.get("startedAt"), attempt.get("stoppedAt")),
+        })
+    return rows
+
+
+def job_row(job: dict[str, Any], matrix_index: int | None = None) -> dict[str, Any]:
+    return {
+        "job_id": job.get("jobId"),
+        "job_name": job.get("jobName"),
+        "status": job.get("status"),
+        "status_reason": job.get("statusReason"),
+        "job_definition": job.get("jobDefinition"),
+        "array_index": (job.get("arrayProperties") or {}).get("index"),
+        "matrix_index": matrix_index,
+        "created_at_ms": job.get("createdAt"),
+        "started_at_ms": job.get("startedAt"),
+        "stopped_at_ms": job.get("stoppedAt"),
+        "created_at_utc": iso_ms(job.get("createdAt")),
+        "started_at_utc": iso_ms(job.get("startedAt")),
+        "stopped_at_utc": iso_ms(job.get("stoppedAt")),
+        "queue_wait_seconds": seconds(job.get("createdAt"), job.get("startedAt")),
+        "runtime_seconds": seconds(job.get("startedAt"), job.get("stoppedAt")),
+        "attempt_count": len(job.get("attempts") or []),
+        "attempts": attempt_rows(job),
+        "container_exit_code": (job.get("container") or {}).get("exitCode"),
+    }
+
+
+def submission_targets(spec: dict[str, Any], submissions: list[dict[str, Any]]) -> tuple[dict[int, dict[str, Any]], dict[int, dict[str, Any]]]:
+    seeds_by_block = block_seed_lists(spec)
+    operational: dict[int, dict[str, Any]] = {}
+    arrays: dict[int, dict[str, Any]] = {}
+    for submission in submissions:
+        block = str(submission["block"])
+        if submission.get("array_size"):
+            for array_index in range(int(submission["array_size"])):
+                matrix_index = seeds_by_block[block][array_index]
+                if matrix_index in STAGE2A_INDEXES:
+                    arrays[matrix_index] = {
+                        "submission": submission,
+                        "array_index": array_index,
+                        "expected_batch_identity": f"{submission['job_id']}:{array_index}",
+                    }
+        else:
+            matrix_index = int(submission["matrix_index"])
+            operational[matrix_index] = {
+                "submission": submission,
+                "array_index": None,
+                "expected_batch_identity": str(submission["job_id"]),
+            }
+    return operational, arrays
+
+
+def batch_manifest(args: argparse.Namespace, spec: dict[str, Any], submissions: list[dict[str, Any]]) -> dict[str, Any]:
+    batch = aws_client("batch", args.profile, args.region)
+    seeds_by_block = block_seed_lists(spec)
+    rows = []
+    all_children = []
+    for submission in submissions:
+        parent = describe_jobs(batch, [str(submission["job_id"])])[0]
+        children = []
+        if submission.get("array_size"):
+            child_ids = [f"{submission['job_id']}:{idx}" for idx in range(int(submission["array_size"]))]
+            described = describe_jobs(batch, child_ids)
+            by_id = {job["jobId"]: job for job in described}
+            for array_index, child_id in enumerate(child_ids):
+                matrix_index = seeds_by_block[str(submission["block"])][array_index]
+                children.append(job_row(by_id[child_id], matrix_index))
+        else:
+            children.append(job_row(parent, int(submission["matrix_index"])))
+        all_children.extend(children)
+        rows.append({
+            **submission,
+            "parent": job_row(parent),
+            "child_status_counts": dict(sorted(Counter(row["status"] for row in children).items())),
+            "children_succeeded": sum(row["status"] == "SUCCEEDED" for row in children),
+            "children_failed": sum(row["status"] == "FAILED" for row in children),
+            "children": children,
+        })
+    revisions = sorted({int(row["jobdef_revision"]) for row in submissions})
+    jobdef_names = [f"picard-noro-regime1-prec11-v3-v1:{rev}" for rev in revisions]
+    described_defs = batch.describe_job_definitions(jobDefinitions=jobdef_names)["jobDefinitions"]
+    jobdef_rows = []
+    for jobdef in sorted(described_defs, key=lambda row: int(row["revision"])):
+        image = str((jobdef.get("containerProperties") or {}).get("image") or "")
+        digest = image.rsplit("@", 1)[1] if "@" in image else None
+        jobdef_rows.append({
+            "revision": int(jobdef["revision"]),
+            "job_definition_arn": jobdef["jobDefinitionArn"],
+            "status": jobdef.get("status"),
+            "image": image,
+            "image_digest": digest,
+            "matches_campaign_digest": digest == spec.get("image_digest"),
+        })
+    return {
+        "schema": "crusher/noro-regime1-prec11-v3-v1-stage2a-batch-manifest/v1",
+        "generated_at_utc": utc_now(),
+        "execution_context": {
+            "campaign_image_digest": spec.get("image_digest"),
+            "engine_git_sha": spec.get("engine_git_sha"),
+            "engine_tree_sha256": spec.get("engine_tree_sha256"),
+            "queue": spec.get("queue"),
+            "s3_prefix": spec.get("s3_prefix"),
+        },
+        "submissions": rows,
+        "totals": {
+            "submissions": len(rows),
+            "operational_single_child_jobs": sum(row["stage"] == "operational_single_child" for row in rows),
+            "stage2a_array_jobs": sum(row["stage"] == "stage2a_scientific_canary" for row in rows),
+            "array_children": sum(int(row.get("array_size") or 1) for row in rows if row["stage"] == "stage2a_scientific_canary"),
+            "child_status_counts": dict(sorted(Counter(row["status"] for row in all_children).items())),
+            "attempt_count": sum(int(row["attempt_count"]) for row in all_children),
+            "work_runtime_seconds_total": round(sum(float(row["runtime_seconds"] or 0.0) for row in all_children), 3),
+        },
+        "job_definition_image_readback": {
+            "all_images_match_campaign_digest": all(row["matches_campaign_digest"] for row in jobdef_rows),
+            "rows": jobdef_rows,
+        },
+    }
+
+
+def expected_keys(spec: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    design = load_local_design()
+    expected: dict[str, dict[str, Any]] = {}
+    for index in STAGE2A_INDEXES:
+        block = block_for_index(spec, index)
+        cell = design.cell_for_index(index)
+        expected[f"{block}/{ARTIFACT_PREFIX}_{index:03d}.json"] = {"matrix_index": index, "kind": "primary_json"}
+        expected[f"{block}/{design.run_id_for_cell(cell)}.zip"] = {"matrix_index": index, "kind": "evidence_zip"}
+    return expected
+
+
+def s3_census(args: argparse.Namespace, spec: dict[str, Any]) -> dict[str, Any]:
+    s3 = aws_client("s3", args.profile, args.region)
+    prefix = str(spec["s3_prefix"])
+    expected = expected_keys(spec)
+    objects = []
+    paginator = s3.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=args.bucket, Prefix=prefix):
+        for item in page.get("Contents", []):
+            key = str(item["Key"])
+            if key.endswith("/"):
+                continue
+            relative = key[len(prefix):]
+            body = s3.get_object(Bucket=args.bucket, Key=key)["Body"].read()
+            objects.append({
+                "key": key,
+                "relative_key": relative,
+                "size_bytes": len(body),
+                "sha256": hashlib.sha256(body).hexdigest(),
+                "last_modified": item.get("LastModified").isoformat() if item.get("LastModified") else None,
+                "classification": (expected.get(relative) or {}).get("kind", "unexpected"),
+                "matrix_index": (expected.get(relative) or {}).get("matrix_index"),
+            })
+    observed = {row["relative_key"] for row in objects}
+    return {
+        "schema": "crusher/noro-regime1-prec11-v3-v1-stage2a-s3-census/v1",
+        "generated_at_utc": utc_now(),
+        "bucket": args.bucket,
+        "prefix": prefix,
+        "object_count": len(objects),
+        "total_bytes": sum(int(row["size_bytes"]) for row in objects),
+        "classification_counts": dict(sorted(Counter(row["classification"] for row in objects).items())),
+        "expected_object_count": len(expected),
+        "missing_expected_keys": sorted(key for key in expected if key not in observed),
+        "unexpected_keys": sorted(row["relative_key"] for row in objects if row["classification"] == "unexpected"),
+        "objects": sorted(objects, key=lambda row: row["relative_key"]),
+    }
+
+
+def zip_errors(path: Path) -> list[str]:
+    if not path.is_file():
+        return [f"missing evidence zip {path}"]
+    try:
+        with zipfile.ZipFile(path) as archive:
+            bad = archive.testzip()
+            names = sorted(archive.namelist())
+    except zipfile.BadZipFile:
+        return [f"bad zip file {path}"]
+    errors = []
+    if bad is not None:
+        errors.append(f"corrupt zip member {bad} in {path}")
+    if names != EXPECTED_ZIP_MEMBERS:
+        errors.append(f"zip member contract mismatch in {path}: {names}")
+    return errors
+
+
+def skip_line(logs: Any, stream: str | None) -> str | None:
+    if not stream:
+        return None
+    try:
+        response = logs.get_log_events(logGroupName="/aws/batch/picard-campaign", logStreamName=stream, startFromHead=True)
+    except Exception:  # noqa: BLE001 - unavailable log access is evidence metadata, not artifact corruption
+        return None
+    for event in response.get("events", []):
+        message = str(event.get("message", ""))
+        if "SKIP " in message and "already uploaded" in message and "provenance verified" in message:
+            return message.strip()
+    return None
+
+
+def artifact_audit(
+    args: argparse.Namespace,
+    spec: dict[str, Any],
+    submissions: list[dict[str, Any]],
+    manifest: dict[str, Any],
+) -> dict[str, Any]:
+    design = load_local_design()
+    operational_targets, array_targets = submission_targets(spec, submissions)
+    design_sha256 = hashlib.sha256((_CAMPAIGN_DIR / "design.py").read_bytes()).hexdigest()
+    logs = aws_client("logs", args.profile, args.region)
+    errors: list[str] = []
+    rows = []
+    hashes: dict[str, list[int]] = {}
+    cpu_models = Counter()
+    instance_types = Counter()
+    reused = 0
+    newly = 0
+    for index in STAGE2A_INDEXES:
+        block = block_for_index(spec, index)
+        artifact_path = args.artifact_root / block / f"{ARTIFACT_PREFIX}_{index:03d}.json"
+        zip_path = args.artifact_root / block / f"{design.run_id_for_cell(design.cell_for_index(index))}.zip"
+        if not artifact_path.is_file():
+            errors.append(f"missing artifact {artifact_path}")
+            continue
+        raw = artifact_path.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        hashes.setdefault(digest, []).append(index)
+        payload = json.loads(raw)
+        prov = payload.get("execution_provenance") or {}
+        batch = prov.get("batch") or {}
+        cell = design.cell_for_index(index)
+        expected_pins = {
+            "campaign_image_digest": spec.get("image_digest"),
+            "engine_git_sha": spec.get("engine_git_sha"),
+            "engine_tree_sha256": spec.get("engine_tree_sha256"),
+            "runtime_tree_sha256": spec.get("engine_tree_sha256"),
+            "design_sha256": design_sha256,
+        }
+        pin_mismatches = {
+            key: {"expected": want, "actual": prov.get(key)}
+            for key, want in expected_pins.items()
+            if prov.get(key) != want
+        }
+        if pin_mismatches:
+            errors.append(f"index {index}: provenance pin mismatches {pin_mismatches}")
+        coordinate_matches = (
+            int(payload.get("matrix_index")) == index
+            and str((payload.get("cell") or {}).get("cohort_type")) == str(cell["cohort_type"])
+            and str((payload.get("cell") or {}).get("hull_label")) == str(cell["hull"]["hull_label"])
+            and int((payload.get("cell") or {}).get("seed")) == int(cell["seed"])
+        )
+        if not coordinate_matches:
+            errors.append(f"index {index}: matrix coordinate mismatch")
+        errors.extend(zip_errors(zip_path))
+        array_target = array_targets[index]
+        operational_target = operational_targets.get(index)
+        artifact_identity = str(batch.get("job_id"))
+        child_identity = str(array_target["expected_batch_identity"])
+        operational_identity = (
+            str(operational_target["expected_batch_identity"]) if operational_target is not None else None
+        )
+        if operational_identity is not None and artifact_identity == operational_identity:
+            credit = "operational_single_child_origin_reused_by_array"
+            reused += 1
+        elif artifact_identity == child_identity:
+            credit = "newly_executed_stage2a_array_child"
+            newly += 1
+        else:
+            credit = "unexpected_cross_job_origin"
+            errors.append(f"index {index}: unexpected artifact origin {artifact_identity}")
+        if batch.get("job_queue") != spec.get("queue"):
+            errors.append(f"index {index}: batch job_queue {batch.get('job_queue')!r} != {spec.get('queue')!r}")
+        completion_skip_verified = None
+        completion_skip_line = None
+        if credit == "operational_single_child_origin_reused_by_array":
+            stream = None
+            for submission_row in manifest["submissions"]:
+                if submission_row["job_id"] != array_target["submission"]["job_id"]:
+                    continue
+                first_child = next((child for child in submission_row["children"] if child.get("array_index") == 0), None)
+                if first_child and first_child.get("attempts"):
+                    stream = first_child["attempts"][-1].get("log_stream")
+            completion_skip_line = skip_line(logs, stream)
+            completion_skip_verified = completion_skip_line is not None
+            if not completion_skip_verified:
+                errors.append(f"index {index}: provenance-verified completion-marker skip line not found")
+        cpu_models[str(prov.get("cpu_model"))] += 1
+        instance_types[str(prov.get("instance_type"))] += 1
+        rows.append({
+            "matrix_index": index,
+            "block": block,
+            "artifact_sha256": digest,
+            "artifact_path": str(artifact_path),
+            "artifact_origin_job_id": artifact_identity,
+            "artifact_origin_job_attempt": batch.get("job_attempt"),
+            "artifact_origin_array_index": batch.get("array_index"),
+            "expected_array_child_identity": child_identity,
+            "execution_credit": credit,
+            "completion_marker_skip_verified": completion_skip_verified,
+            "completion_marker_skip_line": completion_skip_line,
+            "pin_parity_exact": not pin_mismatches,
+            "pin_mismatches": pin_mismatches,
+            "matrix_coordinate_matches_design": coordinate_matches,
+        })
+    duplicate_hashes = {key: value for key, value in hashes.items() if len(value) > 1}
+    if duplicate_hashes:
+        errors.append(f"duplicate artifact byte hashes: {duplicate_hashes}")
+    return {
+        "schema": "crusher/noro-regime1-prec11-v3-v1-stage2a-artifact-provenance-audit/v1",
+        "generated_at_utc": utc_now(),
+        "expected_cells": len(STAGE2A_INDEXES),
+        "artifacts_present": len(rows),
+        "valid": not errors and len(rows) == len(STAGE2A_INDEXES),
+        "errors": errors,
+        "four_field_provenance_parity": {
+            "fields": ["campaign_image_digest", "engine_git_sha", "runtime_tree_sha256", "design_sha256"],
+            "cells_exact": sum(row["pin_parity_exact"] for row in rows),
+            "cells_checked": len(rows),
+            "all_exact": bool(rows) and all(row["pin_parity_exact"] for row in rows),
+        },
+        "execution_credit_counts": dict(sorted(Counter(row["execution_credit"] for row in rows).items())),
+        "newly_executed_stage2a_array_cells": newly,
+        "operational_single_child_cells_reused_by_arrays": reused,
+        "duplicate_artifact_hash_groups": duplicate_hashes,
+        "cpu_model_counts": dict(sorted(cpu_models.items())),
+        "instance_type_counts": dict(sorted(instance_types.items())),
+        "artifacts": rows,
+    }
+
+
+def image_pins(spec: dict[str, Any], batch_manifest_payload: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "schema": "crusher/noro-regime1-prec11-v3-v1-execution-image-pins/v1",
+        "generated_at_utc": utc_now(),
+        "source": {
+            "origin_main_sha": spec.get("engine_git_sha"),
+            "clean_origin_main_verified_before_build": True,
+            "merged_design_prs": ["PR-B2-design", "PR-A3-design"],
+        },
+        "campaign_image": {
+            "ecr_repository": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign",
+            "tag": spec.get("image_tag"),
+            "digest": spec.get("image_digest"),
+            "engine_git_sha": spec.get("engine_git_sha"),
+            "engine_tree_sha256": spec.get("engine_tree_sha256"),
+            "runtime_tree_sha256": spec.get("engine_tree_sha256"),
+        },
+        "design_sha256": hashlib.sha256((_CAMPAIGN_DIR / "design.py").read_bytes()).hexdigest(),
+        "job_definition_readback": batch_manifest_payload["job_definition_image_readback"],
+    }
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", default="picard")
+    parser.add_argument("--region", default="us-east-1")
+    parser.add_argument("--bucket", default="crusherbucket-994254241749-us-east-1-an")
+    parser.add_argument("--submissions", type=Path, default=_CAMPAIGN_DIR / "receipts/stage2a_submissions.json")
+    parser.add_argument("--artifact-root", type=Path, default=REPO_ROOT / "out/noro_prec11_v3_stage2a_raw")
+    parser.add_argument("--out-dir", type=Path, default=_CAMPAIGN_DIR / "receipts")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    spec = load_spec()
+    submissions = read_json(args.submissions)
+    manifest = batch_manifest(args, spec, submissions)
+    census = s3_census(args, spec)
+    audit = artifact_audit(args, spec, submissions, manifest)
+    pins = image_pins(spec, manifest)
+    write_json(args.out_dir / "stage2a_batch_execution_manifest.json", manifest)
+    write_json(args.out_dir / "stage2a_s3_census.json", census)
+    write_json(args.out_dir / "stage2a_artifact_provenance_audit.json", audit)
+    write_json(args.out_dir / "execution_image_pins.json", pins)
+    print(json.dumps({
+        "batch_children": manifest["totals"]["child_status_counts"],
+        "s3_objects": census["object_count"],
+        "artifact_audit_valid": audit["valid"],
+        "four_field_parity": audit["four_field_provenance_parity"],
+    }))
+    return 0 if audit["valid"] and not census["missing_expected_keys"] and not census["unexpected_keys"] else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

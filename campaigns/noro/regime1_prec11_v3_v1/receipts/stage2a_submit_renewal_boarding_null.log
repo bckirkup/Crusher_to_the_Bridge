@@ -1,0 +1,31 @@
+launch gate PASS (noro/regime1_prec11_v3_v1:renewal_boarding_null; T1=0.13s T1.5=0.48s T2=2.44s T3=0.25s)
+wrote deploy/aws/jobdef_picard-noro-regime1-prec11-v3-v1.rendered.json
+registered picard-noro-regime1-prec11-v3-v1:7
+{
+  "jobName": "picard-noro-regime1-prec11-v3-v1-renewal_boarding_null-20270101-164602-first2-canary",
+  "jobQueue": "picard-campaign-queue",
+  "jobDefinition": "picard-noro-regime1-prec11-v3-v1:7",
+  "containerOverrides": {
+    "command": [
+      "deploy/aws/campaign_entrypoint.py",
+      "--campaign",
+      "noro/regime1_prec11_v3_v1",
+      "--s3-prefix",
+      "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_regime1_prec11_v3_v1/",
+      "--block",
+      "renewal_boarding_null",
+      "--seeds",
+      "60,61,62,63,64,65,66,67,68,69",
+      "--manifest",
+      "campaigns/noro/regime1_prec11_v3_v1/manifest.json",
+      "--pathogen-id",
+      "norwalk_gi",
+      "--epochs",
+      "176"
+    ]
+  },
+  "arrayProperties": {
+    "size": 2
+  }
+}
+submitted picard-noro-regime1-prec11-v3-v1-renewal_boarding_null-20270101-164602 -> 821b7fd6-77bc-4518-8209-5b1d42463935

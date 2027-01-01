@@ -1,0 +1,47 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "cells_present": 1,
+  "canary_cells_validated": 1,
+  "canary_nondegenerate": true,
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_regime1_prec11_v3_v1/",
+  "campaign_id": "noro_regime1_prec11_v3_v1",
+  "validation_mode": "operational",
+  "canary_layout": {
+    "operational_array_size": 5,
+    "scientific_block": "renewal_boarding_active",
+    "scientific_array_size": 32,
+    "scientific_hull_label": "expedition_cruise_450",
+    "stage2a_block_sizes": {
+      "food_receipt_positive": 30,
+      "food_receipt_null": 10,
+      "renewal_boarding_active": 32,
+      "renewal_boarding_null": 2
+    },
+    "stage2a_total_cells": 74,
+    "operational_hull_labels": [
+      "expedition_cruise_450",
+      "classic_cruise_1900",
+      "spirit_cruise_3000",
+      "explorer_seas_06",
+      "mega_cruise_5000"
+    ],
+    "launcher_min_cells_one_parameter_cell": 20
+  },
+  "expected_indexes": [
+    60
+  ],
+  "missing_indexes": [],
+  "extra_indexes": [],
+  "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v3",
+  "canary_parameter_cell": {
+    "cohort_type": "renewal_boarding_null",
+    "arm_id": "N1_hand_wash",
+    "hull_label": "expedition_cruise_450"
+  },
+  "campaign_image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+  "campaign_engine_git_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
+  "campaign_engine_tree_sha256": "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920"
+}

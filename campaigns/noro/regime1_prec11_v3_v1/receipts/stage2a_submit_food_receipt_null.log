@@ -1,0 +1,31 @@
+launch gate PASS (noro/regime1_prec11_v3_v1:food_receipt_null; T1=0.12s T1.5=0.42s T2=1.87s T3=0.20s)
+wrote deploy/aws/jobdef_picard-noro-regime1-prec11-v3-v1.rendered.json
+registered picard-noro-regime1-prec11-v3-v1:6
+{
+  "jobName": "picard-noro-regime1-prec11-v3-v1-food_receipt_null-20270101-164556-canary",
+  "jobQueue": "picard-campaign-queue",
+  "jobDefinition": "picard-noro-regime1-prec11-v3-v1:6",
+  "containerOverrides": {
+    "command": [
+      "deploy/aws/campaign_entrypoint.py",
+      "--campaign",
+      "noro/regime1_prec11_v3_v1",
+      "--s3-prefix",
+      "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_regime1_prec11_v3_v1/",
+      "--block",
+      "food_receipt_null",
+      "--seeds",
+      "50,51,52,53,54,55,56,57,58,59",
+      "--manifest",
+      "campaigns/noro/regime1_prec11_v3_v1/manifest.json",
+      "--pathogen-id",
+      "norwalk_gi",
+      "--epochs",
+      "176"
+    ]
+  },
+  "arrayProperties": {
+    "size": 10
+  }
+}
+submitted picard-noro-regime1-prec11-v3-v1-food_receipt_null-20270101-164556 -> 3859c2eb-93b0-4be5-923a-daf0cad6e2b2
