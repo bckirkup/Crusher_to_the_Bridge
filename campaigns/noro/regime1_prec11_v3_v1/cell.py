@@ -16,6 +16,7 @@ stack (PRs #1676 & #1678):
 from __future__ import annotations
 
 import argparse
+import base64
 import copy
 import json
 import os
@@ -61,12 +62,16 @@ _C7 = _base._C7
 _C10 = _base._C10
 
 
-def _resolve_matrix(allocation_json: Path | None) -> list[dict[str, Any]]:
+def _resolve_matrix(
+    allocation_json: Path | None,
+    allocation_payload_b64: str | None = None,
+) -> list[dict[str, Any]]:
+    if allocation_payload_b64 is not None:
+        raw = json.loads(base64.urlsafe_b64decode(allocation_payload_b64.encode("ascii")))
+        return _design.build_matrix(_design.coerce_boarding_allocation_document(raw))
     if allocation_json is None:
         return _design.MATRIX
-    raw = json.loads(allocation_json.read_text(encoding="utf-8"))
-    allocation = raw.get("boarding_allocation", raw) if isinstance(raw, dict) else raw
-    return _design.build_matrix(allocation)
+    return _design.build_matrix(_design.load_boarding_allocation_json(allocation_json))
 
 
 def build_spec(
@@ -297,8 +302,9 @@ def run_cell(
     epochs_override: int | None = None,
     evidence_artifact: Path | None = None,
     allocation_json: Path | None = None,
+    allocation_payload_b64: str | None = None,
 ) -> tuple[Path, Path]:
-    matrix = _resolve_matrix(allocation_json)
+    matrix = _resolve_matrix(allocation_json, allocation_payload_b64)
     cell = _design.cell_for_index(index, matrix=matrix)
     run_id = _design.run_id_for_cell(cell)
     json_path = Path(resolve_child_path(str(out_dir), f"r1prec11v3_cell_{index:03d}.json"))
@@ -457,7 +463,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional Stage-2a-sized per-hull boarding allocation JSON for Stage 2b.",
     )
-    return parser.parse_args(argv)
+    parser.add_argument(
+        "--allocation-payload-b64",
+        default=None,
+        help="URL-safe base64 Stage 2b allocation payload supplied at Batch submission time.",
+    )
+    args = parser.parse_args(argv)
+    if args.allocation_json is not None and args.allocation_payload_b64 is not None:
+        parser.error("--allocation-json and --allocation-payload-b64 are mutually exclusive")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -476,6 +490,7 @@ def main(argv: list[str] | None = None) -> int:
         epochs_override=args.epochs_override,
         evidence_artifact=args.evidence_artifact,
         allocation_json=args.allocation_json,
+        allocation_payload_b64=args.allocation_payload_b64,
     )
     print(f"index {args.matrix_index} -> {json_path} {zip_path}")
     return 0

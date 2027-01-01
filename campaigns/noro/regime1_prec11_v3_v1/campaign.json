@@ -57,7 +57,9 @@
         5,
         32
       ]
-    }
+    },
+    "production_receipt_allocation_path": "stage2a_decision_gate.stage2b_replicate_sizing.recommended_stage2b_boarding_allocation",
+    "production_allocation_block_arg": "stage2b_allocation_json"
   },
   "readout": "campaigns/noro/regime1_prec11_v3_v1/reduce.py",
   "canary": {
@@ -478,5 +480,6 @@
     "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v3",
     "aws_submission_authorized_by_this_declaration": false,
     "production_fanout_authorized_by_this_declaration": false
-  }
+  },
+  "runtime_block_args": true
 }

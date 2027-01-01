@@ -73,7 +73,7 @@ All Stage 2a indexes (`0..29`, `50..59`, `60..61`, `70..101`) are placed as an *
 ### Stage 2b — Powered 5-Hull Production (Configurable Per-Hull `N`)
 
 - **Default Matrix:** 268 cells total (50 food pos + 10 food null + 10 boarding null + 198 active boarding: `expedition_cruise_450` 40/20 = 60, `classic_cruise_1900` 28/14 = 42, `spirit_cruise_3000` 24/12 = 36, `explorer_seas_06` 20/10 = 30, `mega_cruise_5000` 20/10 = 30).
-- **Dynamic Scaling:** `design.build_matrix(boarding_allocation=...)`, `cell.py --allocation-json`, and `entry.py` (`block["stage2b_allocation_file"]`) scale per-hull active boarding counts directly from Stage 2a's empirical `recommended_stage2b_allocation` up to 600 banked active cells (670 total) without shifting indexes `0..101`.
+- **Dynamic Scaling:** `design.build_matrix(boarding_allocation=...)` scales per-hull active boarding counts directly from Stage 2a's empirical `recommended_stage2b_boarding_allocation` up to 600 banked active cells (670 total) without shifting indexes `0..101`. Production submission freezes that receipt-derived allocation into audited runtime block args; `entry.py` resolves the scaled Batch indexes and passes a base64 allocation payload to `cell.py`. Host-side validation/reduction use `--allocation-json` with the same allocation document or the enclosing Stage 2a receipt.
 - **Stage 2b Production Acceptance Criteria (`stage_gate.evaluate_stage2b_production_criteria`):**
   - `>= 10` strict passenger-posted voyages on **every** hull (`0` zero-posting hulls).
   - Fleet-pooled `A5_posted` in `[2.0, 4.5]` with 95% CI half-width `<= 0.75` (`0` dropped `+inf` draws).
