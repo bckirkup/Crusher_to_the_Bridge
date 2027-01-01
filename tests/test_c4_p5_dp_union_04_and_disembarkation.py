@@ -104,6 +104,32 @@ def _operative_milestone_days(run_spec: dict[str, Any]) -> list[int]:
     return [int(row["voyage_day"]) for row in milestones]
 
 
+def test_assay_controls_without_predicate_retain_design_clinical_default() -> None:
+    assay_controls = {
+        "pcr_sensitivity_mode": "ct_coupled_probit",
+        "pcr_ct_coupled": True,
+        "post_day21_rna_clearance_tail": True,
+        "puhach_viable_exponent": 0.2403,
+        "within_host_correlation": 0.5,
+    }
+    inherited = build_dp_union_04_run_spec(
+        theta=1e7,
+        seed=20200205,
+        num_epochs=1,
+        repo_root=REPO,
+        arm_controls=assay_controls,
+    )
+    explicit_legacy = build_dp_union_04_run_spec(
+        theta=1e7,
+        seed=20200205,
+        num_epochs=1,
+        repo_root=REPO,
+        arm_controls={**assay_controls, "subclinical_predicate_mode": "legacy"},
+    )
+    assert inherited["config_overrides"]["syndromic"]["subclinical_predicate_mode"] == "clinical_only"
+    assert "subclinical_predicate_mode" not in explicit_legacy["config_overrides"]["syndromic"]
+
+
 def test_feb19_21_control_wires_operative_voyage_and_off_is_exactly_inert() -> None:
     absent = build_dp_union_04_run_spec(theta=1e7, seed=20200205, num_epochs=1, repo_root=REPO)
     explicit_false = build_dp_union_04_run_spec(

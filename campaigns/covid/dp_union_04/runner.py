@@ -227,18 +227,8 @@ def apply_arm_controls_to_run_spec(
     cfg_ov = raw.setdefault("config_overrides", {})
     syn_ov = cfg_ov.setdefault("syndromic", {})
     mode = arm_controls.get("subclinical_predicate_mode")
-    arm23_bundle_locked = mode is None and all(
-        token in arm_controls
-        for token in (
-            "pcr_sensitivity_mode",
-            "pcr_ct_coupled",
-            "post_day21_rna_clearance_tail",
-            "puhach_viable_exponent",
-            "within_host_correlation",
-        )
-    )
-    if mode == "legacy" or arm23_bundle_locked:
-        # Frozen Arm 2+3 factorial vectors encode their legacy baseline by
+    if mode == "legacy":
+        # Frozen factorial control vectors encode the legacy baseline by
         # omission. Keep that omission bit-identical instead of inheriting the
         # clinical-only DP-UNION-04 default.
         syn_ov.pop("subclinical_predicate_mode", None)

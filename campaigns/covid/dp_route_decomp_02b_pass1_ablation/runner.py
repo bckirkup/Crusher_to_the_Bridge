@@ -20,6 +20,7 @@ from campaigns.covid.dp_route_decomp_02b_pass1_ablation import (  # noqa: E402
     ARM_IDS,
     CAMPAIGN_ID,
     CONTROL_ARM_ID,
+    NON_SERIALIZED_FROZEN_CONTROL_TOKENS,
     PASS1_DISEMBARK_ARM_ID,
     SEEDS,
     STRATUM,
@@ -111,7 +112,9 @@ def resolve_ablation_arm_controls(
         raise ValueError(f"unknown ablation arm {arm_id!r}; allowed: {ARM_IDS}")
     expected = ARM_CONTROLS[arm_id]
     explicit = dict(explicit_controls or {})
-    allowed = set(ARM_CONTROLS[PASS1_DISEMBARK_ARM_ID])
+    allowed = set(ARM_CONTROLS[PASS1_DISEMBARK_ARM_ID]) - set(
+        NON_SERIALIZED_FROZEN_CONTROL_TOKENS,
+    )
     unknown = sorted(set(explicit) - allowed)
     if unknown:
         raise ValueError(f"unknown ablation control token(s): {unknown}")
