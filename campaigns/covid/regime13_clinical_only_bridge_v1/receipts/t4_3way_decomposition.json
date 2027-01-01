@@ -1,0 +1,1452 @@
+{
+  "schema": "crusher/covid-regime13-t4-3way-decomposition/v1",
+  "campaign_id": "COVID-REGIME13-CLINICAL-ONLY-BRIDGE-V1",
+  "source_mode": "s3_archived_cells_readonly",
+  "zero_new_simulations": true,
+  "through_day": 31,
+  "pre_day31_through_day": 30,
+  "pooled_in_band_removed": true,
+  "pooled_diagnostic_only": true,
+  "owner_decision_table_crosswalk_variants": [],
+  "firewall": {
+    "theta_selection_performed": false,
+    "gm_blind_val_02_sealed": true,
+    "held_out_targets_excluded": true
+  },
+  "blocks": {
+    "clinical_only_end34_disembark_t1944": {
+      "block_id": "clinical_only_end34_disembark_t1944",
+      "theta": 1944.0,
+      "cells_loaded": 160,
+      "founders": 69,
+      "founders_only": {
+        "day31_t4_3way": {
+          "through_day": 31,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 69,
+            "swabs_total": 195028,
+            "positives_total": 33382,
+            "currently_symptomatic_total": 22365,
+            "t4_numerator_total": 11017,
+            "positivity_pooled": 0.17116516602744222,
+            "positivity_median": 0.17248603351955308,
+            "operational_t4_pooled": 0.3300281588880235,
+            "operational_t4_median": 0.32941176470588235,
+            "numerator_counts": {
+              "subclinical": 5289,
+              "presymptomatic": 1563,
+              "true_asymptomatic": 4066,
+              "post_symptomatic_resolved": 99
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.48007624580194247,
+              "presymptomatic": 0.14187165290006354,
+              "true_asymptomatic": 0.36906598892620496,
+              "post_symptomatic_resolved": 0.008986112371789054
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4722222222222222,
+              "presymptomatic": 0.14285714285714285,
+              "true_asymptomatic": 0.37012987012987014,
+              "post_symptomatic_resolved": 0.0064516129032258064
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.1584386795278893,
+              "presymptomatic": 0.046821640405008684,
+              "true_asymptomatic": 0.12180216883350309,
+              "post_symptomatic_resolved": 0.0029656701216224314
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 69,
+            "swabs_total": 16319,
+            "positives_total": 6403,
+            "currently_symptomatic_total": 4993,
+            "t4_numerator_total": 1410,
+            "positivity_pooled": 0.3923647282308965,
+            "positivity_median": 0.39574468085106385,
+            "operational_t4_pooled": 0.22020927690145245,
+            "operational_t4_median": 0.21739130434782608,
+            "numerator_counts": {
+              "subclinical": 646,
+              "presymptomatic": 143,
+              "true_asymptomatic": 619,
+              "post_symptomatic_resolved": 2
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4581560283687943,
+              "presymptomatic": 0.10141843971631205,
+              "true_asymptomatic": 0.4390070921985816,
+              "post_symptomatic_resolved": 0.0014184397163120568
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.45454545454545453,
+              "presymptomatic": 0.10714285714285714,
+              "true_asymptomatic": 0.4230769230769231,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.10089020771513353,
+              "presymptomatic": 0.022333281274402622,
+              "true_asymptomatic": 0.09667343432765892,
+              "post_symptomatic_resolved": 0.00031235358425737937
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 69,
+            "swabs_total": 211347,
+            "positives_total": 39785,
+            "currently_symptomatic_total": 27358,
+            "t4_numerator_total": 12427,
+            "positivity_pooled": 0.18824492422414324,
+            "positivity_median": 0.1890303623898139,
+            "operational_t4_pooled": 0.31235390222445647,
+            "operational_t4_median": 0.3150074294205052,
+            "numerator_counts": {
+              "subclinical": 5935,
+              "presymptomatic": 1706,
+              "true_asymptomatic": 4685,
+              "post_symptomatic_resolved": 101
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4775891204635069,
+              "presymptomatic": 0.13728172527560956,
+              "true_asymptomatic": 0.377001689868834,
+              "post_symptomatic_resolved": 0.008127464392049569
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.47560975609756095,
+              "presymptomatic": 0.1404494382022472,
+              "true_asymptomatic": 0.3802083333333333,
+              "post_symptomatic_resolved": 0.005780346820809248
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.1491768254367224,
+              "presymptomatic": 0.04288048259394244,
+              "true_asymptomatic": 0.11775794897574463,
+              "post_symptomatic_resolved": 0.0025386452180470027
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8390599472162875,
+          "crew_positive_share_pooled": 0.16094005278371246
+        },
+        "pre_day31_positivity_and_t4": {
+          "through_day": 30,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 69,
+            "swabs_total": 192315,
+            "positives_total": 33017,
+            "currently_symptomatic_total": 22231,
+            "t4_numerator_total": 10786,
+            "positivity_pooled": 0.17168187608870863,
+            "positivity_median": 0.1728789492367767,
+            "operational_t4_pooled": 0.3266801950510343,
+            "operational_t4_median": 0.3247706422018349,
+            "numerator_counts": {
+              "subclinical": 5182,
+              "presymptomatic": 1546,
+              "true_asymptomatic": 3967,
+              "post_symptomatic_resolved": 91
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4804376043018728,
+              "presymptomatic": 0.14333395141850547,
+              "true_asymptomatic": 0.3677915816799555,
+              "post_symptomatic_resolved": 0.008436862599666233
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4744525547445255,
+              "presymptomatic": 0.14556962025316456,
+              "true_asymptomatic": 0.3708609271523179,
+              "post_symptomatic_resolved": 0.005952380952380952
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.15694945028318744,
+              "presymptomatic": 0.04682436320683284,
+              "true_asymptomatic": 0.12015022564133628,
+              "post_symptomatic_resolved": 0.0027561559196777417
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 69,
+            "swabs_total": 15444,
+            "positives_total": 6137,
+            "currently_symptomatic_total": 4817,
+            "t4_numerator_total": 1320,
+            "positivity_pooled": 0.39737114737114737,
+            "positivity_median": 0.4,
+            "operational_t4_pooled": 0.21508880560534463,
+            "operational_t4_median": 0.20967741935483872,
+            "numerator_counts": {
+              "subclinical": 602,
+              "presymptomatic": 137,
+              "true_asymptomatic": 580,
+              "post_symptomatic_resolved": 1
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.45606060606060606,
+              "presymptomatic": 0.10378787878787879,
+              "true_asymptomatic": 0.4393939393939394,
+              "post_symptomatic_resolved": 0.0007575757575757576
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.46153846153846156,
+              "presymptomatic": 0.1111111111111111,
+              "true_asymptomatic": 0.4444444444444444,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.09809353104122535,
+              "presymptomatic": 0.022323610884797132,
+              "true_asymptomatic": 0.0945087176144696,
+              "post_symptomatic_resolved": 0.00016294606485253382
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 69,
+            "swabs_total": 207759,
+            "positives_total": 39154,
+            "currently_symptomatic_total": 27048,
+            "t4_numerator_total": 12106,
+            "positivity_pooled": 0.18845874306287574,
+            "positivity_median": 0.18997010959814015,
+            "operational_t4_pooled": 0.3091893548551872,
+            "operational_t4_median": 0.3117117117117117,
+            "numerator_counts": {
+              "subclinical": 5784,
+              "presymptomatic": 1683,
+              "true_asymptomatic": 4547,
+              "post_symptomatic_resolved": 92
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4777796134148356,
+              "presymptomatic": 0.13902197257558235,
+              "true_asymptomatic": 0.3755988765901206,
+              "post_symptomatic_resolved": 0.007599537419461424
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.46938775510204084,
+              "presymptomatic": 0.14189189189189189,
+              "true_asymptomatic": 0.3783783783783784,
+              "post_symptomatic_resolved": 0.0053475935828877
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.14772437043469377,
+              "presymptomatic": 0.042984114011339836,
+              "true_asymptomatic": 0.11613117433723247,
+              "post_symptomatic_resolved": 0.002349696071921132
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8432599478980436,
+          "crew_positive_share_pooled": 0.15674005210195638
+        },
+        "undated_symptomatic_censoring_audit": {
+          "dated_symptomatic_total": 15175,
+          "undated_symptomatic_total": 12183,
+          "undated_share_of_symptomatic": 0.4453176401783756,
+          "max_abs_diff_censored_vs_operational_t4": 0.0
+        }
+      },
+      "all_cells": {
+        "day31_t4_3way": {
+          "through_day": 31,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 160,
+            "swabs_total": 447178,
+            "positives_total": 50385,
+            "currently_symptomatic_total": 33255,
+            "t4_numerator_total": 17130,
+            "positivity_pooled": 0.11267325315646119,
+            "positivity_median": 0.12334479221463363,
+            "operational_t4_pooled": 0.3399821375409348,
+            "operational_t4_median": 0.34232365145228216,
+            "numerator_counts": {
+              "subclinical": 7934,
+              "presymptomatic": 2731,
+              "true_asymptomatic": 6353,
+              "post_symptomatic_resolved": 112
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.463164039696439,
+              "presymptomatic": 0.15942790426152947,
+              "true_asymptomatic": 0.37086981903093985,
+              "post_symptomatic_resolved": 0.0065382370110916525
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4583900562296538,
+              "presymptomatic": 0.16666666666666666,
+              "true_asymptomatic": 0.3665171742455847,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.1574675002480897,
+              "presymptomatic": 0.0542026396745063,
+              "true_asymptomatic": 0.12608911382355859,
+              "post_symptomatic_resolved": 0.0022228837947801923
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 160,
+            "swabs_total": 42902,
+            "positives_total": 10331,
+            "currently_symptomatic_total": 7803,
+            "t4_numerator_total": 2528,
+            "positivity_pooled": 0.24080462449303064,
+            "positivity_median": 0.360608552631579,
+            "operational_t4_pooled": 0.2447004162230181,
+            "operational_t4_median": 0.23606811145510836,
+            "numerator_counts": {
+              "subclinical": 1114,
+              "presymptomatic": 276,
+              "true_asymptomatic": 1135,
+              "post_symptomatic_resolved": 3
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.44066455696202533,
+              "presymptomatic": 0.10917721518987342,
+              "true_asymptomatic": 0.4489715189873418,
+              "post_symptomatic_resolved": 0.0011867088607594937
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.42857142857142855,
+              "presymptomatic": 0.1111111111111111,
+              "true_asymptomatic": 0.4444444444444444,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.10783080050333946,
+              "presymptomatic": 0.02671570999903204,
+              "true_asymptomatic": 0.10986351756848321,
+              "post_symptomatic_resolved": 0.00029038815216339174
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 160,
+            "swabs_total": 490080,
+            "positives_total": 60716,
+            "currently_symptomatic_total": 41058,
+            "t4_numerator_total": 19658,
+            "positivity_pooled": 0.12388997714658831,
+            "positivity_median": 0.13826314071172052,
+            "operational_t4_pooled": 0.3237696817972198,
+            "operational_t4_median": 0.33029612756264237,
+            "numerator_counts": {
+              "subclinical": 9048,
+              "presymptomatic": 3007,
+              "true_asymptomatic": 7488,
+              "post_symptomatic_resolved": 115
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.46027062773425576,
+              "presymptomatic": 0.15296571370434428,
+              "true_asymptomatic": 0.38091362295248754,
+              "post_symptomatic_resolved": 0.005850035608912402
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.45121951219512196,
+              "presymptomatic": 0.15789473684210525,
+              "true_asymptomatic": 0.38235294117647056,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.14902167468212663,
+              "presymptomatic": 0.04952566045194018,
+              "true_asymptomatic": 0.12332828249555307,
+              "post_symptomatic_resolved": 0.0018940641675999736
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8298471572567363,
+          "crew_positive_share_pooled": 0.17015284274326373
+        },
+        "pre_day31_positivity_and_t4": {
+          "through_day": 30,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 160,
+            "swabs_total": 442933,
+            "positives_total": 49790,
+            "currently_symptomatic_total": 33013,
+            "t4_numerator_total": 16777,
+            "positivity_pooled": 0.11240977755100659,
+            "positivity_median": 0.1236505393916373,
+            "operational_t4_pooled": 0.3369552118899377,
+            "operational_t4_median": 0.34285714285714286,
+            "numerator_counts": {
+              "subclinical": 7772,
+              "presymptomatic": 2700,
+              "true_asymptomatic": 6206,
+              "post_symptomatic_resolved": 99
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4632532633963164,
+              "presymptomatic": 0.16093461286284794,
+              "true_asymptomatic": 0.3699111879358646,
+              "post_symptomatic_resolved": 0.005900935804971091
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.45556972789115646,
+              "presymptomatic": 0.16666666666666666,
+              "true_asymptomatic": 0.3648351648351648,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.15609560152641092,
+              "presymptomatic": 0.05422775657762603,
+              "true_asymptomatic": 0.12464350271138783,
+              "post_symptomatic_resolved": 0.0019883510745129546
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 160,
+            "swabs_total": 38827,
+            "positives_total": 9701,
+            "currently_symptomatic_total": 7432,
+            "t4_numerator_total": 2269,
+            "positivity_pooled": 0.2498519071779947,
+            "positivity_median": 0.36873984447539465,
+            "operational_t4_pooled": 0.233893413050201,
+            "operational_t4_median": 0.23076923076923078,
+            "numerator_counts": {
+              "subclinical": 985,
+              "presymptomatic": 262,
+              "true_asymptomatic": 1021,
+              "post_symptomatic_resolved": 1
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.43411194358748345,
+              "presymptomatic": 0.11546936976641692,
+              "true_asymptomatic": 0.4499779638607316,
+              "post_symptomatic_resolved": 0.00044072278536800354
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4166666666666667,
+              "presymptomatic": 0.11764705882352941,
+              "true_asymptomatic": 0.45454545454545453,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.10153592413153283,
+              "presymptomatic": 0.027007524997422948,
+              "true_asymptomatic": 0.10524688176476651,
+              "post_symptomatic_resolved": 0.00010308215647871353
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 160,
+            "swabs_total": 481760,
+            "positives_total": 59491,
+            "currently_symptomatic_total": 40445,
+            "t4_numerator_total": 19046,
+            "positivity_pooled": 0.12348679840584523,
+            "positivity_median": 0.13782796413151777,
+            "operational_t4_pooled": 0.3201492662755711,
+            "operational_t4_median": 0.3263525305410122,
+            "numerator_counts": {
+              "subclinical": 8757,
+              "presymptomatic": 2962,
+              "true_asymptomatic": 7227,
+              "post_symptomatic_resolved": 100
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.45978158143442194,
+              "presymptomatic": 0.15551821904861912,
+              "true_asymptomatic": 0.37944975322902447,
+              "post_symptomatic_resolved": 0.005250446287934475
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4482758620689655,
+              "presymptomatic": 0.1590909090909091,
+              "true_asymptomatic": 0.3783783783783784,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.14719873594325192,
+              "presymptomatic": 0.04978904372089896,
+              "true_asymptomatic": 0.12148056008471869,
+              "post_symptomatic_resolved": 0.0016809265267015178
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8369333176446857,
+          "crew_positive_share_pooled": 0.16306668235531424
+        },
+        "undated_symptomatic_censoring_audit": {
+          "dated_symptomatic_total": 22840,
+          "undated_symptomatic_total": 18218,
+          "undated_share_of_symptomatic": 0.4437137707633104,
+          "max_abs_diff_censored_vs_operational_t4": 0.0
+        }
+      }
+    },
+    "clinical_only_end34_disembark_t2320": {
+      "block_id": "clinical_only_end34_disembark_t2320",
+      "theta": 2320.0,
+      "cells_loaded": 160,
+      "founders": 79,
+      "founders_only": {
+        "day31_t4_3way": {
+          "through_day": 31,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 79,
+            "swabs_total": 220015,
+            "positives_total": 43939,
+            "currently_symptomatic_total": 29968,
+            "t4_numerator_total": 13971,
+            "positivity_pooled": 0.19970911074244937,
+            "positivity_median": 0.2083916083916084,
+            "operational_t4_pooled": 0.3179635403627757,
+            "operational_t4_median": 0.31785714285714284,
+            "numerator_counts": {
+              "subclinical": 6832,
+              "presymptomatic": 1696,
+              "true_asymptomatic": 5208,
+              "post_symptomatic_resolved": 235
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.48901295540763007,
+              "presymptomatic": 0.12139431679908382,
+              "true_asymptomatic": 0.37277217092548853,
+              "post_symptomatic_resolved": 0.01682055686779758
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4911242603550296,
+              "presymptomatic": 0.1144578313253012,
+              "true_asymptomatic": 0.3710691823899371,
+              "post_symptomatic_resolved": 0.010752688172043012
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.1554882905846742,
+              "presymptomatic": 0.03859896674935706,
+              "true_asymptomatic": 0.11852795921618607,
+              "post_symptomatic_resolved": 0.0053483238125583196
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 79,
+            "swabs_total": 21962,
+            "positives_total": 8813,
+            "currently_symptomatic_total": 6826,
+            "t4_numerator_total": 1987,
+            "positivity_pooled": 0.4012840360622894,
+            "positivity_median": 0.40160642570281124,
+            "operational_t4_pooled": 0.2254623851129014,
+            "operational_t4_median": 0.226890756302521,
+            "numerator_counts": {
+              "subclinical": 921,
+              "presymptomatic": 201,
+              "true_asymptomatic": 851,
+              "post_symptomatic_resolved": 14
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4635128334172119,
+              "presymptomatic": 0.101157523905385,
+              "true_asymptomatic": 0.4282838449924509,
+              "post_symptomatic_resolved": 0.007045797684952189
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.45161290322580644,
+              "presymptomatic": 0.1,
+              "true_asymptomatic": 0.4230769230769231,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.10450470895268353,
+              "presymptomatic": 0.022807216611823444,
+              "true_asymptomatic": 0.09656189719732214,
+              "post_symptomatic_resolved": 0.0015885623510722795
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 79,
+            "swabs_total": 241977,
+            "positives_total": 52752,
+            "currently_symptomatic_total": 36794,
+            "t4_numerator_total": 15958,
+            "positivity_pooled": 0.21800419048091346,
+            "positivity_median": 0.22592229840026118,
+            "operational_t4_pooled": 0.30250985744616316,
+            "operational_t4_median": 0.2988826815642458,
+            "numerator_counts": {
+              "subclinical": 7753,
+              "presymptomatic": 1897,
+              "true_asymptomatic": 6059,
+              "post_symptomatic_resolved": 249
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.485837824288758,
+              "presymptomatic": 0.11887454568241634,
+              "true_asymptomatic": 0.37968417094874046,
+              "post_symptomatic_resolved": 0.015603459080085223
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4858490566037736,
+              "presymptomatic": 0.10945273631840796,
+              "true_asymptomatic": 0.38349514563106796,
+              "post_symptomatic_resolved": 0.009900990099009901
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.14697073096754626,
+              "presymptomatic": 0.03596072186836518,
+              "true_asymptomatic": 0.11485820442826812,
+              "post_symptomatic_resolved": 0.004720200181983622
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8329352441613588,
+          "crew_positive_share_pooled": 0.1670647558386412
+        },
+        "pre_day31_positivity_and_t4": {
+          "through_day": 30,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 79,
+            "swabs_total": 216946,
+            "positives_total": 43483,
+            "currently_symptomatic_total": 29810,
+            "t4_numerator_total": 13673,
+            "positivity_pooled": 0.20043236565781347,
+            "positivity_median": 0.2088724584103512,
+            "operational_t4_pooled": 0.31444472552491776,
+            "operational_t4_median": 0.3148148148148148,
+            "numerator_counts": {
+              "subclinical": 6670,
+              "presymptomatic": 1678,
+              "true_asymptomatic": 5106,
+              "post_symptomatic_resolved": 219
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4878227163022014,
+              "presymptomatic": 0.12272361588532144,
+              "true_asymptomatic": 0.37343670006582314,
+              "post_symptomatic_resolved": 0.01601696774665399
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.48947368421052634,
+              "presymptomatic": 0.11409395973154363,
+              "true_asymptomatic": 0.37158469945355194,
+              "post_symptomatic_resolved": 0.009900990099009901
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.15339328013246556,
+              "presymptomatic": 0.03858979371248534,
+              "true_asymptomatic": 0.11742520065312881,
+              "post_symptomatic_resolved": 0.005036451026838074
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 79,
+            "swabs_total": 20923,
+            "positives_total": 8531,
+            "currently_symptomatic_total": 6666,
+            "t4_numerator_total": 1865,
+            "positivity_pooled": 0.4077331166658701,
+            "positivity_median": 0.409375,
+            "operational_t4_pooled": 0.2186144648927441,
+            "operational_t4_median": 0.21428571428571427,
+            "numerator_counts": {
+              "subclinical": 864,
+              "presymptomatic": 192,
+              "true_asymptomatic": 796,
+              "post_symptomatic_resolved": 13
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.46327077747989276,
+              "presymptomatic": 0.10294906166219839,
+              "true_asymptomatic": 0.4268096514745308,
+              "post_symptomatic_resolved": 0.006970509383378016
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4482758620689655,
+              "presymptomatic": 0.10344827586206896,
+              "true_asymptomatic": 0.42857142857142855,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.10127769311921228,
+              "presymptomatic": 0.02250615402649162,
+              "true_asymptomatic": 0.09330676356816317,
+              "post_symptomatic_resolved": 0.0015238541788770367
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 79,
+            "swabs_total": 237869,
+            "positives_total": 52014,
+            "currently_symptomatic_total": 36476,
+            "t4_numerator_total": 15538,
+            "positivity_pooled": 0.21866657698144779,
+            "positivity_median": 0.22617070740617734,
+            "operational_t4_pooled": 0.29872726573614794,
+            "operational_t4_median": 0.2965964343598055,
+            "numerator_counts": {
+              "subclinical": 7534,
+              "presymptomatic": 1870,
+              "true_asymptomatic": 5902,
+              "post_symptomatic_resolved": 232
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.48487578838975415,
+              "presymptomatic": 0.12035010940919037,
+              "true_asymptomatic": 0.3798429656326425,
+              "post_symptomatic_resolved": 0.014931136568412924
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.48704663212435234,
+              "presymptomatic": 0.11162790697674418,
+              "true_asymptomatic": 0.3804878048780488,
+              "post_symptomatic_resolved": 0.009478672985781991
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.14484561848733032,
+              "presymptomatic": 0.03595185911485369,
+              "true_asymptomatic": 0.11346945053254893,
+              "post_symptomatic_resolved": 0.004460337601415004
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8359864651824509,
+          "crew_positive_share_pooled": 0.16401353481754913
+        },
+        "undated_symptomatic_censoring_audit": {
+          "dated_symptomatic_total": 20502,
+          "undated_symptomatic_total": 16292,
+          "undated_share_of_symptomatic": 0.44278958525846607,
+          "max_abs_diff_censored_vs_operational_t4": 0.0
+        }
+      },
+      "all_cells": {
+        "day31_t4_3way": {
+          "through_day": 31,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 160,
+            "swabs_total": 446232,
+            "positives_total": 63697,
+            "currently_symptomatic_total": 42417,
+            "t4_numerator_total": 21280,
+            "positivity_pooled": 0.14274413309668513,
+            "positivity_median": 0.15787558926009426,
+            "operational_t4_pooled": 0.3340816678964472,
+            "operational_t4_median": 0.3427919007829816,
+            "numerator_counts": {
+              "subclinical": 9991,
+              "presymptomatic": 3109,
+              "true_asymptomatic": 7925,
+              "post_symptomatic_resolved": 255
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4695018796992481,
+              "presymptomatic": 0.14609962406015037,
+              "true_asymptomatic": 0.37241541353383456,
+              "post_symptomatic_resolved": 0.011983082706766917
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.46534653465346537,
+              "presymptomatic": 0.1566265060240964,
+              "true_asymptomatic": 0.37244897959183676,
+              "post_symptomatic_resolved": 0.005376344086021506
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.15685197105044194,
+              "presymptomatic": 0.048809206085058954,
+              "true_asymptomatic": 0.12441716250372858,
+              "post_symptomatic_resolved": 0.004003328257217766
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 160,
+            "swabs_total": 43848,
+            "positives_total": 13058,
+            "currently_symptomatic_total": 9936,
+            "t4_numerator_total": 3122,
+            "positivity_pooled": 0.2978014960773581,
+            "positivity_median": 0.39098995639987544,
+            "operational_t4_pooled": 0.2390871496400674,
+            "operational_t4_median": 0.23076923076923078,
+            "numerator_counts": {
+              "subclinical": 1407,
+              "presymptomatic": 341,
+              "true_asymptomatic": 1358,
+              "post_symptomatic_resolved": 16
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.45067264573991034,
+              "presymptomatic": 0.10922485586162717,
+              "true_asymptomatic": 0.4349775784753363,
+              "post_symptomatic_resolved": 0.005124919923126201
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4411764705882353,
+              "presymptomatic": 0.10344827586206896,
+              "true_asymptomatic": 0.43478260869565216,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.10775003829070302,
+              "presymptomatic": 0.026114259457803646,
+              "true_asymptomatic": 0.1039975493950069,
+              "post_symptomatic_resolved": 0.0012253024965538366
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 160,
+            "swabs_total": 490080,
+            "positives_total": 76755,
+            "currently_symptomatic_total": 52353,
+            "t4_numerator_total": 24402,
+            "positivity_pooled": 0.15661728697355534,
+            "positivity_median": 0.17662422461638916,
+            "operational_t4_pooled": 0.31792065663474695,
+            "operational_t4_median": 0.32757534659433396,
+            "numerator_counts": {
+              "subclinical": 11398,
+              "presymptomatic": 3450,
+              "true_asymptomatic": 9283,
+              "post_symptomatic_resolved": 271
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4670928612408819,
+              "presymptomatic": 0.14138185394639782,
+              "true_asymptomatic": 0.3804196377346119,
+              "post_symptomatic_resolved": 0.011105647078108351
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.46289011277209546,
+              "presymptomatic": 0.15481252415925784,
+              "true_asymptomatic": 0.3824890525477707,
+              "post_symptomatic_resolved": 0.0049383017119445935
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.1484984691551039,
+              "presymptomatic": 0.04494821184287669,
+              "true_asymptomatic": 0.12094326102534037,
+              "post_symptomatic_resolved": 0.0035307146114259657
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8298742752915119,
+          "crew_positive_share_pooled": 0.17012572470848805
+        },
+        "pre_day31_positivity_and_t4": {
+          "through_day": 30,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 160,
+            "swabs_total": 441380,
+            "positives_total": 62945,
+            "currently_symptomatic_total": 42138,
+            "t4_numerator_total": 20807,
+            "positivity_pooled": 0.1426095427975894,
+            "positivity_median": 0.15625899887744804,
+            "operational_t4_pooled": 0.3305584240209707,
+            "operational_t4_median": 0.33999669721740566,
+            "numerator_counts": {
+              "subclinical": 9744,
+              "presymptomatic": 3072,
+              "true_asymptomatic": 7759,
+              "post_symptomatic_resolved": 232
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4683039361753256,
+              "presymptomatic": 0.14764262027202385,
+              "true_asymptomatic": 0.37290334983419043,
+              "post_symptomatic_resolved": 0.011150093718460133
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.46296296296296297,
+              "presymptomatic": 0.15625,
+              "true_asymptomatic": 0.375,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.15480181110493288,
+              "presymptomatic": 0.04880451187544682,
+              "true_asymptomatic": 0.12326634363333068,
+              "post_symptomatic_resolved": 0.0036857574072603067
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 160,
+            "swabs_total": 40380,
+            "positives_total": 12448,
+            "currently_symptomatic_total": 9583,
+            "t4_numerator_total": 2865,
+            "positivity_pooled": 0.30827142149579,
+            "positivity_median": 0.3939434039087948,
+            "operational_t4_pooled": 0.23015745501285348,
+            "operational_t4_median": 0.22580645161290322,
+            "numerator_counts": {
+              "subclinical": 1284,
+              "presymptomatic": 328,
+              "true_asymptomatic": 1239,
+              "post_symptomatic_resolved": 14
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4481675392670157,
+              "presymptomatic": 0.11448516579406631,
+              "true_asymptomatic": 0.4324607329842932,
+              "post_symptomatic_resolved": 0.004886561954624782
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4444444444444444,
+              "presymptomatic": 0.10526315789473684,
+              "true_asymptomatic": 0.4444444444444444,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.10314910025706941,
+              "presymptomatic": 0.02634961439588689,
+              "true_asymptomatic": 0.0995340616966581,
+              "post_symptomatic_resolved": 0.0011246786632390746
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 160,
+            "swabs_total": 481760,
+            "positives_total": 75393,
+            "currently_symptomatic_total": 51721,
+            "t4_numerator_total": 23672,
+            "positivity_pooled": 0.15649493523746263,
+            "positivity_median": 0.17485885088010628,
+            "operational_t4_pooled": 0.3139814041091348,
+            "operational_t4_median": 0.3233538837695371,
+            "numerator_counts": {
+              "subclinical": 11028,
+              "presymptomatic": 3400,
+              "true_asymptomatic": 8998,
+              "post_symptomatic_resolved": 246
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4658668469077391,
+              "presymptomatic": 0.14362960459614735,
+              "true_asymptomatic": 0.38011152416356875,
+              "post_symptomatic_resolved": 0.010392024332544778
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4622939068100358,
+              "presymptomatic": 0.15749793703583306,
+              "true_asymptomatic": 0.38046129374337223,
+              "post_symptomatic_resolved": 0.002242152466367713
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.14627352671998728,
+              "presymptomatic": 0.045097024922738184,
+              "true_asymptomatic": 0.11934795007494065,
+              "post_symptomatic_resolved": 0.003262902391468704
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8348918334593397,
+          "crew_positive_share_pooled": 0.16510816654066027
+        },
+        "undated_symptomatic_censoring_audit": {
+          "dated_symptomatic_total": 29235,
+          "undated_symptomatic_total": 23118,
+          "undated_share_of_symptomatic": 0.4415792791244055,
+          "max_abs_diff_censored_vs_operational_t4": 0.0
+        }
+      }
+    },
+    "clinical_only_end34_disembark_t2768": {
+      "block_id": "clinical_only_end34_disembark_t2768",
+      "theta": 2768.0,
+      "cells_loaded": 160,
+      "founders": 93,
+      "founders_only": {
+        "day31_t4_3way": {
+          "through_day": 31,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 93,
+            "swabs_total": 255905,
+            "positives_total": 58047,
+            "currently_symptomatic_total": 40381,
+            "t4_numerator_total": 17666,
+            "positivity_pooled": 0.22683026904515347,
+            "positivity_median": 0.23471191233651467,
+            "operational_t4_pooled": 0.30433958688648854,
+            "operational_t4_median": 0.3029259896729776,
+            "numerator_counts": {
+              "subclinical": 8682,
+              "presymptomatic": 2028,
+              "true_asymptomatic": 6434,
+              "post_symptomatic_resolved": 522
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4914525076417978,
+              "presymptomatic": 0.11479678478433149,
+              "true_asymptomatic": 0.3642024227329333,
+              "post_symptomatic_resolved": 0.029548284840937394
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4943181818181818,
+              "presymptomatic": 0.11055276381909548,
+              "true_asymptomatic": 0.3617021276595745,
+              "post_symptomatic_resolved": 0.018292682926829267
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.1495684531500336,
+              "presymptomatic": 0.03493720605716057,
+              "true_asymptomatic": 0.11084121487759918,
+              "post_symptomatic_resolved": 0.008992712801695177
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 93,
+            "swabs_total": 28954,
+            "positives_total": 12003,
+            "currently_symptomatic_total": 9274,
+            "t4_numerator_total": 2729,
+            "positivity_pooled": 0.4145541203287974,
+            "positivity_median": 0.414985590778098,
+            "operational_t4_pooled": 0.22735982670998917,
+            "operational_t4_median": 0.2246376811594203,
+            "numerator_counts": {
+              "subclinical": 1336,
+              "presymptomatic": 212,
+              "true_asymptomatic": 1137,
+              "post_symptomatic_resolved": 44
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.48955661414437524,
+              "presymptomatic": 0.07768413338219128,
+              "true_asymptomatic": 0.41663613045071457,
+              "post_symptomatic_resolved": 0.016123122022718945
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.48148148148148145,
+              "presymptomatic": 0.07317073170731707,
+              "true_asymptomatic": 0.42105263157894735,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.11130550695659419,
+              "presymptomatic": 0.017662251103890695,
+              "true_asymptomatic": 0.0947263184203949,
+              "post_symptomatic_resolved": 0.003665750229109389
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 93,
+            "swabs_total": 284859,
+            "positives_total": 70050,
+            "currently_symptomatic_total": 49655,
+            "t4_numerator_total": 20395,
+            "positivity_pooled": 0.24591113498257033,
+            "positivity_median": 0.25334639242572643,
+            "operational_t4_pooled": 0.29114917915774446,
+            "operational_t4_median": 0.2880886426592798,
+            "numerator_counts": {
+              "subclinical": 10018,
+              "presymptomatic": 2240,
+              "true_asymptomatic": 7571,
+              "post_symptomatic_resolved": 566
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.49119882324099046,
+              "presymptomatic": 0.10983084089237559,
+              "true_asymptomatic": 0.3712184358911498,
+              "post_symptomatic_resolved": 0.027751899975484186
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4883720930232558,
+              "presymptomatic": 0.10572687224669604,
+              "true_asymptomatic": 0.3688888888888889,
+              "post_symptomatic_resolved": 0.015873015873015872
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.1430121341898644,
+              "presymptomatic": 0.03197715917201999,
+              "true_asymptomatic": 0.10807994289793005,
+              "post_symptomatic_resolved": 0.00807994289793005
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8286509635974304,
+          "crew_positive_share_pooled": 0.1713490364025696
+        },
+        "pre_day31_positivity_and_t4": {
+          "through_day": 30,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 93,
+            "swabs_total": 252218,
+            "positives_total": 57508,
+            "currently_symptomatic_total": 40188,
+            "t4_numerator_total": 17320,
+            "positivity_pooled": 0.22800910323608942,
+            "positivity_median": 0.23628219484882418,
+            "operational_t4_pooled": 0.3011754886276692,
+            "operational_t4_median": 0.29893778452200304,
+            "numerator_counts": {
+              "subclinical": 8492,
+              "presymptomatic": 2002,
+              "true_asymptomatic": 6322,
+              "post_symptomatic_resolved": 504
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.49030023094688224,
+              "presymptomatic": 0.11558891454965357,
+              "true_asymptomatic": 0.36501154734411084,
+              "post_symptomatic_resolved": 0.029099307159353348
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4895833333333333,
+              "presymptomatic": 0.11173184357541899,
+              "true_asymptomatic": 0.3602150537634409,
+              "post_symptomatic_resolved": 0.01875
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.1476664116296863,
+              "presymptomatic": 0.03481254781943382,
+              "true_asymptomatic": 0.1099325311261042,
+              "post_symptomatic_resolved": 0.008763998052444877
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 93,
+            "swabs_total": 27805,
+            "positives_total": 11716,
+            "currently_symptomatic_total": 9111,
+            "t4_numerator_total": 2605,
+            "positivity_pooled": 0.42136306419708686,
+            "positivity_median": 0.4196185286103542,
+            "operational_t4_pooled": 0.22234551041311026,
+            "operational_t4_median": 0.22413793103448276,
+            "numerator_counts": {
+              "subclinical": 1265,
+              "presymptomatic": 205,
+              "true_asymptomatic": 1092,
+              "post_symptomatic_resolved": 43
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4856046065259117,
+              "presymptomatic": 0.07869481765834933,
+              "true_asymptomatic": 0.41919385796545106,
+              "post_symptomatic_resolved": 0.016506717850287907
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4782608695652174,
+              "presymptomatic": 0.075,
+              "true_asymptomatic": 0.42105263157894735,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.10797200409696142,
+              "presymptomatic": 0.017497439399112327,
+              "true_asymptomatic": 0.09320587231136906,
+              "post_symptomatic_resolved": 0.003670194605667463
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 93,
+            "swabs_total": 280023,
+            "positives_total": 69224,
+            "currently_symptomatic_total": 49299,
+            "t4_numerator_total": 19925,
+            "positivity_pooled": 0.2472082650353721,
+            "positivity_median": 0.255064762537363,
+            "operational_t4_pooled": 0.28783369929504216,
+            "operational_t4_median": 0.2848101265822785,
+            "numerator_counts": {
+              "subclinical": 9757,
+              "presymptomatic": 2207,
+              "true_asymptomatic": 7414,
+              "post_symptomatic_resolved": 547
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.48968632371392723,
+              "presymptomatic": 0.11076537013801757,
+              "true_asymptomatic": 0.3720953575909661,
+              "post_symptomatic_resolved": 0.027452948557089085
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.48936170212765956,
+              "presymptomatic": 0.1085972850678733,
+              "true_asymptomatic": 0.36936936936936937,
+              "post_symptomatic_resolved": 0.016304347826086956
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.14094822604876922,
+              "presymptomatic": 0.031882006240610196,
+              "true_asymptomatic": 0.10710158326591933,
+              "post_symptomatic_resolved": 0.007901883739743442
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8307523402288224,
+          "crew_positive_share_pooled": 0.16924765977117762
+        },
+        "undated_symptomatic_censoring_audit": {
+          "dated_symptomatic_total": 27760,
+          "undated_symptomatic_total": 21895,
+          "undated_share_of_symptomatic": 0.44094250327258083,
+          "max_abs_diff_censored_vs_operational_t4": 0.0
+        }
+      },
+      "all_cells": {
+        "day31_t4_3way": {
+          "through_day": 31,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 160,
+            "swabs_total": 443031,
+            "positives_total": 77683,
+            "currently_symptomatic_total": 53106,
+            "t4_numerator_total": 24577,
+            "positivity_pooled": 0.1753443889930953,
+            "positivity_median": 0.20479909823216869,
+            "operational_t4_pooled": 0.3163755261768984,
+            "operational_t4_median": 0.31559885967215573,
+            "numerator_counts": {
+              "subclinical": 11731,
+              "presymptomatic": 3273,
+              "true_asymptomatic": 9035,
+              "post_symptomatic_resolved": 538
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4773161899336778,
+              "presymptomatic": 0.13317329210237214,
+              "true_asymptomatic": 0.3676201326443423,
+              "post_symptomatic_resolved": 0.021890385319607762
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.47804878048780486,
+              "presymptomatic": 0.13873656503619214,
+              "true_asymptomatic": 0.3694949077897055,
+              "post_symptomatic_resolved": 0.006269654088050315
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.1510111607430197,
+              "presymptomatic": 0.04213277036159777,
+              "true_asymptomatic": 0.11630601289857498,
+              "post_symptomatic_resolved": 0.006925582173705959
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 160,
+            "swabs_total": 47049,
+            "positives_total": 16130,
+            "currently_symptomatic_total": 12410,
+            "t4_numerator_total": 3720,
+            "positivity_pooled": 0.34283406661140514,
+            "positivity_median": 0.40101777442151415,
+            "operational_t4_pooled": 0.2306261624302542,
+            "operational_t4_median": 0.22888453314326443,
+            "numerator_counts": {
+              "subclinical": 1776,
+              "presymptomatic": 346,
+              "true_asymptomatic": 1554,
+              "post_symptomatic_resolved": 44
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4774193548387097,
+              "presymptomatic": 0.09301075268817205,
+              "true_asymptomatic": 0.41774193548387095,
+              "post_symptomatic_resolved": 0.011827956989247311
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4654761904761905,
+              "presymptomatic": 0.09090909090909091,
+              "true_asymptomatic": 0.4258241758241758,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.11010539367637942,
+              "presymptomatic": 0.021450712957222565,
+              "true_asymptomatic": 0.096342219466832,
+              "post_symptomatic_resolved": 0.0027278363298202106
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 160,
+            "swabs_total": 490080,
+            "positives_total": 93813,
+            "currently_symptomatic_total": 65516,
+            "t4_numerator_total": 28297,
+            "positivity_pooled": 0.19142384916748287,
+            "positivity_median": 0.22216780933725105,
+            "operational_t4_pooled": 0.3016319699828382,
+            "operational_t4_median": 0.3039889038737761,
+            "numerator_counts": {
+              "subclinical": 13507,
+              "presymptomatic": 3619,
+              "true_asymptomatic": 10589,
+              "post_symptomatic_resolved": 582
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.47732975227055874,
+              "presymptomatic": 0.1278934162632081,
+              "true_asymptomatic": 0.3742092801357034,
+              "post_symptomatic_resolved": 0.02056755133052974
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.47533632286995514,
+              "presymptomatic": 0.1324200913242009,
+              "true_asymptomatic": 0.37320574162679426,
+              "post_symptomatic_resolved": 0.005405405405405406
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.14397791350878877,
+              "presymptomatic": 0.03857674309530662,
+              "true_asymptomatic": 0.11287348235319199,
+              "post_symptomatic_resolved": 0.00620383102555083
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8280622088623112,
+          "crew_positive_share_pooled": 0.1719377911376888
+        },
+        "pre_day31_positivity_and_t4": {
+          "through_day": 30,
+          "crew_wave_excluded": true,
+          "passenger": {
+            "n_cells": 160,
+            "swabs_total": 437649,
+            "positives_total": 76843,
+            "currently_symptomatic_total": 52790,
+            "t4_numerator_total": 24053,
+            "positivity_pooled": 0.17558134486769078,
+            "positivity_median": 0.20648540056434794,
+            "operational_t4_pooled": 0.313014848457244,
+            "operational_t4_median": 0.31265398538257194,
+            "numerator_counts": {
+              "subclinical": 11455,
+              "presymptomatic": 3230,
+              "true_asymptomatic": 8849,
+              "post_symptomatic_resolved": 519
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.476239970066104,
+              "presymptomatic": 0.13428678335342784,
+              "true_asymptomatic": 0.3678958965617595,
+              "post_symptomatic_resolved": 0.021577350018708686
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.47759010506716315,
+              "presymptomatic": 0.1416988416988417,
+              "true_asymptomatic": 0.3676073131955485,
+              "post_symptomatic_resolved": 0.006060606060606061
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.14907018205952396,
+              "presymptomatic": 0.04203375714118397,
+              "true_asymptomatic": 0.11515687831032105,
+              "post_symptomatic_resolved": 0.006754030946215009
+            },
+            "numerator_share_sum": 1.0
+          },
+          "crew": {
+            "n_cells": 160,
+            "swabs_total": 44111,
+            "positives_total": 15568,
+            "currently_symptomatic_total": 12061,
+            "t4_numerator_total": 3507,
+            "positivity_pooled": 0.3529278411280633,
+            "positivity_median": 0.40621088946205663,
+            "operational_t4_pooled": 0.22526978417266186,
+            "operational_t4_median": 0.22647201946472018,
+            "numerator_counts": {
+              "subclinical": 1659,
+              "presymptomatic": 334,
+              "true_asymptomatic": 1471,
+              "post_symptomatic_resolved": 43
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.47305389221556887,
+              "presymptomatic": 0.09523809523809523,
+              "true_asymptomatic": 0.41944682064442546,
+              "post_symptomatic_resolved": 0.012261191901910464
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.4642857142857143,
+              "presymptomatic": 0.09090909090909091,
+              "true_asymptomatic": 0.42105263157894735,
+              "post_symptomatic_resolved": 0.0
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.10656474820143885,
+              "presymptomatic": 0.02145426515930113,
+              "true_asymptomatic": 0.09448869475847893,
+              "post_symptomatic_resolved": 0.0027620760534429597
+            },
+            "numerator_share_sum": 1.0
+          },
+          "pooled_diagnostic_only": {
+            "n_cells": 160,
+            "swabs_total": 481760,
+            "positives_total": 92411,
+            "currently_symptomatic_total": 64851,
+            "t4_numerator_total": 27560,
+            "positivity_pooled": 0.1918195782132182,
+            "positivity_median": 0.22301560943208237,
+            "operational_t4_pooled": 0.2982328943524039,
+            "operational_t4_median": 0.29955113669399386,
+            "numerator_counts": {
+              "subclinical": 13114,
+              "presymptomatic": 3564,
+              "true_asymptomatic": 10320,
+              "post_symptomatic_resolved": 562
+            },
+            "numerator_share_of_t4_pooled": {
+              "subclinical": 0.4758345428156749,
+              "presymptomatic": 0.12931785195936138,
+              "true_asymptomatic": 0.37445573294629897,
+              "post_symptomatic_resolved": 0.020391872278664732
+            },
+            "numerator_share_of_t4_median": {
+              "subclinical": 0.47619047619047616,
+              "presymptomatic": 0.135678391959799,
+              "true_asymptomatic": 0.37579617834394907,
+              "post_symptomatic_resolved": 0.005434782608695652
+            },
+            "numerator_share_of_positives_pooled": {
+              "subclinical": 0.1419095129367716,
+              "presymptomatic": 0.03856683728127604,
+              "true_asymptomatic": 0.11167501704342557,
+              "post_symptomatic_resolved": 0.006081527090930733
+            },
+            "numerator_share_sum": 1.0
+          },
+          "passenger_positive_share_pooled": 0.8315352068476697,
+          "crew_positive_share_pooled": 0.16846479315233034
+        },
+        "undated_symptomatic_censoring_audit": {
+          "dated_symptomatic_total": 36615,
+          "undated_symptomatic_total": 28901,
+          "undated_share_of_symptomatic": 0.44112888454728616,
+          "max_abs_diff_censored_vs_operational_t4": 0.0
+        }
+      }
+    }
+  }
+}

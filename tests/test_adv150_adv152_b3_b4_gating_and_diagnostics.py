@@ -11,6 +11,7 @@ Verifies:
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,7 @@ from campaigns.covid.iteration12_paired_exploratory_v1.onset_linkage_crosswalk i
 )
 from campaigns.covid.regime13_clinical_only_bridge_v1.gt_edge_decomposition import (
     _load_sars_emission_kernel,
+    _zone_class,
     reduce_gt_edge_decomposition,
     score_cell_gt_edges,
 )
@@ -364,6 +366,95 @@ def test_adv150_t4_3way_decomposition_is_100pct_mece_and_role_stratified() -> No
     assert pre["crew"]["positivity_pooled"] == pytest.approx(2 / 3)
 
 
+def test_adv150_truth_incubation_future_clinical_onset_is_presymptomatic() -> None:
+    """Truth incubation plus tree acquisition separates presymptomatic from truly asymptomatic."""
+    payload = {
+        "cell": {"theta": 2320.0, "seed": 20200205},
+        "epoch_duration_hours": 1.0,
+        "is_founder": True,
+        "infection_truth": {
+            "incubation_days_by_agent": {"30": 6.3, "31": 6.3},
+        },
+        "passive_transmission_tree": [
+            {
+                "source_agent_id": 1,
+                "target_agent_id": 30,
+                "epoch": 312,
+                "generation": 1,
+                "superinfection": False,
+            },
+            {
+                "source_agent_id": 1,
+                "target_agent_id": 31,
+                "epoch": 312,
+                "generation": 1,
+                "superinfection": False,
+            },
+        ],
+        "funnel_hosts": {
+            "30": {"infection_day": 13, "symptom_severity_peak": "mild"},
+            "31": {"infection_day": 13, "symptom_severity_peak": "asymptomatic"},
+        },
+        "campaign_specimen_log": [
+            {
+                "agent_id": 30,
+                "role": "passenger",
+                "day": 17,
+                "epoch": 408,
+                "positive": True,
+                "wave": "",
+                "currently_symptomatic_at_specimen": False,
+                "ever_symptomatic_by_specimen": False,
+                "subclinical_at_specimen": False,
+                "symptom_severity_peak": "asymptomatic",
+            },
+            {
+                "agent_id": 31,
+                "role": "passenger",
+                "day": 17,
+                "epoch": 408,
+                "positive": True,
+                "wave": "",
+                "currently_symptomatic_at_specimen": False,
+                "ever_symptomatic_by_specimen": False,
+                "subclinical_at_specimen": False,
+                "symptom_severity_peak": "asymptomatic",
+            },
+        ],
+    }
+
+    scored = score_cell_t4_3way(payload)
+    pax = scored["day31_by_role"]["passenger"]
+    assert pax["t4_numerator"] == 2
+    assert pax["presymptomatic"] == 1
+    assert pax["true_asymptomatic"] == 1
+
+
+def test_adv152_growth_rate_window_ignores_post_day15_acquisitions() -> None:
+    """The analytic d5-to-d15 growth term does not use the longer Day-25 follow-through window."""
+    payload = {
+        "cell": {"theta": 2320.0, "seed": 20200205},
+        "infection_truth": {
+            "acquisition_epoch_by_agent": {"1": 0, "2": 144, "3": 480},
+            "incubation_days_by_agent": {},
+        },
+        "passive_transmission_tree": [],
+    }
+
+    scored = score_cell_gt_edges(payload, kernel=[])
+    custom_cohort = score_cell_gt_edges(payload, kernel=[], cohort_max_day=15)
+    assert scored["r_cell_d5_to_d15"] == pytest.approx(math.log(2.0) / 10.0)
+    assert custom_cohort["r_cell_d5_to_d15"] == pytest.approx(math.log(2.0) / 10.0)
+
+
+def test_adv152_zone_class_recognizes_archived_hull_cabin_prefixes() -> None:
+    """Diamond Princess archived tree zones use PC/CC/OC prefixes rather than literal cabin names."""
+    assert _zone_class("PC_D8_S_F") == "passenger_cabin"
+    assert _zone_class("CC_D3_F") == "crew_cabin"
+    assert _zone_class("OC_D5_A") == "crew_cabin"
+    assert _zone_class("HorizonCourt") == "public_venue"
+
+
 def test_adv152_gt_edge_decomposition_and_regime13_founder_saturation_readout() -> None:
     """GT edge decomposition attributes forward-GT contraction and computes founder AR quantiles."""
     kernel = _load_sars_emission_kernel()
@@ -417,7 +508,7 @@ def test_adv152_gt_edge_decomposition_and_regime13_founder_saturation_readout() 
     assert fsat["all_cell_median_diagnostic"] < 0.25
 
     fgt = blk["forward_gt_d0_5"]
-    assert fgt["n_edges_through_day15"] == 4
+    assert fgt["n_edges_through_follow_day"] == 4
     assert fgt["realized_d05_forward_gt_days"] == pytest.approx(5.0)
     assert fgt["total_gap_intrinsic_minus_realized_days"] > 1.7
     assert fgt["gap_attribution_days"]["attributed_fraction_of_gap"] >= 0.90

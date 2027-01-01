@@ -3,7 +3,7 @@
 
 Reads archived Regime 1.3 cell artifacts (local directory or read-only S3 via
 ``production_artifact_lineage.json``; zero new simulations) and decomposes the
-1.84-2.02 d contraction between intrinsic SARS-CoV-2 generation time (~6.803 d)
+1.84-2.02 d contraction between intrinsic SARS-CoV-2 generation time (~6.794 d)
 and early-cohort ``d0_5`` forward generation time (~4.785-4.960 d) into explicit,
 quantified mechanistic components:
 
@@ -11,7 +11,7 @@ quantified mechanistic components:
      weighted by realized secondary offspring count vs. analytic Wei 2021 prior)
   2. Follow-through & clinical confirmation/isolation right-truncation
      (right-censoring each source's viable shedding kernel at
-     ``min(follow_through_day=15, host_isolation_or_confirmation_day)``)
+     ``min(follow_through_day=25, host_isolation_or_confirmation_day)``)
   3. Residual epidemic-dynamics / susceptible-depletion & route-timing contraction
      (decomposed further across ``dominant_pathway``, ``zone_class`` cabinmate vs.
      public venues, ``generation``, ``source_infected_day``, and ``pre_day16_ar``
@@ -68,6 +68,8 @@ SCHEMA = "crusher/covid-regime13-gt-edge-decomposition/v1"
 DEFAULT_COHORT_MAX_DAY = 5
 DEFAULT_FOLLOW_THROUGH_DAY = DEFAULT_FORWARD_GT_FOLLOW_THROUGH_DAY
 _EPOCHS_PER_DAY = 24.0
+_GROWTH_RATE_START_DAY = 5
+_GROWTH_RATE_END_DAY = 15
 
 
 def _load_sars_emission_kernel() -> list[tuple[int, float]]:
@@ -112,9 +114,9 @@ def _kernel_expected_gt_days(
 
 def _zone_class(zone_name: str) -> str:
     z = str(zone_name or "").strip().lower()
-    if "cabin" in z and "crew" in z:
+    if z.startswith(("cc_", "oc_")) or ("cabin" in z and "crew" in z):
         return "crew_cabin"
-    if "cabin" in z or "stateroom" in z or "suite" in z:
+    if z.startswith("pc_") or "cabin" in z or "stateroom" in z or "suite" in z:
         return "passenger_cabin"
     if "crew" in z or "galley" in z or "mess" in z or "laundry" in z or "engine" in z:
         return "crew_shared"
@@ -285,10 +287,12 @@ def score_cell_gt_edges(
                 unweighted_src_k_sum += ku
                 unweighted_src_k_n += 1
 
-    # Estimate cell exponential growth rate r on Days 0..15 for analytic growth-contraction term
+    # Estimate cell exponential growth rate r on Days 5..15 for analytic growth-contraction term
     # r = ln(I_15 / max(1, I_5)) / 10 (bounded in [0.0, 0.45] /day)
-    n_by_day5 = sum(1 for ep in acq_map.values() if 0 <= ep <= cohort_max_epoch)
-    n_by_day15 = sum(1 for ep in acq_map.values() if 0 <= ep <= follow_max_epoch)
+    day5_max_epoch = int((_GROWTH_RATE_START_DAY + 1) * epochs_per_day) - 1
+    day15_max_epoch = int((_GROWTH_RATE_END_DAY + 1) * epochs_per_day) - 1
+    n_by_day5 = sum(1 for ep in acq_map.values() if 0 <= ep <= day5_max_epoch)
+    n_by_day15 = sum(1 for ep in acq_map.values() if 0 <= ep <= day15_max_epoch)
     if n_by_day15 > max(n_by_day5, 1):
         r_cell = min(0.45, max(0.0, math.log(n_by_day15 / max(n_by_day5, 1)) / 10.0))
     else:
@@ -473,11 +477,11 @@ def reduce_gt_edge_decomposition(
         comp_source_inc_offspring = (
             (intrinsic_gt_days - ku_gt) if ku_gt is not None else None
         )
-        # 2. Follow-through Day-15 censoring (edge-weighted untruncated -> Day-15 truncated)
+        # 2. Canonical follow-through censoring (edge-weighted untruncated -> follow-day truncated)
         comp_follow_through_censor = (
             (ku_gt - kf_gt) if (ku_gt is not None and kf_gt is not None) else None
         )
-        # 3. Clinical confirmation / isolation truncation (Day-15 truncated -> Day-15 + confirmed isolation)
+        # 3. Clinical confirmation / isolation truncation (follow-day truncated -> follow-day + confirmed isolation)
         comp_clinical_isolation = (
             (kf_gt - kc_gt) if (kf_gt is not None and kc_gt is not None) else None
         )
@@ -567,12 +571,12 @@ def reduce_gt_edge_decomposition(
             },
             "forward_gt_d0_5": {
                 "n_d05_sources_total": sum(int(r["n_d05_sources"]) for r in founders),
-                "n_edges_through_day15": n_edges,
-                "n_edges_post_day15_excluded": post_edges,
+                "n_edges_through_follow_day": n_edges,
+                "n_edges_post_follow_day_excluded": post_edges,
                 "intrinsic_gt_days": intrinsic_gt_days,
                 "realized_d05_forward_gt_days": realized_d05_gt,
                 "untruncated_all_day_d05_tree_gt_days": untruncated_tree_gt,
-                "direct_post_day15_edge_truncation_days": post_cutoff_direct_effect,
+                "direct_post_follow_day_edge_truncation_days": post_cutoff_direct_effect,
                 "total_gap_intrinsic_minus_realized_days": total_gap_days,
                 "mean_r_d5_to_d15_per_day": (
                     float(statistics.mean([float(r["r_cell_d5_to_d15"]) for r in founders]))
@@ -583,14 +587,14 @@ def reduce_gt_edge_decomposition(
                     "intrinsic_analytic_gt": intrinsic_gt_days,
                     "unweighted_d05_source_kernel_gt": unw_gt,
                     "edge_weighted_untruncated_kernel_gt": ku_gt,
-                    "after_day15_follow_through_truncation_gt": kf_gt,
+                    "after_follow_through_truncation_gt": kf_gt,
                     "after_clinical_confirmation_truncation_gt": kc_gt,
                     "after_epidemic_growth_weighting_gt": kg_gt,
                     "realized_d05_forward_gt": realized_d05_gt,
                 },
                 "gap_attribution_days": {
                     "source_incubation_and_offspring_weighting": comp_source_inc_offspring,
-                    "day15_follow_through_censoring": comp_follow_through_censor,
+                    "follow_through_censoring": comp_follow_through_censor,
                     "clinical_confirmation_isolation_truncation": comp_clinical_isolation,
                     "epidemic_growth_and_depletion_contraction": comp_growth_and_depletion,
                     "cabin_cluster_local_acceleration": comp_cabin_depletion,
