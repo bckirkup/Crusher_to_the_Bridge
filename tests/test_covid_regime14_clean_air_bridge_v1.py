@@ -1,0 +1,757 @@
+"""Tests for COVID Regime 1.4 clean-air 5-theta bridge campaign specification."""
+
+from __future__ import annotations
+
+import copy
+import importlib
+import importlib.machinery
+import importlib.util
+import io
+import json
+from collections.abc import Mapping
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from campaigns.covid.dp_union_04.runner import preassigned_kagoshima_stratum_for_seed
+from campaigns.covid.regime1_exploratory_v1.execution_audit import (
+    campaign_execution_pin_errors,
+    canonical_args_sha256,
+)
+from campaigns.covid.regime14_clean_air_bridge_v1 import (
+    BLOCK_SPECS,
+    CAMPAIGN_ID,
+    CANARY_BLOCK_ID,
+    CANARY_SEED_COUNT,
+    LOCKED_DISEMBARKATION,
+    LOCKED_PUHACH_VIABLE_EXPONENT,
+    LOCKED_SOP_END_DAY,
+    LOCKED_SUBCLINICAL_PREDICATE_MODE,
+    LOCKED_WITHIN_HOST_CORRELATION,
+    N_PAIRED_SEEDS,
+    PRODUCTION_NUM_EPOCHS,
+    SEED_BASE,
+    THETA_GRID,
+)
+from campaigns.covid.regime14_clean_air_bridge_v1.entry import build_argv
+from campaigns.covid.regime14_clean_air_bridge_v1.readout import (
+    READOUT_SCHEMA,
+    evaluate_core_feasibility,
+    main as readout_main,
+    reduce_regime14_directory,
+)
+from campaigns.covid.regime14_clean_air_bridge_v1.runner import (
+    DEFAULT_REGIME14_DESIGN_REL,
+    build_regime14_covid_run_spec,
+    load_regime14_design,
+    regime14_design_sha256,
+    resolve_regime14_block_spec,
+    run_regime14_covid_cell,
+    validate_regime14_design_constants,
+    write_regime14_cell_payload,
+)
+from campaigns.covid.regime14_clean_air_bridge_v1.validate import (
+    DEFAULT_REGIME14_CAMPAIGN_REL,
+    load_regime14_campaign,
+    validate_cell_payload,
+    validate_directory,
+    validate_static_campaign_contract,
+)
+from deploy.aws import campaign_entrypoint as aws_ep
+from simulation_utils.launch_gate.tier1_manifest import run_tier1_manifest_gate
+from simulation_utils.launch_gate.tier15_anticheat import run_tier15_anticheat_gate
+from simulation_utils.launch_gate.tier2_preflight import run_tier2_preflight_gate
+from simulation_utils.launch_gate.tier3_dryrun import validate_multiday_canary_receipt
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+_SYNTH_DIGEST = "sha256:" + "a" * 64
+_SYNTH_GIT_SHA = "b" * 40
+_SYNTH_TREE_SHA = "c" * 64
+
+
+def _load_campaign_launcher() -> Any:
+    path = REPO_ROOT / "scripts" / "campaign"
+    loader = importlib.machinery.SourceFileLoader("campaign_launcher_r14_test", str(path))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    assert spec is not None
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def _write_pinned_campaign(tmp_path: Path) -> tuple[Path, dict[str, Any]]:
+    pinned = copy.deepcopy(load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL))
+    pinned["image_tag"] = "regime14-clean-air-test-pin"
+    pinned["image_digest"] = _SYNTH_DIGEST
+    pinned["engine_git_sha"] = _SYNTH_GIT_SHA
+    pinned["engine_tree_sha256"] = _SYNTH_TREE_SHA
+    pinned_path = tmp_path / "campaign.pinned.json"
+    pinned_path.write_text(json.dumps(pinned, indent=2) + "\n", encoding="utf-8")
+    return pinned_path, pinned
+
+
+def _make_pinned_production_cell(
+    base_payload: Mapping[str, Any],
+    *,
+    pinned: Mapping[str, Any],
+    block_id: str,
+    seed: int,
+    pre_day16_infections: int,
+    founder: bool = True,
+    before_share: float = 0.173,
+    during_passenger: float = 240.0,
+    capture_serial_icc: float = 0.78,
+    ignition_day: float = 6.5,
+) -> dict[str, Any]:
+    cell = copy.deepcopy(dict(base_payload))
+    cell["block_id"] = block_id
+    cell["biology_seed"] = seed
+    cell["num_epochs"] = PRODUCTION_NUM_EPOCHS
+    cell["infections_before_quarantine"] = pre_day16_infections
+    cell["aboard_total"] = 3711
+    cell["infections_total"] = pre_day16_infections + (240 if founder else 0)
+    cell["is_founder"] = founder
+    cell["before_share"] = before_share if founder else None
+    cell["during_passenger"] = during_passenger if founder else 0.0
+    cell["capture_serial_icc"] = capture_serial_icc if founder else None
+    cell["ignition_day"] = ignition_day if founder else None
+    cell["observables"] = {
+        **(cell.get("observables") if isinstance(cell.get("observables"), dict) else {}),
+        "before_share": before_share if founder else None,
+        "during_passenger": during_passenger if founder else 0.0,
+        "capture_serial_icc": capture_serial_icc if founder else None,
+        "ignition_day": ignition_day if founder else None,
+    }
+    cell["seed_ring"] = {
+        **(cell.get("seed_ring") if isinstance(cell.get("seed_ring"), dict) else {}),
+        "aboard_window_acquisitions": (14 + (seed % 5)) if founder else 2,
+    }
+    cell.setdefault("cell", {}).update({
+        "block_id": block_id,
+        "seed": seed,
+        "biology_seed": seed,
+    })
+    dsha = regime14_design_sha256(DEFAULT_REGIME14_DESIGN_REL)
+    cell["design_sha256"] = dsha
+    cell["regime14_design_sha256"] = dsha
+    block_args = dict((pinned["blocks"][block_id]).get("args") or {})
+    cell["execution_provenance"] = {
+        "campaign_image_digest": _SYNTH_DIGEST,
+        "engine_git_sha": _SYNTH_GIT_SHA,
+        "engine_tree_sha256": _SYNTH_TREE_SHA,
+        "runtime_tree_sha256": _SYNTH_TREE_SHA,
+        "design_sha256": dsha,
+        "completed_at_utc": "2027-01-01T12:00:00Z",
+        "entrypoint": {
+            "block_args_sha256": canonical_args_sha256(block_args),
+        },
+        "batch": {
+            "job_id": f"job-{block_id}-{seed}",
+            "job_queue": pinned["queue"],
+        },
+    }
+    return cell
+
+
+def _sample_specimen_log() -> list[dict[str, Any]]:
+    return [
+        {
+            "agent_id": 100 + i,
+            "role": "passenger",
+            "day": 25,
+            "epoch": 600,
+            "positive": True,
+            "wave": "passenger_sweep",
+            "currently_symptomatic_at_specimen": False,
+            "ever_symptomatic_by_specimen": False,
+            "subclinical_at_specimen": (i < 4),
+        }
+        for i in range(8)
+    ] + [
+        {
+            "agent_id": 200 + i,
+            "role": "passenger",
+            "day": 25,
+            "epoch": 600,
+            "positive": True,
+            "wave": "passenger_sweep",
+            "currently_symptomatic_at_specimen": True,
+            "ever_symptomatic_by_specimen": True,
+            "subclinical_at_specimen": False,
+        }
+        for i in range(12)
+    ] + [
+        {
+            "agent_id": 300 + i,
+            "role": "crew",
+            "day": 28,
+            "epoch": 672,
+            "positive": True,
+            "wave": "crew_sweep",
+            "currently_symptomatic_at_specimen": False,
+            "ever_symptomatic_by_specimen": False,
+            "subclinical_at_specimen": (i == 0),
+        }
+        for i in range(2)
+    ] + [
+        {
+            "agent_id": 400 + i,
+            "role": "crew",
+            "day": 28,
+            "epoch": 672,
+            "positive": True,
+            "wave": "crew_sweep",
+            "currently_symptomatic_at_specimen": True,
+            "ever_symptomatic_by_specimen": True,
+            "subclinical_at_specimen": False,
+        }
+        for i in range(6)
+    ]
+
+
+def test_regime14_design_campaign_contracts_5_rungs_and_pre_execution_locks() -> None:
+    design = load_regime14_design(DEFAULT_REGIME14_DESIGN_REL)
+    campaign = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
+    validate_regime14_design_constants(design)
+
+    # Static contract passes unpinned and FAILS CLOSED when pins are required.
+    assert validate_static_campaign_contract(campaign, design, require_pinned=False) == []
+    pinned_errors = validate_static_campaign_contract(campaign, design, require_pinned=True)
+    assert len(pinned_errors) >= 3
+    assert campaign_execution_pin_errors(campaign)
+
+    # 5-rung CRN bracket x N=160 = 800 cells, pre-execution unpinned state.
+    assert tuple(design["theta_grid"]) == THETA_GRID == (1944.0, 2130.0, 2320.0, 2550.0, 2768.0)
+    assert len(BLOCK_SPECS) == 5
+    total_cells = sum(len(b["seeds"]) for b in campaign["blocks"].values())
+    assert total_cells == 5 * N_PAIRED_SEEDS == 800
+    assert campaign["lifecycle_status"] == "declared_pre_execution"
+    assert campaign["status"] == "pre_registered_unexecuted"
+    assert campaign["image_tag"] is None
+    assert campaign["image_digest"] is None
+    assert campaign["engine_git_sha"] is None
+    assert campaign["engine_tree_sha256"] is None
+    assert campaign["execution_lock"]["production_fanout_authorized"] is False
+    assert campaign["canary"]["block"] == CANARY_BLOCK_ID
+    assert campaign["canary"]["seeds"] == CANARY_SEED_COUNT
+    assert campaign["firewall"]["gm_blind_val_02_sealed"] is True
+    assert campaign["firewall"]["theta_selection_performed"] is False
+    assert campaign["firewall"]["mizumoto_day31_t4_contract_unchanged"] is True
+    assert campaign["firewall"]["held_out_targets_excluded"] is True
+
+    # Disjoint fresh seed pool (20630101..20630260), exact 80/80 Kagoshima balance per block,
+    # and exact 10/10 balance in the 20-seed scientific canary.
+    assert SEED_BASE == 20630101
+    for block_id, bspec in BLOCK_SPECS.items():
+        strata = [
+            preassigned_kagoshima_stratum_for_seed(s, seed_base=SEED_BASE)
+            for s in bspec["seeds"]
+        ]
+        assert strata.count("ashore") == 80, block_id
+        assert strata.count("aboard") == 80, block_id
+    canary_strata = [
+        preassigned_kagoshima_stratum_for_seed(s, seed_base=SEED_BASE)
+        for s in BLOCK_SPECS[CANARY_BLOCK_ID]["seeds"][:CANARY_SEED_COUNT]
+    ]
+    assert canary_strata.count("ashore") == 10
+    assert canary_strata.count("aboard") == 10
+
+    # Legacy subclinical_predicate_mode and retired Pass-1 levers fail closed.
+    bad_block = copy.deepcopy(campaign["blocks"][CANARY_BLOCK_ID])
+    bad_block["args"]["subclinical_predicate_mode"] = "legacy"
+    with pytest.raises(ValueError, match="clinical_only"):
+        build_argv(
+            SimpleNamespace(block=CANARY_BLOCK_ID, epochs=None),
+            bad_block,
+            SEED_BASE,
+            Path("/tmp"),
+        )
+
+    bad_design = copy.deepcopy(design)
+    bad_design["blocks"][CANARY_BLOCK_ID]["subclinical_predicate_mode"] = "legacy"
+    with pytest.raises(ValueError, match="clinical_only"):
+        resolve_regime14_block_spec(CANARY_BLOCK_ID, SEED_BASE, design=bad_design)
+
+    bad_pass1 = copy.deepcopy(design)
+    bad_pass1["blocks"][CANARY_BLOCK_ID]["dp_pass1_never_swabbed_only"] = True
+    with pytest.raises(ValueError, match="Forbidden Pass-1 lever"):
+        resolve_regime14_block_spec(CANARY_BLOCK_ID, SEED_BASE, design=bad_pass1)
+
+
+def test_regime14_run_spec_locks_wave1_track_b_controls() -> None:
+    raw = build_regime14_covid_run_spec(CANARY_BLOCK_ID, SEED_BASE, num_epochs=4)
+    cp = raw["campaign_parameters"]
+    assert cp["campaign_id"] == CAMPAIGN_ID
+    assert cp["subclinical_predicate_mode"] == LOCKED_SUBCLINICAL_PREDICATE_MODE
+    assert cp["sop017_deddept_end_day"] == LOCKED_SOP_END_DAY
+    assert cp["dp_feb19_21_disembarkation"] is LOCKED_DISEMBARKATION
+    assert cp["occupancy_mode"] == "empirical_dp_variable"
+    assert cp["within_host_correlation"] == pytest.approx(LOCKED_WITHIN_HOST_CORRELATION)
+    assert cp["puhach_viable_exponent"] == pytest.approx(LOCKED_PUHACH_VIABLE_EXPONENT)
+
+
+def test_regime14_smoke_readout_cycle10_t4_core_feasibility_and_gt(tmp_path: Path) -> None:
+    out_root = tmp_path / "regime14_smoke"
+    low_block = "clean_air_end34_disembark_t1944"
+    mid_block = "clean_air_end34_disembark_t2320"
+    for block_id, before_share, during_pax in (
+        (low_block, 0.16, 220.0),
+        (mid_block, 0.29, 140.0),  # fails frozen Core feasibility (before > 0.273, during < 150)
+    ):
+        payload = run_regime14_covid_cell(block_id, SEED_BASE, num_epochs=4)
+        assert payload["campaign_id"] == CAMPAIGN_ID
+        assert payload["block_id"] == block_id
+        assert payload["design_sha256"] == regime14_design_sha256(DEFAULT_REGIME14_DESIGN_REL)
+        assert payload["regime14_design_sha256"] == payload["design_sha256"]
+        # Retired tautological onset crosswalk MUST NOT be emitted.
+        assert "recorded_onset_t4_crosswalk_day31" not in payload
+        witness = payload["regime1_witness"]
+        assert (
+            witness["realized_arm_controls"]["subclinical_predicate_mode"]
+            == LOCKED_SUBCLINICAL_PREDICATE_MODE
+        )
+        assert witness["disembarkation_schedule"]["sop017_deddept_end_day"] == LOCKED_SOP_END_DAY
+        assert bool(witness["realized_disembarkation_armed"]) is LOCKED_DISEMBARKATION
+        em = witness["realized_emission_controls"]
+        assert em["within_host_correlation"] == pytest.approx(LOCKED_WITHIN_HOST_CORRELATION)
+        assert em["puhach_viable_exponent"] == pytest.approx(LOCKED_PUHACH_VIABLE_EXPONENT)
+        # Forward GT telemetry must expose d0_5, d6_10, and gen_1 keys.
+        fgt = payload["cohort_forward_generation_time"]
+        assert "d0_5" in fgt["by_source_cohort"]
+        assert "d6_10" in fgt["by_source_cohort"]
+        assert "gen_1" in fgt["by_target_generation"]
+
+        # Inject tautological crosswalk into a copy and confirm validator rejects it fail-closed.
+        bad_payload = copy.deepcopy(payload)
+        bad_payload["recorded_onset_t4_crosswalk_day31"] = {"variants": {}}
+        bad_errs = validate_cell_payload(bad_payload, block_id=block_id, allow_short_epochs=True)
+        assert any("recorded_onset_t4_crosswalk_day31" in e for e in bad_errs)
+
+        # Preserve the real engine's schema-verified infection_truth, transmission_tree,
+        # and specimen log; elevate scalar founder/Core metrics to exercise readout gates.
+        payload["is_founder"] = True
+        payload["seed_ring"] = {
+            **(payload.get("seed_ring") if isinstance(payload.get("seed_ring"), dict) else {}),
+            "aboard_window_acquisitions": 15,
+        }
+        payload["aboard_total"] = 3711
+        payload["infections_before_quarantine"] = 450
+        payload["before_share"] = before_share
+        payload["during_passenger"] = during_pax
+        payload["capture_serial_icc"] = 0.78
+        payload["ignition_day"] = 6.5
+        payload["observables"] = {
+            **(payload.get("observables") if isinstance(payload.get("observables"), dict) else {}),
+            "before_share": before_share,
+            "during_passenger": during_pax,
+            "capture_serial_icc": 0.78,
+            "ignition_day": 6.5,
+        }
+        target = write_regime14_cell_payload(payload, out_root, block_id, SEED_BASE)
+        assert target.is_file()
+
+    val = validate_directory(out_root, mode="smoke", allow_short_epochs=True, require_pinned=False)
+    assert val["valid"] is True, val["errors"]
+    assert val["cells_present"] == 2
+
+    readout = reduce_regime14_directory(
+        out_root,
+        validation_mode="smoke",
+        allow_short_epochs=True,
+        require_pinned=False,
+    )
+    assert readout["schema"] == READOUT_SCHEMA
+    assert readout["validation"]["valid"] is True
+    assert readout["pooled_in_band_removed"] is True
+    assert readout["pooled_diagnostic_only"] is True
+    assert readout["tautological_onset_record_linkage_bounds_excluded"] is True
+    assert readout["owner_decision_table_crosswalk_variants"] == []
+    assert "diagnostic_onset_linkage_crosswalk" not in readout
+    assert readout["firewall"]["theta_selection_performed"] is False
+    assert readout["firewall"]["gm_blind_val_02_sealed"] is True
+
+    # Low block passes Core feasibility & role-stratified clinical_only T4; mid fails Core.
+    low_blk = readout["blocks"][low_block]
+    mid_blk = readout["blocks"][mid_block]
+    assert low_blk["core_feasibility"]["before_share_le_0273"] is True
+    assert low_blk["core_feasibility"]["during_passenger_ge_150"] is True
+    assert low_blk["core_feasibility"]["core_feasibility_pass"] is True
+    assert low_blk["rung_gate_summary"]["cycle10_gates_pass"] is True
+
+    assert mid_blk["core_feasibility"]["before_share_le_0273"] is False
+    assert mid_blk["core_feasibility"]["during_passenger_ge_150"] is False
+    assert mid_blk["core_feasibility"]["core_feasibility_pass"] is False
+    assert mid_blk["rung_gate_summary"]["cycle10_gates_pass"] is False
+
+    # Role-stratified T4 has zero legacy pooled in_band flag and enforces clinical_only.
+    role_t4 = low_blk["role_stratified_t4_clinical_only"]
+    assert "in_band" not in role_t4
+    assert role_t4["pooled_in_band_removed"] is True
+    assert role_t4["clinical_only_enforced"] is True
+    assert low_blk["t4_3way_decomposition"] is not None
+
+    # Cohort-forward GT highlights expose d0_5, d6_10, and gen_1.
+    assert set(low_blk["cohort_forward_gt_highlights"]) == {"d0_5", "d6_10", "gen_1"}
+    assert "low_to_mid" in readout["paired_theta_slopes"]
+    assert readout["paired_theta_slopes"]["low_to_mid"]["shared_founder_seeds"] == 1
+
+    # CLI smoke readout
+    cli_out = tmp_path / "smoke_readout.json"
+    assert readout_main(["--cells-dir", str(out_root), "--out", str(cli_out), "--smoke-sample"]) == 0
+    cli_report = json.loads(cli_out.read_text(encoding="utf-8"))
+    assert cli_report["validation"]["valid"] is True
+
+
+def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receipts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    base_payload = run_regime14_covid_cell(CANARY_BLOCK_ID, SEED_BASE, num_epochs=2)
+    pinned_path, pinned = _write_pinned_campaign(tmp_path)
+    launcher = _load_campaign_launcher()
+    monkeypatch.setattr(launcher, "_cli_input_roots", lambda: (str(tmp_path), str(REPO_ROOT)))
+
+    # 1. Operational canary (1 index-0 cell) passes validator & launcher.
+    op_dir = tmp_path / "op_cells"
+    op_cell = _make_pinned_production_cell(
+        base_payload,
+        pinned=pinned,
+        block_id=CANARY_BLOCK_ID,
+        seed=SEED_BASE,
+        pre_day16_infections=500,
+    )
+    write_regime14_cell_payload(op_cell, op_dir / CANARY_BLOCK_ID, CANARY_BLOCK_ID, SEED_BASE)
+    op_receipt = validate_directory(op_dir, campaign_path=pinned_path, mode="operational")
+    assert op_receipt["valid"] is True, op_receipt["errors"]
+    assert op_receipt["saturation_passed"] is True
+    op_receipt_path = tmp_path / "op_receipt.json"
+    op_receipt_path.write_text(json.dumps(op_receipt, indent=2) + "\n", encoding="utf-8")
+    launcher._validate_canary_receipt(
+        str(op_receipt_path),
+        pinned,
+        pinned["queue"],
+        min_canary_cells=1,
+        require_nondegenerate=False,
+        block_name=CANARY_BLOCK_ID,
+        block=pinned["blocks"][CANARY_BLOCK_ID],
+    )
+
+    # 2. Diluted scientific canary (12 non-founders @ 0.0 -> all-cell median = 0.0 < 0.25,
+    #    8 founders with 3 > 0.25 -> P(>0.25 | founder) = 3/8 = 0.375 > 0.20) MUST FAIL!
+    diluted_dir = tmp_path / "diluted_canary"
+    for idx in range(CANARY_SEED_COUNT):
+        seed = SEED_BASE + idx
+        if idx < 12:
+            is_f, pre16 = False, 0
+        elif idx < 17:
+            is_f, pre16 = True, int(0.18 * 3711)
+        else:
+            is_f, pre16 = True, int(0.30 * 3711)
+        cell = _make_pinned_production_cell(
+            base_payload,
+            pinned=pinned,
+            block_id=CANARY_BLOCK_ID,
+            seed=seed,
+            pre_day16_infections=pre16,
+            founder=is_f,
+        )
+        write_regime14_cell_payload(cell, diluted_dir / CANARY_BLOCK_ID, CANARY_BLOCK_ID, seed)
+    diluted_receipt = validate_directory(
+        diluted_dir, campaign_path=pinned_path, mode="scientific_canary",
+    )
+    assert diluted_receipt["pre_day16_attack_rate_median"] == pytest.approx(0.0)
+    assert diluted_receipt["founder_saturation_n_founders"] == 8
+    assert diluted_receipt["founder_saturation_gt_025_prob"] == pytest.approx(3 / 8)
+    assert diluted_receipt["founder_saturation_pass"] is False
+    assert diluted_receipt["saturation_passed"] is False
+    assert diluted_receipt["valid"] is False
+    assert any("ADV-152" in err for err in diluted_receipt["errors"])
+    # tier3_dryrun receipt check MUST also reject saturation_passed=False despite 0.0 all-cell median.
+    multiday_violations = validate_multiday_canary_receipt(
+        diluted_receipt,
+        pinned,
+        pinned["blocks"][CANARY_BLOCK_ID],
+        block_name=CANARY_BLOCK_ID,
+    )
+    assert any("saturation_passed=false" in v for v in multiday_violations)
+
+    # 3. Clean 20-seed scientific canary (18 founders @ 0.14, 2 founders @ 0.27 -> P = 2/20 = 0.10 <= 0.20) PASSES.
+    clean_dir = tmp_path / "clean_canary"
+    for idx in range(CANARY_SEED_COUNT):
+        seed = SEED_BASE + idx
+        pre16 = int((0.14 + idx * 0.002) * 3711) if idx < 18 else int(0.27 * 3711)
+        cell = _make_pinned_production_cell(
+            base_payload,
+            pinned=pinned,
+            block_id=CANARY_BLOCK_ID,
+            seed=seed,
+            pre_day16_infections=pre16,
+            founder=True,
+        )
+        write_regime14_cell_payload(cell, clean_dir / CANARY_BLOCK_ID, CANARY_BLOCK_ID, seed)
+    clean_receipt = validate_directory(
+        clean_dir, campaign_path=pinned_path, mode="scientific_canary",
+    )
+    assert clean_receipt["valid"] is True, clean_receipt["errors"]
+    assert clean_receipt["founder_saturation_pass"] is True
+    assert clean_receipt["saturation_passed"] is True
+    assert clean_receipt["canary_cells_validated"] == CANARY_SEED_COUNT
+    assert clean_receipt["canary_nondegenerate"] is True
+    clean_receipt_path = tmp_path / "clean_receipt.json"
+    clean_receipt_path.write_text(json.dumps(clean_receipt, indent=2) + "\n", encoding="utf-8")
+    launcher._validate_canary_receipt(
+        str(clean_receipt_path),
+        pinned,
+        pinned["queue"],
+        min_canary_cells=CANARY_SEED_COUNT,
+        require_nondegenerate=True,
+        block_name=CANARY_BLOCK_ID,
+        block=pinned["blocks"][CANARY_BLOCK_ID],
+    )
+    assert (
+        validate_multiday_canary_receipt(
+            clean_receipt,
+            pinned,
+            pinned["blocks"][CANARY_BLOCK_ID],
+            block_name=CANARY_BLOCK_ID,
+        )
+        == []
+    )
+
+    # 4. Partial production (20 of 800 cells) MUST fail full_production completeness.
+    partial_full = validate_directory(
+        clean_dir, campaign_path=pinned_path, mode="full_production",
+    )
+    assert partial_full["valid"] is False
+    assert any("missing/invalid cells" in err for err in partial_full["errors"])
+
+
+def test_regime14_adv156_fast_skip_provenance_parity(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify exact 4-field ADV-156 S3 fast-skip parity and fail-closed mismatch detection."""
+    campaign = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
+    block = campaign["blocks"][CANARY_BLOCK_ID]
+    campaign_dir = REPO_ROOT / "campaigns/covid/regime14_clean_air_bridge_v1"
+    argv, _artifact = build_argv(
+        SimpleNamespace(block=CANARY_BLOCK_ID, epochs=None),
+        block,
+        SEED_BASE,
+        tmp_path,
+    )
+    monkeypatch.setenv("CAMPAIGN_IMAGE", f"picard-campaign@{_SYNTH_DIGEST}")
+    monkeypatch.setenv("ENGINE_GIT_SHA", _SYNTH_GIT_SHA)
+    monkeypatch.setattr(aws_ep, "_engine_tree_sha256", lambda: _SYNTH_TREE_SHA)
+
+    expected = aws_ep._expected_fast_skip_provenance(
+        campaign_dir,
+        campaign,
+        block,
+        command=argv,
+    )
+    expected_design_sha = regime14_design_sha256(DEFAULT_REGIME14_DESIGN_REL)
+    assert expected == {
+        "image_digest": _SYNTH_DIGEST,
+        "engine_git_sha": _SYNTH_GIT_SHA,
+        "runtime_tree_sha256": _SYNTH_TREE_SHA,
+        "design_sha256": expected_design_sha,
+    }
+
+    # Build a synthetic Regime 1.4 JSON artifact augmented through campaign_entrypoint.
+    artifact_path = tmp_path / f"cell_{CANARY_BLOCK_ID}_{SEED_BASE}.json"
+    artifact_path.write_text(
+        json.dumps(
+            {
+                "campaign_id": CAMPAIGN_ID,
+                "block_id": CANARY_BLOCK_ID,
+                "design_sha256": expected_design_sha,
+                "regime14_design_sha256": expected_design_sha,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    aws_ep._augment_json_artifact_provenance(
+        artifact_path,
+        block,
+        design_sha256=expected_design_sha,
+    )
+    raw_bytes = artifact_path.read_bytes()
+
+    class _FakeS3:
+        def __init__(self, body: bytes) -> None:
+            self._body = body
+
+        def get_object(self, *, Bucket: str, Key: str) -> dict[str, Any]:
+            return {"Body": io.BytesIO(self._body)}
+
+    # Exact 4/4 parity passes both via S3 metadata and via JSON body fallback.
+    meta = aws_ep._s3_upload_metadata(expected)
+    assert (
+        aws_ep.verify_fast_skip_provenance(
+            _FakeS3(raw_bytes),
+            "test-bucket",
+            "prefix/cell.json",
+            {"Metadata": meta},
+            expected,
+        )
+        == []
+    )
+    assert (
+        aws_ep.verify_fast_skip_provenance(
+            _FakeS3(raw_bytes),
+            "test-bucket",
+            "prefix/cell.json",
+            {"Metadata": {}},
+            expected,
+        )
+        == []
+    )
+
+    # Stale design_sha256 or image_digest MUST fail closed.
+    stale_expected = {**expected, "design_sha256": "1" * 64}
+    errs = aws_ep.verify_fast_skip_provenance(
+        _FakeS3(raw_bytes),
+        "test-bucket",
+        "prefix/cell.json",
+        {"Metadata": meta},
+        stale_expected,
+    )
+    assert any("design_sha256" in e for e in errs)
+
+
+def test_regime14_launch_gate_tier1_tier15_tier2_preflight(tmp_path: Path) -> None:
+    """Verify Tier 1 / Tier 1.5 / Tier 2 launch-gate checks with zero AWS Batch calls."""
+    # Committed unpinned manifest MUST fail closed at Tier 1 due to null execution pins.
+    unpinned_spec = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
+    campaign_dir = REPO_ROOT / "campaigns/covid/regime14_clean_air_bridge_v1"
+    t1_unpinned = run_tier1_manifest_gate(
+        unpinned_spec,
+        CANARY_BLOCK_ID,
+        campaign_dir=campaign_dir,
+        repo_root=REPO_ROOT,
+    )
+    assert t1_unpinned.passed is False
+
+    # Synthetically pinned copy MUST pass Tier 1, Tier 1.5, and Tier 2 across all 5 blocks.
+    _pinned_path, pinned_spec = _write_pinned_campaign(tmp_path)
+    for block_id in pinned_spec["blocks"]:
+        t1 = run_tier1_manifest_gate(
+            pinned_spec,
+            block_id,
+            campaign_dir=campaign_dir,
+            repo_root=REPO_ROOT,
+        )
+        assert t1.passed is True, (block_id, [c for c in t1.checks if not c.passed])
+        t15 = run_tier15_anticheat_gate(
+            pinned_spec,
+            block_id,
+            campaign_dir=campaign_dir,
+            repo_root=REPO_ROOT,
+        )
+        assert t15.passed is True, (block_id, [c for c in t15.checks if not c.passed])
+        t2 = run_tier2_preflight_gate(
+            pinned_spec,
+            block_id,
+            campaign_dir=campaign_dir,
+            repo_root=REPO_ROOT,
+        )
+        assert t2.passed is True, (block_id, [c for c in t2.checks if not c.passed])
+
+
+def test_evaluate_core_feasibility_thresholds() -> None:
+    """Direct unit check of frozen Core feasibility cutoffs (before_share<=0.273, during>=150)."""
+    passing = [
+        {
+            "is_founder": True,
+            "biology_seed": SEED_BASE + i,
+            "before_share": 0.273,
+            "during_passenger": 150.0,
+            "capture_serial_icc": 0.67,
+            "ignition_day": 9.0,
+        }
+        for i in range(3)
+    ]
+    res_ok = evaluate_core_feasibility(passing)
+    assert res_ok["before_share_le_0273"] is True
+    assert res_ok["during_passenger_ge_150"] is True
+    assert res_ok["core_feasibility_pass"] is True
+    assert res_ok["core_full_band_pass"] is True
+
+    failing_before = [
+        {**row, "before_share": 0.274} for row in passing
+    ]
+    assert evaluate_core_feasibility(failing_before)["core_feasibility_pass"] is False
+
+    failing_during = [
+        {**row, "during_passenger": 149.9} for row in passing
+    ]
+    assert evaluate_core_feasibility(failing_during)["core_feasibility_pass"] is False
+
+
+def test_regime14_role_stratified_t4_3way_mece_and_forward_gt_summary() -> None:
+    """Verify exact role-stratified T4 (zero in_band), 100%-MECE 3-way split, and forward GT."""
+    from campaigns.covid.regime13_clinical_only_bridge_v1.t4_3way_decomposition import (
+        score_cell_t4_3way,
+    )
+    from campaigns.covid.regime14_clean_air_bridge_v1.readout import _summarize_block
+
+    cell = {
+        "block_id": CANARY_BLOCK_ID,
+        "biology_seed": SEED_BASE,
+        "is_founder": True,
+        "aboard_total": 3711,
+        "infections_before_quarantine": 450,
+        "before_share": 0.17,
+        "during_passenger": 240.0,
+        "capture_serial_icc": 0.78,
+        "ignition_day": 6.5,
+        "arm_controls": {"subclinical_predicate_mode": LOCKED_SUBCLINICAL_PREDICATE_MODE},
+        "campaign_specimen_log": _sample_specimen_log(),
+        "infection_truth": {
+            "acquisition_epoch_by_agent": {"0": 0, "1": 48, "2": 168},
+            "incubation_days_by_agent": {"0": 4.0, "1": 4.0},
+        },
+        "passive_transmission_tree": [
+            {
+                "source_agent_id": 0,
+                "target_agent_id": 1,
+                "epoch": 48,
+                "generation": 1,
+                "dominant_pathway": "droplet",
+                "zone": "PAX_CABIN_101",
+            },
+            {
+                "source_agent_id": 1,
+                "target_agent_id": 2,
+                "epoch": 168,
+                "generation": 2,
+                "dominant_pathway": "droplet",
+                "zone": "PAX_CABIN_101",
+            },
+        ],
+    }
+    summary = _summarize_block(
+        CANARY_BLOCK_ID,
+        [cell],
+        scored_t4_3way=[score_cell_t4_3way(cell)],
+    )
+    role_t4 = summary["role_stratified_t4_clinical_only"]
+    assert "in_band" not in role_t4
+    assert role_t4["pooled_in_band_removed"] is True
+    assert role_t4["clinical_only_enforced"] is True
+    assert role_t4["role_stratified_day31"]["passenger"]["t4_asymptomatic_share_pooled"] == pytest.approx(0.4)
+    assert role_t4["role_stratified_day31"]["crew"]["t4_asymptomatic_share_pooled"] == pytest.approx(0.25)
+
+    t4_3way = summary["t4_3way_decomposition"]["founders_only"]["day31_t4_3way"]
+    assert t4_3way["passenger"]["numerator_share_sum"] == pytest.approx(1.0)
+    assert t4_3way["crew"]["numerator_share_sum"] == pytest.approx(1.0)
+
+    hl = summary["cohort_forward_gt_highlights"]
+    assert hl["d0_5"]["overall"]["edge_weighted_mean_days"] == pytest.approx(5.0)
+    assert hl["gen_1"]["edge_weighted_mean_days"] == pytest.approx(2.0)
+    assert summary["rung_gate_summary"]["cycle10_gates_pass"] is True
