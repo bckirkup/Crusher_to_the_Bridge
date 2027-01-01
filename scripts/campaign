@@ -430,7 +430,7 @@ def _validate_canary_receipt(
         if sat_errs:
             raise _die("--canary-receipt failed multi-day saturation evidence check: " + "; ".join(sat_errs))
         if (
-            expected_validation_mode == "scientific_canary"
+            expected_validation_mode in (None, "scientific_canary")
             and isinstance(block, dict)
             and block_name is not None
         ):
