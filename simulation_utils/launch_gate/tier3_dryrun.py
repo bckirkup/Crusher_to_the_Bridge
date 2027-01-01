@@ -28,6 +28,7 @@ import sys
 import time
 import uuid
 from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -337,6 +338,78 @@ def _submitted_sensitivity_arm(block_name: str | None, block: Mapping[str, Any] 
     return None
 
 
+@dataclass(frozen=True)
+class _ReceiptSaturationContext:
+    spec: Mapping[str, Any]
+    block: Mapping[str, Any] | None
+    arm_id: str | None
+    block_name: str | None
+    ceiling: float
+    validation_mode: str | None
+
+
+def _validate_operational_smoke_ar(
+    ar: float | None,
+    *,
+    has_evidence: bool,
+    arm_label: str | None,
+) -> list[str]:
+    if ar is not None:
+        return []
+    if has_evidence:
+        return [
+            f"canary receipt invalid saturation check evidence (non-numeric or non-finite pre-Day-16 AR) "
+            f"for sensitivity arm {arm_label!r}",
+        ]
+    return [
+        f"canary receipt missing saturation check evidence (pre_day16_AR) "
+        f"for sensitivity arm {arm_label!r}",
+    ]
+
+
+def _validate_receipt_saturation_evidence(
+    receipt: Mapping[str, Any],
+    arm_section: Mapping[str, Any],
+    ctx: _ReceiptSaturationContext,
+) -> list[str]:
+    arm_label = ctx.arm_id or ctx.block_name
+    sat_passed = arm_section.get("saturation_passed")
+    if sat_passed is None:
+        sat_passed = receipt.get("saturation_passed")
+    ar = extract_pre_day16_ar(arm_section)
+    if ar is None and arm_section is not receipt and not _has_pre_day16_evidence(arm_section):
+        ar = extract_pre_day16_ar(receipt)
+    has_evidence = _has_pre_day16_evidence(arm_section) or (
+        arm_section is not receipt and _has_pre_day16_evidence(receipt)
+    )
+    if ctx.validation_mode == "operational" and receipt.get("validation_mode") == "operational":
+        return _validate_operational_smoke_ar(ar, has_evidence=has_evidence, arm_label=arm_label)
+    if sat_passed is False:
+        return [
+            f"canary receipt reported saturation_passed=false for sensitivity arm {arm_label!r}",
+        ]
+    if ar is not None:
+        return validate_saturation_burnout(
+            {"pre_day16_AR": ar},
+            ctx.spec,
+            block=ctx.block,
+            arm_id=ctx.arm_id,
+            label=f"canary_receipt[{arm_label}]",
+            ceiling=ctx.ceiling,
+        )
+    if has_evidence:
+        return [
+            f"canary receipt invalid saturation check evidence (non-numeric or non-finite pre-Day-16 AR) "
+            f"for sensitivity arm {arm_label!r}",
+        ]
+    if sat_passed is not True:
+        return [
+            f"canary receipt missing saturation check evidence (pre_day16_AR or saturation_passed=true) "
+            f"for sensitivity arm {arm_label!r}",
+        ]
+    return []
+
+
 def validate_multiday_canary_receipt(
     receipt: Mapping[str, Any],
     spec: Mapping[str, Any],
@@ -344,8 +417,18 @@ def validate_multiday_canary_receipt(
     *,
     block_name: str | None = None,
     ceiling: float = SATURATION_PRE_DAY16_AR_CEILING,
+    validation_mode: str | None = None,
 ) -> list[str]:
-    """Verify completed multi-day duration and cohort-median saturation evidence before scaling."""
+    """Verify completed multi-day duration and cohort saturation evidence before scaling.
+
+    When ``validation_mode == "operational"`` and the receipt itself declares
+    ``validation_mode == "operational"`` (an ``n = 1`` operational smoke receipt
+    authorizing a powered multi-child scientific canary array), multi-day duration
+    (``>= min_days``) and finite numeric pre-Day-16 telemetry presence remain
+    mandatory, while cohort saturation threshold gating is deferred to the powered
+    ``scientific_canary`` receipt (because tail probability ``P(> 0.25 | founder)``
+    is mathematically degenerate at ``n = 1``).
+    """
     arm_id = _submitted_sensitivity_arm(block_name, block)
     require_flag = bool(
         spec.get("require_multiday_canary_saturation")
@@ -388,35 +471,20 @@ def validate_multiday_canary_receipt(
             f"for sensitivity arm {arm_id or block_name!r}",
         )
 
-    sat_passed = arm_section.get("saturation_passed")
-    if sat_passed is None:
-        sat_passed = receipt.get("saturation_passed")
-    ar = extract_pre_day16_ar(arm_section)
-    if ar is None and arm_section is not receipt and not _has_pre_day16_evidence(arm_section):
-        ar = extract_pre_day16_ar(receipt)
-    if sat_passed is False:
-        violations.append(
-            f"canary receipt reported saturation_passed=false for sensitivity arm {arm_id or block_name!r}",
-        )
-    elif ar is not None:
-        violations.extend(
-            validate_saturation_burnout(
-                {"pre_day16_AR": ar}, spec, block=block, arm_id=arm_id,
-                label=f"canary_receipt[{arm_id or block_name}]", ceiling=ceiling,
+    violations.extend(
+        _validate_receipt_saturation_evidence(
+            receipt,
+            arm_section,
+            _ReceiptSaturationContext(
+                spec=spec,
+                block=block,
+                arm_id=arm_id,
+                block_name=block_name,
+                ceiling=ceiling,
+                validation_mode=validation_mode,
             ),
-        )
-    elif _has_pre_day16_evidence(arm_section) or (
-        arm_section is not receipt and _has_pre_day16_evidence(receipt)
-    ):
-        violations.append(
-            f"canary receipt invalid saturation check evidence (non-numeric or non-finite pre-Day-16 AR) "
-            f"for sensitivity arm {arm_id or block_name!r}",
-        )
-    elif sat_passed is not True:
-        violations.append(
-            f"canary receipt missing saturation check evidence (pre_day16_AR or saturation_passed=true) "
-            f"for sensitivity arm {arm_id or block_name!r}",
-        )
+        ),
+    )
     return violations
 
 

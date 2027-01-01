@@ -25,6 +25,7 @@ from campaigns.covid.regime14_clean_air_bridge_v1 import (
     CAMPAIGN_ID,
     CANARY_BLOCK_ID,
     CANARY_SEED_COUNT,
+    CANARY_THETA,
     LOCKED_DISEMBARKATION,
     LOCKED_PUHACH_VIABLE_EXPONENT,
     LOCKED_SOP_END_DAY,
@@ -214,37 +215,59 @@ def _sample_specimen_log() -> list[dict[str, Any]]:
     ]
 
 
-def test_regime14_design_campaign_contracts_5_rungs_and_terminal_locks() -> None:
+def test_regime14_design_campaign_contracts_5_rungs_and_pre_execution_locks() -> None:
     design = load_regime14_design(DEFAULT_REGIME14_DESIGN_REL)
     campaign = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
     validate_regime14_design_constants(design)
 
-    # Static contract passes in either pin mode once the actual execution pins are recorded.
+    # Static contract passes unpinned and FAILS CLOSED when pins are required.
     assert validate_static_campaign_contract(campaign, design, require_pinned=False) == []
-    assert validate_static_campaign_contract(campaign, design, require_pinned=True) == []
-    assert campaign_execution_pin_errors(campaign) == []
-    unpinned = copy.deepcopy(campaign)
-    unpinned["image_digest"] = None
-    unpinned["engine_git_sha"] = None
-    unpinned["engine_tree_sha256"] = None
-    unpinned_errors = validate_static_campaign_contract(unpinned, design, require_pinned=True)
-    assert len(unpinned_errors) >= 3
-    assert campaign_execution_pin_errors(unpinned)
+    pinned_errors = validate_static_campaign_contract(campaign, design, require_pinned=True)
+    assert len(pinned_errors) >= 3
+    assert campaign_execution_pin_errors(campaign)
 
-    # 5-rung CRN bracket x N=160 = 800 cells, terminal operational-canary gate-failed state.
+    # 5-rung CRN bracket x N=160 = 800 cells, fail-closed unpinned pre-execution state.
     assert tuple(design["theta_grid"]) == THETA_GRID == (1944.0, 2130.0, 2320.0, 2550.0, 2768.0)
     assert len(BLOCK_SPECS) == 5
     total_cells = sum(len(b["seeds"]) for b in campaign["blocks"].values())
     assert total_cells == 5 * N_PAIRED_SEEDS == 800
-    assert campaign["lifecycle_status"] == "executed_operational_canary_gate_failed_no_scientific_or_production"
-    assert campaign["status"] == "executed_operational_canary_gate_failed_no_scientific_or_production"
-    assert campaign["image_tag"] == "wave2-14bd9e93"
-    assert campaign["image_digest"] == "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a"
-    assert campaign["engine_git_sha"] == "14bd9e934e0d51b471d8b9cd096c5da5ac58716d"
-    assert campaign["engine_tree_sha256"] == "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920"
+    assert campaign["lifecycle_status"] == "amended_pending_reexecution"
+    assert campaign["status"] == "operational_gate_amended_pending_reexecution"
+    assert campaign["image_tag"] is None
+    assert campaign["image_digest"] is None
+    assert campaign["engine_git_sha"] is None
+    assert campaign["engine_tree_sha256"] is None
     assert campaign["execution_lock"]["production_fanout_authorized"] is False
+    assert CANARY_BLOCK_ID == "clean_air_end34_disembark_t2130"
+    assert CANARY_THETA == pytest.approx(2130.0)
     assert campaign["canary"]["block"] == CANARY_BLOCK_ID
     assert campaign["canary"]["seeds"] == CANARY_SEED_COUNT
+    assert campaign["execution_lock"]["authorized_canary_arrays"] == {CANARY_BLOCK_ID: [CANARY_SEED_COUNT]}
+    assert campaign["blocks"][CANARY_BLOCK_ID]["prereceipt_canary_sizes"] == [CANARY_SEED_COUNT]
+    assert campaign["blocks"]["clean_air_end34_disembark_t2320"]["prereceipt_canary_sizes"] == []
+    # Launcher allows amended re-execution once pinned, while remaining fail-closed unpinned.
+    launcher = _load_campaign_launcher()
+    launcher._enforce_campaign_submittable(campaign)
+    with pytest.raises(SystemExit, match="image_digest is required"):
+        launcher._resolve_pinned_image(campaign)
+    with pytest.raises(SystemExit, match="engine_git_sha is required"):
+        launcher._enforce_required_source_pins(campaign)
+    # Historical PR #1684 operational receipts remain preserved untouched, and the active
+    # re-execution S3 prefix does not reuse any key from the historical census.
+    receipts_dir = REPO_ROOT / "campaigns/covid/regime14_clean_air_bridge_v1/receipts"
+    assert (receipts_dir / "operational_gate_summary.json").is_file()
+    assert (receipts_dir / "operational_clean_air_end34_disembark_t2320_validation.json").is_file()
+    historical_census = json.loads(
+        (receipts_dir / "operational_s3_census.json").read_text(encoding="utf-8"),
+    )
+    historical_keys = {str(obj["key"]) for obj in historical_census["objects"]}
+    active_prefix = str(campaign["s3_prefix"])
+    assert active_prefix != str(historical_census["prefix"])
+    for block_id, bspec in campaign["blocks"].items():
+        first_seed = int(bspec["seeds"][0])
+        artifact = str(bspec["artifact"]).format(seed=first_seed)
+        planned_key = f"{active_prefix}{block_id}/{artifact}"
+        assert planned_key not in historical_keys
     assert campaign["firewall"]["gm_blind_val_02_sealed"] is True
     assert campaign["firewall"]["theta_selection_performed"] is False
     assert campaign["firewall"]["mizumoto_day31_t4_contract_unchanged"] is True
@@ -422,7 +445,7 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
     launcher = _load_campaign_launcher()
     monkeypatch.setattr(launcher, "_cli_input_roots", lambda: (str(tmp_path), str(REPO_ROOT)))
 
-    # 1. Operational canary (1 index-0 cell) passes validator & launcher.
+    # 1a. Operational canary (1 index-0 cell, unsaturated) passes validator & launcher.
     op_dir = tmp_path / "op_cells"
     op_cell = _make_pinned_production_cell(
         base_payload,
@@ -434,7 +457,11 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
     write_regime14_cell_payload(op_cell, op_dir / CANARY_BLOCK_ID, CANARY_BLOCK_ID, SEED_BASE)
     op_receipt = validate_directory(op_dir, campaign_path=pinned_path, mode="operational")
     assert op_receipt["valid"] is True, op_receipt["errors"]
+    assert op_receipt["campaign_s3_prefix"] == pinned["s3_prefix"]
+    assert op_receipt["saturation_gate_scope"] == "operational_n1_diagnostic_only"
+    assert op_receipt["saturation_cohort_gate_enforced"] is False
     assert op_receipt["saturation_passed"] is True
+    assert op_receipt["founder_saturation_pass"] is True
     op_receipt_path = tmp_path / "op_receipt.json"
     op_receipt_path.write_text(json.dumps(op_receipt, indent=2) + "\n", encoding="utf-8")
     launcher._validate_canary_receipt(
@@ -445,6 +472,7 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
         require_nondegenerate=False,
         block_name=CANARY_BLOCK_ID,
         block=pinned["blocks"][CANARY_BLOCK_ID],
+        expected_validation_mode="operational",
     )
     multi_child_args = SimpleNamespace(
         register_only=False,
@@ -455,6 +483,77 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
         block=CANARY_BLOCK_ID,
     )
     launcher._enforce_canary_receipt(multi_child_args, pinned, pinned["queue"])
+
+    # 1b. Operational canary (n=1) with pre_day16_ar > 0.25 (e.g. 0.305 on t2320)
+    # passes operational smoke with diagnostic saturation recorded, launches the 20-cell
+    # scientific canary cleanly, and STILL fails closed if reused as a scientific_canary
+    # production receipt.
+    op_sat_dir = tmp_path / "op_sat_cells"
+    op_sat_block = "clean_air_end34_disembark_t2320"
+    op_sat_cell = _make_pinned_production_cell(
+        base_payload,
+        pinned=pinned,
+        block_id=op_sat_block,
+        seed=SEED_BASE,
+        pre_day16_infections=1132,  # 1132 / 3711 = 0.305039 > 0.25
+    )
+    write_regime14_cell_payload(op_sat_cell, op_sat_dir / op_sat_block, op_sat_block, SEED_BASE)
+    op_sat_receipt = validate_directory(op_sat_dir, campaign_path=pinned_path, mode="operational")
+    assert op_sat_receipt["valid"] is True, op_sat_receipt["errors"]
+    assert op_sat_receipt["errors"] == []
+    assert op_sat_receipt["saturation_gate_scope"] == "operational_n1_diagnostic_only"
+    assert op_sat_receipt["saturation_cohort_gate_enforced"] is False
+    assert op_sat_receipt["founder_saturation_pre_day16_median"] == pytest.approx(1132 / 3711)
+    assert op_sat_receipt["founder_saturation_gt_025_prob"] == pytest.approx(1.0)
+    assert op_sat_receipt["founder_saturation_pass"] is False
+    assert op_sat_receipt["saturation_passed"] is False
+    assert op_sat_receipt["saturated_blocks"] == [op_sat_block]
+    assert op_sat_receipt["non_saturated_blocks"] == []
+    assert (
+        validate_multiday_canary_receipt(
+            op_sat_receipt,
+            pinned,
+            pinned["blocks"][CANARY_BLOCK_ID],
+            block_name=CANARY_BLOCK_ID,
+            validation_mode="operational",
+        )
+        == []
+    )
+    # Fail closed if validated as scientific_canary or without operational mode.
+    assert validate_multiday_canary_receipt(
+        op_sat_receipt,
+        pinned,
+        pinned["blocks"][CANARY_BLOCK_ID],
+        block_name=CANARY_BLOCK_ID,
+        validation_mode="scientific_canary",
+    )
+    assert validate_multiday_canary_receipt(
+        op_sat_receipt,
+        pinned,
+        pinned["blocks"][CANARY_BLOCK_ID],
+        block_name=CANARY_BLOCK_ID,
+    )
+    op_sat_receipt_path = tmp_path / "op_sat_receipt.json"
+    op_sat_receipt_path.write_text(json.dumps(op_sat_receipt, indent=2) + "\n", encoding="utf-8")
+    multi_child_sat_args = SimpleNamespace(
+        register_only=False,
+        dry_run=False,
+        canary=True,
+        size=CANARY_SEED_COUNT,
+        canary_receipt=str(op_sat_receipt_path),
+        block=CANARY_BLOCK_ID,
+    )
+    launcher._enforce_canary_receipt(multi_child_sat_args, pinned, pinned["queue"])
+    prod_from_op_args = SimpleNamespace(
+        register_only=False,
+        dry_run=False,
+        canary=False,
+        size=None,
+        canary_receipt=str(op_sat_receipt_path),
+        block=CANARY_BLOCK_ID,
+    )
+    with pytest.raises(SystemExit, match="validation_mode"):
+        launcher._enforce_canary_receipt(prod_from_op_args, pinned, pinned["queue"])
 
     shared_block = next(name for name in pinned["blocks"] if name != CANARY_BLOCK_ID)
     shared_args = SimpleNamespace(
@@ -475,7 +574,37 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
     with pytest.raises(SystemExit, match="validation_mode"):
         launcher._enforce_canary_receipt(multi_child_args, pinned, pinned["queue"])
 
-    # 2. Diluted scientific canary (12 non-founders @ 0.0 -> all-cell median = 0.0 < 0.25,
+    # 2a. Scientific canary with founder_median >= 0.25 MUST FAIL CLOSED (ADV-152).
+    high_med_dir = tmp_path / "high_median_canary"
+    for idx in range(CANARY_SEED_COUNT):
+        seed = SEED_BASE + idx
+        cell = _make_pinned_production_cell(
+            base_payload,
+            pinned=pinned,
+            block_id=CANARY_BLOCK_ID,
+            seed=seed,
+            pre_day16_infections=int((0.26 + idx * 0.001) * 3711),
+            founder=True,
+        )
+        write_regime14_cell_payload(cell, high_med_dir / CANARY_BLOCK_ID, CANARY_BLOCK_ID, seed)
+    high_med_receipt = validate_directory(
+        high_med_dir, campaign_path=pinned_path, mode="scientific_canary",
+    )
+    assert high_med_receipt["valid"] is False
+    assert high_med_receipt["saturation_gate_scope"] == "cohort_adv152_founder_conditional"
+    assert high_med_receipt["saturation_cohort_gate_enforced"] is True
+    assert high_med_receipt["founder_saturation_pass"] is False
+    assert high_med_receipt["saturation_passed"] is False
+    assert any("founder median pre-Day-16 attack rate" in err for err in high_med_receipt["errors"])
+    assert validate_multiday_canary_receipt(
+        high_med_receipt,
+        pinned,
+        pinned["blocks"][CANARY_BLOCK_ID],
+        block_name=CANARY_BLOCK_ID,
+        validation_mode="scientific_canary",
+    )
+
+    # 2b. Diluted scientific canary (12 non-founders @ 0.0 -> all-cell median = 0.0 < 0.25,
     #    8 founders with 3 > 0.25 -> P(>0.25 | founder) = 3/8 = 0.375 > 0.20) MUST FAIL!
     diluted_dir = tmp_path / "diluted_canary"
     for idx in range(CANARY_SEED_COUNT):
@@ -645,6 +774,68 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
     assert partial_full["valid"] is False
     assert any("missing/invalid cells" in err for err in partial_full["errors"])
 
+    # 7. Full production (800 cells across 5 rungs) reports per-block founder saturation
+    # transparently without invalidating the 5-rung response surface solely because upper
+    # bracket rungs (t2320/t2550/t2768) saturate, while still enforcing cohort saturation
+    # on the scientific canary block (t2130).
+    full_dir = tmp_path / "full_prod_upper_saturated"
+    upper_saturated_blocks = {
+        "clean_air_end34_disembark_t2320",
+        "clean_air_end34_disembark_t2550",
+        "clean_air_end34_disembark_t2768",
+    }
+    for b_id, b_spec in BLOCK_SPECS.items():
+        rate = 0.32 if b_id in upper_saturated_blocks else 0.16
+        for idx, seed in enumerate(b_spec["seeds"]):
+            cell = _make_pinned_production_cell(
+                base_payload,
+                pinned=pinned,
+                block_id=b_id,
+                seed=int(seed),
+                pre_day16_infections=int(rate * 3711) + idx,
+                founder=True,
+            )
+            write_regime14_cell_payload(cell, full_dir / b_id, b_id, int(seed))
+    full_receipt = validate_directory(
+        full_dir, campaign_path=pinned_path, mode="full_production",
+    )
+    assert full_receipt["valid"] is True, full_receipt["errors"]
+    assert full_receipt["cells_present"] == 800
+    assert full_receipt["production_cells_validated"] == 800
+    assert full_receipt["founder_saturation_pass"] is True
+    assert full_receipt["saturation_passed"] is True
+    assert full_receipt["saturated_blocks"] == sorted(upper_saturated_blocks)
+    assert full_receipt["non_saturated_blocks"] == [
+        "clean_air_end34_disembark_t1944",
+        "clean_air_end34_disembark_t2130",
+    ]
+    for b_id in upper_saturated_blocks:
+        assert full_receipt["block_founder_saturation"][b_id]["saturated"] is True
+        assert full_receipt["block_founder_saturation"][b_id]["pass"] is False
+    for b_id in ("clean_air_end34_disembark_t1944", "clean_air_end34_disembark_t2130"):
+        assert full_receipt["block_founder_saturation"][b_id]["saturated"] is False
+        assert full_receipt["block_founder_saturation"][b_id]["pass"] is True
+
+    # If the scientific canary block (t2130) itself saturates, full_production fails closed.
+    for idx in range(CANARY_SEED_COUNT):
+        seed = SEED_BASE + idx
+        sat_canary_cell = _make_pinned_production_cell(
+            base_payload,
+            pinned=pinned,
+            block_id=CANARY_BLOCK_ID,
+            seed=seed,
+            pre_day16_infections=int(0.30 * 3711) + idx,
+            founder=True,
+        )
+        write_regime14_cell_payload(
+            sat_canary_cell, full_dir / CANARY_BLOCK_ID, CANARY_BLOCK_ID, seed,
+        )
+    full_bad_canary = validate_directory(
+        full_dir, campaign_path=pinned_path, mode="full_production",
+    )
+    assert full_bad_canary["valid"] is False
+    assert any("ADV-152" in err for err in full_bad_canary["errors"])
+
 
 def test_regime14_adv156_fast_skip_provenance_parity(
     tmp_path: Path,
@@ -744,16 +935,16 @@ def test_regime14_adv156_fast_skip_provenance_parity(
 
 def test_regime14_launch_gate_tier1_tier15_tier2_preflight(tmp_path: Path) -> None:
     """Verify Tier 1 / Tier 1.5 / Tier 2 launch-gate checks with zero AWS Batch calls."""
-    # Committed pinned terminal manifest passes the static Tier 1 manifest gate.
-    pinned_committed_spec = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
+    # Committed unpinned pre-execution manifest MUST fail closed at Tier 1 due to null execution pins.
+    unpinned_spec = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
     campaign_dir = REPO_ROOT / "campaigns/covid/regime14_clean_air_bridge_v1"
-    t1_committed = run_tier1_manifest_gate(
-        pinned_committed_spec,
+    t1_unpinned = run_tier1_manifest_gate(
+        unpinned_spec,
         CANARY_BLOCK_ID,
         campaign_dir=campaign_dir,
         repo_root=REPO_ROOT,
     )
-    assert t1_committed.passed is True
+    assert t1_unpinned.passed is False
 
     # Synthetically pinned copy MUST pass Tier 1, Tier 1.5, and Tier 2 across all 5 blocks.
     _pinned_path, pinned_spec = _write_pinned_campaign(tmp_path)

@@ -14,9 +14,10 @@ Wave 1 Track B stack (PR #1677):
 Spans a 5-rung CRN-paired ``theta`` bracket ``{1944, 2130, 2320, 2550, 2768}``
 x ``N = 160`` fresh seeds (``20630101..20630260``, exact 80 ashore / 80 aboard
 Kagoshima parity balance) = ``800`` total cells to capture any post-``ADV-151``
-clean-air shift in a single AWS pass, plus a 20-seed scientific canary at
-reference ``theta = 2320`` (``clean_air_end34_disembark_t2320``, exact 10 ashore
-/ 10 aboard balance).
+clean-air shift in a single AWS pass, plus a 20-seed scientific canary anchored
+at interior non-saturated ``theta = 2130`` (``clean_air_end34_disembark_t2130``,
+exact 10 ashore / 10 aboard balance; re-anchored from ``t2320``, which
+saturated at 35.4% in Regime 1.3 and 0.305 on seed 20630101 in PR #1684).
 
 Cycle 10 governance locks:
   - Role-stratified ``clinical_only`` Day-31 ``T4`` diagnostics with 3-way
@@ -24,8 +25,12 @@ Cycle 10 governance locks:
     tautological ``onset_record_linkage`` bounds).
   - Founder-conditional pre-Day-16 saturation gating
     (``founder_median < 0.25`` and ``P(> 0.25 | founder) <= 0.20``, replacing
-    all-cell median dilution) alongside frozen Core feasibility checks
-    (``before_share <= 0.273``, ``during_passenger >= 150``).
+    all-cell median dilution) enforced on powered cohorts (``scientific_canary``
+    at ``N = 20`` and reported per-block at ``full_production`` ``N = 160``/rung),
+    separated from ``n = 1`` operational smoke (infrastructure, provenance,
+    duration, locked controls, and telemetry checks with diagnostic saturation),
+    alongside frozen Core feasibility checks (``before_share <= 0.273``,
+    ``during_passenger >= 150``).
   - Realized backward (``d0_15``) + cohort-forward (``d0_5``, ``d6_10``,
     ``gen_1``) GT telemetry and ``ADV-156`` 4-field provenance-verified S3
     fast-skip compatibility.
@@ -67,7 +72,8 @@ LOCKED_PUHACH_VIABLE_EXPONENT = 0.2403
 
 THETA_GRID: tuple[float, ...] = (1944.0, 2130.0, 2320.0, 2550.0, 2768.0)
 REFERENCE_THETA = 2320.0
-CANARY_BLOCK_ID = "clean_air_end34_disembark_t2320"
+CANARY_THETA = 2130.0
+CANARY_BLOCK_ID = "clean_air_end34_disembark_t2130"
 CANARY_SEED_COUNT = 20
 
 # Fresh disjoint CRN seed pool (Regime 1: 20600101, Iter 1.2: 20610101, Regime 1.3: 20620101).
@@ -203,6 +209,7 @@ __all__ = [
     "CAMPAIGN_NAME",
     "CANARY_BLOCK_ID",
     "CANARY_SEED_COUNT",
+    "CANARY_THETA",
     "CORE_FEASIBILITY_CONTRACT",
     "EMPIRICAL_DP_PROFILE_ID",
     "EPOCH_DURATION_HOURS",

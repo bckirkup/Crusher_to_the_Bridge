@@ -419,7 +419,11 @@ def _validate_canary_receipt(
         from simulation_utils.launch_gate.tier3_dryrun import validate_multiday_canary_receipt
 
         sat_errs = validate_multiday_canary_receipt(
-            receipt, spec, block, block_name=block_name,
+            receipt,
+            spec,
+            block,
+            block_name=block_name,
+            validation_mode=expected_validation_mode,
         )
         if sat_errs:
             raise _die("--canary-receipt failed multi-day saturation evidence check: " + "; ".join(sat_errs))
