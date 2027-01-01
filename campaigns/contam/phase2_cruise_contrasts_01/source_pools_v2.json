@@ -227,7 +227,7 @@
     ],
     "mega_cruise_5000": [
       {
-        "adjacency_degree": 13,
+        "adjacency_degree": 19,
         "category": "large_venue",
         "hvac_duty": 0.5,
         "hvac_group_id": "AHU_Network_Midship_Atrium",
@@ -236,17 +236,6 @@
         "served": true,
         "type": "Free",
         "volume_m3": 42000.0
-      },
-      {
-        "adjacency_degree": 3,
-        "category": "large_venue",
-        "hvac_duty": 0.5,
-        "hvac_group_id": "AHU_Network_Forward_Public",
-        "id": "Main_Theater",
-        "occupancy": 2000.0,
-        "served": true,
-        "type": "Free",
-        "volume_m3": 30000.0
       },
       {
         "adjacency_degree": 6,
@@ -269,6 +258,17 @@
         "served": true,
         "type": "Dining",
         "volume_m3": 10500.0
+      },
+      {
+        "adjacency_degree": 6,
+        "category": "large_venue",
+        "hvac_duty": 0.5,
+        "hvac_group_id": "AHU_Network_Forward_Public",
+        "id": "Main_Theater",
+        "occupancy": 1400.0,
+        "served": true,
+        "type": "Free",
+        "volume_m3": 24000.0
       },
       {
         "adjacency_degree": 0,

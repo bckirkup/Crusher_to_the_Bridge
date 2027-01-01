@@ -82,8 +82,8 @@ def test_cruise_hulls_carry_their_own_declared_ceiling(platform: str) -> None:
 
     Passengers are berthed two to a cabin everywhere, so their arm sits at or
     under 0.5; the crew arm sits at the ceiling its declared ``cabin_size``
-    implies (0.5 for the two-berth mega/expedition norm, 2/3 for the
-    three-berth classic/spirit norm), and the whole hull lies between them.
+    implies (0.5 for the two-berth expedition norm, 2/3 for the three-berth
+    classic/spirit/mega norm), and the whole hull lies between them.
     """
     layout = _layout(platform)
     whole = clc.platform_ceiling(layout, default_cabin_size)

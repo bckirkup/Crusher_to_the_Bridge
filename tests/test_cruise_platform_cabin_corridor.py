@@ -285,8 +285,8 @@ def test_diamond_princess_corridor_topology() -> None:
     crew = [z for z in corridors if z["id"].startswith("CC_")]
     assert len(pax) == 44
     assert len(crew) == 9
-    # 67 public + 53 corridors + 39 derived sanitary (head) zones.
-    assert len(zones) == 159
+    # 67 public + 53 corridors + 39 base sanitary + 4 net ADV-158 crew heads.
+    assert len(zones) == 163
     vents = {z["cabin_ventilation_type"] for z in corridors}
     assert vents == {"balcony_partial", "interior_hvac"}
     assert all(len(z["id"]) <= 15 for z in zones)
@@ -322,6 +322,9 @@ def test_diamond_princess_generator_roundtrip() -> None:
     recipe = RECIPES["diamond_princess"]
     spatial = build_spatial_layout(recipe)
     airflow = build_air_flow_paths(recipe, {z["id"] for z in spatial["zones"]})
+    spatial, airflow = _with_adv117_overlay(
+        "diamond_princess", spatial, airflow,
+    )
     committed_s, committed_a = _load_platform("diamond_princess")
     assert {z["id"] for z in spatial["zones"]} == {z["id"] for z in committed_s["zones"]}
     assert {hz["id"] for hz in airflow["hvac_zones"]} == {

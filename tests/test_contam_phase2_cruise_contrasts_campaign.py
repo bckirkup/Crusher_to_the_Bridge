@@ -53,7 +53,7 @@ HULL_PANEL_V2 = {
     "expedition_cruise_450": (47, 19_358.98, 314, 10, 13),
     "classic_cruise_1900": (83, 56_428.17, 687, 14, 21),
     "spirit_cruise_3000": (121, 84_791.09, 1083, 17, 34),
-    "mega_cruise_5000": (192, 403_554.55, 2198, 20, 63),
+    "mega_cruise_5000": (206, 403_554.55, 2447, 20, 63),
 }
 # Manifest §5 materialized pools (large_venue 4, sanitary_branch 3, remote_weak 3).
 POOLS = {
@@ -390,12 +390,14 @@ class TestV2SuccessorDesign:
         # classic +1 supply group (14), -9 path_map entries (651).
         # ADV-117 crew sanitary-head harmonization: classic +36 path_map
         # entries (687), spirit +60 path_map entries (1083).
+        # ADV-149 mega_cruise_5000 public_entertainment hub disaggregation:
+        # +14 zones (206), +249 path_map entries (2447), conserved volume.
         panel = design_v2["hull_panel"]
         assert panel["expedition_cruise_450"]["path_map_entries"] == 314
         assert panel["classic_cruise_1900"]["path_map_entries"] == 687
         assert panel["spirit_cruise_3000"]["path_map_entries"] == 1083
-        assert panel["mega_cruise_5000"]["path_map_entries"] == 2198
-        assert sum(row["path_map_entries"] for row in panel.values()) == 314 + 687 + 1083 + 2198
+        assert panel["mega_cruise_5000"]["path_map_entries"] == 2447
+        assert sum(row["path_map_entries"] for row in panel.values()) == 314 + 687 + 1083 + 2447
         for hull, (zones, volume, entries, supply, duty0) in HULL_PANEL_V2.items():
             assert panel[hull]["zones"] == zones
             assert panel[hull]["volume_m3"] == pytest.approx(volume, abs=0.005)

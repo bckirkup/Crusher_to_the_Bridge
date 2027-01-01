@@ -457,15 +457,94 @@ def test_adv117_harmonize_crew_heads_dry_run_and_fail_closed_apply(monkeypatch: 
     """Crew head harmonization passes VSP + CONTAM emission dry-run and fails closed without contamx3."""
     import scripts.harmonize_crew_sanitary_heads as hmod
 
-    for pid in ("classic_cruise_1900", "spirit_cruise_3000", "explorer_seas_06"):
+    for pid in (
+        "classic_cruise_1900",
+        "spirit_cruise_3000",
+        "explorer_seas_06",
+        "diamond_princess",
+    ):
         res = hmod.dry_run_platform(pid)
         assert res["dry_run_ok"] is True
         assert res["vsp_errors"] == []
         assert res["contam_emission_errors"] == []
-        assert res["after"]["crew_per_wc"] <= 50.0
+        assert 38.0 <= res["after"]["crew_per_wc"] <= 50.0
 
     monkeypatch.setattr(hmod, "find_contamx", lambda: None)
     assert hmod.apply_and_recommission(["classic_cruise_1900"]) == 2
+
+
+def test_adv158_diamond_princess_crew_heads_harmonized_and_medical_preserved() -> None:
+    """ADV-158 locks diamond_princess crew heads into [38, 50] crew/WC without medical sharing."""
+    import scripts.harmonize_crew_sanitary_heads as hmod
+
+    # Preserve PR #1633 crew head block counts on mid/large canonical hulls.
+    expected_blocks = {
+        "classic_cruise_1900": (8, 12),
+        "spirit_cruise_3000": (10, 22),
+        "explorer_seas_06": (12, 28),
+        "diamond_princess": (12, 24),
+        "mega_cruise_5000": (19, 43),
+    }
+    for pid, (exp_blocks, exp_wcs) in expected_blocks.items():
+        pdir = REPO_ROOT / "data" / "platforms" / pid
+        spatial = json.loads((pdir / "spatial_layout.json").read_text(encoding="utf-8"))
+        airflow = json.loads((pdir / "air_flow_paths.json").read_text(encoding="utf-8"))
+        crew_n = int(spatial["nominal_complement"]["crew"])
+        metrics = hmod.summarize_crew_head_metrics(spatial, crew_n)
+        assert metrics["crew_head_blocks"] == exp_blocks, pid
+        assert metrics["crew_wcs"] == exp_wcs, pid
+        assert 38.0 <= metrics["crew_per_wc"] <= 50.0, pid
+        assert hmod.validate_vsp_and_airflow_invariants(pid, spatial, airflow) == [], pid
+
+    # Diamond Princess preserves deck-4 medical heads serving MedicalCenter/IsolWard
+    # and sits inside [38, 50] crew/WC for both nominal (1,100) and 2020 (1,045) crew.
+    dp_spatial = json.loads(
+        (REPO_ROOT / "data" / "platforms" / "diamond_princess" / "spatial_layout.json")
+        .read_text(encoding="utf-8"),
+    )
+    zones = {z["id"]: z for z in dp_spatial["zones"]}
+    for zid in ("HD_4G_M", "HD_4G_F"):
+        assert zones[zid]["zone_function"] == "sanitary_medical"
+        assert set(zones[zid]["serves"]) == {"MedicalCenter", "IsolWard"}
+    assert 38.0 <= (1045.0 / 24.0) <= 50.0
+    assert 38.0 <= (1100.0 / 24.0) <= 50.0
+
+
+def test_adv149_mega_cruise_berthing_and_public_entertainment_lock() -> None:
+    """ADV-149 reconciles mega_cruise_5000 crew berthing and public_entertainment hub scaling."""
+    import scripts.generate_mega_cruise_cabin_layout as mega_mod
+
+    pdir = REPO_ROOT / "data" / "platforms" / "mega_cruise_5000"
+    spatial = json.loads((pdir / "spatial_layout.json").read_text(encoding="utf-8"))
+    airflow = json.loads((pdir / "air_flow_paths.json").read_text(encoding="utf-8"))
+
+    # Crew berthing matches modern large/extra-large/mega cruise rule (3 base; 2 eng/med).
+    crew_corridors = [z for z in spatial["zones"] if z.get("zone_function") == "cabin_crew"]
+    assert len(crew_corridors) == 12
+    for corr in crew_corridors:
+        assert corr["cabin_size"] == 3
+        assert corr["cabin_size_by_class"] == {"crew_engineering": 2, "crew_medical": 2}
+
+    # Public entertainment scaling matches mid/large cruise band with conserved deck volume/occ.
+    pe_zones = [z for z in spatial["zones"] if z.get("zone_function") == "public_entertainment"]
+    pax = int(spatial["nominal_complement"]["passengers"])
+    assert len(pe_zones) == 22
+    assert pax / len(pe_zones) <= 250.0
+    total_pe_area = sum(float(z["floor_area_m2"]) for z in pe_zones)
+    total_pe_vol = sum(float(z["volume_m3"]) for z in pe_zones)
+    total_pe_occ = sum(int(z["max_occupancy"]) for z in pe_zones)
+    assert total_pe_occ == 5580
+    assert total_pe_vol == pytest.approx(61770.0, abs=1e-6)
+    assert 1.5 <= (total_pe_area / total_pe_occ) <= 2.0
+    for z in pe_zones:
+        assert z["floor_area_m2"] * z["ceiling_height_m"] == pytest.approx(
+            z["volume_m3"], rel=1e-6,
+        )
+
+    # Idempotency: re-applying reconciliation yields identical spatial & airflow JSON.
+    re_spatial, re_airflow = mega_mod.reconcile_committed_mega_platform(spatial, airflow)
+    assert re_spatial == spatial
+    assert re_airflow == airflow
 
 
 def test_adv117_spirit_preserves_medical_heads_and_detects_isolation_gap() -> None:
