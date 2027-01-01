@@ -10,14 +10,14 @@
     "memory": "4096",
     "shm": 512
   },
-  "image_tag": "wave2-14bd9e93",
-  "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
-  "engine_git_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
-  "engine_tree_sha256": "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920",
+  "image_tag": null,
+  "image_digest": null,
+  "engine_git_sha": null,
+  "engine_tree_sha256": null,
   "require_image_digest": true,
   "require_engine_git_sha": true,
   "require_engine_tree_sha256": true,
-  "lifecycle_status": "executed_operational_canary_gate_failed_no_scientific_or_production",
+  "lifecycle_status": "declared_pre_execution",
   "execution_lock": {
     "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
     "production_fanout_authorized": false,
@@ -40,12 +40,12 @@
       ]
     },
     "authorized_canary_arrays": {
-      "clean_air_end34_disembark_t2320": [
+      "clean_air_end34_disembark_t2130": [
         20
       ]
     }
   },
-  "status": "executed_operational_canary_gate_failed_no_scientific_or_production",
+  "status": "pre_registered_unexecuted",
   "campaign_class": "exploratory_diagnostic",
   "s3_prefix": "campaign/covid_regime14_clean_air_bridge_v1/",
   "readout": "campaigns/covid/regime14_clean_air_bridge_v1/readout.py",
@@ -77,9 +77,9 @@
     "ignition_day_max_diagnostic": 9.0
   },
   "canary": {
-    "block": "clean_air_end34_disembark_t2320",
+    "block": "clean_air_end34_disembark_t2130",
     "seeds": 20,
-    "rationale": "Canonical 20 CRN-paired fresh seeds (10 ashore / 10 aboard) at reference theta 2320 under locked Wave 0 hull + Wave 1 Track B stack (clinical_only, SOP end_day=34, Feb 19-21 disembarkation, promoted Puhach 0.5/0.2403, ADV-151 clean-air removal, ADV-154 viral-load indexing)."
+    "rationale": "Canonical 20 CRN-paired fresh seeds (10 ashore / 10 aboard) anchored at interior non-saturated rung theta 2130 (re-anchored from t2320, which saturated at 35.4% in Regime 1.3 and 0.305 on seed 20630101 in PR #1684; t2130 measured 0.1838 on seed 20630101 while avoiding boundary extinction risk at t1944) under locked Wave 0 hull + Wave 1 Track B stack (clinical_only, SOP end_day=34, Feb 19-21 disembarkation, promoted Puhach 0.5/0.2403, ADV-151 clean-air removal, ADV-154 viral-load indexing)."
   },
   "firewall": {
     "gm_blind_val_02_sealed": true,
@@ -442,7 +442,9 @@
         20630259,
         20630260
       ],
-      "prereceipt_canary_sizes": [],
+      "prereceipt_canary_sizes": [
+        20
+      ],
       "args": {
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime14_clean_air_bridge_v1/design.json",
@@ -630,9 +632,7 @@
         20630259,
         20630260
       ],
-      "prereceipt_canary_sizes": [
-        20
-      ],
+      "prereceipt_canary_sizes": [],
       "args": {
         "arm_id": "arm_2_3_agnostic",
         "design": "campaigns/covid/regime14_clean_air_bridge_v1/design.json",

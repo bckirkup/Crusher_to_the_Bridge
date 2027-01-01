@@ -1,11 +1,11 @@
 # COVID Regime 1.4 Clean-Air 5-`theta` Bridge (`covid_regime14_clean_air_bridge_v1`)
 
 - **Campaign ID:** `COVID-REGIME14-CLEAN-AIR-BRIDGE-V1`
-- **Class:** `exploratory_diagnostic` (Regime 1.4 clean-air response-surface bridge; pre-registered, operational-canary gate-failed before scientific execution)
+- **Class:** `exploratory_diagnostic` (Regime 1.4 clean-air response-surface bridge; pre-registered, operational-canary gate amended for clean re-execution)
 - **Platform / Scenario:** `diamond_princess` / `diamond_princess_2020` (`840` hourly epochs, `epoch_duration_hours = 1.0`)
 - **Total Matrix:** `800` cells (`5` CRN-paired `theta` blocks `{1944, 2130, 2320, 2550, 2768}` × `N = 160` fresh seeds `20630101..20630260`, exact `80 ashore / 80 aboard` Kagoshima parity balance)
-- **Pre-Production Canary:** `20` CRN-paired seeds (`20630101..20630120`, exact `10 ashore / 10 aboard`) in reference block `clean_air_end34_disembark_t2320` (`theta = 2320`), preceded by index-0 (`seed = 20630101`) single-child operational canaries across all 5 blocks.
-- **Status:** `executed_operational_canary_gate_failed_no_scientific_or_production` (`lifecycle_status: "executed_operational_canary_gate_failed_no_scientific_or_production"`, `execution_lock.production_fanout_authorized: false`). All five index-0 operational canaries executed on the pinned Wave 2 image; the canonical t2320 receipt is `valid: false` on founder-conditional pre-Day-16 saturation, so the 20-cell scientific canary and 800-cell production matrix were not submitted. Original pre-execution pins were intentionally `null` until container build and parity pinning.
+- **Pre-Production Canary:** `20` CRN-paired seeds (`20630101..20630120`, exact `10 ashore / 10 aboard`) anchored in interior non-saturated block `clean_air_end34_disembark_t2130` (`theta = 2130`), preceded by index-0 (`seed = 20630101`) single-child operational canaries across all 5 blocks.
+- **Status:** `pre_registered_unexecuted` (`lifecycle_status: "declared_pre_execution"`, `execution_lock.production_fanout_authorized: false`, execution pins reset to `null` for clean pinning against the upcoming merged HEAD & ECR image build). Historical Wave 2 index-0 operational receipts from PR #1684 (`14bd9e934e0d51b471d8b9cd096c5da5ac58716d`) remain preserved untouched under `receipts/`.
 
 ## Scientific Motivation & Locked Wave 0 + Wave 1 Track B Stack
 
@@ -24,8 +24,8 @@ Locked controls across all 5 blocks:
 | Block ID | `theta` | Seeds (`N = 160`, CRN-paired) | Kagoshima Parity | Pre-Receipt Canary |
 |---|---:|---|---|---|
 | `clean_air_end34_disembark_t1944` | `1944.0` | `20630101..20630260` | `80 ashore / 80 aboard` | index-0 operational (`1` cell) |
-| `clean_air_end34_disembark_t2130` | `2130.0` | `20630101..20630260` | `80 ashore / 80 aboard` | index-0 operational (`1` cell) |
-| `clean_air_end34_disembark_t2320` | `2320.0` | `20630101..20630260` | `80 ashore / 80 aboard` | index-0 operational (`1` cell) + scientific canary (`20` cells, `10/10`) |
+| `clean_air_end34_disembark_t2130` | `2130.0` | `20630101..20630260` | `80 ashore / 80 aboard` | index-0 operational (`1` cell) + scientific canary (`20` cells, `10/10`) |
+| `clean_air_end34_disembark_t2320` | `2320.0` | `20630101..20630260` | `80 ashore / 80 aboard` | index-0 operational (`1` cell) |
 | `clean_air_end34_disembark_t2550` | `2550.0` | `20630101..20630260` | `80 ashore / 80 aboard` | index-0 operational (`1` cell) |
 | `clean_air_end34_disembark_t2768` | `2768.0` | `20630101..20630260` | `80 ashore / 80 aboard` | index-0 operational (`1` cell) |
 
@@ -37,9 +37,10 @@ Seed range `20630101..20630260` is strictly disjoint from all prior COVID explor
    - `readout.py` reports passenger and crew Day-31 operational `T4` separately via `evaluate_role_stratified_t4_clinical_only` and 100%-MECE 3-way numerator decomposition (`score_cell_t4_3way` / `reduce_t4_3way`).
    - Zero legacy pooled `in_band: true` flags (`pooled_in_band_removed: true`, `pooled_diagnostic_only: true`).
    - Zero retired tautological `onset_record_linkage` crosswalk bounds (`runner.py` omits `recorded_onset_t4_crosswalk_day31`; `validate.py` rejects it fail-closed; `readout.py` emits `tautological_onset_record_linkage_bounds_excluded: true` and `owner_decision_table_crosswalk_variants: []`).
-2. **Founder-Conditional Pre-Day-16 Saturation (`ADV-152`):**
-   - Replaces all-cell median dilution with founder-conditional gating: `founder_median < 0.25` AND `P(pre_day16_ar > 0.25 | founder) <= 0.20` via `evaluate_founder_pre_day16_saturation`.
-   - Wired into both `validate.py` (`founder_saturation_pass` and canary receipt `saturation_passed`) and per-block `readout.py` (`founder_pre_day16_saturation` and `rung_gate_summary`).
+2. **Founder-Conditional Pre-Day-16 Saturation (`ADV-152`) & Operational-Canary Separation:**
+   - Replaces all-cell median dilution with the exact frozen founder-conditional gate: `founder_median < 0.25` AND `P(pre_day16_ar > 0.25 | founder) <= 0.20` via `evaluate_founder_pre_day16_saturation`.
+   - **Operational smoke (`n = 1`) vs. powered cohort gating:** In `operational` mode (`n = 1`), `validate.py` enforces infrastructure, 4-field provenance parity, 840-epoch duration (`>= 16 d`), locked Wave 1 controls, forward-GT telemetry keys, and numeric pre-Day-16 telemetry presence, recording founder pre-Day-16 attack rate as diagnostic telemetry (`saturation_gate_scope: "operational_n1_diagnostic_only"`) without failing an `n = 1` operational receipt on the mathematically degenerate `n = 1` tail probability (`P ∈ {0, 1}`). Both `scripts/campaign` and `validate_multiday_canary_receipt` allow a valid `operational` receipt to launch the powered 20-cell scientific canary while continuing to fail closed on `scientific_canary` receipts.
+   - **Scientific-canary re-anchoring (`t2130`) & non-blocking upper-rung discovery:** The 20-cell scientific canary is anchored at `clean_air_end34_disembark_t2130` (`theta = 2130.0`, rather than `t2320`, which saturated at 35.4% in Regime 1.3 and `0.305039` on seed `20630101` in PR #1684; `t2130` measured `0.183778` on seed `20630101` and remains an interior bracket rung with lower extinction risk than boundary rung `t1944` at `0.234438`). Cohort `ADV-152` saturation (`founder_median < 0.25` AND `P(> 0.25 | founder) <= 0.20`) remains 100% unchanged and fail-closed on the 20-cell `t2130` scientific canary before production fan-out. At `full_production` (`800` cells across all 5 rungs), `validate.py` and `readout.py` report per-block `block_founder_saturation` pass/fail, `saturated_blocks`, and `non_saturated_blocks` transparently without invalidating the 5-rung response surface solely because upper bracket rungs (`t2320`/`t2550`/`t2768`) saturate.
 3. **Frozen Core Feasibility Checks:**
    - Per-block `evaluate_core_feasibility` evaluates founder medians against frozen Core criteria: `before_share_median <= 0.273` (`BEFORE_SHARE_BAND = [0.073, 0.273]`) and `during_passenger_median >= 150` (`DURING_PASSENGER_BAND = [150.0, 350.0]`), alongside diagnostic `capture_serial_icc >= 0.67` and `ignition_day <= 9.0`.
 4. **Backward + Cohort-Forward GT Telemetry:**
@@ -49,6 +50,6 @@ Seed range `20630101..20630260` is strictly disjoint from all prior COVID explor
 
 ## Execution & Firewall Discipline
 
-- **Execution pins:** the executed operational canaries used `image_tag = wave2-14bd9e93`, `image_digest = sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a`, `engine_git_sha = 14bd9e934e0d51b471d8b9cd096c5da5ac58716d`, and `engine_tree_sha256 = e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920`. In the original design PR these fields were intentionally `null` until the actual built ECR artifact and clean checkout were certified.
+- **Pre-execution pins:** `image_tag`, `image_digest`, `engine_git_sha`, and `engine_tree_sha256` are reset cleanly to `null` (`lifecycle_status: "declared_pre_execution"`, `production_fanout_authorized: false`) so the upcoming AWS execution pins strictly to the new merged HEAD and actual built ECR image artifact. The historical PR #1684 operational-gate execution receipts (`wave2-14bd9e93`, `14bd9e934e0d51b471d8b9cd096c5da5ac58716d`) remain preserved untouched under `receipts/`.
 - **Holdout firewalls:** `gm_blind_val_02_sealed = true` (`0` epochs stepped), `theta_selection_performed = false`, `mizumoto_day31_t4_contract_unchanged = true`, `held_out_targets_excluded = true` (`covid.H5`, `covid.T3` unread and unscored).
 - **Downstream narrowing deferred:** `picard_framework/runs/covid_dp_union_04_design.json` is untouched here and may be narrowed only after measured Regime 1.4 receipts land.

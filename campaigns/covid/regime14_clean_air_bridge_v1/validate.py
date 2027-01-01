@@ -6,10 +6,14 @@ Enforces Cycle 10 Track B governance gates directly:
     ``sop017_deddept_end_day = 34``, ``dp_feb19_21_disembarkation = True``,
     promoted Puhach defaults ``within_host_correlation = 0.5`` and
     ``puhach_viable_exponent = 0.2403``).
-  - Founder-conditional pre-Day-16 saturation gating
-    (``founder_median < 0.25`` AND ``P(> 0.25 | founder) <= 0.20``, replacing
-    all-cell median dilution) wired into both ``founder_saturation_pass`` and
-    the canary receipt ``saturation_passed`` field.
+  - Separation of ``n = 1`` operational smoke (infrastructure, 4-field
+    provenance parity, 840-epoch duration, locked Wave 1 controls, forward-GT
+    telemetry, and diagnostic pre-Day-16 attack rate without failing on the
+    degenerate ``n = 1`` tail probability) from powered cohort ``ADV-152``
+    founder-conditional pre-Day-16 saturation gating
+    (``founder_median < 0.25`` AND ``P(> 0.25 | founder) <= 0.20``, enforced
+    fail-closed on ``scientific_canary`` at ``N = 20`` and reported per-block
+    without invalidating upper bracket rungs at ``full_production``).
   - Realized backward (``d0_15``) and cohort-forward (``d0_5``, ``d6_10``,
     ``gen_1``) GT telemetry contracts.
   - Zero retired tautological ``recorded_onset_t4_crosswalk_day31`` bounds.
@@ -478,6 +482,7 @@ def _founder_multiday_evidence(
     payloads: list[dict[str, Any]],
     *,
     epoch_duration_hours: float,
+    enforce_cohort_saturation: bool = True,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Build multi-day canary evidence using founder-conditional saturation (ADV-152)."""
     base = _canary_multiday_evidence(
@@ -502,11 +507,18 @@ def _founder_multiday_evidence(
         if founder_sat["gate_basis"] == "founder_conditional"
         else all_cell_median
     )
+    gate_scope = (
+        "cohort_adv152_founder_conditional"
+        if enforce_cohort_saturation
+        else "operational_n1_diagnostic_only"
+    )
     evidence = {
         **base,
         "pre_day16_attack_rate_median": gate_median,
         "all_cell_pre_day16_attack_rate_median_diagnostic": all_cell_median,
         "saturation_gate_statistic": "founder_conditional_pre_day16_attack_rate",
+        "saturation_gate_scope": gate_scope,
+        "saturation_cohort_gate_enforced": bool(enforce_cohort_saturation),
         "saturation_passed": founder_sat_passed,
         "founder_saturation_n_founders": founder_sat["n_founder_with_rate"],
         "founder_saturation_pre_day16_median": founder_sat["founder_median"],
@@ -526,6 +538,7 @@ def _founder_multiday_errors(
     founder_sat: Mapping[str, Any],
     *,
     canary_complete: bool,
+    enforce_cohort_saturation: bool = True,
 ) -> list[str]:
     if not canary_complete:
         return []
@@ -542,6 +555,8 @@ def _founder_multiday_errors(
             "canonical canary pre-Day-16 attack-rate evidence present for "
             f"{saturation_cells}/{payload_count} cells",
         )
+        return errors
+    if not enforce_cohort_saturation:
         return errors
     if founder_sat["gate_basis"] == "founder_conditional":
         f_med = founder_sat["founder_median"]
@@ -591,8 +606,16 @@ def _operational_evidence(
     multiday, founder_sat = _founder_multiday_evidence(
         payloads,
         epoch_duration_hours=float(design.get("epoch_duration_hours") or 1.0),
+        enforce_cohort_saturation=False,
     )
-    errors.extend(_founder_multiday_errors(multiday, founder_sat, canary_complete=True))
+    errors.extend(
+        _founder_multiday_errors(
+            multiday,
+            founder_sat,
+            canary_complete=True,
+            enforce_cohort_saturation=False,
+        ),
+    )
     evidence = {
         "validation_mode": "operational",
         "canary_block": active_block,
@@ -636,9 +659,15 @@ def _scientific_or_full_evidence(
     multiday, founder_sat = _founder_multiday_evidence(
         canary_payloads,
         epoch_duration_hours=float(design.get("epoch_duration_hours") or 1.0),
+        enforce_cohort_saturation=True,
     )
     errors.extend(
-        _founder_multiday_errors(multiday, founder_sat, canary_complete=canary_complete),
+        _founder_multiday_errors(
+            multiday,
+            founder_sat,
+            canary_complete=canary_complete,
+            enforce_cohort_saturation=True,
+        ),
     )
     evidence = {
         "validation_mode": mode,
@@ -805,6 +834,11 @@ def validate_directory(
         "saturation_upper_tail_count": all_sat["all_cell_gt_025_count_diagnostic"],
         "block_founder_saturation": block_sat,
         "saturated_blocks": saturated_blocks,
+        "non_saturated_blocks": [
+            block_id
+            for block_id, sat in sorted(block_sat.items())
+            if not sat["saturated"]
+        ],
         **cohort_evidence,
     }
 

@@ -1062,6 +1062,43 @@ def test_tier3_multiday_receipt_validation_prefers_cohort_median() -> None:
     malformed_violations = t3_mod.validate_multiday_canary_receipt(malformed, **kwargs)
     assert any("invalid saturation check evidence" in violation for violation in malformed_violations)
 
+    # Operational (n=1) receipts defer cohort saturation ceiling checks when
+    # validation_mode="operational", while still enforcing duration >= 16 d and
+    # finite numeric pre-Day-16 AR telemetry presence, and failing closed under
+    # scientific_canary or default validation_mode.
+    op_saturated = {
+        "validation_mode": "operational",
+        "arm_id": "sens_puhach_correlated_bursts",
+        "canary_duration_days": 35.0,
+        "pre_day16_attack_rate_median": 0.31,
+        "saturation_passed": False,
+    }
+    assert t3_mod.validate_multiday_canary_receipt(
+        op_saturated, **kwargs, validation_mode="operational",
+    ) == []
+    assert t3_mod.validate_multiday_canary_receipt(
+        op_saturated, **kwargs, validation_mode="scientific_canary",
+    )
+    assert t3_mod.validate_multiday_canary_receipt(op_saturated, **kwargs)
+    op_short = {**op_saturated, "canary_duration_days": 5.0}
+    assert any(
+        "duration 5.00 d < required 16 d" in v
+        for v in t3_mod.validate_multiday_canary_receipt(
+            op_short, **kwargs, validation_mode="operational",
+        )
+    )
+    op_missing_ar = {
+        "validation_mode": "operational",
+        "arm_id": "sens_puhach_correlated_bursts",
+        "canary_duration_days": 35.0,
+    }
+    assert any(
+        "missing saturation check evidence" in v
+        for v in t3_mod.validate_multiday_canary_receipt(
+            op_missing_ar, **kwargs, validation_mode="operational",
+        )
+    )
+
 
 def test_tier3_reducer_receipt_firewall_and_sensitivity_arms() -> None:
     assert len(validate_reducer_receipt({}, {})) == 1
