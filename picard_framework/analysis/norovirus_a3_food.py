@@ -133,7 +133,7 @@ def wilson_ci_95(successes: int, total: int) -> list[float] | None:
     return [max(0.0, center - half), min(1.0, center + half)]
 
 
-def _safe_ratio(num: int, den: int) -> float | None:
+def _safe_ratio(num: float, den: float) -> float | None:
     if den <= 0:
         return None
     return float(num) / float(den)
@@ -1453,7 +1453,7 @@ def _bootstrap_summary_from_totals(totals: np.ndarray) -> dict[str, Any]:
     posted_mask = (totals[:, 1] > 0.0) & (totals[:, 3] > 0.0)
     zero_posted_draws = int(np.sum(~posted_mask))
     finite_mask = posted_mask & (totals[:, 2] > 0.0)
-    inf_mask = posted_mask & (totals[:, 2] == 0.0) & (totals[:, 0] > 0.0)
+    inf_mask = posted_mask & (totals[:, 2] <= 0.0) & (totals[:, 0] > 0.0)
 
     finite_ratios: list[float] = []
     if np.any(finite_mask):
@@ -1540,8 +1540,8 @@ def _group_renewal_rows(
     active_strata: Sequence[str],
 ) -> tuple[dict[str, dict[str, np.ndarray]], dict[str, int], dict[str, int]]:
     grouped: dict[str, dict[str, list[tuple[float, float, float, float]]]] = {}
-    strict_counts: dict[str, int] = {h: 0 for h in analytic_probs_by_hull}
-    crew_only_counts: dict[str, int] = {h: 0 for h in analytic_probs_by_hull}
+    strict_counts: dict[str, int] = dict.fromkeys(analytic_probs_by_hull, 0)
+    crew_only_counts: dict[str, int] = dict.fromkeys(analytic_probs_by_hull, 0)
     for row in rows:
         hull = str(row.get("hull_label") or "")
         stratum = str(row.get("stratum") or "")

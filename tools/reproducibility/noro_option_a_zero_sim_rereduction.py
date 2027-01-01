@@ -16,6 +16,7 @@ import csv
 import hashlib
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,11 @@ from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
     is_crew_only_vsp_posting,
     is_strict_vsp_passenger_posted,
     sanitize_json_value,
+)
+from simulation_utils.paths import (  # noqa: E402
+    confine_to_base,
+    prepare_output_directory,
+    validated_open,
 )
 from simulation_utils.platform_complement import declared_complement  # noqa: E402
 
@@ -359,13 +365,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     payload = build_rereduction_payload(n_bootstrap=args.bootstrap)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
-        json.dumps(payload, indent=2, allow_nan=False) + "\n",
-        encoding="utf-8",
-    )
+    cwd = os.path.realpath(os.getcwd())
+    try:
+        output = confine_to_base(cwd, str(args.output))
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    prepare_output_directory(os.path.dirname(output), allowed_roots=(cwd,))
+    with validated_open(output, "w", allowed_roots=(cwd,), encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2, allow_nan=False)
+        fh.write("\n")
     print(json.dumps({
-        "output": str(args.output),
+        "output": output,
         "exit_criteria_summary": payload["exit_criteria_summary"],
     }, indent=2))
     return 0
