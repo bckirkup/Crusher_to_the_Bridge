@@ -68,6 +68,8 @@ instructions.
 
 ## 1. Currently withdrawn
 
+**`NORO-REGIME1-RENEWAL-SEEDBANK-COMPLEMENT-01` (measured 2027-01-01 at `b6b5cd98929e`): the pre-repair committed Option A renewal seed-bank probe context is withdrawn for current-`main` classic-complement replay.** The archived production artifacts and receipts remain measurements at their own runtime SHAs, but the pre-repair seed-bank generators hard-coded `classic_cruise_1900` as `1340/560` after the ADV-144/146 repair moved current campaign designs to the locked `1350/560` declaration; at seed `412005` that mismatch is exactly `asym_pax 2` versus `3` under otherwise identical zero-epoch replay. Current generators and committed `v1`/`v2` seed banks are repaired forward to source `declared_complement()`; no production receipt is rewritten or revalidated. Full evidence: `docs/ledger/NORO-REGIME1-RENEWAL-SEEDBANK-COMPLEMENT-01.md`.
+
 **`STAGE2C-ADV002-ADV003-ADV014` (closed ledger entry): every pre-ADV-014 symptomatic-host location, contact, and outbreak measurement remains historical on the voluntary cabin-withdrawal channel.** ADV-014 is default-on from the independent top-level `symptom_withdrawal` block and applies whether rhythm is enabled or not; the labelled pre-change baseline is `symptom_withdrawal.enabled: false`. The [closed ledger entry](../ledger/STAGE2C-ADV002-ADV003-ADV014.md) cross-links [DP-UNION-03](../covid/covid_dp_union_03_readout.md) (`116` post-review audit-clean SARS-CoV-2 artifacts on engine SHA `c6037d8`) and the `norwalk_gi` rhythm-on/off withdrawal parity invariant; the pre-repair Stage-2C decomposition remains diagnostic context, not current effect estimates.
 
 **`NORO-CS-PAN-MASS-01` (ledger entry): the zero-mass pan shares in
