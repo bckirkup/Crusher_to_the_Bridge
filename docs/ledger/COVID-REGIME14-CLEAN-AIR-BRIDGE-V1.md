@@ -1,7 +1,8 @@
 # COVID-REGIME14-CLEAN-AIR-BRIDGE-V1
 **Date:** 2027-01-01
+**Commit:** #1679
 **Pathogens:** sars_cov2_resp
-**Status:** declared_pre_execution
+**Status:** declared
 
 ## Summary
 
