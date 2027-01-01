@@ -449,6 +449,17 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
     )
     launcher._enforce_canary_receipt(multi_child_args, pinned, pinned["queue"])
 
+    shared_block = next(name for name in pinned["blocks"] if name != CANARY_BLOCK_ID)
+    shared_args = SimpleNamespace(
+        register_only=False,
+        dry_run=False,
+        canary=True,
+        size=CANARY_SEED_COUNT,
+        canary_receipt=str(op_receipt_path),
+        block=shared_block,
+    )
+    launcher._enforce_canary_receipt(shared_args, pinned, pinned["queue"])
+
     wrong_mode_receipt = dict(op_receipt)
     wrong_mode_receipt["validation_mode"] = "scientific_canary"
     wrong_mode_path = tmp_path / "wrong_mode_receipt.json"

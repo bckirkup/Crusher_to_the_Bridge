@@ -358,13 +358,6 @@ def _validate_canary_receipt(
             "--canary-receipt validation_mode "
             f"{declared_mode!r} != required {expected_validation_mode!r}",
         )
-    if expected_validation_mode == "operational" and block_name is not None:
-        receipt_block = receipt.get("canary_block") or receipt.get("block")
-        if isinstance(receipt_block, str) and receipt_block != block_name:
-            raise _die(
-                "--canary-receipt operational block "
-                f"{receipt_block!r} != submission block {block_name!r}",
-            )
     cells_present = receipt.get("cells_present")
     if (
         isinstance(cells_present, bool)
