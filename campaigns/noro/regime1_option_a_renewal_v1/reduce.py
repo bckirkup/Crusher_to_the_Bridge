@@ -34,6 +34,8 @@ from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
     evaluate_food_posting_by_conditioning,
     evaluate_option_a_food_contract,
     importance_weighted_renewal_a5_with_bootstrap_ci,
+    is_crew_only_vsp_posting,
+    is_strict_vsp_passenger_posted,
     median_finite,
     sanitize_json_value,
     summarize_secondary_fomite_hubs_across_cells,
@@ -60,7 +62,7 @@ def _rate(row: dict[str, Any], count_key: str) -> float | None:
 
 
 def _posted_indicator(row: dict[str, Any]) -> float:
-    return 1.0 if bool(row.get("vsp_posted")) else 0.0
+    return 1.0 if is_strict_vsp_passenger_posted(row) else 0.0
 
 
 _WEIGHTED_METRICS: dict[str, Callable[[dict[str, Any]], float | None]] = {
@@ -234,6 +236,10 @@ def build_food_option_a_report(
             "food_only_receipt_conditioned", "food_only_receipt_null",
         )
     ]
+    food_analytic = {
+        str(k): float(v)
+        for k, v in _design.SEED_BANK["pooled"]["analytic_stratum_probabilities"].items()
+    }
     contract = evaluate_option_a_food_contract(
         rows,
         unconditional_posting_estimate=uncond_est,
@@ -243,30 +249,47 @@ def build_food_option_a_report(
         full_length_epochs=_food_rows_full_length(
             rows, allow_short_epochs=allow_short_epochs,
         ),
+        food_analytic_probs=food_analytic,
+        food_stratum_by_seed=_design.POSITIVE_SEED_TO_STRATUM,
     )
     return {
         "seed_bank_manifest_sha256": _design.SEED_BANK_SHA256,
+        "crew_only_posted_rows_in_food_option_a": contract["crew_only_posted_rows_in_food_option_a"],
+        "crew_only_leaks_detected": contract["crew_only_leaks"],
         "option_a_contract": contract,
         "importance_weighted_metrics": metrics,
     }
+
+
+def _complement_a5_from_posted(posted: list[dict[str, Any]]) -> float | None:
+    if not posted:
+        return None
+    pax_rep = sum(int(r.get("reported_pax") or 0) for r in posted)
+    pax_den = sum(int(r.get("n_pax") or 0) for r in posted)
+    crew_rep = sum(int(r.get("reported_crew") or 0) for r in posted)
+    crew_den = sum(int(r.get("n_crew") or 0) for r in posted)
+    if pax_den <= 0 or crew_den <= 0:
+        return None
+    pax_ar = pax_rep / pax_den
+    crew_ar = crew_rep / crew_den
+    if crew_ar > 0.0:
+        return pax_ar / crew_ar
+    return math.inf if pax_ar > 0.0 else None
 
 
 def _stratum_summary(
     stratum_rows: list[dict[str, Any]],
     analytic_prob: float,
 ) -> dict[str, Any]:
-    posted = [r for r in stratum_rows if bool(r.get("vsp_posted"))]
+    posted = [r for r in stratum_rows if is_strict_vsp_passenger_posted(r)]
+    crew_only_excluded = sum(1 for r in stratum_rows if is_crew_only_vsp_posting(r))
     posting_rate = (len(posted) / len(stratum_rows)) if stratum_rows else None
-    pax_rep = sum(int(r.get("reported_pax") or 0) for r in posted)
-    pax_den = sum(int(r.get("n_pax") or 0) for r in posted)
-    crew_rep = sum(int(r.get("reported_crew") or 0) for r in posted)
-    crew_den = sum(int(r.get("n_crew") or 0) for r in posted)
-    pax_ar = (pax_rep / pax_den) if pax_den > 0 else None
-    crew_ar = (crew_rep / crew_den) if crew_den > 0 else None
-    a5_cw = (pax_ar / crew_ar) if (pax_ar is not None and crew_ar is not None and crew_ar > 0.0) else None
+    a5_cw = _complement_a5_from_posted(posted)
     return {
         "rows": len(stratum_rows),
         "posted_rows": len(posted),
+        "crew_only_posted_rows_excluded": crew_only_excluded,
+        "crew_only_posted_rows_in_stratum_a5": 0,
         "posting_rate": posting_rate,
         "analytic_probability": analytic_prob,
         "a5_posted_complement_weighted": a5_cw,
@@ -370,6 +393,9 @@ def build_renewal_boarding_report(
         "seed_bank_bundle_sha256": _design.SEED_BANK_BUNDLE_SHA256,
         "rows_total": len(boarding_rows),
         "rows_active": len(active_rows),
+        "crew_only_posted_rows_in_renewal_a5": iw_a5["crew_only_posted_rows_in_renewal_a5"],
+        "crew_only_posted_rows_excluded": iw_a5["crew_only_posted_rows_excluded"],
+        "dropped_inf_bootstrap_draws": iw_a5["dropped_inf_bootstrap_draws"],
         "importance_weighted_a5_posted": iw_a5,
         "per_hull": per_hull,
         "secondary_fomite_hubs_boarding": summarize_secondary_fomite_hubs_across_cells(

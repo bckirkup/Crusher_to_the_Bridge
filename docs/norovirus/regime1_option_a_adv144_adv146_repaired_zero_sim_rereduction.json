@@ -1,0 +1,1017 @@
+{
+  "schema": "crusher/noro-option-a-zero-sim-rereduction/v1",
+  "advisory_blockers": [
+    "ADV-144",
+    "ADV-090",
+    "ADV-117",
+    "ADV-133",
+    "ADV-146",
+    "ADV-134"
+  ],
+  "gate_scope": [
+    "A-1",
+    "A-2"
+  ],
+  "n_bootstrap": 2000,
+  "exit_criteria_summary": {
+    "crew_only_posted_rows_in_renewal_a5": 0,
+    "crew_only_posted_rows_in_food_option_a": 0,
+    "dropped_inf_bootstrap_draws": 0,
+    "pax_complement_parity_err": 0,
+    "archived_v1_v2_receipts_unmodified": true,
+    "new_simulations_run": 0
+  },
+  "campaigns": {
+    "v1": {
+      "campaign_id": "noro_regime1_option_a_renewal_v1",
+      "campaign_dir": "campaigns/noro/regime1_option_a_renewal_v1",
+      "archived_receipt_provenance": {
+        "full_production_summary_csv": "campaigns/noro/regime1_option_a_renewal_v1/receipts/full_production_summary.csv",
+        "full_production_summary_csv_sha256": "212e1168249762ea45ffe650607198cdb65a5c6a573cb5c9bf1ec9e12f994725",
+        "full_production_reduction_json": "campaigns/noro/regime1_option_a_renewal_v1/receipts/full_production_reduction.json",
+        "full_production_reduction_json_sha256": "d151139d5675d92599cde1888f2ed6cd89f1708e88969ade2d5f4c5963cde6d0",
+        "full_production_validation_json": "campaigns/noro/regime1_option_a_renewal_v1/receipts/full_production_validation.json",
+        "full_production_validation_json_sha256": "49840db123122f4f5188742021bc134e93c42cc1ce27e9318ae7a86abf328822",
+        "archived_validation_valid": false,
+        "archived_validation_errors": [
+          "scientific payload hashes are duplicated across cells"
+        ],
+        "archived_receipt_files_modified": false,
+        "rows_loaded": 220,
+        "historical_executed_classic_cruise_1900_n_pax": [
+          1340
+        ]
+      },
+      "design_complement_parity": {
+        "hulls_checked": 5,
+        "pax_complement_parity_err": 0,
+        "crew_complement_parity_err": 0,
+        "per_hull": {
+          "expedition_cruise_450": {
+            "design_passengers": 300,
+            "declared_passengers": 300,
+            "pax_complement_parity_err": 0,
+            "design_crew": 150,
+            "declared_crew": 150,
+            "crew_complement_parity_err": 0
+          },
+          "classic_cruise_1900": {
+            "design_passengers": 1350,
+            "declared_passengers": 1350,
+            "pax_complement_parity_err": 0,
+            "design_crew": 560,
+            "declared_crew": 560,
+            "crew_complement_parity_err": 0
+          },
+          "spirit_cruise_3000": {
+            "design_passengers": 2100,
+            "declared_passengers": 2100,
+            "pax_complement_parity_err": 0,
+            "design_crew": 900,
+            "declared_crew": 900,
+            "crew_complement_parity_err": 0
+          },
+          "explorer_seas_06": {
+            "design_passengers": 3245,
+            "declared_passengers": 3245,
+            "pax_complement_parity_err": 0,
+            "design_crew": 1183,
+            "declared_crew": 1183,
+            "crew_complement_parity_err": 0
+          },
+          "mega_cruise_5000": {
+            "design_passengers": 5000,
+            "declared_passengers": 5000,
+            "pax_complement_parity_err": 0,
+            "design_crew": 2000,
+            "declared_crew": 2000,
+            "crew_complement_parity_err": 0
+          }
+        }
+      },
+      "pre_repair_archived_summary": {
+        "renewal_a5_posted": 1.6116893637240564,
+        "renewal_posted_pax_ar": 0.035421730481016475,
+        "renewal_posted_crew_ar": 0.021978013430062674,
+        "renewal_bootstrap_ci_95": [
+          0.7113749908397771,
+          3.977459912277197
+        ],
+        "renewal_per_hull_a5_posted": {
+          "classic_cruise_1900": 5.154228855721392,
+          "expedition_cruise_450": 1.142857142857143,
+          "explorer_seas_06": 1.7040148196880247,
+          "mega_cruise_5000": 0.5704918032786885,
+          "spirit_cruise_3000": 4.04408037600081
+        },
+        "food_option_a_pass": true,
+        "food_option_a_unconditional_posting_mean": 0.001563752943371524,
+        "food_option_a_day0_2_food_share": 0.8431715857928964
+      },
+      "repaired_readout": {
+        "renewal_boarding": {
+          "crew_only_posted_rows_in_renewal_a5": 0,
+          "crew_only_posted_rows_excluded": 3,
+          "strict_posted_rows": 11,
+          "dropped_inf_bootstrap_draws": 0,
+          "importance_weighted_a5_posted": {
+            "estimand": "importance_weighted_complement_pooled_a5_posted",
+            "weighting": "per_hull_exact_analytic_boarding_stratum_probabilities",
+            "posting_rule": "strict_passenger_vsp_ge_3pct",
+            "active_strata": [
+              "sym_founder_present",
+              "asym_only_founder"
+            ],
+            "complete_hulls": [
+              "classic_cruise_1900",
+              "expedition_cruise_450",
+              "explorer_seas_06",
+              "mega_cruise_5000",
+              "spirit_cruise_3000"
+            ],
+            "all_hulls_complete": true,
+            "strict_posted_rows": 11,
+            "crew_only_posted_rows_excluded": 3,
+            "crew_only_posted_rows_in_renewal_a5": 0,
+            "posted_pax_ar": 0.04474300398183787,
+            "posted_crew_ar": 0.013289851786182388,
+            "a5_posted": 3.366704512713805,
+            "bootstrap_ci_95": [
+              2.5479423984883187,
+              5.021128816195073
+            ],
+            "bootstrap_valid_draws": 2000,
+            "bootstrap_finite_draws": 2000,
+            "bootstrap_inf_draws": 0,
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_zero_posted_draws": 0,
+            "dropped_inf_bootstrap_draws": 0,
+            "n_bootstrap": 2000,
+            "per_hull": {
+              "classic_cruise_1900": {
+                "status": "complete",
+                "replicate_counts": {
+                  "sym_founder_present": 20,
+                  "asym_only_founder": 10
+                },
+                "strict_posted_rows": 2,
+                "crew_only_posted_rows_excluded": 0,
+                "crew_only_posted_rows_in_renewal_a5": 0,
+                "posterior_posted_weights": {
+                  "sym_founder_present": 1.0,
+                  "asym_only_founder": 0.0
+                },
+                "posted_pax_ar": 0.04141791044776119,
+                "posted_crew_ar": 0.008035714285714287,
+                "a5_posted": 5.154228855721392,
+                "bootstrap_ci_95": [
+                  4.318407960199004,
+                  6.82587064676617
+                ],
+                "bootstrap_valid_draws": 1747,
+                "bootstrap_finite_draws": 1747,
+                "bootstrap_inf_draws": 0,
+                "bootstrap_inf_fraction": 0.0,
+                "bootstrap_zero_posted_draws": 253,
+                "dropped_inf_bootstrap_draws": 0
+              },
+              "expedition_cruise_450": {
+                "status": "complete",
+                "replicate_counts": {
+                  "sym_founder_present": 20,
+                  "asym_only_founder": 10
+                },
+                "strict_posted_rows": 1,
+                "crew_only_posted_rows_excluded": 1,
+                "crew_only_posted_rows_in_renewal_a5": 0,
+                "posterior_posted_weights": {
+                  "sym_founder_present": 1.0,
+                  "asym_only_founder": 0.0
+                },
+                "posted_pax_ar": 0.043333333333333335,
+                "posted_crew_ar": 0.0,
+                "a5_posted": "+inf",
+                "bootstrap_ci_95": [
+                  "+inf",
+                  "+inf"
+                ],
+                "bootstrap_valid_draws": 1289,
+                "bootstrap_finite_draws": 0,
+                "bootstrap_inf_draws": 1289,
+                "bootstrap_inf_fraction": 1.0,
+                "bootstrap_zero_posted_draws": 711,
+                "dropped_inf_bootstrap_draws": 0
+              },
+              "explorer_seas_06": {
+                "status": "complete",
+                "replicate_counts": {
+                  "sym_founder_present": 20,
+                  "asym_only_founder": 10
+                },
+                "strict_posted_rows": 2,
+                "crew_only_posted_rows_excluded": 1,
+                "crew_only_posted_rows_in_renewal_a5": 0,
+                "posterior_posted_weights": {
+                  "sym_founder_present": 1.0,
+                  "asym_only_founder": 0.0
+                },
+                "posted_pax_ar": 0.04946070878274269,
+                "posted_crew_ar": 0.014792899408284023,
+                "a5_posted": 3.3435439137134058,
+                "bootstrap_ci_95": [
+                  1.9102989214175652,
+                  6.926656394453006
+                ],
+                "bootstrap_valid_draws": 1757,
+                "bootstrap_finite_draws": 1757,
+                "bootstrap_inf_draws": 0,
+                "bootstrap_inf_fraction": 0.0,
+                "bootstrap_zero_posted_draws": 243,
+                "dropped_inf_bootstrap_draws": 0
+              },
+              "mega_cruise_5000": {
+                "status": "complete",
+                "replicate_counts": {
+                  "sym_founder_present": 20,
+                  "asym_only_founder": 10
+                },
+                "strict_posted_rows": 1,
+                "crew_only_posted_rows_excluded": 1,
+                "crew_only_posted_rows_in_renewal_a5": 0,
+                "posterior_posted_weights": {
+                  "sym_founder_present": 1.0,
+                  "asym_only_founder": 0.0
+                },
+                "posted_pax_ar": 0.0334,
+                "posted_crew_ar": 0.015499999999999998,
+                "a5_posted": 2.1548387096774198,
+                "bootstrap_ci_95": [
+                  2.1548387096774193,
+                  2.1548387096774198
+                ],
+                "bootstrap_valid_draws": 1310,
+                "bootstrap_finite_draws": 1310,
+                "bootstrap_inf_draws": 0,
+                "bootstrap_inf_fraction": 0.0,
+                "bootstrap_zero_posted_draws": 690,
+                "dropped_inf_bootstrap_draws": 0
+              },
+              "spirit_cruise_3000": {
+                "status": "complete",
+                "replicate_counts": {
+                  "sym_founder_present": 20,
+                  "asym_only_founder": 10
+                },
+                "strict_posted_rows": 5,
+                "crew_only_posted_rows_excluded": 0,
+                "crew_only_posted_rows_in_renewal_a5": 0,
+                "posterior_posted_weights": {
+                  "sym_founder_present": 0.4896474897562418,
+                  "asym_only_founder": 0.5103525102437583
+                },
+                "posted_pax_ar": 0.04897336055810733,
+                "posted_crew_ar": 0.012109888035048668,
+                "a5_posted": 4.04408037600081,
+                "bootstrap_ci_95": [
+                  3.4864236543394864,
+                  5.081632653061225
+                ],
+                "bootstrap_valid_draws": 1996,
+                "bootstrap_finite_draws": 1996,
+                "bootstrap_inf_draws": 0,
+                "bootstrap_inf_fraction": 0.0,
+                "bootstrap_zero_posted_draws": 4,
+                "dropped_inf_bootstrap_draws": 0
+              }
+            }
+          },
+          "excluded_crew_only_rows": [
+            {
+              "run_id": "r1opt_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s400066",
+              "cohort_type": "renewal_boarding_primary",
+              "hull_label": "expedition_cruise_450",
+              "stratum": "sym_founder_present",
+              "seed": 400066,
+              "n_pax": 300,
+              "n_crew": 150,
+              "reported_pax": 3,
+              "reported_crew": 7,
+              "pax_reported_ar": 0.01,
+              "crew_reported_ar": 0.04666666666666667
+            },
+            {
+              "run_id": "r1opt_renewal_boarding_primary_sym_founder_present_explorer_seas_06_s480026",
+              "cohort_type": "renewal_boarding_primary",
+              "hull_label": "explorer_seas_06",
+              "stratum": "sym_founder_present",
+              "seed": 480026,
+              "n_pax": 3245,
+              "n_crew": 1183,
+              "reported_pax": 95,
+              "reported_crew": 54,
+              "pax_reported_ar": 0.029275808936825885,
+              "crew_reported_ar": 0.04564666103127642
+            },
+            {
+              "run_id": "r1opt_renewal_boarding_primary_sym_founder_present_mega_cruise_5000_s490008",
+              "cohort_type": "renewal_boarding_primary",
+              "hull_label": "mega_cruise_5000",
+              "stratum": "sym_founder_present",
+              "seed": 490008,
+              "n_pax": 5000,
+              "n_crew": 2000,
+              "reported_pax": 7,
+              "reported_crew": 91,
+              "pax_reported_ar": 0.0014,
+              "crew_reported_ar": 0.0455
+            }
+          ],
+          "zero_crew_strict_posted_rows": [
+            {
+              "run_id": "r1opt_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s400170",
+              "cohort_type": "renewal_boarding_primary",
+              "hull_label": "expedition_cruise_450",
+              "stratum": "sym_founder_present",
+              "seed": 400170,
+              "n_pax": 300,
+              "n_crew": 150,
+              "reported_pax": 13,
+              "reported_crew": 0,
+              "pax_reported_ar": 0.043333333333333335,
+              "crew_reported_ar": 0.0
+            }
+          ]
+        },
+        "food_option_a": {
+          "crew_only_posted_rows_in_food_option_a": 0,
+          "option_a_contract": {
+            "contract_id": "FOOD-1-OPTION-A",
+            "contract_version": "joint_conditional_unconditional_v2",
+            "positive_rows": 50,
+            "null_rows": 10,
+            "expected_positive_rows": 50,
+            "expected_null_rows": 10,
+            "positive_receipt_probability_mass": 0.0019420335703512802,
+            "primary_food_onsets_total": 3998,
+            "day0_2_food_onsets_total": 3371,
+            "secondary_nonfood_onsets_total": 17032,
+            "day0_2_food_share": 0.8467507427570707,
+            "day0_2_food_share_weighting": "analytic_positive_stratum_weighted",
+            "day0_2_food_share_stratum_weighted": 0.8467507427570707,
+            "day0_2_food_share_unweighted": 0.8431715857928964,
+            "secondary_per_primary_ratio": 5.243155359256847,
+            "secondary_per_primary_ratio_stratum_weighted": 5.243155359256847,
+            "secondary_per_primary_ratio_unweighted": 4.2601300650325165,
+            "food_route_share": 0.16631406106918437,
+            "secondary_fomite_flush_share": 0.690391234330102,
+            "conditional_posting_rate": 0.8,
+            "conditional_posting_rate_stratum_weighted": 0.782836126981288,
+            "conditional_posting_rate_implied_from_unconditional": 0.782836126981288,
+            "per_hull_conditional_posting_rate": {
+              "classic_cruise_1900": 0.8,
+              "expedition_cruise_450": 0.6,
+              "explorer_seas_06": 1.0,
+              "mega_cruise_5000": 0.7,
+              "spirit_cruise_3000": 0.9
+            },
+            "max_hull_conditional_posting_rate": 1.0,
+            "strict_positive_posted_rows": 40,
+            "raw_positive_posted_rows": 42,
+            "null_strict_posted_rows": 0,
+            "crew_only_leaks": 2,
+            "crew_only_posted_rows_in_food_option_a": 0,
+            "unconditional_posting_mean": 0.0015202940386814389,
+            "effective_unconditional_posting_ceiling": 0.0009710167851756401,
+            "age_ineligible_reported_total": 0,
+            "cumulative_hvac_food_total": 0,
+            "route_accounting_parity_checked_rows": 60,
+            "route_accounting_parity_failures": 0,
+            "route_accounting_dropped_events": 0,
+            "stratum_row_counts": {
+              "fresh_produce": 15,
+              "salad_leaf": 15,
+              "shellfish": 20
+            },
+            "thresholds": {
+              "min_day0_2_primary_food_share": 0.65,
+              "max_conditional_posting_rate": 0.5,
+              "max_hull_conditional_posting_rate": 0.625,
+              "max_unconditional_posting_rate_cap": 0.01,
+              "max_unconditional_posting_rate_effective": 0.0009710167851756401,
+              "min_food_route_share": 0.35,
+              "max_secondary_fomite_flush_share": 0.55,
+              "max_crew_only_leaks": 0
+            },
+            "checks": {
+              "positive_rows_present": true,
+              "food_block_complete": true,
+              "food_cells_full_length": true,
+              "crew_only_leaks_zero": false,
+              "primary_day0_2_share_ge_floor": true,
+              "conditional_posting_le_ceiling": false,
+              "max_hull_conditional_posting_le_ceiling": false,
+              "unconditional_posting_le_ceiling": false,
+              "food_route_share_ge_floor": false,
+              "secondary_fomite_flush_share_le_ceiling": false,
+              "age_ineligible_zero": true,
+              "cumulative_hvac_zero": true,
+              "route_accounting_parity_exact": true
+            },
+            "pass": false
+          },
+          "unconditional_vsp_posted_pooled": {
+            "status": "complete",
+            "replicate_counts": {
+              "fresh_produce": 3,
+              "null": 2,
+              "salad_leaf": 3,
+              "shellfish": 4
+            },
+            "conservation_zero_strata": [],
+            "fixed_analytic_probability_combination": {
+              "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+              "unconditional_mean": 0.0015202940386814389,
+              "variance": 1.8293491679623742e-08,
+              "standard_error": 0.00013525343500119967,
+              "strata": [
+                "fresh_produce",
+                "null",
+                "salad_leaf",
+                "shellfish"
+              ],
+              "stratum_probabilities": {
+                "fresh_produce": 0.0002787156348987803,
+                "null": 0.9980579664296487,
+                "salad_leaf": 0.00037316793545249995,
+                "shellfish": 0.0012901499999999999
+              },
+              "probability_covariance_used": false,
+              "assumptions": [
+                "conditional estimator moments are correctly specified",
+                "stratum probability estimation is independent of conditional estimates",
+                "cross-stratum conditional estimator covariance is zero unless supplied"
+              ]
+            },
+            "replicate_unit": "distinct_complete_5_hull_seed_panels",
+            "incomplete_seed_panels": {
+              "shellfish": [],
+              "salad_leaf": [],
+              "fresh_produce": [],
+              "null": []
+            }
+          },
+          "excluded_crew_only_rows": [
+            {
+              "run_id": "r1opt_food_only_receipt_conditioned_fresh_produce_expedition_cruise_450_s293053",
+              "cohort_type": "food_only_receipt_conditioned",
+              "hull_label": "expedition_cruise_450",
+              "stratum": "fresh_produce",
+              "seed": 293053,
+              "n_pax": 300,
+              "n_crew": 150,
+              "reported_pax": 8,
+              "reported_crew": 5,
+              "pax_reported_ar": 0.02666666666666667,
+              "crew_reported_ar": 0.03333333333333333
+            },
+            {
+              "run_id": "r1opt_food_only_receipt_conditioned_salad_leaf_expedition_cruise_450_s242028",
+              "cohort_type": "food_only_receipt_conditioned",
+              "hull_label": "expedition_cruise_450",
+              "stratum": "salad_leaf",
+              "seed": 242028,
+              "n_pax": 300,
+              "n_crew": 150,
+              "reported_pax": 1,
+              "reported_crew": 5,
+              "pax_reported_ar": 0.0033333333333333335,
+              "crew_reported_ar": 0.03333333333333333
+            }
+          ]
+        },
+        "legacy_food_posting_by_conditioning": {
+          "unconditional": {
+            "conditioning_label": "unconditional",
+            "rows": 0,
+            "evaluated": false,
+            "pass": null
+          },
+          "receipt_conditioned_0xF00D": {
+            "conditioning_label": "receipt_conditioned_0xF00D",
+            "rows": 50,
+            "evaluated": true,
+            "posted_rows": 42,
+            "posting_rate": 0.84,
+            "posting_rate_wilson_ci_95": [
+              0.7148578393696501,
+              0.916625793219666
+            ],
+            "per_hull_posting_rate": {
+              "classic_cruise_1900": 0.8,
+              "expedition_cruise_450": 0.8,
+              "explorer_seas_06": 1.0,
+              "mega_cruise_5000": 0.7,
+              "spirit_cruise_3000": 0.9
+            },
+            "max_hull_posting_rate": 1.0,
+            "crew_only_leaks": 2,
+            "age_ineligible_reported_total": 0,
+            "food_route_share": 0.16631406106918437,
+            "secondary_fomite_flush_share": 0.690391234330102,
+            "hvac_airborne_zero": true,
+            "food3_summary": {
+              "lots_minted_total": 50,
+              "servings_served_total": 148717,
+              "primary_food_onsets_total": 3998,
+              "day0_2_food_onsets_total": 3371,
+              "day0_2_food_share": 0.8431715857928964,
+              "secondary_nonfood_onsets_total": 17032,
+              "secondary_per_primary_ratio": 4.2601300650325165
+            },
+            "hard_gate_thresholds": {
+              "max_posting_rate": 0.5,
+              "max_hull_posting_rate": 0.625,
+              "min_food_share": 0.35,
+              "max_secondary_fomite_flush_share": 0.55
+            },
+            "pass": false
+          }
+        }
+      }
+    },
+    "v2": {
+      "campaign_id": "noro_regime1_option_a_renewal_v2",
+      "campaign_dir": "campaigns/noro/regime1_option_a_renewal_v2",
+      "archived_receipt_provenance": {
+        "full_production_summary_csv": "campaigns/noro/regime1_option_a_renewal_v2/receipts/full_production_summary.csv",
+        "full_production_summary_csv_sha256": "463d3ba627e0e10d3bbfe87e9c045e6e0c467511862d3ebf4b950ebc89d8faeb",
+        "full_production_reduction_json": "campaigns/noro/regime1_option_a_renewal_v2/receipts/full_production_reduction.json",
+        "full_production_reduction_json_sha256": "151cad4576827eda607438a1821352d52ff2646a760cae0d3de8bab26fdcb787",
+        "full_production_validation_json": "campaigns/noro/regime1_option_a_renewal_v2/receipts/full_production_validation.json",
+        "full_production_validation_json_sha256": "6688fe679fb1b05dabc0818acea50dbfa74be0e50ff72c48be3b1e28f078ff57",
+        "archived_validation_valid": false,
+        "archived_validation_errors": [
+          "scientific payload hashes are duplicated across cells"
+        ],
+        "archived_receipt_files_modified": false,
+        "rows_loaded": 220,
+        "historical_executed_classic_cruise_1900_n_pax": [
+          1340
+        ]
+      },
+      "design_complement_parity": {
+        "hulls_checked": 5,
+        "pax_complement_parity_err": 0,
+        "crew_complement_parity_err": 0,
+        "per_hull": {
+          "expedition_cruise_450": {
+            "design_passengers": 300,
+            "declared_passengers": 300,
+            "pax_complement_parity_err": 0,
+            "design_crew": 150,
+            "declared_crew": 150,
+            "crew_complement_parity_err": 0
+          },
+          "classic_cruise_1900": {
+            "design_passengers": 1350,
+            "declared_passengers": 1350,
+            "pax_complement_parity_err": 0,
+            "design_crew": 560,
+            "declared_crew": 560,
+            "crew_complement_parity_err": 0
+          },
+          "spirit_cruise_3000": {
+            "design_passengers": 2100,
+            "declared_passengers": 2100,
+            "pax_complement_parity_err": 0,
+            "design_crew": 900,
+            "declared_crew": 900,
+            "crew_complement_parity_err": 0
+          },
+          "explorer_seas_06": {
+            "design_passengers": 3245,
+            "declared_passengers": 3245,
+            "pax_complement_parity_err": 0,
+            "design_crew": 1183,
+            "declared_crew": 1183,
+            "crew_complement_parity_err": 0
+          },
+          "mega_cruise_5000": {
+            "design_passengers": 5000,
+            "declared_passengers": 5000,
+            "pax_complement_parity_err": 0,
+            "design_crew": 2000,
+            "declared_crew": 2000,
+            "crew_complement_parity_err": 0
+          }
+        }
+      },
+      "pre_repair_archived_summary": {
+        "renewal_a5_posted": 4.0767037929038885,
+        "renewal_posted_pax_ar": 0.042504672817721356,
+        "renewal_posted_crew_ar": 0.010426235256951237,
+        "renewal_bootstrap_ci_95": [
+          2.538828148943581,
+          5.948735369844525
+        ],
+        "renewal_per_hull_a5_posted": {
+          "classic_cruise_1900": 0.07374890254609306,
+          "expedition_cruise_450": 0.7777777777777778,
+          "explorer_seas_06": 4.739291217257319,
+          "mega_cruise_5000": 7.705263157894737,
+          "spirit_cruise_3000": 3.494047619047619
+        },
+        "food_option_a_pass": true,
+        "food_option_a_unconditional_posting_mean": 0.0017285683139544386,
+        "food_option_a_day0_2_food_share": 0.6990331207570458
+      },
+      "repaired_readout": {
+        "renewal_boarding": {
+          "crew_only_posted_rows_in_renewal_a5": 0,
+          "crew_only_posted_rows_excluded": 2,
+          "strict_posted_rows": 11,
+          "dropped_inf_bootstrap_draws": 0,
+          "importance_weighted_a5_posted": {
+            "estimand": "importance_weighted_complement_pooled_a5_posted",
+            "weighting": "per_hull_exact_analytic_boarding_stratum_probabilities",
+            "posting_rule": "strict_passenger_vsp_ge_3pct",
+            "active_strata": [
+              "sym_founder_present",
+              "asym_only_founder"
+            ],
+            "complete_hulls": [
+              "classic_cruise_1900",
+              "expedition_cruise_450",
+              "explorer_seas_06",
+              "mega_cruise_5000",
+              "spirit_cruise_3000"
+            ],
+            "all_hulls_complete": true,
+            "strict_posted_rows": 11,
+            "crew_only_posted_rows_excluded": 2,
+            "crew_only_posted_rows_in_renewal_a5": 0,
+            "posted_pax_ar": 0.0438970317220408,
+            "posted_crew_ar": 0.009634789511596617,
+            "a5_posted": 4.556096598602958,
+            "bootstrap_ci_95": [
+              3.0662052461925926,
+              6.64872612509995
+            ],
+            "bootstrap_valid_draws": 2000,
+            "bootstrap_finite_draws": 2000,
+            "bootstrap_inf_draws": 0,
+            "bootstrap_inf_fraction": 0.0,
+            "bootstrap_zero_posted_draws": 0,
+            "dropped_inf_bootstrap_draws": 0,
+            "n_bootstrap": 2000,
+            "per_hull": {
+              "classic_cruise_1900": {
+                "status": "complete",
+                "replicate_counts": {
+                  "sym_founder_present": 20,
+                  "asym_only_founder": 10
+                },
+                "strict_posted_rows": 0,
+                "crew_only_posted_rows_excluded": 1,
+                "crew_only_posted_rows_in_renewal_a5": 0,
+                "posterior_posted_weights": {
+                  "sym_founder_present": null,
+                  "asym_only_founder": null
+                },
+                "posted_pax_ar": null,
+                "posted_crew_ar": null,
+                "a5_posted": null,
+                "bootstrap_ci_95": null,
+                "bootstrap_valid_draws": 0,
+                "bootstrap_finite_draws": 0,
+                "bootstrap_inf_draws": 0,
+                "bootstrap_inf_fraction": null,
+                "bootstrap_zero_posted_draws": 2000,
+                "dropped_inf_bootstrap_draws": 0
+              },
+              "expedition_cruise_450": {
+                "status": "complete",
+                "replicate_counts": {
+                  "sym_founder_present": 20,
+                  "asym_only_founder": 10
+                },
+                "strict_posted_rows": 3,
+                "crew_only_posted_rows_excluded": 1,
+                "crew_only_posted_rows_in_renewal_a5": 0,
+                "posterior_posted_weights": {
+                  "sym_founder_present": 1.0,
+                  "asym_only_founder": 0.0
+                },
+                "posted_pax_ar": 0.04666666666666667,
+                "posted_crew_ar": 0.04,
+                "a5_posted": 1.1666666666666667,
+                "bootstrap_ci_95": [
+                  0.6818181818181818,
+                  8.999999999999998
+                ],
+                "bootstrap_valid_draws": 1928,
+                "bootstrap_finite_draws": 1928,
+                "bootstrap_inf_draws": 0,
+                "bootstrap_inf_fraction": 0.0,
+                "bootstrap_zero_posted_draws": 72,
+                "dropped_inf_bootstrap_draws": 0
+              },
+              "explorer_seas_06": {
+                "status": "complete",
+                "replicate_counts": {
+                  "sym_founder_present": 20,
+                  "asym_only_founder": 10
+                },
+                "strict_posted_rows": 1,
+                "crew_only_posted_rows_excluded": 0,
+                "crew_only_posted_rows_in_renewal_a5": 0,
+                "posterior_posted_weights": {
+                  "sym_founder_present": 1.0,
+                  "asym_only_founder": 0.0
+                },
+                "posted_pax_ar": 0.040061633281972264,
+                "posted_crew_ar": 0.008453085376162298,
+                "a5_posted": 4.739291217257319,
+                "bootstrap_ci_95": [
+                  4.739291217257319,
+                  4.739291217257319
+                ],
+                "bootstrap_valid_draws": 1261,
+                "bootstrap_finite_draws": 1261,
+                "bootstrap_inf_draws": 0,
+                "bootstrap_inf_fraction": 0.0,
+                "bootstrap_zero_posted_draws": 739,
+                "dropped_inf_bootstrap_draws": 0
+              },
+              "mega_cruise_5000": {
+                "status": "complete",
+                "replicate_counts": {
+                  "sym_founder_present": 20,
+                  "asym_only_founder": 10
+                },
+                "strict_posted_rows": 2,
+                "crew_only_posted_rows_excluded": 0,
+                "crew_only_posted_rows_in_renewal_a5": 0,
+                "posterior_posted_weights": {
+                  "sym_founder_present": 1.0,
+                  "asym_only_founder": 0.0
+                },
+                "posted_pax_ar": 0.0366,
+                "posted_crew_ar": 0.00475,
+                "a5_posted": 7.705263157894737,
+                "bootstrap_ci_95": [
+                  5.885714285714287,
+                  12.8
+                ],
+                "bootstrap_valid_draws": 1785,
+                "bootstrap_finite_draws": 1785,
+                "bootstrap_inf_draws": 0,
+                "bootstrap_inf_fraction": 0.0,
+                "bootstrap_zero_posted_draws": 215,
+                "dropped_inf_bootstrap_draws": 0
+              },
+              "spirit_cruise_3000": {
+                "status": "complete",
+                "replicate_counts": {
+                  "sym_founder_present": 20,
+                  "asym_only_founder": 10
+                },
+                "strict_posted_rows": 5,
+                "crew_only_posted_rows_excluded": 0,
+                "crew_only_posted_rows_in_renewal_a5": 0,
+                "posterior_posted_weights": {
+                  "sym_founder_present": 1.0,
+                  "asym_only_founder": 0.0
+                },
+                "posted_pax_ar": 0.05590476190476191,
+                "posted_crew_ar": 0.016,
+                "a5_posted": 3.494047619047619,
+                "bootstrap_ci_95": [
+                  2.4557142857142864,
+                  5.051948051948052
+                ],
+                "bootstrap_valid_draws": 1995,
+                "bootstrap_finite_draws": 1995,
+                "bootstrap_inf_draws": 0,
+                "bootstrap_inf_fraction": 0.0,
+                "bootstrap_zero_posted_draws": 5,
+                "dropped_inf_bootstrap_draws": 0
+              }
+            }
+          },
+          "excluded_crew_only_rows": [
+            {
+              "run_id": "r1optv2_renewal_boarding_primary_sym_founder_present_expedition_cruise_450_s500011",
+              "cohort_type": "renewal_boarding_primary",
+              "hull_label": "expedition_cruise_450",
+              "stratum": "sym_founder_present",
+              "seed": 500011,
+              "n_pax": 300,
+              "n_crew": 150,
+              "reported_pax": 0,
+              "reported_crew": 9,
+              "pax_reported_ar": 0.0,
+              "crew_reported_ar": 0.06
+            },
+            {
+              "run_id": "r1optv2_renewal_boarding_primary_sym_founder_present_classic_cruise_1900_s510042",
+              "cohort_type": "renewal_boarding_primary",
+              "hull_label": "classic_cruise_1900",
+              "stratum": "sym_founder_present",
+              "seed": 510042,
+              "n_pax": 1340,
+              "n_crew": 560,
+              "reported_pax": 3,
+              "reported_crew": 17,
+              "pax_reported_ar": 0.002238805970149254,
+              "crew_reported_ar": 0.030357142857142857
+            }
+          ],
+          "zero_crew_strict_posted_rows": []
+        },
+        "food_option_a": {
+          "crew_only_posted_rows_in_food_option_a": 0,
+          "option_a_contract": {
+            "contract_id": "FOOD-1-OPTION-A",
+            "contract_version": "joint_conditional_unconditional_v2",
+            "positive_rows": 50,
+            "null_rows": 10,
+            "expected_positive_rows": 50,
+            "expected_null_rows": 10,
+            "positive_receipt_probability_mass": 0.0019420335703512802,
+            "primary_food_onsets_total": 4861,
+            "day0_2_food_onsets_total": 3398,
+            "secondary_nonfood_onsets_total": 16124,
+            "day0_2_food_share": 0.6977105483460557,
+            "day0_2_food_share_weighting": "analytic_positive_stratum_weighted",
+            "day0_2_food_share_stratum_weighted": 0.6977105483460557,
+            "day0_2_food_share_unweighted": 0.6990331207570458,
+            "secondary_per_primary_ratio": 2.862122621855337,
+            "secondary_per_primary_ratio_stratum_weighted": 2.862122621855337,
+            "secondary_per_primary_ratio_unweighted": 3.3170129602962355,
+            "food_route_share": 0.20125011838242257,
+            "secondary_fomite_flush_share": 0.6613315654891562,
+            "conditional_posting_rate": 0.82,
+            "conditional_posting_rate_stratum_weighted": 0.8805137551348026,
+            "conditional_posting_rate_implied_from_unconditional": 0.8805137551348025,
+            "per_hull_conditional_posting_rate": {
+              "classic_cruise_1900": 0.9,
+              "expedition_cruise_450": 0.7,
+              "explorer_seas_06": 0.9,
+              "mega_cruise_5000": 0.7,
+              "spirit_cruise_3000": 0.9
+            },
+            "max_hull_conditional_posting_rate": 0.9,
+            "strict_positive_posted_rows": 41,
+            "raw_positive_posted_rows": 42,
+            "null_strict_posted_rows": 0,
+            "crew_only_leaks": 1,
+            "crew_only_posted_rows_in_food_option_a": 0,
+            "unconditional_posting_mean": 0.0017099872716278533,
+            "effective_unconditional_posting_ceiling": 0.0009710167851756401,
+            "age_ineligible_reported_total": 0,
+            "cumulative_hvac_food_total": 0,
+            "route_accounting_parity_checked_rows": 60,
+            "route_accounting_parity_failures": 0,
+            "route_accounting_dropped_events": 0,
+            "stratum_row_counts": {
+              "fresh_produce": 15,
+              "salad_leaf": 15,
+              "shellfish": 20
+            },
+            "thresholds": {
+              "min_day0_2_primary_food_share": 0.65,
+              "max_conditional_posting_rate": 0.5,
+              "max_hull_conditional_posting_rate": 0.625,
+              "max_unconditional_posting_rate_cap": 0.01,
+              "max_unconditional_posting_rate_effective": 0.0009710167851756401,
+              "min_food_route_share": 0.35,
+              "max_secondary_fomite_flush_share": 0.55,
+              "max_crew_only_leaks": 0
+            },
+            "checks": {
+              "positive_rows_present": true,
+              "food_block_complete": true,
+              "food_cells_full_length": true,
+              "crew_only_leaks_zero": false,
+              "primary_day0_2_share_ge_floor": true,
+              "conditional_posting_le_ceiling": false,
+              "max_hull_conditional_posting_le_ceiling": false,
+              "unconditional_posting_le_ceiling": false,
+              "food_route_share_ge_floor": false,
+              "secondary_fomite_flush_share_le_ceiling": false,
+              "age_ineligible_zero": true,
+              "cumulative_hvac_zero": true,
+              "route_accounting_parity_exact": true
+            },
+            "pass": false
+          },
+          "unconditional_vsp_posted_pooled": {
+            "status": "complete",
+            "replicate_counts": {
+              "fresh_produce": 3,
+              "null": 2,
+              "salad_leaf": 3,
+              "shellfish": 4
+            },
+            "conservation_zero_strata": [],
+            "fixed_analytic_probability_combination": {
+              "estimand": "sum_s P(stratum=s) * E[Y | stratum=s]",
+              "unconditional_mean": 0.0017099872716278533,
+              "variance": 1.0506258404832382e-08,
+              "standard_error": 0.00010250004099917415,
+              "strata": [
+                "fresh_produce",
+                "null",
+                "salad_leaf",
+                "shellfish"
+              ],
+              "stratum_probabilities": {
+                "fresh_produce": 0.0002787156348987803,
+                "null": 0.9980579664296487,
+                "salad_leaf": 0.00037316793545249995,
+                "shellfish": 0.0012901499999999999
+              },
+              "probability_covariance_used": false,
+              "assumptions": [
+                "conditional estimator moments are correctly specified",
+                "stratum probability estimation is independent of conditional estimates",
+                "cross-stratum conditional estimator covariance is zero unless supplied"
+              ]
+            },
+            "replicate_unit": "distinct_complete_5_hull_seed_panels",
+            "incomplete_seed_panels": {
+              "shellfish": [],
+              "salad_leaf": [],
+              "fresh_produce": [],
+              "null": []
+            }
+          },
+          "excluded_crew_only_rows": [
+            {
+              "run_id": "r1optv2_food_only_receipt_conditioned_fresh_produce_mega_cruise_5000_s419556",
+              "cohort_type": "food_only_receipt_conditioned",
+              "hull_label": "mega_cruise_5000",
+              "stratum": "fresh_produce",
+              "seed": 419556,
+              "n_pax": 5000,
+              "n_crew": 2000,
+              "reported_pax": 115,
+              "reported_crew": 88,
+              "pax_reported_ar": 0.023,
+              "crew_reported_ar": 0.044
+            }
+          ]
+        },
+        "legacy_food_posting_by_conditioning": {
+          "unconditional": {
+            "conditioning_label": "unconditional",
+            "rows": 0,
+            "evaluated": false,
+            "pass": null
+          },
+          "receipt_conditioned_0xF00D": {
+            "conditioning_label": "receipt_conditioned_0xF00D",
+            "rows": 50,
+            "evaluated": true,
+            "posted_rows": 42,
+            "posting_rate": 0.84,
+            "posting_rate_wilson_ci_95": [
+              0.7148578393696501,
+              0.916625793219666
+            ],
+            "per_hull_posting_rate": {
+              "classic_cruise_1900": 0.9,
+              "expedition_cruise_450": 0.7,
+              "explorer_seas_06": 0.9,
+              "mega_cruise_5000": 0.8,
+              "spirit_cruise_3000": 0.9
+            },
+            "max_hull_posting_rate": 0.9,
+            "crew_only_leaks": 1,
+            "age_ineligible_reported_total": 0,
+            "food_route_share": 0.20125011838242257,
+            "secondary_fomite_flush_share": 0.6613315654891562,
+            "hvac_airborne_zero": true,
+            "food3_summary": {
+              "lots_minted_total": 50,
+              "servings_served_total": 130775,
+              "primary_food_onsets_total": 4861,
+              "day0_2_food_onsets_total": 3398,
+              "day0_2_food_share": 0.6990331207570458,
+              "secondary_nonfood_onsets_total": 16124,
+              "secondary_per_primary_ratio": 3.3170129602962355
+            },
+            "hard_gate_thresholds": {
+              "max_posting_rate": 0.5,
+              "max_hull_posting_rate": 0.625,
+              "min_food_share": 0.35,
+              "max_secondary_fomite_flush_share": 0.55
+            },
+            "pass": false
+          }
+        }
+      }
+    }
+  }
+}
