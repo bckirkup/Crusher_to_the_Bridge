@@ -67,6 +67,22 @@
         },
         "rhythm_overrides": {
           "port_day_onboard_midday_residual": 0.5
+        },
+        "observation_overrides": {
+          "pcr_sensitivity_mode": "ct_coupled_probit",
+          "pcr_ct_coupled": true,
+          "post_day21_rna_clearance_tail": true,
+          "subclinical_predicate_mode": "clinical_only"
+        },
+        "pathogen_overrides": {
+          "sars_cov2_resp": {
+            "emission_shape": {
+              "within_host_correlation": 0.5,
+              "episodic_burst": {
+                "puhach_viable_exponent": 0.2403
+              }
+            }
+          }
         }
       },
       "dp_stack_parity_note": "ADV-056 intervention/rhythm stack parity with DP-UNION-04: enables crew_duty_exclusion (VSP 2018 OM 4.4.1.1.1 symptomatic working crew removal) and matches DP port_day_onboard_midday_residual = 0.5 while retaining Greg Mortimer's declared hull scenario (223 aboard, 28 days, SOP-017 cabin isolation days 8-27, day-20 universal molecular screen). Explicit hull deltas vs DP: expedition itinerary (no Yokohama/Kagoshima port calls) and single universal day-20 test event rather than rolling daily quarantine ladder."
@@ -103,8 +119,20 @@
                 "senior": 1.0,
                 "75+": 1.0
               }
+            },
+            "emission_shape": {
+              "within_host_correlation": 0.5,
+              "episodic_burst": {
+                "puhach_viable_exponent": 0.2403
+              }
             }
           }
+        },
+        "observation_overrides": {
+          "pcr_sensitivity_mode": "ct_coupled_probit",
+          "pcr_ct_coupled": true,
+          "post_day21_rna_clearance_tail": true,
+          "subclinical_predicate_mode": "clinical_only"
         }
       },
       "sensitivity_role": "optional_post_lock_sensitivity_only",
@@ -246,6 +274,36 @@
         "75+": 1.0
       },
       "description": "Optional flat-adult age-susceptibility sensitivity block paired with the same DP-UNION-04 locked theta; diagnostic sensitivity only."
+    }
+  },
+  "regime13_stack_contract": {
+    "contract_id": "ADV-153-REGIME13-6PARAM-PARITY-V1",
+    "parity_peer_design": "picard_framework/runs/covid_dp_union_04_design.json",
+    "parameters": {
+      "puhach_viable_exponent": 0.2403,
+      "within_host_correlation": 0.5,
+      "pcr_sensitivity_mode": "ct_coupled_probit",
+      "pcr_ct_coupled": true,
+      "post_day21_rna_clearance_tail": true,
+      "subclinical_predicate_mode": "clinical_only"
+    },
+    "note": "ADV-153: Synchronized 6-parameter Regime 1.3 biological/assay/triage stack shared 100% (6/6) with DP-UNION-04. Metadata-only contract sync; GM-BLIND-VAL-02 remains strictly SEALED and unexecuted with theta=null until DP-UNION-04 locks."
+  },
+  "occupancy_transfer_contract": {
+    "contract_id": "ADV-153-CROSS-HULL-OCCUPANCY-TRANSFER-V1",
+    "rule": "hull_specific_empirical_berthing_not_blind_profile_copy",
+    "diamond_princess_2020": {
+      "occupancy_mode": "empirical_dp_variable",
+      "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1",
+      "aboard_total": 3711,
+      "basis": "Empirical Diamond Princess rank-stratified occupancy (passenger mean ~1.98, 89.8% double; crew mean ~1.73, 79.7% double; Moriarty 2020 MMWR DOI 10.15585/mmwr.mm6912e3, Tsuboi 2020, Jenness 2021)."
+    },
+    "greg_mortimer_2020": {
+      "occupancy_mode": "hull_native_expedition_inventory",
+      "cabin_occupancy_profile": "legacy_fixed_berth",
+      "aboard_total": 223,
+      "dp_profile_copied": false,
+      "basis": "Dedicated Greg Mortimer expedition hull inventory (data/platforms/greg_mortimer/spatial_layout.json; 128 passengers + 95 crew = 223 aboard). DP-specific dp_mean_matched_rank_stratified_v1 is explicitly NOT copied onto Greg Mortimer because passenger/crew cabin ratios differ structurally between a 3,711-person mega-ship and a 223-person Antarctic expedition vessel."
     }
   }
 }

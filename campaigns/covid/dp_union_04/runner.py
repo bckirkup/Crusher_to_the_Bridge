@@ -50,7 +50,6 @@ from campaigns.covid.dp_union_04.readout import (  # noqa: E402
 )
 from engines.infection_dynamics_bridge import resolve_viable_burst_summary  # noqa: E402
 from engines.scenario_schedule import apply_dp_feb19_21_disembarkation_schedule  # noqa: E402
-from picard_framework.run_spec import validate_picard_run_spec_top_level_keys  # noqa: E402
 from engines.voyage_itinerary import LOCATION_ASHORE  # noqa: E402
 from picard_framework.covid_boarding_screen import (  # noqa: E402
     QuarantineAttributionLedger,
@@ -71,6 +70,7 @@ from picard_framework.covid_theta_fit import (  # noqa: E402
     theta_profile_overrides,
     zhou_mask_rna_overrides,
 )
+from picard_framework.run_spec import validate_picard_run_spec_top_level_keys  # noqa: E402
 from simulation_utils.execution_provenance import execution_provenance  # noqa: E402
 from simulation_utils.launch_gate.models import CLOSED_NONESSENTIAL_ZONE_FUNCTIONS  # noqa: E402
 
@@ -226,7 +226,15 @@ def apply_arm_controls_to_run_spec(
         )
     cfg_ov = raw.setdefault("config_overrides", {})
     syn_ov = cfg_ov.setdefault("syndromic", {})
+    mode = arm_controls.get("subclinical_predicate_mode")
+    if mode == "legacy":
+        # Frozen factorial control vectors encode the legacy baseline by
+        # omission. Keep that omission bit-identical instead of inheriting the
+        # clinical-only DP-UNION-04 default.
+        syn_ov.pop("subclinical_predicate_mode", None)
     for key in _SYNDROMIC_CONTROL_KEYS:
+        if key == "subclinical_predicate_mode" and mode == "legacy":
+            continue
         if key in arm_controls and arm_controls[key] is not None:
             syn_ov[key] = arm_controls[key]
 

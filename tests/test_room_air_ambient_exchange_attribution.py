@@ -30,8 +30,8 @@ def test_hvac_only_map_uses_duty_and_duty0_extract() -> None:
         ],
     }
     assert build_zone_air_exchange_map(airflow) == {
-        "A": 2.0,
-        "B": 8.0,
+        "A": pytest.approx(4.0 * 0.5 * 0.3),
+        "B": pytest.approx(8.0),
     }
 
 
@@ -70,8 +70,8 @@ def test_ambient_openings_add_to_hvac_exchange_and_ambient_off_fails_closed() ->
         ambient_exchange_m3h={},
         map_arm="ambient_on",
     )
-    assert hvac_only == {"Cabin": 2.0}
-    assert on == {"Cabin": 2.0, "Pool": pytest.approx(1.0)}
+    assert hvac_only == {"Cabin": pytest.approx(2.0 * 0.2)}
+    assert on == {"Cabin": pytest.approx(2.0 * 0.2), "Pool": pytest.approx(1.0)}
 
 
 def test_map_census_finds_expedition_open_deck_row() -> None:

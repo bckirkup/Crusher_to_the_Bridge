@@ -142,12 +142,20 @@ RHYTHM_OVERRIDE_KEYS = frozenset({
 OBSERVATION_OVERRIDE_KEYS = frozenset({
     "retest_negative_sweeps", "campaign_waves",
     "campaign_eligibility_mode", "campaign_capacity_mode",
+    "pcr_sensitivity_mode", "pcr_ct_coupled",
+    "post_day21_rna_clearance_tail", "subclinical_predicate_mode",
 })
 OBSERVATION_CAMPAIGN_ELIGIBILITY_MODES = (
     "published", "expanded_all_published_tiers",
 )
 OBSERVATION_CAMPAIGN_CAPACITY_MODES = (
     "published", "nonbinding_diagnostic",
+)
+OBSERVATION_PCR_SENSITIVITY_MODES = (
+    "legacy_beta_binomial", "ct_coupled_probit",
+)
+OBSERVATION_SUBCLINICAL_PREDICATE_MODES = (
+    "legacy", "clinical_only", "include_subclinical",
 )
 # The embarkation-immunity structure an arm may write onto
 # ``config_overrides.ship_graph``: the pooled depth (``immune_fraction``)
@@ -1247,6 +1255,36 @@ def _apply_observation_overrides(
         syndromic.setdefault("testing_campaigns", {})[
             "campaign_capacity_mode"
         ] = mode
+    if "pcr_sensitivity_mode" in block:
+        mode = str(block["pcr_sensitivity_mode"])
+        if mode not in OBSERVATION_PCR_SENSITIVITY_MODES:
+            raise ValueError(
+                "observation_overrides.pcr_sensitivity_mode must be one "
+                f"of {OBSERVATION_PCR_SENSITIVITY_MODES}, got {mode!r}",
+            )
+        syndromic["pcr_sensitivity_mode"] = mode
+    if "pcr_ct_coupled" in block:
+        val = block["pcr_ct_coupled"]
+        if not isinstance(val, bool):
+            raise ValueError(
+                "observation_overrides.pcr_ct_coupled must be a boolean",
+            )
+        syndromic["pcr_ct_coupled"] = val
+    if "post_day21_rna_clearance_tail" in block:
+        val = block["post_day21_rna_clearance_tail"]
+        if not isinstance(val, bool):
+            raise ValueError(
+                "observation_overrides.post_day21_rna_clearance_tail must be a boolean",
+            )
+        syndromic["post_day21_rna_clearance_tail"] = val
+    if "subclinical_predicate_mode" in block:
+        mode = str(block["subclinical_predicate_mode"])
+        if mode not in OBSERVATION_SUBCLINICAL_PREDICATE_MODES:
+            raise ValueError(
+                "observation_overrides.subclinical_predicate_mode must be one "
+                f"of {OBSERVATION_SUBCLINICAL_PREDICATE_MODES}, got {mode!r}",
+            )
+        syndromic["subclinical_predicate_mode"] = mode
 
 
 def _apply_voyage_overrides(

@@ -23,6 +23,7 @@ from campaigns.covid.dp_route_decomp_02b_pass1_ablation import (  # noqa: E402
     CAMPAIGN_NAME,
     EXPECTED_ARM_ECHO,
     INTERIOR_THETAS,
+    NON_SERIALIZED_FROZEN_CONTROL_TOKENS,
     PATHOGEN_ID,
     SEEDS,
     STRATUM,
@@ -233,6 +234,8 @@ def _verify_campaign_blocks(spec: Mapping[str, Any], failures: list[str]) -> Non
             if args.get("arm_id") != arm or args.get("kagoshima_stratum") != STRATUM:
                 failures.append(f"{name} arm/stratum mismatch")
             for token, expected in ARM_CONTROLS[arm].items():
+                if token in NON_SERIALIZED_FROZEN_CONTROL_TOKENS:
+                    continue
                 if not _values_equal(args.get(token), expected):
                     failures.append(f"{name} arg {token} mismatch")
             for token in ("dp_pass1_never_swabbed_only", "dp_feb19_21_disembarkation"):

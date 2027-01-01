@@ -74,6 +74,14 @@ def resolve_v6_arm_controls(
     raise ValueError(f"Unknown DECOMP-02b-v6 arm_id {arm_id!r}; allowed: {ALL_V6_ARMS}")
 
 
+def _factorial_runtime_controls(arm_id: str, controls: Mapping[str, Any]) -> dict[str, Any]:
+    """Encode the frozen factorial legacy baseline explicitly for DP-UNION-04."""
+    merged = dict(controls)
+    if arm_id in FACTORIAL_ARM_DEFAULT_CONTROLS and "subclinical_predicate_mode" not in merged:
+        merged["subclinical_predicate_mode"] = "legacy"
+    return merged
+
+
 def build_v6_run_spec(
     theta: float,
     seed: int,
@@ -93,7 +101,7 @@ def build_v6_run_spec(
         design_path=dp_union_04_design_path or (repo_root / DEFAULT_DP_UNION_04_DESIGN_REL),
         repo_root=repo_root,
         num_epochs=num_epochs,
-        arm_controls=controls or None,
+        arm_controls=_factorial_runtime_controls(arm_id, controls),
     )
     raw["decomp_02b_v6_arm_id"] = arm_id
     return raw
@@ -138,7 +146,7 @@ def run_v6_single_cell(
         repo_root=repo_root,
         num_epochs=num_epochs,
         kagoshima_stratum=kagoshima_stratum,
-        arm_controls=controls or None,
+        arm_controls=_factorial_runtime_controls(arm_id, controls),
         output_arm_label=arm_id,
     )
     payload["campaign_id"] = CAMPAIGN_ID

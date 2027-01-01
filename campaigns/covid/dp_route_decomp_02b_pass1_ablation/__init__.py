@@ -16,6 +16,7 @@ PASS1_DISEMBARK_ARM_ID = "arm_2_3_pass1_disembark"
 ARM_IDS = (CONTROL_ARM_ID, PASS1_ONLY_ARM_ID, PASS1_DISEMBARK_ARM_ID)
 
 ARM_2_3_CONTROLS = {
+    "subclinical_predicate_mode": "legacy",
     "pcr_sensitivity_mode": "ct_coupled_probit",
     "pcr_ct_coupled": True,
     "post_day21_rna_clearance_tail": True,
@@ -35,6 +36,10 @@ ARM_CONTROLS = {
     PASS1_ONLY_ARM_ID: PASS1_ONLY_CONTROLS,
     PASS1_DISEMBARK_ARM_ID: PASS1_DISEMBARK_CONTROLS,
 }
+# The frozen legacy triage baseline is injected internally by the runner and
+# deliberately remains absent from executable campaign argv, where any
+# Arm-1a triage token is forbidden.
+NON_SERIALIZED_FROZEN_CONTROL_TOKENS = ("subclinical_predicate_mode",)
 EXPECTED_ARM_ECHO = {
     CONTROL_ARM_ID: {
         "subclinical_predicate_mode": "legacy",

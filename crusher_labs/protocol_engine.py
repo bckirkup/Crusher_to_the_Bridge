@@ -797,12 +797,18 @@ class ProtocolEngine:
 def apply_hvac_modifiers(
     contam_engine: Any,
     merged_modifiers: dict[str, Any],
+    transmission_core: Any = None,
 ) -> None:
-    """Apply HVAC-related protocol modifiers to the CONTAM transport engine."""
-    if contam_engine is None:
+    """Apply HVAC-related protocol modifiers to CONTAM and room-air clean-air removal."""
+    if "hvac_filter_efficiency_override" not in merged_modifiers:
         return
-    if "hvac_filter_efficiency_override" in merged_modifiers:
-        contam_engine.filter_efficiency = merged_modifiers["hvac_filter_efficiency_override"]
+    eff = merged_modifiers["hvac_filter_efficiency_override"]
+    if contam_engine is not None:
+        contam_engine.filter_efficiency = eff
+    if transmission_core is not None and hasattr(
+        transmission_core, "set_hvac_filter_efficiency",
+    ):
+        transmission_core.set_hvac_filter_efficiency(eff)
 
 
 def apply_transmission_modifiers(
@@ -1098,6 +1104,8 @@ def reset_modifiers(
     if contam_engine is not None:
         contam_engine.filter_efficiency = original_filter_eff
     if transmission_core is not None:
+        if hasattr(transmission_core, "set_hvac_filter_efficiency"):
+            transmission_core.set_hvac_filter_efficiency(original_filter_eff)
         transmission_core.direct_contact_scalar = 1.0
         transmission_core.droplet_scalar = 1.0
         transmission_core.hvac_airborne_scalar = 1.0

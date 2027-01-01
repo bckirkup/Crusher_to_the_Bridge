@@ -932,7 +932,7 @@ class TestRoomAirRemoval:
             self._dose_with_ach(3.0, mode="sealed")
 
     def test_build_zone_air_exchange_map_conventions(self) -> None:
-        """ach x duty for AHU branches; duty-0 100%-OA branches exhaust at ach."""
+        """Clean-air ach x duty x (oa + (1-oa)*eta); duty-0 100%-OA exhausts at ach."""
         paths = {
             "hvac_duty": 0.5,
             "oa_fraction": 0.2,
@@ -950,8 +950,9 @@ class TestRoomAirRemoval:
             ],
         }
         rates = tc_mod.build_zone_air_exchange_map(paths)
-        assert rates["Cabin_Deck"] == pytest.approx(1.5)
-        assert rates["Dining"] == pytest.approx(6.0)
+        # ADV-151: clean-air removal scales supply turnover by oa + (1 - oa) * eta.
+        assert rates["Cabin_Deck"] == pytest.approx(3.0 * 0.5 * 0.2)
+        assert rates["Dining"] == pytest.approx(6.0 * 1.0 * 0.2)
         # Exhaust-only sanitary branch: not on the AHU duty cycle.
         assert rates["Heads"] == pytest.approx(19.2)
         # Duty 0 with recirculated air is a genuinely idle branch.
@@ -982,7 +983,8 @@ class TestRoomAirRemoval:
             {"PoolDeck": 400.0, "Dining": 100.0},
         )
         assert rates["PoolDeck"] == pytest.approx(0.75)
-        assert rates["Dining"] == pytest.approx(6.0)
+        # Default oa_fraction=0.2, filter_efficiency=0.0 -> 6.0 * 1.0 * 0.2 = 1.2
+        assert rates["Dining"] == pytest.approx(1.2)
         assert "MainDining" not in rates
 
     def test_ambient_exchange_is_additive_to_hvac_rate(self) -> None:
@@ -996,7 +998,8 @@ class TestRoomAirRemoval:
             ],
         }
         rates = tc_mod.build_zone_air_exchange_map(paths, {"OpenDeck": 100.0})
-        assert rates["OpenDeck"] == pytest.approx(3.0)
+        # 2.0 * 1.0 * 0.2 (clean-air AHU) + 100/100 (ambient opening) = 1.4
+        assert rates["OpenDeck"] == pytest.approx(1.4)
 
     def test_zero_ambient_exchange_never_creates_or_overrides_rate(self) -> None:
         paths = {
@@ -1013,7 +1016,8 @@ class TestRoomAirRemoval:
             ],
         }
         rates = tc_mod.build_zone_air_exchange_map(paths, {})
-        assert rates["Lounge"] == pytest.approx(4.0)
+        # 4.0 * 1.0 * 0.2 = 0.8 clean-air ACH
+        assert rates["Lounge"] == pytest.approx(0.8)
         assert "Absent" not in rates
 
     def test_null_ambient_exchange_reads_type_axis(self) -> None:

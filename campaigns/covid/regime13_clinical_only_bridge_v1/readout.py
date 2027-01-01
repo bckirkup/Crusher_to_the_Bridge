@@ -51,11 +51,17 @@ from campaigns.covid.regime13_clinical_only_bridge_v1 import (  # noqa: E402
     THETA_GRID,
     THETA_SLOPE_PAIRINGS,
 )
+from campaigns.covid.dp_union_04.readout import (  # noqa: E402
+    FOUNDER_SATURATION_TAIL_PROB_CEILING,
+)
 from campaigns.covid.regime13_clinical_only_bridge_v1.validate import (  # noqa: E402
     DEFAULT_REGIME13_CAMPAIGN_REL,
     DEFAULT_REGIME13_DESIGN_REL,
     iter_regime13_cell_artifact_paths,
     validate_directory,
+)
+from crusher_labs.onset_record_linkage import (  # noqa: E402
+    OWNER_DECISION_TABLE_ELIGIBLE_VARIANTS,
 )
 from picard_framework.analysis.generation_time import (  # noqa: E402
     aggregate_cohort_forward_generation_time,
@@ -125,9 +131,37 @@ def _load_projected_cells_and_crosswalk(
     return cells_by_block, scored_by_block
 
 
+def _percentile(values: Sequence[float], q: float) -> float | None:
+    clean = sorted(float(v) for v in values if math.isfinite(float(v)))
+    if not clean:
+        return None
+    idx = (len(clean) - 1) * (q / 100.0)
+    lo = math.floor(idx)
+    hi = math.ceil(idx)
+    if lo == hi:
+        return clean[lo]
+    return clean[lo] + (idx - lo) * (clean[hi] - clean[lo])
+
+
 def _summarize_block(block_id: str, cells: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     founders = [c for c in cells if _safe_is_founder(c)]
     sat_rates = [r for c in cells if (r := _pre_day16_attack_rate(c)) is not None]
+    founder_sat_rates = [r for c in founders if (r := _pre_day16_attack_rate(c)) is not None]
+    founder_gt_025 = sum(1 for r in founder_sat_rates if r > SATURATION_PRE_DAY16_AR_CEILING)
+    founder_gt_025_prob = (
+        float(founder_gt_025 / len(founder_sat_rates)) if founder_sat_rates else None
+    )
+    founder_sat_median = statistics.median(founder_sat_rates) if founder_sat_rates else None
+    founder_sat_pass = (
+        bool(
+            founder_sat_median is not None
+            and founder_sat_median < SATURATION_PRE_DAY16_AR_CEILING
+            and founder_gt_025_prob is not None
+            and founder_gt_025_prob <= FOUNDER_SATURATION_TAIL_PROB_CEILING
+        )
+        if founder_sat_rates
+        else None
+    )
     metrics = {
         endpoint: _stats(list(_founder_metric_by_seed(cells, endpoint).values()))
         for endpoint in _SLOPE_ENDPOINTS
@@ -144,6 +178,14 @@ def _summarize_block(block_id: str, cells: Sequence[Mapping[str, Any]]) -> dict[
                 1 for r in sat_rates if r > SATURATION_PRE_DAY16_AR_CEILING
             ),
             "ceiling": SATURATION_PRE_DAY16_AR_CEILING,
+            "founder_n": len(founder_sat_rates),
+            "founder_median": founder_sat_median,
+            "founder_p75": _percentile(founder_sat_rates, 75.0),
+            "founder_p90": _percentile(founder_sat_rates, 90.0),
+            "founder_gt_025_count": founder_gt_025,
+            "founder_gt_025_prob": founder_gt_025_prob,
+            "founder_tail_prob_ceiling": FOUNDER_SATURATION_TAIL_PROB_CEILING,
+            "founder_saturation_pass": founder_sat_pass,
         },
         "founder_metrics": metrics,
         "role_stratified_day31": _safe_role_aggregate(founders),
@@ -232,12 +274,17 @@ def reduce_regime13_directory(
         "validation": validation,
         "blocks": block_summaries,
         "paired_theta_slopes": slopes,
+        "pooled_in_band_removed": True,
+        "pooled_diagnostic_only": True,
+        "recorded_onset_crosswalk_retired_for_owner_decisions": True,
+        "owner_decision_table_crosswalk_variants": list(OWNER_DECISION_TABLE_ELIGIBLE_VARIANTS),
         "diagnostic_onset_linkage_crosswalk": crosswalk,
         "t4_governance_note": (
             "Operational mizumoto_day31_t4 remains frozen and unchanged. "
-            "diagnostic_onset_linkage_crosswalk is strictly additive diagnostic context; "
-            "any residual operational T4 gap under clinical_only is adjudicated by the "
-            "human owner under Playbook §2 Three-Way Triage / Irreducible Model-Limits Register."
+            "Per ADV-150, legacy recorded-onset crosswalk variants (strict == 1.0000 "
+            "tautology; inclusive == eventual report_probability rescaling) are retired "
+            "from Owner Regime 2 decision tables. Use role-stratified clinical_only T4 "
+            "and 3-way T4 numerator decomposition for Irreducible Model-Limits adjudication."
         ),
         "firewall": {
             "theta_selection_performed": False,

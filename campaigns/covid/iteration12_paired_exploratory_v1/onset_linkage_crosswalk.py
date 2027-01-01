@@ -33,6 +33,8 @@ from campaigns.covid.iteration12_paired_exploratory_v1 import (  # noqa: E402
 )
 from crusher_labs.canonical_json import strict_json_loads  # noqa: E402
 from crusher_labs.onset_record_linkage import (  # noqa: E402
+    OWNER_DECISION_TABLE_ELIGIBLE_VARIANTS,
+    RECORDED_ONSET_VARIANT_DECISION_STATUS,
     RECORDED_ONSET_VARIANT_PREDICATES,
     first_positive_rows_by_host,
     linkage_positive_rows_through_day,
@@ -252,6 +254,17 @@ def reduce_scored_onset_crosswalk(
         "campaign_id": campaign_id,
         "through_day": int(through_day),
         "measurement_class": "diagnostic_contract_crosswalk_not_objective_redefinition",
+        "owner_decision_table_eligible": False,
+        "owner_decision_table_variants": list(OWNER_DECISION_TABLE_ELIGIBLE_VARIANTS),
+        "retired_variants": {
+            key: dict(meta) for key, meta in RECORDED_ONSET_VARIANT_DECISION_STATUS.items()
+        },
+        "retirement_notice": (
+            "ADV-150: All three recorded_onset_variants (strict == 1.0000 tautology; "
+            "inclusive == eventual report_probability rescaling) are retired from Owner "
+            "Regime 2 decision tables. Use role-stratified clinical_only operational T4 "
+            "and 3-way T4 numerator decomposition instead."
+        ),
         "zero_new_simulations": True,
         "firewall": {
             "theta_selection_performed": False,

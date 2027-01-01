@@ -23,6 +23,7 @@ OPERATIONAL_CANARY_INDEX = 20
 OPERATIONAL_CANARY_SEED = SEEDS[OPERATIONAL_CANARY_INDEX]
 
 ARM_2_3_CONTROLS = {
+    "subclinical_predicate_mode": "legacy",
     "pcr_sensitivity_mode": "ct_coupled_probit",
     "pcr_ct_coupled": True,
     "post_day21_rna_clearance_tail": True,

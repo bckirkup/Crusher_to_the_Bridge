@@ -542,13 +542,38 @@ class ShipSimulation:
             self.cfg.get("transmission"),
         )
         ambient_axis = parse_ambient_exchange_axis(self.cfg.get("hvac") or {})
-        zone_air_exchange = (
-            build_zone_air_exchange_map(
-                airflow_data,
+        if self.contam_engine is not None:
+            initial_filter_eff: float | None = float(
+                self.contam_engine.filter_efficiency,
+            )
+        else:
+            raw_filter_eff = (self.cfg.get("hvac") or {}).get("filter_efficiency")
+            initial_filter_eff = (
+                float(raw_filter_eff) if raw_filter_eff is not None else None
+            )
+
+        room_airflow_data = airflow_data
+        hvac_cfg = self.cfg.get("hvac") or {}
+        if airflow_data and "oa_fraction" in hvac_cfg:
+            room_airflow_data = {
+                **airflow_data,
+                "oa_fraction": float(hvac_cfg["oa_fraction"]),
+            }
+
+        def _build_air_exchange_for_filter(
+            eff: float | None,
+        ) -> dict[str, float]:
+            return build_zone_air_exchange_map(
+                room_airflow_data,
                 zone_volumes=self.zone_volumes,
                 ambient_exchange_m3h=ambient_axis,
                 map_arm=self.room_air_map_arm,
+                outdoor_air_fraction_override=self.outdoor_air_fraction_override,
+                filter_efficiency=eff,
             )
+
+        zone_air_exchange = (
+            _build_air_exchange_for_filter(initial_filter_eff)
             if airflow_data
             else {}
         )
@@ -578,6 +603,11 @@ class ShipSimulation:
             zone_capacities=zone_capacities,
         )
         self.tx_core.zone_air_exchange_per_hour = zone_air_exchange
+        if airflow_data:
+            self.tx_core.bind_air_exchange_builder(
+                _build_air_exchange_for_filter,
+                initial_filter_efficiency=initial_filter_eff,
+            )
         self.tx_core.room_air_changed_zones = changed_zones
         self.tx_core.set_zone_metadata(
             platform_layout.get("zones", []),
@@ -2039,7 +2069,9 @@ class ShipSimulation:
             apply_crew_work_cohorts(self.engine, work.merged_mods)
         if not work.merged_mods:
             return
-        apply_hvac_modifiers(self.contam_engine, work.merged_mods)
+        apply_hvac_modifiers(
+            self.contam_engine, work.merged_mods, transmission_core=self.tx_core,
+        )
         apply_transmission_modifiers(self.tx_core, work.merged_mods)
         if (
             "close_zones" in work.merged_mods

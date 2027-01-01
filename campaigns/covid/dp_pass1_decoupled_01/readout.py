@@ -467,6 +467,7 @@ def _evaluate_operational_arm(
         require_kagoshima_balance=False,
         require_crew_exemption_window=not smoke_sample,
         arm_id=arm_id,
+        require_clinical_only_predicate=False,
     )
     return {key: value for key, value in evaluated.items() if key != "_samples"}
 
