@@ -23,6 +23,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import engines.fomite_surfaces as fomite_surfaces  # noqa: E402
+from simulation_utils.repo_scratch import repo_scratch_prefix  # noqa: E402
 from engines.fomite_surfaces import (  # noqa: E402
     PerSurfaceConfig,
     PerSurfaceFomiteState,
@@ -332,7 +333,7 @@ def test_readout_loads_gz_cells(tmp_path: Path) -> None:
 
 def _repo_tmp() -> Path:
     """A scratch directory under the repo root (removed by the caller)."""
-    return Path(tempfile.mkdtemp(dir=REPO_ROOT))
+    return Path(tempfile.mkdtemp(dir=REPO_ROOT, prefix=repo_scratch_prefix()))
 
 
 def test_declared_table_outside_repo_is_refused(tmp_path: Path) -> None:

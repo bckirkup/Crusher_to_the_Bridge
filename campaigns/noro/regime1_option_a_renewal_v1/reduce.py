@@ -29,6 +29,7 @@ if str(_CAMPAIGN_DIR) not in sys.path:
 
 from _runtime import load_local_design, load_regime1_module  # noqa: E402
 
+from picard_framework.analysis.boarding_stream_probe import BoardingStreamProbe  # noqa: E402
 from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
     check_route_accounting_parity,
     evaluate_food_posting_by_conditioning,
@@ -303,16 +304,73 @@ def _stratum_summary(
     }
 
 
+def _bank_boarding_analytic(hull_label: str) -> dict[str, float]:
+    bank = _design.RENEWAL_BOARDING_BANKS[hull_label]
+    return {
+        str(k): float(v)
+        for k, v in bank["pooled"]["analytic_stratum_probabilities"].items()
+    }
+
+
+def _row_complement(row: dict[str, Any], hull_label: str) -> tuple[int, int]:
+    try:
+        return int(row["n_pax"]), int(row["n_crew"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise RuntimeError(
+            f"renewal boarding row for {hull_label} lacks integer n_pax/n_crew complement",
+        ) from exc
+
+
+def _boarding_analytic_for_rows(
+    hull_label: str,
+    hull_rows: list[dict[str, Any]],
+) -> dict[str, float]:
+    if not hull_rows:
+        return _bank_boarding_analytic(hull_label)
+    complements = {_row_complement(row, hull_label) for row in hull_rows}
+    if len(complements) != 1:
+        raise RuntimeError(
+            f"renewal boarding rows for {hull_label} mix complements: {sorted(complements)}",
+        )
+    n_pax, n_crew = next(iter(complements))
+    spec = dict(_design.RENEWAL_BOARDING_BANKS[hull_label]["probe"])
+    probe = BoardingStreamProbe(
+        hull_label=hull_label,
+        pathogen_id=str(spec["pathogen_id"]),
+        n_pax=n_pax,
+        n_crew=n_crew,
+        symptomatic_stream=bool(spec["symptomatic_stream"]),
+        p_sym_pax=float(spec["p_sym_pax"]),
+        p_sym_crew=float(spec["p_sym_crew"]),
+        p_asym_pax=float(spec["p_asym_pax"]),
+        p_asym_crew=float(spec["p_asym_crew"]),
+        day=int(spec.get("day", 0)),
+    )
+    return probe.analytic_stratum_probabilities()
+
+
+def _preflight_boarding_complements(rows: list[dict[str, Any]]) -> None:
+    boarding_rows = [
+        row for row in rows
+        if str(row.get("cohort_type") or "") in (
+            "renewal_boarding_primary", "renewal_boarding_null",
+        )
+    ]
+    for hull in _design.HULLS:
+        hull_label = str(hull["hull_label"])
+        _boarding_analytic_for_rows(
+            hull_label,
+            [row for row in boarding_rows if str(row.get("hull_label")) == hull_label],
+        )
+
+
 def _boarding_hull_metrics(
     hull_label: str,
     hull_rows: list[dict[str, Any]],
     hull_iw_a5: dict[str, Any],
+    analytic: dict[str, float],
 ) -> dict[str, Any]:
     bank = _design.RENEWAL_BOARDING_BANKS[hull_label]
-    analytic = {
-        str(k): float(v)
-        for k, v in bank["pooled"]["analytic_stratum_probabilities"].items()
-    }
     window_strata = {str(w["stratum"]) for w in bank["windows"]}
     conservation_zero = (
         frozenset({"null_no_founder"})
@@ -367,14 +425,15 @@ def build_renewal_boarding_report(
         r for r in boarding_rows
         if str(r.get("cohort_type") or "") == "renewal_boarding_primary"
     ]
-    analytic_by_hull = {
-        str(h["hull_label"]): {
-            str(k): float(v)
-            for k, v in _design.RENEWAL_BOARDING_BANKS[str(h["hull_label"])]["pooled"][
-                "analytic_stratum_probabilities"
-            ].items()
-        }
+    rows_by_hull = {
+        str(h["hull_label"]): [
+            r for r in boarding_rows if str(r.get("hull_label")) == str(h["hull_label"])
+        ]
         for h in _design.HULLS
+    }
+    analytic_by_hull = {
+        hull_label: _boarding_analytic_for_rows(hull_label, hull_rows)
+        for hull_label, hull_rows in rows_by_hull.items()
     }
     iw_a5 = importance_weighted_renewal_a5_with_bootstrap_ci(
         active_rows,
@@ -382,12 +441,13 @@ def build_renewal_boarding_report(
         n_bootstrap=n_bootstrap,
     )
     per_hull = {
-        str(h["hull_label"]): _boarding_hull_metrics(
-            str(h["hull_label"]),
-            [r for r in boarding_rows if str(r.get("hull_label")) == str(h["hull_label"])],
-            iw_a5["per_hull"][str(h["hull_label"])],
+        hull_label: _boarding_hull_metrics(
+            hull_label,
+            rows_by_hull[hull_label],
+            iw_a5["per_hull"][hull_label],
+            analytic_by_hull[hull_label],
         )
-        for h in _design.HULLS
+        for hull_label in rows_by_hull
     }
     return {
         "seed_bank_bundle_sha256": _design.SEED_BANK_BUNDLE_SHA256,
@@ -412,6 +472,10 @@ def reduce_directory(
     allow_short_epochs: bool = False,
     n_bootstrap: int = 2000,
 ) -> dict[str, Any]:
+    cells = _impl.load_artifacts(input_dir)
+    ordered_indices = sorted(cells)
+    rows = [dict(cells[idx]["row"]) for idx in ordered_indices]
+    _preflight_boarding_complements(rows)
     report = _impl.reduce_directory(
         input_dir,
         out_dir,
@@ -419,9 +483,6 @@ def reduce_directory(
         allow_short_epochs=allow_short_epochs,
         n_bootstrap=n_bootstrap,
     )
-    cells = _impl.load_artifacts(input_dir)
-    ordered_indices = sorted(cells)
-    rows = [dict(cells[idx]["row"]) for idx in ordered_indices]
     diags = [dict(cells[idx].get("diagnostics") or {}) for idx in ordered_indices]
     parity_checks = [
         check_route_accounting_parity(

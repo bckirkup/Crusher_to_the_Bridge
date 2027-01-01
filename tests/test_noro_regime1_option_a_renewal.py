@@ -36,6 +36,9 @@ CAMPAIGN_DIR = REPO_ROOT / "campaigns" / "noro" / "regime1_option_a_renewal_v1"
 
 def _load_campaign_module(filename: str, mod_name: str) -> Any:
     saved_path = list(sys.path)
+    missing = object()
+    previous_runtime = sys.modules.get("_runtime", missing)
+    sys.modules.pop("_runtime", None)
     try:
         if str(CAMPAIGN_DIR) not in sys.path:
             sys.path.insert(0, str(CAMPAIGN_DIR))
@@ -48,6 +51,10 @@ def _load_campaign_module(filename: str, mod_name: str) -> Any:
         return mod
     finally:
         sys.path[:] = saved_path
+        if previous_runtime is missing:
+            sys.modules.pop("_runtime", None)
+        else:
+            sys.modules["_runtime"] = previous_runtime
 
 
 def _norwalk_profile() -> dict[str, Any]:
@@ -386,14 +393,24 @@ def test_realization_witness_v2_separates_sparse_outcome_collision(tmp_path: Pat
     out_dir.mkdir()
 
     cells: dict[int, dict[str, Any]] = {}
+    json_paths: dict[int, Path] = {}
     for idx in (113, 118):
         json_path, _ = cell_mod.run_cell(idx, out_dir, epochs_override=2)
+        json_paths[idx] = json_path
         cells[idx] = json.loads(json_path.read_text(encoding="utf-8"))
 
-    # These two independent classic asym-only seeds (one of the exact measured
-    # production collision pairs) have the same two-epoch outcome row.  The
-    # legacy outcome-only canonicalizer therefore collides, while v2 separates
-    # their distinct attested boarding-count realizations.
+    # Controlled sparse-outcome collision: two independent classic asym-only
+    # runs retain their distinct attested boarding-count realizations, while
+    # the outcome surface of index 118 is set equal to index 113.  This tests
+    # the v2 separation invariant without depending on a naturally recurring
+    # stochastic two-epoch collision.
+    original_row = copy.deepcopy(cells[118]["row"])
+    cells[118]["row"] = copy.deepcopy(cells[113]["row"])
+    cells[118]["config_witness"] = copy.deepcopy(cells[113]["config_witness"])
+    for key in val_mod._base._IDENTITY_ROW_KEYS:
+        if key in original_row:
+            cells[118]["row"][key] = original_row[key]
+    json_paths[118].write_text(json.dumps(cells[118], indent=2) + "\n", encoding="utf-8")
     assert val_mod._base._canonical_scientific_payload(cells[113]) == val_mod._base._canonical_scientific_payload(cells[118])
     assert val_mod._base.canonical_scientific_payload_realization_v2(cells[113]) != val_mod._base.canonical_scientific_payload_realization_v2(cells[118])
 

@@ -29,6 +29,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from simulation_utils import asset_defaults  # noqa: E402
+from simulation_utils.repo_scratch import repo_scratch_prefix  # noqa: E402
 from tools.diag.conditioned_cell import EDISON  # noqa: E402
 
 ACTIVE = asset_defaults.DEFAULT_PATHOGEN_BUNDLE_ID
@@ -187,7 +188,7 @@ def run_dose_arm(*, bundle: str, seed: int, platform: str, epochs: int,
         }
     # instrumented_voyage's body, inlined so the ledger's confined_first
     # (not exposed through the table) stays reachable for slot resolution.
-    with _tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp:
+    with _tempfile.TemporaryDirectory(dir=REPO_ROOT, prefix=repo_scratch_prefix()) as tmp:
         spec_path = Path(tmp) / "run_spec.json"
         with validated_open(
             spec_path, "w", allowed_roots=(tmp,), encoding="utf-8",

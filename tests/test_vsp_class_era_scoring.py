@@ -19,6 +19,7 @@ from types import ModuleType
 
 import pytest
 
+from simulation_utils.repo_scratch import repo_scratch_prefix
 from telemetry_buffer.observation_model import score_anchors, vsp_class_era_scoring
 
 HARNESS = (
@@ -348,7 +349,7 @@ def test_vsp_cli_writes_a_report_inside_the_repository_root(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """The direct CLI derives targets and writes only to an allowed root."""
-    with tempfile.TemporaryDirectory(dir=scoring.REPO_ROOT) as directory:
+    with tempfile.TemporaryDirectory(dir=scoring.REPO_ROOT, prefix=repo_scratch_prefix()) as directory:
         output = Path(directory) / "vsp_report.md"
         monkeypatch.setattr(
             sys,
