@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+import base64
 import copy
 import hashlib
 import importlib.util
@@ -558,13 +560,33 @@ def test_stage2a_invariant_prefix_and_stage2b_scaling(tmp_path: Path) -> None:
 
     alloc_file = tmp_path / "stage2b_alloc.json"
     alloc_file.write_text(json.dumps({"boarding_allocation": scaled_alloc}), encoding="utf-8")
+    receipt_alloc_file = tmp_path / "stage2a_receipt_with_alloc.json"
+    receipt_alloc_file.write_text(
+        json.dumps({
+            "stage2a_decision_gate": {
+                "stage2b_replicate_sizing": {
+                    "recommended_stage2b_boarding_allocation": scaled_alloc,
+                },
+            },
+        }),
+        encoding="utf-8",
+    )
+    assert design.load_boarding_allocation_json(receipt_alloc_file) == scaled_alloc
+    bad_alloc = copy.deepcopy(scaled_alloc)
+    bad_alloc["expedition_cruise_450"]["sym_founder_present"] = "80"
+    with pytest.raises(ValueError, match="must be an integer"):
+        design.validate_boarding_allocation(bad_alloc)
     block = {
         "worker": "campaigns/noro/regime1_prec11_v3_v1/cell.py",
         "stage2b_allocation_file": str(alloc_file),
     }
     high_idx = len(scaled_matrix) - 1
     cmd, artifact, extras = entry.build_argv(None, block, high_idx, tmp_path)
-    assert "--allocation-json" in cmd
+    assert "--allocation-payload-b64" in cmd
+    assert "--allocation-json" not in cmd
+    encoded = cmd[cmd.index("--allocation-payload-b64") + 1]
+    decoded = json.loads(base64.urlsafe_b64decode(encoded.encode("ascii")))
+    assert decoded == {"boarding_allocation": scaled_alloc}
     assert artifact.name == f"r1prec11v3_cell_{high_idx:03d}.json"
     assert len(extras) == 1
 
@@ -921,9 +943,9 @@ def test_stage2a_decision_gate_launcher_enforcement_and_stage2b_criteria(
 
 def test_live_one_epoch_smoke_and_launch_gates(tmp_path: Path) -> None:
     from simulation_utils.launch_gate import (
-        run_tier15_anticheat_gate,
         run_tier1_manifest_gate,
         run_tier2_preflight_gate,
+        run_tier15_anticheat_gate,
     )
 
     design, _, _, _, _ = _load_campaign_modules()
@@ -984,3 +1006,193 @@ def test_live_one_epoch_smoke_and_launch_gates(tmp_path: Path) -> None:
         assert t1.passed is True
         assert t15.passed is True
         assert t2.passed is True
+
+
+def test_validate_cli_rejects_cell_overwrite_and_substitute_scientific_indexes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _, _, validate, _, _ = _load_campaign_modules()
+    monkeypatch.chdir(tmp_path)
+    input_dir = tmp_path / "cells"
+    input_dir.mkdir()
+
+    with pytest.raises(SystemExit):
+        validate.parse_args([
+            "--input-dir", str(input_dir),
+            "--expected-count", "2",
+            "--output", str(input_dir / "r1prec11v3_cell_000.json"),
+            "--campaign-queue", "q",
+            "--campaign-s3-prefix", "p/",
+            "--matrix-indexes", "0,1",
+        ])
+    assert "must not overwrite a cell artifact" in capsys.readouterr().err
+
+    receipt_path = tmp_path / "receipt.json"
+    rc = validate.main([
+        "--input-dir", str(input_dir),
+        "--expected-count", "2",
+        "--output", str(receipt_path),
+        "--campaign-queue", "q",
+        "--campaign-s3-prefix", "p/",
+        "--matrix-indexes", "0,1",
+    ])
+    assert rc == 2
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert receipt["valid"] is False
+    assert any("frozen Stage 2a panel" in err for err in receipt["errors"])
+
+
+def test_resized_production_cells_validate_against_their_own_matrix() -> None:
+    design, _, validate, _, _ = _load_campaign_modules()
+    scaled_alloc = {
+        "expedition_cruise_450": {"sym_founder_present": 80, "asym_only_founder": 40},
+        "classic_cruise_1900": {"sym_founder_present": 60, "asym_only_founder": 30},
+        "spirit_cruise_3000": {"sym_founder_present": 40, "asym_only_founder": 20},
+        "explorer_seas_06": {"sym_founder_present": 30, "asym_only_founder": 15},
+        "mega_cruise_5000": {"sym_founder_present": 30, "asym_only_founder": 15},
+    }
+    scaled_matrix = design.build_matrix(boarding_allocation=scaled_alloc)
+    idx = 200
+    cell = scaled_matrix[idx]
+    assert design.matrix_coordinate(cell) != design.matrix_coordinate(design.MATRIX[idx])
+    payload = _make_synthetic_cell_payload(design, idx, cell, host_seed_salt=idx)
+
+    assert validate.validate_cell_payload(idx, payload, matrix=scaled_matrix) == []
+    wrong_matrix_errors = validate.validate_cell_payload(idx, payload)
+    assert any("mismatch" in err for err in wrong_matrix_errors)
+
+
+def test_reduction_receipt_must_cover_exact_observed_indexes() -> None:
+    _, _, _, reduce_mod, _ = _load_campaign_modules()
+    observed = [70, 71, 72]
+    assert reduce_mod._validation_covers_observed_indexes(
+        {"valid": True, "expected_indexes": [72, 70, 71]},
+        observed,
+    ) is True
+    assert reduce_mod._validation_covers_observed_indexes(
+        {"valid": True, "expected_indexes": [70, 71]},
+        observed,
+    ) is False
+    assert reduce_mod._validation_covers_observed_indexes(
+        {"valid": False, "expected_indexes": observed},
+        observed,
+    ) is False
+    assert reduce_mod._validation_covers_observed_indexes(
+        {"valid": True, "expected_indexes": ["70"]},
+        observed,
+    ) is False
+    assert reduce_mod._validation_covers_observed_indexes({}, observed) is None
+
+
+def test_production_submit_uses_receipt_allocation_and_runtime_block_args(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    design, _, _, _, _ = _load_campaign_modules()
+    launcher = _load_launcher_module()
+    spec = copy.deepcopy(json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8")))
+    spec["image_digest"] = "sha256:" + "a" * 64
+    spec["engine_git_sha"] = "b" * 40
+    spec["engine_tree_sha256"] = "c" * 64
+    allocation = {
+        "expedition_cruise_450": {"sym_founder_present": 80, "asym_only_founder": 40},
+        "classic_cruise_1900": {"sym_founder_present": 60, "asym_only_founder": 30},
+        "spirit_cruise_3000": {"sym_founder_present": 40, "asym_only_founder": 20},
+        "explorer_seas_06": {"sym_founder_present": 30, "asym_only_founder": 15},
+        "mega_cruise_5000": {"sym_founder_present": 30, "asym_only_founder": 15},
+    }
+    receipt = {
+        "valid": True,
+        "errors": [],
+        "stage2a_decision_gate": {
+            "go_for_stage2b": True,
+            "stage2b_replicate_sizing": {
+                "recommended_stage2b_boarding_allocation": allocation,
+            },
+        },
+    }
+    monkeypatch.chdir(tmp_path)
+    receipt_path = tmp_path / "stage2a_receipt.json"
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+
+    monkeypatch.setattr(launcher, "_load_spec", lambda _campaign: (CAMPAIGN_DIR, spec))
+    monkeypatch.setattr(launcher, "_aws_context", lambda _args: ({}, "123456789012"))
+    monkeypatch.setattr(launcher, "_register_jobdef", lambda *_args, **_kwargs: 7)
+    monkeypatch.setattr(launcher, "_enforce_launch_gate", lambda *_args, **_kwargs: None)
+    args = argparse.Namespace(
+        analysis_spec=None,
+        campaign="noro/regime1_prec11_v3_v1",
+        block="renewal_boarding_active",
+        bucket="example-bucket",
+        account=None,
+        region="us-east-1",
+        queue=None,
+        profile="",
+        canary=False,
+        canary_receipt=str(receipt_path),
+        size=None,
+        index=0,
+        job_name="receipt-sized-production-test",
+        register_only=False,
+        dry_run=True,
+    )
+
+    assert launcher.cmd_submit(args) == 0
+    submit_json, _ = json.JSONDecoder().raw_decode(capsys.readouterr().out)
+    expected_indexes = design.block_seed_indexes(boarding_allocation=allocation)["renewal_boarding_active"]
+    assert submit_json["arrayProperties"]["size"] == len(expected_indexes)
+    command = submit_json["containerOverrides"]["command"]
+    seeds_token = command[command.index("--seeds") + 1]
+    assert [int(v) for v in seeds_token.split(",")] == expected_indexes
+    assert len(expected_indexes) != len(spec["blocks"]["renewal_boarding_active"]["seeds"])
+    assert min(expected_indexes) == 70
+
+    encoded_args = command[command.index("--block-args-b64") + 1]
+    block_args = json.loads(base64.urlsafe_b64decode(encoded_args.encode("ascii")))
+    assert json.loads(block_args["stage2b_allocation_json"]) == allocation
+
+
+def test_resized_production_reducer_reads_custom_matrix_and_rejects_default_matrix(
+    tmp_path: Path,
+) -> None:
+    design, _, _, reduce_mod, _ = _load_campaign_modules()
+    scaled_alloc = {
+        "expedition_cruise_450": {"sym_founder_present": 80, "asym_only_founder": 40},
+        "classic_cruise_1900": {"sym_founder_present": 60, "asym_only_founder": 30},
+        "spirit_cruise_3000": {"sym_founder_present": 40, "asym_only_founder": 20},
+        "explorer_seas_06": {"sym_founder_present": 30, "asym_only_founder": 15},
+        "mega_cruise_5000": {"sym_founder_present": 30, "asym_only_founder": 15},
+    }
+    scaled_matrix = design.build_matrix(boarding_allocation=scaled_alloc)
+    idx = 200
+    payload = _make_synthetic_cell_payload(
+        design,
+        idx,
+        scaled_matrix[idx],
+        host_seed_salt=idx,
+    )
+    input_dir = tmp_path / "cells"
+    input_dir.mkdir()
+    (input_dir / f"r1prec11v3_cell_{idx:03d}.json").write_text(
+        json.dumps(payload),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(RuntimeError, match="coordinate mismatch"):
+        reduce_mod.reduce_directory(
+            input_dir,
+            tmp_path / "wrong_reduce",
+            boarding_allocation=None,
+            allow_partial=True,
+            n_bootstrap=20,
+        )
+
+    report = reduce_mod.reduce_directory(
+        input_dir,
+        tmp_path / "scaled_reduce",
+        boarding_allocation=scaled_alloc,
+        allow_partial=True,
+        n_bootstrap=20,
+    )
+    assert report["evaluation"]["observed_cells"] == 1
+    assert report["evaluation"]["expected_cells"] == len(scaled_matrix)
+    assert report["execution_stage"] == "stage2b"
