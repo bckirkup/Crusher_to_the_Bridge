@@ -347,6 +347,9 @@ def test_arm1b_feb19_21_disembarkation_and_day34_sop_continuity() -> None:
     assert len(deddept) == 1
     assert deddept[0]["end_day"] == 34
     assert spec_1b["config_overrides"]["syndromic"]["dp_pass1_never_swabbed_only"] is True
+    for arm_id in ("arm_0_control", "arm_1b_dp_seam", "arm_2_ct_pcr_tail", "arm_3_puhach_corr"):
+        spec = build_v6_run_spec(3160.0, 20200401, arm_id=arm_id)
+        assert "subclinical_predicate_mode" not in spec["config_overrides"]["syndromic"]
 
 
 # ── Arm 2: Ct-coupled probit repeat PCR + Cevik/Fontana post-Day-21 tail ──

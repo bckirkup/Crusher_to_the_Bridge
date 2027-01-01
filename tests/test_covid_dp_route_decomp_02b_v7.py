@@ -396,6 +396,7 @@ def test_v7_disembarkation_false_is_bit_for_bit_inert_on_unarmed_arms() -> None:
         )
         assert explicit_false == absent
         assert "voyage_overrides" not in absent
+        assert "subclinical_predicate_mode" not in absent["config_overrides"]["syndromic"]
         milestones = absent["config_overrides"]["voyage"]["disembarkation_schedule"]["milestones"]
         assert [int(row["voyage_day"]) for row in milestones] == [16, 25, 28]
         assert not absent["config_overrides"].get("scenario", {}).get("dp_feb19_21_disembarkation")

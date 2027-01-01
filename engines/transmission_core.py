@@ -22781,6 +22781,37 @@ def room_air_changed_zones(
     )
 
 
+def _hvac_zone_clean_air_rate(
+    hvac_zone: Mapping[str, Any],
+    *,
+    default_duty: float,
+    default_oa: float,
+    default_filter: float,
+    outdoor_air_fraction_override: float | None,
+    filter_efficiency: float | None,
+) -> float:
+    """Return the clean-air removal rate declared by one HVAC zone."""
+    ach = float(hvac_zone.get("ach", 6.0))
+    duty = max(float(hvac_zone.get("hvac_duty", default_duty)), 0.0)
+    declared_oa = float(hvac_zone.get("oa_fraction", default_oa))
+    if duty <= 0.0:
+        return ach if declared_oa >= 1.0 else 0.0
+    oa_raw = (
+        outdoor_air_fraction_override
+        if outdoor_air_fraction_override is not None
+        else declared_oa
+    )
+    oa = min(max(float(oa_raw), 0.0), 1.0)
+    eff_raw = (
+        filter_efficiency
+        if filter_efficiency is not None
+        else hvac_zone.get("filter_efficiency", default_filter)
+    )
+    eff = min(max(float(eff_raw), 0.0), 1.0)
+    clean_air_fraction = oa + (1.0 - oa) * eff
+    return ach * duty * clean_air_fraction
+
+
 def build_zone_air_exchange_map(
     airflow_paths: dict[str, Any],
     zone_volumes: Mapping[str, float] | None = None,
@@ -22824,26 +22855,14 @@ def build_zone_air_exchange_map(
     default_filter = float(airflow_paths.get("filter_efficiency", 0.0))
     rates: dict[str, float] = {}
     for hvac_zone in airflow_paths.get("hvac_zones", []):
-        ach = float(hvac_zone.get("ach", 6.0))
-        duty = max(float(hvac_zone.get("hvac_duty", default_duty)), 0.0)
-        declared_oa = float(hvac_zone.get("oa_fraction", default_oa))
-        if duty <= 0.0:
-            rate = ach if declared_oa >= 1.0 else 0.0
-        else:
-            oa_raw = (
-                outdoor_air_fraction_override
-                if outdoor_air_fraction_override is not None
-                else declared_oa
-            )
-            oa = min(max(float(oa_raw), 0.0), 1.0)
-            eff_raw = (
-                filter_efficiency
-                if filter_efficiency is not None
-                else hvac_zone.get("filter_efficiency", default_filter)
-            )
-            eff = min(max(float(eff_raw), 0.0), 1.0)
-            clean_air_fraction = oa + (1.0 - oa) * eff
-            rate = ach * duty * clean_air_fraction
+        rate = _hvac_zone_clean_air_rate(
+            hvac_zone,
+            default_duty=default_duty,
+            default_oa=default_oa,
+            default_filter=default_filter,
+            outdoor_air_fraction_override=outdoor_air_fraction_override,
+            filter_efficiency=filter_efficiency,
+        )
         for room in hvac_zone.get("rooms", []):
             rates[room] = rate
     opening_ach_by_zone = _ambient_opening_ach_contributions(

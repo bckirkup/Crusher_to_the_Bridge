@@ -27,13 +27,13 @@ access to sealed holdouts (``GM-BLIND-VAL-02``, ``covid.H5``, ``covid.T3``).
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import math
 import socket
 import statistics
 import sys
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
@@ -230,7 +230,7 @@ def score_cell_gt_edges(
     confirmed_map = _extract_host_confirmed_epochs(payload)
     onset_map = _extract_host_onset_epochs(payload)
 
-    epochs_per_day = 24.0 / float(epoch_hours)
+    epochs_per_day = _EPOCHS_PER_DAY / float(epoch_hours)
     cohort_max_epoch = int((cohort_max_day + 1) * epochs_per_day) - 1
     follow_max_epoch = int((follow_through_day + 1) * epochs_per_day) - 1
 

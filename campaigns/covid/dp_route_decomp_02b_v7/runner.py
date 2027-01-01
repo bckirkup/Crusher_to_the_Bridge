@@ -162,6 +162,14 @@ def resolve_v7_arm_controls(
     return PRIMARY_ARM_ID, merged
 
 
+def _factorial_runtime_controls(controls: Mapping[str, Any]) -> dict[str, Any]:
+    """Encode the frozen factorial legacy baseline explicitly for DP-UNION-04."""
+    merged = dict(controls)
+    if "subclinical_predicate_mode" not in merged:
+        merged["subclinical_predicate_mode"] = "legacy"
+    return merged
+
+
 def _registered_controls_for_arm(
     arm_id: str,
     design: Mapping[str, Any] | None = None,
@@ -243,7 +251,7 @@ def build_v7_run_spec(
         design_path=dp_union_04_design_path or (repo_root / DEFAULT_DP_UNION_04_DESIGN_REL),
         repo_root=repo_root,
         num_epochs=num_epochs,
-        arm_controls=controls or None,
+        arm_controls=_factorial_runtime_controls(controls),
     )
     raw["decomp_02b_v7_arm_id"] = arm_id
     return raw
@@ -288,7 +296,7 @@ def run_v7_single_cell(
         repo_root=repo_root,
         num_epochs=num_epochs,
         kagoshima_stratum=kagoshima_stratum,
-        arm_controls=controls or None,
+        arm_controls=_factorial_runtime_controls(controls),
         output_arm_label=arm_id,
     )
     payload["campaign_id"] = CAMPAIGN_ID
