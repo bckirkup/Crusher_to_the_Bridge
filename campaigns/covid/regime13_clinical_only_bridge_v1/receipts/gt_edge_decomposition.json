@@ -1,0 +1,519 @@
+{
+  "schema": "crusher/covid-regime13-gt-edge-decomposition/v1",
+  "campaign_id": "COVID-REGIME13-CLINICAL-ONLY-BRIDGE-V1",
+  "source_mode": "s3_archived_cells_readonly",
+  "zero_new_simulations": true,
+  "cohort_max_day": 5,
+  "follow_through_day": 25,
+  "intrinsic_gt_days": 6.793923690155606,
+  "firewall": {
+    "theta_selection_performed": false,
+    "gm_blind_val_02_sealed": true,
+    "held_out_targets_excluded": true
+  },
+  "blocks": {
+    "clinical_only_end34_disembark_t1944": {
+      "block_id": "clinical_only_end34_disembark_t1944",
+      "theta": 1944.0,
+      "cells_loaded": 160,
+      "founders": 69,
+      "founder_pre_day16_saturation": {
+        "n_founders_with_rate": 69,
+        "p50": 0.18054432767448128,
+        "p75": 0.20587442737806522,
+        "p90": 0.23276744812718947,
+        "max": 0.2721638372406359,
+        "gt_025_count": 4,
+        "gt_025_prob": 0.057971014492753624,
+        "ceiling": 0.25,
+        "tail_prob_ceiling": 0.2,
+        "pass": true,
+        "all_cell_median_diagnostic": 0.12287793047696038
+      },
+      "forward_gt_d0_5": {
+        "n_d05_sources_total": 2213,
+        "n_edges_through_follow_day": 10763,
+        "n_edges_post_follow_day_excluded": 0,
+        "intrinsic_gt_days": 6.793923690155606,
+        "realized_d05_forward_gt_days": 4.960249620613832,
+        "untruncated_all_day_d05_tree_gt_days": 4.960249620613832,
+        "direct_post_follow_day_edge_truncation_days": 0.0,
+        "total_gap_intrinsic_minus_realized_days": 1.8336740695417744,
+        "mean_r_d5_to_d15_per_day": 0.31465427556342185,
+        "waterfall_days": {
+          "intrinsic_analytic_gt": 6.793923690155606,
+          "unweighted_d05_source_kernel_gt": 6.52595497029287,
+          "edge_weighted_untruncated_kernel_gt": 5.9491181719203805,
+          "after_follow_through_truncation_gt": 5.948981060491439,
+          "after_clinical_confirmation_truncation_gt": 5.932088623824484,
+          "after_epidemic_growth_weighting_gt": 5.361441106388503,
+          "realized_d05_forward_gt": 4.960249620613832
+        },
+        "gap_attribution_days": {
+          "source_incubation_and_offspring_weighting": 0.8448055182352254,
+          "follow_through_censoring": 0.00013711142894123896,
+          "clinical_confirmation_isolation_truncation": 0.01689243666695539,
+          "epidemic_growth_and_depletion_contraction": 0.5706475174359813,
+          "cabin_cluster_local_acceleration": 0.0,
+          "attributed_total_days": 1.4324825837671034,
+          "unattributed_residual_days": 0.401191485774671,
+          "attributed_fraction_of_gap": 0.7812089441418961
+        },
+        "by_pathway": {
+          "droplet:sars_cov2_resp": {
+            "n_edges": 7469,
+            "edge_share": 0.69395150051101,
+            "mean_gt_days": 4.916555094390147
+          },
+          "hvac_airborne:sars_cov2_resp": {
+            "n_edges": 3188,
+            "edge_share": 0.2961999442534609,
+            "mean_gt_days": 4.995151087411126
+          },
+          "caregiver:sars_cov2_resp": {
+            "n_edges": 105,
+            "edge_share": 0.00975564433708074,
+            "mean_gt_days": 6.899603174603174
+          },
+          "service_to_host:sars_cov2_resp": {
+            "n_edges": 1,
+            "edge_share": 9.2910898448388e-05,
+            "mean_gt_days": 16.416666666666668
+          }
+        },
+        "by_zone_class": {
+          "public_venue": {
+            "n_edges": 9052,
+            "edge_share": 0.8410294527548081,
+            "mean_gt_days": 4.894185447046694
+          },
+          "passenger_cabin": {
+            "n_edges": 1083,
+            "edge_share": 0.1006225030196042,
+            "mean_gt_days": 5.3124422899353645
+          },
+          "crew_shared": {
+            "n_edges": 584,
+            "edge_share": 0.05425996469385859,
+            "mean_gt_days": 5.282106164383563
+          },
+          "crew_cabin": {
+            "n_edges": 44,
+            "edge_share": 0.004088079531729072,
+            "mean_gt_days": 5.610795454545454
+          }
+        },
+        "by_generation": {
+          "gen_3": {
+            "n_edges": 6243,
+            "edge_share": 0.5800427390132863,
+            "mean_gt_days": 4.928119493833092
+          },
+          "gen_2": {
+            "n_edges": 3599,
+            "edge_share": 0.3343863235157484,
+            "mean_gt_days": 5.0960915069000645
+          },
+          "gen_4plus": {
+            "n_edges": 921,
+            "edge_share": 0.08557093747096535,
+            "mean_gt_days": 4.647213174086138
+          }
+        },
+        "by_source_day": {
+          "day_5": {
+            "n_edges": 2769,
+            "edge_share": 0.25727027780358636,
+            "mean_gt_days": 4.775355122186109
+          },
+          "day_4": {
+            "n_edges": 2633,
+            "edge_share": 0.2446343956146056,
+            "mean_gt_days": 4.902376883149764
+          },
+          "day_3": {
+            "n_edges": 1813,
+            "edge_share": 0.16844745888692744,
+            "mean_gt_days": 5.154669976098548
+          },
+          "day_2": {
+            "n_edges": 1593,
+            "edge_share": 0.14800706122828208,
+            "mean_gt_days": 5.016138313454698
+          },
+          "day_1": {
+            "n_edges": 1413,
+            "edge_share": 0.13128309950757225,
+            "mean_gt_days": 5.2520051899032785
+          },
+          "day_0": {
+            "n_edges": 542,
+            "edge_share": 0.05035770695902629,
+            "mean_gt_days": 4.610777982779827
+          }
+        },
+        "by_emitter_class": {
+          "passenger": {
+            "n_edges": 9845,
+            "edge_share": 0.9147077952243798,
+            "mean_gt_days": 4.945056712375148
+          },
+          "crew": {
+            "n_edges": 918,
+            "edge_share": 0.08529220477562018,
+            "mean_gt_days": 5.123184458968773
+          }
+        },
+        "by_pre_day16_saturation_stratum": {
+          "mid_0.15_to_0.25": {
+            "n_edges": 8756,
+            "edge_share": 0.8135278268140853,
+            "mean_gt_days": 4.916019491396375
+          },
+          "saturated_gt_0.25": {
+            "n_edges": 1209,
+            "edge_share": 0.11232927622410109,
+            "mean_gt_days": 4.599703611800386
+          },
+          "low_lt_0.15": {
+            "n_edges": 798,
+            "edge_share": 0.07414289696181361,
+            "mean_gt_days": 5.991802422723475
+          }
+        }
+      }
+    },
+    "clinical_only_end34_disembark_t2320": {
+      "block_id": "clinical_only_end34_disembark_t2320",
+      "theta": 2320.0,
+      "cells_loaded": 160,
+      "founders": 79,
+      "founder_pre_day16_saturation": {
+        "n_founders_with_rate": 79,
+        "p50": 0.2301266504985179,
+        "p75": 0.26286715171112907,
+        "p90": 0.29027216383724064,
+        "max": 0.31366208569118836,
+        "gt_025_count": 28,
+        "gt_025_prob": 0.35443037974683544,
+        "ceiling": 0.25,
+        "tail_prob_ceiling": 0.2,
+        "pass": false,
+        "all_cell_median_diagnostic": 0.16006467259498786
+      },
+      "forward_gt_d0_5": {
+        "n_d05_sources_total": 2948,
+        "n_edges_through_follow_day": 15281,
+        "n_edges_post_follow_day_excluded": 0,
+        "intrinsic_gt_days": 6.793923690155606,
+        "realized_d05_forward_gt_days": 4.849167266540148,
+        "untruncated_all_day_d05_tree_gt_days": 4.849167266540148,
+        "direct_post_follow_day_edge_truncation_days": 0.0,
+        "total_gap_intrinsic_minus_realized_days": 1.9447564236154582,
+        "mean_r_d5_to_d15_per_day": 0.32277509292505735,
+        "waterfall_days": {
+          "intrinsic_analytic_gt": 6.793923690155606,
+          "unweighted_d05_source_kernel_gt": 6.5307212713073985,
+          "edge_weighted_untruncated_kernel_gt": 5.840370885103848,
+          "after_follow_through_truncation_gt": 5.840065137406302,
+          "after_clinical_confirmation_truncation_gt": 5.827924693246612,
+          "after_epidemic_growth_weighting_gt": 5.2497427718484095,
+          "realized_d05_forward_gt": 4.849167266540148
+        },
+        "gap_attribution_days": {
+          "source_incubation_and_offspring_weighting": 0.9535528050517579,
+          "follow_through_censoring": 0.00030574769754565523,
+          "clinical_confirmation_isolation_truncation": 0.012140444159689956,
+          "epidemic_growth_and_depletion_contraction": 0.5781819213982029,
+          "cabin_cluster_local_acceleration": 0.0,
+          "attributed_total_days": 1.5441809183071964,
+          "unattributed_residual_days": 0.4005755053082618,
+          "attributed_fraction_of_gap": 0.7940227884356027
+        },
+        "by_pathway": {
+          "droplet:sars_cov2_resp": {
+            "n_edges": 10453,
+            "edge_share": 0.6840520908317519,
+            "mean_gt_days": 4.8162090627889915
+          },
+          "hvac_airborne:sars_cov2_resp": {
+            "n_edges": 4657,
+            "edge_share": 0.3047575420456776,
+            "mean_gt_days": 4.844409848972873
+          },
+          "caregiver:sars_cov2_resp": {
+            "n_edges": 171,
+            "edge_share": 0.011190367122570512,
+            "mean_gt_days": 6.993421052631579
+          }
+        },
+        "by_zone_class": {
+          "public_venue": {
+            "n_edges": 12677,
+            "edge_share": 0.8295923041685753,
+            "mean_gt_days": 4.759110988404197
+          },
+          "passenger_cabin": {
+            "n_edges": 1566,
+            "edge_share": 0.10248020417511942,
+            "mean_gt_days": 5.296748616432525
+          },
+          "crew_shared": {
+            "n_edges": 957,
+            "edge_share": 0.06262679144035076,
+            "mean_gt_days": 5.236502960640891
+          },
+          "crew_cabin": {
+            "n_edges": 81,
+            "edge_share": 0.005300700215954453,
+            "mean_gt_days": 5.7139917695473255
+          }
+        },
+        "by_generation": {
+          "gen_3": {
+            "n_edges": 9035,
+            "edge_share": 0.5912571166808455,
+            "mean_gt_days": 4.7497186865891905
+          },
+          "gen_2": {
+            "n_edges": 4972,
+            "edge_share": 0.32537137621883383,
+            "mean_gt_days": 5.089434164655402
+          },
+          "gen_4plus": {
+            "n_edges": 1274,
+            "edge_share": 0.08337150710032067,
+            "mean_gt_days": 4.616758241758242
+          }
+        },
+        "by_source_day": {
+          "day_5": {
+            "n_edges": 4244,
+            "edge_share": 0.2777305150186506,
+            "mean_gt_days": 4.63914742381401
+          },
+          "day_4": {
+            "n_edges": 3747,
+            "edge_share": 0.2452064655454486,
+            "mean_gt_days": 4.726881505204165
+          },
+          "day_3": {
+            "n_edges": 2489,
+            "edge_share": 0.16288201033963745,
+            "mean_gt_days": 4.961262890049553
+          },
+          "day_2": {
+            "n_edges": 2139,
+            "edge_share": 0.13997775014724168,
+            "mean_gt_days": 5.053549166277079
+          },
+          "day_1": {
+            "n_edges": 1927,
+            "edge_share": 0.12610431254499052,
+            "mean_gt_days": 5.229242345614946
+          },
+          "day_0": {
+            "n_edges": 735,
+            "edge_share": 0.04809894640403115,
+            "mean_gt_days": 4.714399092970522
+          }
+        },
+        "by_emitter_class": {
+          "passenger": {
+            "n_edges": 13923,
+            "edge_share": 0.9111314704535044,
+            "mean_gt_days": 4.830355646532118
+          },
+          "crew": {
+            "n_edges": 1358,
+            "edge_share": 0.08886852954649564,
+            "mean_gt_days": 5.042034855179185
+          }
+        },
+        "by_pre_day16_saturation_stratum": {
+          "saturated_gt_0.25": {
+            "n_edges": 7980,
+            "edge_share": 0.5222171323866239,
+            "mean_gt_days": 4.687520885547201
+          },
+          "mid_0.15_to_0.25": {
+            "n_edges": 6829,
+            "edge_share": 0.4468948367253452,
+            "mean_gt_days": 4.947295846146337
+          },
+          "low_lt_0.15": {
+            "n_edges": 472,
+            "edge_share": 0.03088803088803089,
+            "mean_gt_days": 6.162341101694914
+          }
+        }
+      }
+    },
+    "clinical_only_end34_disembark_t2768": {
+      "block_id": "clinical_only_end34_disembark_t2768",
+      "theta": 2768.0,
+      "cells_loaded": 160,
+      "founders": 93,
+      "founder_pre_day16_saturation": {
+        "n_founders_with_rate": 93,
+        "p50": 0.27809215844785773,
+        "p75": 0.3012665049851792,
+        "p90": 0.3272972244677984,
+        "max": 0.36836432228509836,
+        "gt_025_count": 65,
+        "gt_025_prob": 0.6989247311827957,
+        "ceiling": 0.25,
+        "tail_prob_ceiling": 0.2,
+        "pass": false,
+        "all_cell_median_diagnostic": 0.21274589059552682
+      },
+      "forward_gt_d0_5": {
+        "n_d05_sources_total": 4240,
+        "n_edges_through_follow_day": 22804,
+        "n_edges_post_follow_day_excluded": 1,
+        "intrinsic_gt_days": 6.793923690155606,
+        "realized_d05_forward_gt_days": 4.784537069519968,
+        "untruncated_all_day_d05_tree_gt_days": 4.785251772272162,
+        "direct_post_follow_day_edge_truncation_days": 0.0007147027521945404,
+        "total_gap_intrinsic_minus_realized_days": 2.009386620635638,
+        "mean_r_d5_to_d15_per_day": 0.3233382418122662,
+        "waterfall_days": {
+          "intrinsic_analytic_gt": 6.793923690155606,
+          "unweighted_d05_source_kernel_gt": 6.6215611110985195,
+          "edge_weighted_untruncated_kernel_gt": 5.806535484875611,
+          "after_follow_through_truncation_gt": 5.806399419271485,
+          "after_clinical_confirmation_truncation_gt": 5.795318828427861,
+          "after_epidemic_growth_weighting_gt": 5.222792275223577,
+          "realized_d05_forward_gt": 4.784537069519968
+        },
+        "gap_attribution_days": {
+          "source_incubation_and_offspring_weighting": 0.9873882052799949,
+          "follow_through_censoring": 0.00013606560412604551,
+          "clinical_confirmation_isolation_truncation": 0.011080590843623561,
+          "epidemic_growth_and_depletion_contraction": 0.572526553204284,
+          "cabin_cluster_local_acceleration": 0.0,
+          "attributed_total_days": 1.5711314149320286,
+          "unattributed_residual_days": 0.43825520570360954,
+          "attributed_fraction_of_gap": 0.7818960267760844
+        },
+        "by_pathway": {
+          "droplet:sars_cov2_resp": {
+            "n_edges": 15530,
+            "edge_share": 0.6810208735309595,
+            "mean_gt_days": 4.752267117407168
+          },
+          "hvac_airborne:sars_cov2_resp": {
+            "n_edges": 7037,
+            "edge_share": 0.30858621294509736,
+            "mean_gt_days": 4.790547581829378
+          },
+          "caregiver:sars_cov2_resp": {
+            "n_edges": 237,
+            "edge_share": 0.010392913523943169,
+            "mean_gt_days": 6.72063994374121
+          }
+        },
+        "by_zone_class": {
+          "public_venue": {
+            "n_edges": 18748,
+            "edge_share": 0.822136467286441,
+            "mean_gt_days": 4.714227295355948
+          },
+          "passenger_cabin": {
+            "n_edges": 2157,
+            "edge_share": 0.094588668654622,
+            "mean_gt_days": 5.158534229639932
+          },
+          "crew_shared": {
+            "n_edges": 1768,
+            "edge_share": 0.07753025784950009,
+            "mean_gt_days": 5.004949095022624
+          },
+          "crew_cabin": {
+            "n_edges": 131,
+            "edge_share": 0.005744606209436941,
+            "mean_gt_days": 5.71405852417303
+          }
+        },
+        "by_generation": {
+          "gen_3": {
+            "n_edges": 13927,
+            "edge_share": 0.6107261883880021,
+            "mean_gt_days": 4.707561451377422
+          },
+          "gen_2": {
+            "n_edges": 7036,
+            "edge_share": 0.3085423609893001,
+            "mean_gt_days": 4.994273498199735
+          },
+          "gen_4plus": {
+            "n_edges": 1841,
+            "edge_share": 0.08073145062269778,
+            "mean_gt_days": 4.565272496831433
+          }
+        },
+        "by_source_day": {
+          "day_5": {
+            "n_edges": 6599,
+            "edge_share": 0.28937905630591126,
+            "mean_gt_days": 4.603828862959034
+          },
+          "day_4": {
+            "n_edges": 5966,
+            "edge_share": 0.26162076828626557,
+            "mean_gt_days": 4.706433679740752
+          },
+          "day_3": {
+            "n_edges": 3312,
+            "edge_share": 0.14523767760042097,
+            "mean_gt_days": 4.818387681159419
+          },
+          "day_2": {
+            "n_edges": 3156,
+            "edge_share": 0.1383967724960533,
+            "mean_gt_days": 4.860318969159274
+          },
+          "day_1": {
+            "n_edges": 2765,
+            "edge_share": 0.12125065777933695,
+            "mean_gt_days": 5.238622664255574
+          },
+          "day_0": {
+            "n_edges": 1006,
+            "edge_share": 0.04411506753201193,
+            "mean_gt_days": 4.8358598409542735
+          }
+        },
+        "by_emitter_class": {
+          "passenger": {
+            "n_edges": 20275,
+            "edge_share": 0.889098403788809,
+            "mean_gt_days": 4.7919790382244125
+          },
+          "crew": {
+            "n_edges": 2529,
+            "edge_share": 0.11090159621119101,
+            "mean_gt_days": 4.724874785817844
+          }
+        },
+        "by_pre_day16_saturation_stratum": {
+          "saturated_gt_0.25": {
+            "n_edges": 19024,
+            "edge_share": 0.834239607086476,
+            "mean_gt_days": 4.676857741098963
+          },
+          "mid_0.15_to_0.25": {
+            "n_edges": 3675,
+            "edge_share": 0.16115593755481494,
+            "mean_gt_days": 5.315600907029478
+          },
+          "low_lt_0.15": {
+            "n_edges": 105,
+            "edge_share": 0.004604455358708999,
+            "mean_gt_days": 5.706746031746033
+          }
+        }
+      }
+    }
+  }
+}

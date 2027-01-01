@@ -10,7 +10,8 @@ mutually exclusive, exhaustive (100.0%) buckets:
   1. ``subclinical`` — ``subclinical_at_specimen == True``
   2. ``presymptomatic`` — non-subclinical, ``ever_symptomatic_by_specimen == False``,
      with clinical symptom onset occurring strictly after specimen collection
-     (determined from ``onset_record_linkage`` records/hosts or later specimen rows)
+     (determined from infection-truth acquisition plus incubation,
+     ``onset_record_linkage`` records/hosts, or later specimen rows)
   3. ``true_asymptomatic`` — non-subclinical, ``ever_symptomatic_by_specimen == False``,
      and no post-specimen clinical onset observed
   4. ``post_symptomatic_resolved`` — non-subclinical, ``ever_symptomatic_by_specimen == True``
@@ -27,13 +28,12 @@ access to sealed holdouts (``GM-BLIND-VAL-02``, ``covid.H5``, ``covid.T3``).
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
-import math
 import socket
 import statistics
 import sys
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
@@ -58,6 +58,7 @@ from picard_framework.analysis.generation_time import is_founder_cell  # noqa: E
 SCHEMA = "crusher/covid-regime13-t4-3way-decomposition/v1"
 DEFAULT_THROUGH_DAY = 31
 PRE_DAY31_THROUGH_DAY = 30
+_HOURS_PER_DAY = 24.0
 _ROLES = ("passenger", "crew")
 _BUCKETS = (
     "subclinical",
@@ -142,22 +143,57 @@ def _extract_host_future_symptomatic_epochs(payload: Mapping[str, Any]) -> dict[
     return earliest
 
 
-def _extract_host_incubation_presymp_map(payload: Mapping[str, Any]) -> dict[int, tuple[int, float]]:
-    """Map agent_id -> (acquisition_epoch, incubation_days) from infection_truth when available."""
+def _extract_host_truth_onset_epochs(payload: Mapping[str, Any]) -> dict[int, float]:
+    """Earliest clinical onset epoch implied by acquisition truth plus incubation days.
+
+    Regime 1.3 archives do not carry ``acquisition_epoch_by_agent`` for most cells,
+    so acquisition epochs are recovered from the passive transmission tree with
+    ``funnel_hosts[*].infection_day`` as the archived fallback. Incubation alone is
+    not evidence of clinical symptoms; callers must combine these onset times with
+    a clinical severity peak before classifying a specimen as presymptomatic.
+    """
     truth = payload.get("infection_truth")
     if not isinstance(truth, Mapping):
         return {}
-    acq_map = truth.get("acquisition_epoch_by_agent") or {}
-    inc_map = truth.get("incubation_days_by_agent") or {}
-    out: dict[int, tuple[int, float]] = {}
-    if isinstance(acq_map, Mapping) and isinstance(inc_map, Mapping):
-        for k, inc_val in inc_map.items():
-            if inc_val is None or k not in acq_map or acq_map[k] is None:
-                continue
-            try:
-                out[int(k)] = (int(acq_map[k]), float(inc_val))
-            except (TypeError, ValueError):
-                continue
+    inc_raw = truth.get("incubation_days_by_agent") or {}
+    if not isinstance(inc_raw, Mapping):
+        return {}
+
+    acq_epoch: dict[int, float] = {}
+    acq_raw = truth.get("acquisition_epoch_by_agent") or {}
+    if isinstance(acq_raw, Mapping):
+        for key, value in acq_raw.items():
+            if value is not None:
+                acq_epoch[int(key)] = float(value)
+    for edge in payload.get("passive_transmission_tree") or ():
+        if not isinstance(edge, Mapping):
+            continue
+        target = edge.get("target_agent_id")
+        epoch = edge.get("epoch")
+        if target is None or epoch is None:
+            continue
+        aid = int(target)
+        acq_epoch[aid] = min(acq_epoch.get(aid, float(epoch)), float(epoch))
+
+    funnel_hosts = payload.get("funnel_hosts") or {}
+    epoch_hours = float(payload.get("epoch_duration_hours") or 1.0)
+    epochs_per_day = _HOURS_PER_DAY / epoch_hours
+    out: dict[int, float] = {}
+    for key, inc_val in inc_raw.items():
+        if inc_val is None:
+            continue
+        try:
+            aid = int(key)
+            incubation_days = float(inc_val)
+        except (TypeError, ValueError):
+            continue
+        acq = acq_epoch.get(aid)
+        if acq is None and isinstance(funnel_hosts, Mapping):
+            host = funnel_hosts.get(str(aid))
+            if isinstance(host, Mapping) and host.get("infection_day") is not None:
+                acq = float(host["infection_day"]) * epochs_per_day
+        if acq is not None:
+            out[aid] = float(acq) + incubation_days * epochs_per_day
     return out
 
 
@@ -180,6 +216,7 @@ def _classify_t4_numerator_row(
     onset_by_agent: Mapping[int, int],
     later_symp_by_agent: Mapping[int, int],
     host_severity_by_agent: Mapping[int, str],
+    truth_onset_by_agent: Mapping[int, float],
 ) -> str:
     """Classify one operational T4 numerator specimen into a MECE bucket."""
     if bool(row.get("subclinical_at_specimen", False)):
@@ -195,17 +232,22 @@ def _classify_t4_numerator_row(
     if later_ep is not None and spec_epoch >= 0 and later_ep > spec_epoch:
         return "presymptomatic"
     sev = str(
-        row.get("symptom_severity_peak") or host_severity_by_agent.get(aid) or ""
+        host_severity_by_agent.get(aid) or row.get("symptom_severity_peak") or ""
     ).strip().lower()
     if sev in _CLINICAL_SEVERITIES:
-        # Host has a clinical severity peak (not asymptomatic/subclinical) and has not
-        # reached symptom onset yet at specimen collection -> presymptomatic.
-        return "presymptomatic"
+        truth_onset_ep = truth_onset_by_agent.get(aid)
+        if truth_onset_ep is None or (spec_epoch >= 0 and truth_onset_ep > spec_epoch):
+            return "presymptomatic"
     return "true_asymptomatic"
 
 
 def _extract_host_severity_map(payload: Mapping[str, Any]) -> dict[int, str]:
     sev_by_agent: dict[int, str] = {}
+    funnel_hosts = payload.get("funnel_hosts")
+    if isinstance(funnel_hosts, Mapping):
+        for key, host in funnel_hosts.items():
+            if isinstance(host, Mapping) and host.get("symptom_severity_peak"):
+                sev_by_agent[int(key)] = str(host["symptom_severity_peak"]).strip().lower()
     linkage = payload.get("onset_record_linkage")
     if isinstance(linkage, Mapping):
         for rec in linkage.get("records") or ():
@@ -243,6 +285,7 @@ def score_cell_t4_3way(
     onset_by_agent = _extract_host_clinical_onset_epochs(payload)
     later_symp_by_agent = _extract_host_future_symptomatic_epochs(payload)
     sev_by_agent = _extract_host_severity_map(payload)
+    truth_onset_by_agent = _extract_host_truth_onset_epochs(payload)
 
     day31_by_role = {r: _empty_role_tally() for r in _ROLES}
     pre31_by_role = {r: _empty_role_tally() for r in _ROLES}
@@ -268,6 +311,7 @@ def score_cell_t4_3way(
                 onset_by_agent=onset_by_agent,
                 later_symp_by_agent=later_symp_by_agent,
                 host_severity_by_agent=sev_by_agent,
+                truth_onset_by_agent=truth_onset_by_agent,
             )
             if (is_pos and not is_sym)
             else None

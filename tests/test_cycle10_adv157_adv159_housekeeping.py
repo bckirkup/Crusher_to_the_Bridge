@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -17,6 +19,25 @@ _PRE_EXECUTION_LABELS = {
 _SEALED_HOLDOUT_CAMPAIGNS = {
     "campaigns/covid/gm_blind_val_02/campaign.json",
 }
+
+_REPO_SCRATCH_RE = re.compile(r"^\.repo_scratch_pid(\d+)_")
+
+
+def _pid_is_live(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _live_repo_scratch(path: Path) -> bool:
+    match = _REPO_SCRATCH_RE.match(path.name)
+    return match is not None and _pid_is_live(int(match.group(1)))
 
 _REGIME1_PRODUCTION_LEDGERS = (
     "docs/ledger/COVID-REGIME1-EXPLORATORY-PRODUCTION-01.md",
@@ -48,9 +69,23 @@ def test_adv157_zero_executed_campaigns_carry_pre_execution_labels() -> None:
     assert mislabeled == [], f"Executed campaigns still carrying pre-execution labels: {mislabeled}"
 
 
+def test_adv157_repo_scratch_owner_classification() -> None:
+    """Repo scratch entries are exempt only while their encoded owner pid is live."""
+    pid_max_path = Path("/proc/sys/kernel/pid_max")
+    dead_pid = int(pid_max_path.read_text()) + 1 if pid_max_path.exists() else 2**31 - 1
+    assert _live_repo_scratch(Path(f".repo_scratch_pid{os.getpid()}_active"))
+    assert not _live_repo_scratch(Path(f".repo_scratch_pid{dead_pid}_stale"))
+    assert not _live_repo_scratch(Path(".repo_scratch_unowned"))
+
+
 def test_adv157_zero_stray_repo_root_tmp_artifacts() -> None:
     """ADV-157: 0 stray repo-root tmp* files or directories (tracked or untracked)."""
-    stray_fs = sorted(p.name for p in REPO_ROOT.glob("tmp*"))
+    stray = [p.name for p in REPO_ROOT.glob("tmp*")]
+    stray.extend(
+        p.name for p in REPO_ROOT.glob(".repo_scratch_*")
+        if not _live_repo_scratch(p)
+    )
+    stray_fs = sorted(stray)
     assert stray_fs == [], f"Stray repo-root tmp* entries found: {stray_fs}"
     if (REPO_ROOT / ".git").exists():
         tracked = subprocess.check_output(

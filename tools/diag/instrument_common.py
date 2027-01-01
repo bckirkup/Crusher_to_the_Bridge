@@ -39,6 +39,7 @@ from simulation_utils.paths import (  # noqa: E402
     resolve_child_path,
     validated_open,
 )
+from simulation_utils.repo_scratch import repo_scratch_prefix  # noqa: E402
 
 
 class NullText:
@@ -79,7 +80,7 @@ def materialized_picard_spec(
     directory is a fresh private ``TemporaryDirectory`` under the
     repository root — the file itself never leaves it.
     """
-    with tempfile.TemporaryDirectory(dir=repo_root) as tmp:
+    with tempfile.TemporaryDirectory(dir=repo_root, prefix=repo_scratch_prefix()) as tmp:
         spec_path = resolve_child_path(tmp, "run_spec.json")
         with validated_open(
             spec_path, "w", allowed_roots=(tmp,), encoding="utf-8",

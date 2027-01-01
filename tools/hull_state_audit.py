@@ -54,6 +54,7 @@ from simulation_utils.paths import (  # noqa: E402
     load_validated_json,
     validated_open,
 )
+from simulation_utils.repo_scratch import repo_scratch_prefix  # noqa: E402
 from tools.diag.instrument_common import materialized_picard_spec  # noqa: E402
 from tools.hull_audit import (  # noqa: E402
     PlatformBundle,
@@ -810,7 +811,7 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError(f"unknown state ids: {unknown}")
 
     rows: list[dict[str, Any]] = []
-    with tempfile.TemporaryDirectory(dir=REPO_ROOT) as workdir_str:
+    with tempfile.TemporaryDirectory(dir=REPO_ROOT, prefix=repo_scratch_prefix()) as workdir_str:
         workdir = Path(workdir_str)
         for d in _platform_dirs(args.platforms):
             try:

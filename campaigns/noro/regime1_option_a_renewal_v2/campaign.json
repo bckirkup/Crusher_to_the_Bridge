@@ -345,7 +345,7 @@
     "seed_bank_bundle": {
       "file": "campaigns/noro/regime1_option_a_renewal_v2/seed_bank.json",
       "schema_version": "crusher/noro-regime1-option-a-renewal-v2-seed-bank-bundle/v1",
-      "bundle_sha256": "73597cbe458992314ff044ffb27f78ee06d4b31854368bb5383eb78bf0c3158c",
+      "bundle_sha256": "0a7284ead164bc005eade907793105f37c64c0bdb4d92350d3529967d60e29a5",
       "food_bank_sha256": "a2a819295edf1333a3251985320409d19e65e1fc461d0febddc486dca0462ff3",
       "zero_outcome_peeking": true
     },

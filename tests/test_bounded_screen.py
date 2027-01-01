@@ -10,6 +10,7 @@ import pytest
 
 from engines.transmission_core import EMESIS_TITRE_GEC_PER_ML_RANGE
 from picard_framework.pathogen_overrides import deep_merge_dict
+from simulation_utils.repo_scratch import repo_scratch_prefix
 from simulation_utils.platform_complement import (
     declared_total,
     declaring_platforms,
@@ -549,7 +550,7 @@ def test_the_recorded_run_declares_which_seeding_it_used(
         ),
     )
 
-    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT) as directory:
+    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT, prefix=repo_scratch_prefix()) as directory:
         out = Path(directory) / "floor.json"
         bounded_screen.main(
             ["--mode", "floor", "--floor-seeds", "2", "--out", str(out)],
@@ -651,7 +652,7 @@ def test_floor_mode_writes_the_measured_floor(
         ),
     )
 
-    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT) as directory:
+    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT, prefix=repo_scratch_prefix()) as directory:
         out = Path(directory) / "floor.json"
         assert bounded_screen.main(
             ["--mode", "floor", "--floor-seeds", "3", "--out", str(out)],
@@ -685,7 +686,7 @@ def test_screen_mode_writes_the_effects_and_the_declared_box(
         },
     )
 
-    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT) as directory:
+    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT, prefix=repo_scratch_prefix()) as directory:
         out = Path(directory) / "screen.json"
         assert bounded_screen.main(
             ["--trajectories", "2", "--seeds", "2", "--out", str(out)],
@@ -951,7 +952,7 @@ def _write_shard(directory: Path, index: int, **overrides: object) -> Path:
 
 
 def test_merge_refuses_two_shards_of_the_same_index() -> None:
-    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT) as directory:
+    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT, prefix=repo_scratch_prefix()) as directory:
         root = Path(directory)
         first = _write_shard(root, 1)
         duplicate = root / "again.json"
@@ -962,7 +963,7 @@ def test_merge_refuses_two_shards_of_the_same_index() -> None:
 
 
 def test_merge_refuses_a_design_missing_a_shard() -> None:
-    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT) as directory:
+    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT, prefix=repo_scratch_prefix()) as directory:
         root = Path(directory)
         paths = [_write_shard(root, 0), _write_shard(root, 2)]
 
@@ -971,7 +972,7 @@ def test_merge_refuses_a_design_missing_a_shard() -> None:
 
 
 def test_merge_refuses_shards_drawn_from_different_designs() -> None:
-    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT) as directory:
+    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT, prefix=repo_scratch_prefix()) as directory:
         root = Path(directory)
         paths = [_write_shard(root, 0), _write_shard(root, 1, design_seed=99)]
 
@@ -982,7 +983,7 @@ def test_merge_refuses_shards_drawn_from_different_designs() -> None:
 def test_merge_mode_pools_the_shard_effects(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT) as directory:
+    with tempfile.TemporaryDirectory(dir=bounded_screen.REPO_ROOT, prefix=repo_scratch_prefix()) as directory:
         root = Path(directory)
         paths = [_write_shard(root, index) for index in (2, 0, 1)]
         out = root / "merged.json"
