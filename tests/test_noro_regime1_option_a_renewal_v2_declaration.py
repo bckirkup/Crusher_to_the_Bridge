@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from picard_framework.analysis.boarding_stream_probe import BoardingStreamProbe
 from simulation_utils.launch_gate import run_tier1_manifest_gate
 from simulation_utils.platform_complement import declared_complement
 from simulation_utils.witness_digest import canonical_json
@@ -27,6 +28,9 @@ CONTRACT_V2 = "crusher/scientific-realization-nondegeneracy/v2"
 
 def _load_campaign_module(campaign_dir: Path, filename: str, mod_name: str) -> Any:
     saved_path = list(sys.path)
+    missing = object()
+    previous_runtime = sys.modules.get("_runtime", missing)
+    sys.modules.pop("_runtime", None)
     try:
         if str(campaign_dir) not in sys.path:
             sys.path.insert(0, str(campaign_dir))
@@ -39,6 +43,10 @@ def _load_campaign_module(campaign_dir: Path, filename: str, mod_name: str) -> A
         return mod
     finally:
         sys.path[:] = saved_path
+        if previous_runtime is missing:
+            sys.modules.pop("_runtime", None)
+        else:
+            sys.modules["_runtime"] = previous_runtime
 
 
 def _load_v2_module(filename: str, suffix: str) -> Any:
@@ -319,6 +327,64 @@ def test_v1_v2_seed_bank_complements_match_locked_platform_declarations() -> Non
             probe = bundle["renewal_boarding_banks"][hull]["probe"]
             assert int(probe["n_pax"]) == n_pax
             assert int(probe["n_crew"]) == n_crew
+
+
+@pytest.mark.parametrize(
+    ("campaign_dir", "suffix"),
+    ((V1_DIR, "v1_archived_weights"), (V2_DIR, "v2_archived_weights")),
+)
+def test_archived_row_complement_controls_renewal_importance_weights(
+    campaign_dir: Path,
+    suffix: str,
+) -> None:
+    reducer = _load_campaign_module(campaign_dir, "reduce.py", f"test_reducer_{suffix}")
+    design = _load_campaign_module(campaign_dir, "design.py", f"test_design_{suffix}")
+    hull = "classic_cruise_1900"
+    rows: list[dict[str, Any]] = []
+    for stratum, count in (("sym_founder_present", 2), ("asym_only_founder", 2)):
+        for replicate in range(count):
+            rows.append({
+                "cohort_type": "renewal_boarding_primary",
+                "hull_label": hull,
+                "stratum": stratum,
+                "seed": 410001 + replicate,
+                "vsp_posted": True,
+                "n_pax": 1340,
+                "n_crew": 560,
+                "reported_pax": 41,
+                "reported_crew": 3,
+                "a5_posted": 2.0,
+                "a3_1_pre_censoring_age_reportable": 0.4,
+                "a3_2_onboard_right_censored": 0.3,
+                "ever_infected": 50,
+                "ever_ill": 30,
+            })
+
+    report = reducer.build_renewal_boarding_report(rows, [], n_bootstrap=20)
+    actual = report["per_hull"][hull]["analytic_stratum_probabilities"]
+    bank_probe = dict(design.RENEWAL_BOARDING_BANKS[hull]["probe"])
+    archived_probe = BoardingStreamProbe(
+        hull_label=hull,
+        pathogen_id=str(bank_probe["pathogen_id"]),
+        n_pax=1340,
+        n_crew=560,
+        symptomatic_stream=bool(bank_probe["symptomatic_stream"]),
+        p_sym_pax=float(bank_probe["p_sym_pax"]),
+        p_sym_crew=float(bank_probe["p_sym_crew"]),
+        p_asym_pax=float(bank_probe["p_asym_pax"]),
+        p_asym_crew=float(bank_probe["p_asym_crew"]),
+        day=int(bank_probe.get("day", 0)),
+    )
+    expected = archived_probe.analytic_stratum_probabilities()
+    for stratum, probability in expected.items():
+        assert actual[stratum] == pytest.approx(probability)
+    current_bank = design.RENEWAL_BOARDING_BANKS[hull]["pooled"]["analytic_stratum_probabilities"]
+    assert abs(actual["sym_founder_present"] - float(current_bank["sym_founder_present"])) > 1e-4
+
+    mixed_rows = copy.deepcopy(rows)
+    mixed_rows[0]["n_pax"] = 1350
+    with pytest.raises(RuntimeError, match="mix complements"):
+        reducer.build_renewal_boarding_report(mixed_rows, [], n_bootstrap=20)
 
 
 def test_zero_epoch_probes_replay_selected_seeds_deterministically() -> None:

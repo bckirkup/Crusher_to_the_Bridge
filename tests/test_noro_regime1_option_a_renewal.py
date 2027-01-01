@@ -36,6 +36,9 @@ CAMPAIGN_DIR = REPO_ROOT / "campaigns" / "noro" / "regime1_option_a_renewal_v1"
 
 def _load_campaign_module(filename: str, mod_name: str) -> Any:
     saved_path = list(sys.path)
+    missing = object()
+    previous_runtime = sys.modules.get("_runtime", missing)
+    sys.modules.pop("_runtime", None)
     try:
         if str(CAMPAIGN_DIR) not in sys.path:
             sys.path.insert(0, str(CAMPAIGN_DIR))
@@ -48,6 +51,10 @@ def _load_campaign_module(filename: str, mod_name: str) -> Any:
         return mod
     finally:
         sys.path[:] = saved_path
+        if previous_runtime is missing:
+            sys.modules.pop("_runtime", None)
+        else:
+            sys.modules["_runtime"] = previous_runtime
 
 
 def _norwalk_profile() -> dict[str, Any]:
