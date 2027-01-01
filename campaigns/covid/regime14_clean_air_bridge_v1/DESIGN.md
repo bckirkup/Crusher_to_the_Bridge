@@ -1,11 +1,11 @@
 # COVID Regime 1.4 Clean-Air 5-`theta` Bridge (`covid_regime14_clean_air_bridge_v1`)
 
 - **Campaign ID:** `COVID-REGIME14-CLEAN-AIR-BRIDGE-V1`
-- **Class:** `exploratory_diagnostic` (Regime 1.4 clean-air response-surface bridge; pre-registered, unexecuted)
+- **Class:** `exploratory_diagnostic` (Regime 1.4 clean-air response-surface bridge; pre-registered, operational-canary gate-failed before scientific execution)
 - **Platform / Scenario:** `diamond_princess` / `diamond_princess_2020` (`840` hourly epochs, `epoch_duration_hours = 1.0`)
 - **Total Matrix:** `800` cells (`5` CRN-paired `theta` blocks `{1944, 2130, 2320, 2550, 2768}` × `N = 160` fresh seeds `20630101..20630260`, exact `80 ashore / 80 aboard` Kagoshima parity balance)
 - **Pre-Production Canary:** `20` CRN-paired seeds (`20630101..20630120`, exact `10 ashore / 10 aboard`) in reference block `clean_air_end34_disembark_t2320` (`theta = 2320`), preceded by index-0 (`seed = 20630101`) single-child operational canaries across all 5 blocks.
-- **Status:** `pre_registered_unexecuted` (`lifecycle_status: "declared_pre_execution"`, `execution_lock.production_fanout_authorized: false`, execution pins intentionally `null` until container build & parity pinning).
+- **Status:** `executed_operational_canary_gate_failed_no_scientific_or_production` (`lifecycle_status: "executed_operational_canary_gate_failed_no_scientific_or_production"`, `execution_lock.production_fanout_authorized: false`). All five index-0 operational canaries executed on the pinned Wave 2 image; the canonical t2320 receipt is `valid: false` on founder-conditional pre-Day-16 saturation, so the 20-cell scientific canary and 800-cell production matrix were not submitted. Original pre-execution pins were intentionally `null` until container build and parity pinning.
 
 ## Scientific Motivation & Locked Wave 0 + Wave 1 Track B Stack
 
@@ -49,6 +49,6 @@ Seed range `20630101..20630260` is strictly disjoint from all prior COVID explor
 
 ## Execution & Firewall Discipline
 
-- **Pre-execution pins:** `image_tag`, `image_digest`, `engine_git_sha`, and `engine_tree_sha256` stay `null` in this design PR and must be pinned from the actual built ECR image artifact and clean git checkout before AWS submission.
+- **Execution pins:** the executed operational canaries used `image_tag = wave2-14bd9e93`, `image_digest = sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a`, `engine_git_sha = 14bd9e934e0d51b471d8b9cd096c5da5ac58716d`, and `engine_tree_sha256 = e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920`. In the original design PR these fields were intentionally `null` until the actual built ECR artifact and clean checkout were certified.
 - **Holdout firewalls:** `gm_blind_val_02_sealed = true` (`0` epochs stepped), `theta_selection_performed = false`, `mizumoto_day31_t4_contract_unchanged = true`, `held_out_targets_excluded = true` (`covid.H5`, `covid.T3` unread and unscored).
 - **Downstream narrowing deferred:** `picard_framework/runs/covid_dp_union_04_design.json` is untouched here and may be narrowed only after measured Regime 1.4 receipts land.

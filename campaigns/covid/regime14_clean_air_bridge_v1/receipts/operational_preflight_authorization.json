@@ -1,0 +1,102 @@
+{
+  "schema": "crusher/covid-regime14-clean-air-bridge-v1-operational-preflight-authorization/v1",
+  "generated_at_utc": "2027-01-01T17:24:42.075354Z",
+  "authorization_inputs": {
+    "origin_main_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
+    "clean_git_status_verified_before_build": true,
+    "merged_design_prs": {
+      "PR-B2-design": 1679,
+      "PR-A3-design": 1681
+    },
+    "image_tag": "wave2-14bd9e93",
+    "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+    "engine_git_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
+    "engine_tree_sha256": "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920",
+    "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b",
+    "queue": "picard-campaign-queue",
+    "bucket": "crusherbucket-994254241749-us-east-1-an",
+    "s3_prefix": "campaign/covid_regime14_clean_air_bridge_v1/",
+    "s3_prefix_empty_before_execution": true,
+    "launch_gate": "PASS",
+    "local_launch_gate_dryrun_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/local_launch_gate_dryrun.log"
+  },
+  "verbatim_user_authorization": "Execute Track B \u2014 COVID-19 Regime 1.4 Bridge (`800` cells: `5` `theta` rungs x `N = 160` CRN seeds) on AWS Batch:\n- Run preflight/canary verification first, then submit the full 800-cell bridge on the single built ECR image.\n- Validate (`valid == true`, 100% receipt provenance parity) and reduce all 5 rungs; open a receipts/readout PR (`PR-B2-receipts`) reporting role-stratified `clinical_only` Day-31 `T4`, Core feasibility (`before_share <= 0.273` and `during_passenger >= 150`), founder-conditional pre-Day-16 saturation (`P(> 0.25 | founder) <= 0.20`), and realized D0\u201315 backward + cohort-forward GT.",
+  "operational_single_child_canaries": [
+    {
+      "stage": "operational_single_child",
+      "block": "clean_air_end34_disembark_t1944",
+      "job_id": "7e22c71a-a319-4e11-8781-0b191d08057e",
+      "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t1944-20270101-164046-canary",
+      "jobdef_revision": 1,
+      "index": 0,
+      "seed": 20630101,
+      "array_size": null,
+      "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t1944.log",
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t1944_validation.json"
+    },
+    {
+      "stage": "operational_single_child",
+      "block": "clean_air_end34_disembark_t2130",
+      "job_id": "947ca554-0424-45a0-b96b-21ded67faa29",
+      "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2130-20270101-164054-canary",
+      "jobdef_revision": 2,
+      "index": 0,
+      "seed": 20630101,
+      "array_size": null,
+      "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2130.log",
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2130_validation.json"
+    },
+    {
+      "stage": "operational_single_child",
+      "block": "clean_air_end34_disembark_t2320",
+      "job_id": "cf922036-e94f-4137-bf58-d12008a919a2",
+      "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2320-20270101-164100-canary",
+      "jobdef_revision": 3,
+      "index": 0,
+      "seed": 20630101,
+      "array_size": null,
+      "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2320.log",
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2320_validation.json"
+    },
+    {
+      "stage": "operational_single_child",
+      "block": "clean_air_end34_disembark_t2550",
+      "job_id": "629370f9-d978-47da-8a4d-01e2cf723c90",
+      "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2550-20270101-164106-canary",
+      "jobdef_revision": 4,
+      "index": 0,
+      "seed": 20630101,
+      "array_size": null,
+      "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2550.log",
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2550_validation.json"
+    },
+    {
+      "stage": "operational_single_child",
+      "block": "clean_air_end34_disembark_t2768",
+      "job_id": "29d16452-9643-44c6-860f-d8c2d6a99502",
+      "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2768-20270101-164111-canary",
+      "jobdef_revision": 5,
+      "index": 0,
+      "seed": 20630101,
+      "array_size": null,
+      "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2768.log",
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2768_validation.json"
+    }
+  ],
+  "measured_gate_summary": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_gate_summary.json",
+  "measured_decision": {
+    "operational_jobs_succeeded": 5,
+    "operational_cells_validated": 5,
+    "canonical_canary_block": "clean_air_end34_disembark_t2320",
+    "canonical_operational_receipt_valid": false,
+    "canonical_operational_receipt_errors": [
+      "founder median pre-Day-16 attack rate 0.305039 >= 0.25 (ADV-152)",
+      "founder pre-Day-16 saturation tail P(> 0.25 | founder) = 1.0000 (1/1) > 0.2 (ADV-152)"
+    ],
+    "scientific_canary_submitted": false,
+    "scientific_canary_cell_count": 0,
+    "production_submitted": false,
+    "production_cell_count": 0,
+    "blocking_reason": "scripts/campaign requires a valid operational canary receipt before the authorized 20-cell scientific canary; the canonical t2320 operational receipt is valid=false"
+  }
+}

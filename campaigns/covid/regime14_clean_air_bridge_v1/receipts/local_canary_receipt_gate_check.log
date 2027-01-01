@@ -1,0 +1,6 @@
+zero-network local launcher receipt gate check
+receipt: campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2320_validation.json
+expected use: prerequisite receipt for authorized 20-cell scientific canary
+raised_system_exit: error: --canary-receipt validator report does not have valid=true
+stderr: 
+result: REJECTED

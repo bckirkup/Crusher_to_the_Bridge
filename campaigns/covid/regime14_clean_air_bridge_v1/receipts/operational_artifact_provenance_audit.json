@@ -1,0 +1,167 @@
+{
+  "schema": "crusher/covid-regime14-clean-air-bridge-v1-operational-artifact-provenance-audit/v1",
+  "generated_at_utc": "2027-01-01T17:23:12.218360Z",
+  "expected_cells": 5,
+  "artifacts_present": 5,
+  "valid": true,
+  "errors": [],
+  "four_field_provenance_parity": {
+    "fields": [
+      "campaign_image_digest",
+      "engine_git_sha",
+      "runtime_tree_sha256",
+      "design_sha256"
+    ],
+    "cells_exact": 5,
+    "cells_checked": 5,
+    "all_exact": true
+  },
+  "duplicate_artifact_hash_groups": {},
+  "artifacts": [
+    {
+      "block": "clean_air_end34_disembark_t1944",
+      "seed": 20630101,
+      "artifact_sha256": "7d7c1661364dbc4387bbdfe00bb8db19a8be06875634e76e638bc4ee881f9051",
+      "artifact_path": "/home/ubuntu/repos/Crusher-to-the-Bridge/out/covid_regime14_op/clean_air_end34_disembark_t1944/cell_clean_air_end34_disembark_t1944_20630101.json",
+      "artifact_origin_job_id": "7e22c71a-a319-4e11-8781-0b191d08057e",
+      "artifact_origin_job_attempt": "1",
+      "artifact_origin_matches_submission": true,
+      "pin_parity_exact": true,
+      "pin_mismatches": {},
+      "coordinate_checks": {
+        "top_block_id": true,
+        "cell_block_id": true,
+        "seed": true,
+        "biology_seed": true,
+        "theta": true,
+        "epochs": true,
+        "crn_paired": true,
+        "kagoshima_stratum_verified": true
+      },
+      "validation_receipt_valid": true,
+      "validation_receipt_errors": [],
+      "founder_median_pre_day16_attack_rate": 0.23443815683104285,
+      "founder_tail_probability_gt_025": 0.0,
+      "founder_gate_pass": true
+    },
+    {
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630101,
+      "artifact_sha256": "5f44929c9bd9e8d5973ab343e5e81eed8cbb4e21c5e67a8b6b237b8dc5cede63",
+      "artifact_path": "/home/ubuntu/repos/Crusher-to-the-Bridge/out/covid_regime14_op/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630101.json",
+      "artifact_origin_job_id": "947ca554-0424-45a0-b96b-21ded67faa29",
+      "artifact_origin_job_attempt": "1",
+      "artifact_origin_matches_submission": true,
+      "pin_parity_exact": true,
+      "pin_mismatches": {},
+      "coordinate_checks": {
+        "top_block_id": true,
+        "cell_block_id": true,
+        "seed": true,
+        "biology_seed": true,
+        "theta": true,
+        "epochs": true,
+        "crn_paired": true,
+        "kagoshima_stratum_verified": true
+      },
+      "validation_receipt_valid": true,
+      "validation_receipt_errors": [],
+      "founder_median_pre_day16_attack_rate": 0.18377795742387495,
+      "founder_tail_probability_gt_025": 0.0,
+      "founder_gate_pass": true
+    },
+    {
+      "block": "clean_air_end34_disembark_t2320",
+      "seed": 20630101,
+      "artifact_sha256": "ea767cb7f73039ac6525288ece0bad2f96cace05e38e168cd4b1ccc8097b4d2d",
+      "artifact_path": "/home/ubuntu/repos/Crusher-to-the-Bridge/out/covid_regime14_op/clean_air_end34_disembark_t2320/cell_clean_air_end34_disembark_t2320_20630101.json",
+      "artifact_origin_job_id": "cf922036-e94f-4137-bf58-d12008a919a2",
+      "artifact_origin_job_attempt": "1",
+      "artifact_origin_matches_submission": true,
+      "pin_parity_exact": true,
+      "pin_mismatches": {},
+      "coordinate_checks": {
+        "top_block_id": true,
+        "cell_block_id": true,
+        "seed": true,
+        "biology_seed": true,
+        "theta": true,
+        "epochs": true,
+        "crn_paired": true,
+        "kagoshima_stratum_verified": true
+      },
+      "validation_receipt_valid": false,
+      "validation_receipt_errors": [
+        "founder median pre-Day-16 attack rate 0.305039 >= 0.25 (ADV-152)",
+        "founder pre-Day-16 saturation tail P(> 0.25 | founder) = 1.0000 (1/1) > 0.2 (ADV-152)"
+      ],
+      "founder_median_pre_day16_attack_rate": 0.30503907302613853,
+      "founder_tail_probability_gt_025": 1.0,
+      "founder_gate_pass": false
+    },
+    {
+      "block": "clean_air_end34_disembark_t2550",
+      "seed": 20630101,
+      "artifact_sha256": "d3ec5b04a7b5e182b8da57e0d1510c1ea8895f44902813456d103486b522fd11",
+      "artifact_path": "/home/ubuntu/repos/Crusher-to-the-Bridge/out/covid_regime14_op/clean_air_end34_disembark_t2550/cell_clean_air_end34_disembark_t2550_20630101.json",
+      "artifact_origin_job_id": "629370f9-d978-47da-8a4d-01e2cf723c90",
+      "artifact_origin_job_attempt": "1",
+      "artifact_origin_matches_submission": true,
+      "pin_parity_exact": true,
+      "pin_mismatches": {},
+      "coordinate_checks": {
+        "top_block_id": true,
+        "cell_block_id": true,
+        "seed": true,
+        "biology_seed": true,
+        "theta": true,
+        "epochs": true,
+        "crn_paired": true,
+        "kagoshima_stratum_verified": true
+      },
+      "validation_receipt_valid": false,
+      "validation_receipt_errors": [
+        "founder median pre-Day-16 attack rate 0.317974 >= 0.25 (ADV-152)",
+        "founder pre-Day-16 saturation tail P(> 0.25 | founder) = 1.0000 (1/1) > 0.2 (ADV-152)"
+      ],
+      "founder_median_pre_day16_attack_rate": 0.3179735920237133,
+      "founder_tail_probability_gt_025": 1.0,
+      "founder_gate_pass": false
+    },
+    {
+      "block": "clean_air_end34_disembark_t2768",
+      "seed": 20630101,
+      "artifact_sha256": "a37af4a0da6569b47f420c2179735f3358f40702274d5118e43803db109d26be",
+      "artifact_path": "/home/ubuntu/repos/Crusher-to-the-Bridge/out/covid_regime14_op/clean_air_end34_disembark_t2768/cell_clean_air_end34_disembark_t2768_20630101.json",
+      "artifact_origin_job_id": "29d16452-9643-44c6-860f-d8c2d6a99502",
+      "artifact_origin_job_attempt": "1",
+      "artifact_origin_matches_submission": true,
+      "pin_parity_exact": true,
+      "pin_mismatches": {},
+      "coordinate_checks": {
+        "top_block_id": true,
+        "cell_block_id": true,
+        "seed": true,
+        "biology_seed": true,
+        "theta": true,
+        "epochs": true,
+        "crn_paired": true,
+        "kagoshima_stratum_verified": true
+      },
+      "validation_receipt_valid": false,
+      "validation_receipt_errors": [
+        "founder median pre-Day-16 attack rate 0.336297 >= 0.25 (ADV-152)",
+        "founder pre-Day-16 saturation tail P(> 0.25 | founder) = 1.0000 (1/1) > 0.2 (ADV-152)"
+      ],
+      "founder_median_pre_day16_attack_rate": 0.33629749393694425,
+      "founder_tail_probability_gt_025": 1.0,
+      "founder_gate_pass": false
+    }
+  ],
+  "s3_local_byte_parity": {
+    "objects_checked": 5,
+    "mismatch_count": 0,
+    "mismatches": [],
+    "all_exact": true
+  }
+}
