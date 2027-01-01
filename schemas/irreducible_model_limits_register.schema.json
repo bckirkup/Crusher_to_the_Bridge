@@ -222,6 +222,7 @@
         "metric_name",
         "ceiling_value",
         "comparison_operator",
+        "breach_action",
         "gated_hold_retrigger_action",
         "monitoring_cadence"
       ],
@@ -242,6 +243,9 @@
             ">",
             "abs_diff_<="
           ]
+        },
+        "breach_action": {
+          "const": "automatic_gated_hold"
         },
         "gated_hold_retrigger_action": {
           "type": "string",

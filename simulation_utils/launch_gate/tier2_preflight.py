@@ -2199,6 +2199,7 @@ def _probe_irreducible_model_limits_register_fail_closed(
             "metric_name": "median_residual_abs_gap",
             "ceiling_value": 0.08,
             "comparison_operator": "<=",
+            "breach_action": "automatic_gated_hold",
             "gated_hold_retrigger_action": "Automatic Gated-Hold re-triggered if residual exceeds 0.08.",
             "monitoring_cadence": "Every confirmatory campaign",
         },

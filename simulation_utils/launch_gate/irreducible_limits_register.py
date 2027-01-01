@@ -23,6 +23,7 @@ IRREDUCIBLE_LIMITS_REGISTER_REL = "docs/irreducible_model_limits_register.md"
 IRREDUCIBLE_LIMITS_SCHEMA_REL = "schemas/irreducible_model_limits_register.schema.json"
 REGISTER_BLOCK_START = "<!-- IRREDUCIBLE_MODEL_LIMITS_REGISTER:START -->"
 REGISTER_BLOCK_END = "<!-- IRREDUCIBLE_MODEL_LIMITS_REGISTER:END -->"
+REQUIRED_BREACH_ACTION = "automatic_gated_hold"
 
 MANDATORY_WAIVER_FIELDS: tuple[str, ...] = (
     "quantified_residual_and_anchor_scope",
@@ -31,6 +32,23 @@ MANDATORY_WAIVER_FIELDS: tuple[str, ...] = (
     "external_and_public_health_disclosure_clause",
     "owner_adjudication_and_provenance_pin",
 )
+
+AUTHORITATIVE_HOLDOUT_ANCHOR_IDS: frozenset[str] = frozenset({
+    "covid.h1",
+    "covid.h2",
+    "covid.h5",
+    "covid.t3",
+    "gm-blind-val-01",
+    "gm-blind-val-02",
+    "gm_blind_val_01",
+    "gm_blind_val_02",
+    "flu.f1",
+    "explorer_of_the_seas",
+    "isakbaeva_2005",
+    "chimonas_2008",
+    "wikswo_2011",
+    "park_2015",
+})
 
 _ALL_ZERO_SHA256 = "0" * 64
 _JSON_FENCE_RE = re.compile(r"```json\s*(\{.*\})\s*```", re.DOTALL)
@@ -46,11 +64,17 @@ _PROHIBITED_TAUTOLOGY_PHRASE_RE = re.compile(
     re.IGNORECASE,
 )
 _SEALED_HOLDOUT_ANCHOR_RE = re.compile(
-    r"\b(?:gm[-_]?blind[-_]?val[-_]?0?[12]|greg[\s_-]+mortimer|covid\.h5|covid\.t3"
-    r"|isakbaeva\s+day[\s-]?5|park\s*2015|flu\.f1)\b",
+    r"\b(?:gm[-_]?blind[-_]?val[-_]?0?[12]|greg[\s_-]+mortimer|covid\.(?:h[125]|t3)"
+    r"|explorer[\s_-]+of[\s_-]+the[\s_-]+seas|isakbaeva|chimonas|wikswo"
+    r"|park(?:\s+et\s+al\.?)?[\s,_-]*\(?2015\)?|flu\.f1)\b",
     re.IGNORECASE,
 )
 _GATED_HOLD_RE = re.compile(r"\bgated[\s_-]*hold\b", re.IGNORECASE)
+_ADVISORY_HOLD_RE = re.compile(
+    r"\b(?:review\s+whether|whether\s+gated[\s_-]*hold|consider\s+gated[\s_-]*hold"
+    r"|optional|discretionary|may\s+trigger|might\s+trigger)\b",
+    re.IGNORECASE,
+)
 _PLACEHOLDER_OWNER_NAMES: frozenset[str] = frozenset({
     "tbd",
     "todo",
@@ -78,6 +102,13 @@ def _stat_sig(path: Path) -> tuple[int, int] | None:
 
 def _reject_nonfinite_json(token: str) -> Any:
     raise ValueError(f"non-finite JSON constant not allowed: {token!r}")
+
+
+def _parse_finite_json_float(token: str) -> float:
+    val = float(token)
+    if not math.isfinite(val):
+        raise ValueError(f"non-finite JSON float overflow not allowed: {token!r}")
+    return val
 
 
 def _load_register_schema(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
@@ -116,7 +147,11 @@ def _extract_register_json_block(text: str) -> tuple[dict[str, Any] | None, list
     if match is None:
         return None, [f"{IRREDUCIBLE_LIMITS_REGISTER_REL}: missing fenced ```json payload inside register markers"]
     try:
-        payload = json.loads(match.group(1), parse_constant=_reject_nonfinite_json)
+        payload = json.loads(
+            match.group(1),
+            parse_constant=_reject_nonfinite_json,
+            parse_float=_parse_finite_json_float,
+        )
     except ValueError as exc:
         return None, [f"{IRREDUCIBLE_LIMITS_REGISTER_REL}: invalid JSON payload: {exc}"]
     if not isinstance(payload, dict):
@@ -133,30 +168,55 @@ def _is_finite_number(val: Any) -> bool:
     return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(float(val))
 
 
+def _check_anchor_interval(prefix: str, anchor: Mapping[str, Any], op_metric: str) -> list[str]:
+    violations: list[str] = []
+    lo = anchor.get("lower")
+    hi = anchor.get("upper")
+    lo_ok = _is_finite_number(lo)
+    hi_ok = _is_finite_number(hi)
+    if not lo_ok:
+        violations.append(f"{prefix}.lower: must be a finite number (got {lo!r})")
+    if not hi_ok:
+        violations.append(f"{prefix}.upper: must be a finite number (got {hi!r})")
+    if lo_ok and hi_ok and float(lo) > float(hi):
+        violations.append(f"{prefix}: lower ({lo}) > upper ({hi})")
+
+    raw_id = str(anchor.get("anchor_id") or "").strip().lower()
+    anchor_text = f"{anchor.get('anchor_id', '')} {anchor.get('citation', '')} {op_metric}"
+    if raw_id in AUTHORITATIVE_HOLDOUT_ANCHOR_IDS or _SEALED_HOLDOUT_ANCHOR_RE.search(anchor_text):
+        violations.append(f"{prefix}: sealed/held-out anchor prohibited in register waivers")
+    return violations
+
+
+def _check_observed_rungs(prefix: str, obs: Mapping[str, Any]) -> list[str]:
+    violations: list[str] = []
+    med = obs.get("median")
+    if not _is_finite_number(med):
+        violations.append(f"{prefix}.median: must be a finite number (got {med!r})")
+    iqr = obs.get("iqr")
+    if isinstance(iqr, Sequence) and not isinstance(iqr, (str, bytes)) and len(iqr) == 2:
+        q25_ok = _is_finite_number(iqr[0])
+        q75_ok = _is_finite_number(iqr[1])
+        if not q25_ok:
+            violations.append(f"{prefix}.iqr[0]: must be a finite number (got {iqr[0]!r})")
+        if not q75_ok:
+            violations.append(f"{prefix}.iqr[1]: must be a finite number (got {iqr[1]!r})")
+        if q25_ok and q75_ok and float(iqr[0]) > float(iqr[1]):
+            violations.append(f"{prefix}.iqr: q25 ({iqr[0]}) > q75 ({iqr[1]})")
+    return violations
+
+
 def _check_residual_and_anchor(prefix: str, field: Mapping[str, Any]) -> list[str]:
     violations: list[str] = []
+    op_metric = str(field.get("operational_metric") or "")
     anchor = field.get("empirical_anchor_interval")
     if isinstance(anchor, Mapping):
-        lo = anchor.get("lower")
-        hi = anchor.get("upper")
-        if _is_finite_number(lo) and _is_finite_number(hi) and float(lo) > float(hi):
-            violations.append(f"{prefix}.empirical_anchor_interval: lower ({lo}) > upper ({hi})")
-        anchor_text = f"{anchor.get('anchor_id', '')} {anchor.get('citation', '')}"
-        if _SEALED_HOLDOUT_ANCHOR_RE.search(anchor_text):
-            violations.append(
-                f"{prefix}.empirical_anchor_interval: sealed/held-out anchor prohibited in register waivers",
-            )
+        violations.extend(
+            _check_anchor_interval(f"{prefix}.empirical_anchor_interval", anchor, op_metric),
+        )
     obs = field.get("observed_across_rungs")
     if isinstance(obs, Mapping):
-        iqr = obs.get("iqr")
-        if (
-            isinstance(iqr, Sequence)
-            and len(iqr) == 2
-            and _is_finite_number(iqr[0])
-            and _is_finite_number(iqr[1])
-            and float(iqr[0]) > float(iqr[1])
-        ):
-            violations.append(f"{prefix}.observed_across_rungs.iqr: q25 ({iqr[0]}) > q75 ({iqr[1]})")
+        violations.extend(_check_observed_rungs(f"{prefix}.observed_across_rungs", obs))
     return violations
 
 
@@ -178,11 +238,21 @@ def _check_falsification_bound(prefix: str, field: Mapping[str, Any]) -> list[st
     ceiling = field.get("ceiling_value")
     if not _is_finite_number(ceiling):
         violations.append(f"{prefix}.ceiling_value: must be a finite number")
-    action = field.get("gated_hold_retrigger_action")
-    if isinstance(action, str) and not _GATED_HOLD_RE.search(action):
+    if field.get("breach_action") != REQUIRED_BREACH_ACTION:
         violations.append(
-            f"{prefix}.gated_hold_retrigger_action: must explicitly mandate automatic Gated-Hold re-trigger",
+            f"{prefix}.breach_action: must equal {REQUIRED_BREACH_ACTION!r} "
+            f"(got {field.get('breach_action')!r})",
         )
+    action = field.get("gated_hold_retrigger_action")
+    if isinstance(action, str):
+        if not _GATED_HOLD_RE.search(action):
+            violations.append(
+                f"{prefix}.gated_hold_retrigger_action: must explicitly mandate automatic Gated-Hold re-trigger",
+            )
+        elif _ADVISORY_HOLD_RE.search(action):
+            violations.append(
+                f"{prefix}.gated_hold_retrigger_action: advisory/discretionary Gated-Hold language prohibited",
+            )
     return violations
 
 
@@ -225,7 +295,7 @@ def _check_waiver_entry_semantics(idx: int, entry: Mapping[str, Any]) -> list[st
     return violations
 
 
-def _extract_summary_row_id(cells: Sequence[str]) -> str | None:
+def _extract_summary_row(cells: Sequence[str], status_col: int) -> tuple[str, str] | None:
     if not cells:
         return None
     if all(set(c.replace(" ", "")) <= {"-", ":"} and "-" in c for c in cells):
@@ -234,14 +304,16 @@ def _extract_summary_row_id(cells: Sequence[str]) -> str | None:
     low = first.lower()
     if not first or low.startswith(("(none", "none")) or first == "—":
         return None
-    return first
+    status = cells[status_col].strip("`*_ ").lower() if status_col < len(cells) else ""
+    return first, status
 
 
-def _parse_summary_table_waiver_ids(text: str) -> list[str]:
-    """Extract non-placeholder waiver IDs declared in the Active Waivers Summary table."""
+def _parse_summary_table_rows(text: str) -> list[tuple[str, str]]:
+    """Extract non-placeholder (waiver_id, status) rows from the Active Waivers Summary table."""
     in_summary = False
     in_table = False
-    ids: list[str] = []
+    status_col = 2
+    rows: list[tuple[str, str]] = []
     for raw_line in text.splitlines():
         stripped = raw_line.strip()
         if stripped.startswith("## "):
@@ -253,12 +325,55 @@ def _parse_summary_table_waiver_ids(text: str) -> list[str]:
             continue
         cells = [c.strip() for c in stripped.strip("|").split("|")]
         if not in_table:
-            in_table = bool(cells and cells[0].lower() == "waiver id")
+            if cells and cells[0].lower() == "waiver id":
+                in_table = True
+                lowered = [c.lower() for c in cells]
+                status_col = lowered.index("status") if "status" in lowered else 2
             continue
-        row_id = _extract_summary_row_id(cells)
-        if row_id is not None:
-            ids.append(row_id)
-    return ids
+        parsed = _extract_summary_row(cells, status_col)
+        if parsed is not None:
+            rows.append(parsed)
+    return rows
+
+
+def _check_summary_table_parity(
+    text: str,
+    waivers: Sequence[Any],
+) -> list[str]:
+    """Verify exact ID and status parity between Active Waivers Summary table and JSON block."""
+    json_status_by_id: dict[str, str] = {}
+    for entry in waivers:
+        if isinstance(entry, Mapping) and entry.get("waiver_id"):
+            json_status_by_id[str(entry["waiver_id"])] = str(entry.get("status") or "").strip().lower()
+
+    violations: list[str] = []
+    seen_summary_ids: set[str] = set()
+    for table_id, table_status in _parse_summary_table_rows(text):
+        if table_id in seen_summary_ids:
+            violations.append(
+                f"{IRREDUCIBLE_LIMITS_REGISTER_REL}: duplicate summary table row for waiver {table_id!r}",
+            )
+            continue
+        seen_summary_ids.add(table_id)
+        if table_id not in json_status_by_id:
+            violations.append(
+                f"{IRREDUCIBLE_LIMITS_REGISTER_REL}: summary table lists unbacked waiver {table_id!r} "
+                "absent from schema-validated JSON block",
+            )
+            continue
+        expected_status = json_status_by_id[table_id]
+        if table_status != expected_status:
+            violations.append(
+                f"{IRREDUCIBLE_LIMITS_REGISTER_REL}: summary table status mismatch for {table_id!r}: "
+                f"table={table_status!r} != json={expected_status!r}",
+            )
+
+    for waiver_id, status in sorted(json_status_by_id.items()):
+        if status == "active" and waiver_id not in seen_summary_ids:
+            violations.append(
+                f"{IRREDUCIBLE_LIMITS_REGISTER_REL}: active waiver {waiver_id!r} missing from Active Waivers Summary table",
+            )
+    return violations
 
 
 def validate_irreducible_model_limits_register_payload(
@@ -343,17 +458,7 @@ def validate_irreducible_model_limits_register(
         )
 
     waivers = payload.get("active_waivers") if isinstance(payload.get("active_waivers"), list) else []
-    json_ids = {
-        str(entry.get("waiver_id"))
-        for entry in waivers
-        if isinstance(entry, Mapping) and entry.get("waiver_id")
-    }
-    for table_id in _parse_summary_table_waiver_ids(text):
-        if table_id not in json_ids:
-            violations.append(
-                f"{IRREDUCIBLE_LIMITS_REGISTER_REL}: summary table lists unbacked waiver {table_id!r} "
-                "absent from schema-validated JSON block",
-            )
+    violations.extend(_check_summary_table_parity(text, waivers))
 
     active_count = sum(
         1 for entry in waivers if isinstance(entry, Mapping) and entry.get("status") == "active"

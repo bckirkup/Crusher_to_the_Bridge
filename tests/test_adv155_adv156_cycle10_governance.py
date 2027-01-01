@@ -96,6 +96,7 @@ def _valid_waiver_entry() -> dict[str, Any]:
             "metric_name": "median_pax_crew_ratio_abs_gap",
             "ceiling_value": 0.60,
             "comparison_operator": "<=",
+            "breach_action": "automatic_gated_hold",
             "gated_hold_retrigger_action": (
                 "Automatic Gated-Hold re-triggered if median residual gap exceeds 0.60; "
                 "blocks config promotion until Owner re-adjudication."
@@ -664,4 +665,210 @@ def test_adv156_edge_cases_normalizers_json_errors_and_design_resolution(
     local_design = tmp_path / "design.json"
     local_design.write_text('{"id": "demo"}\n', encoding="utf-8")
     assert ep._resolve_design_sha256(tmp_path, {}, {}) == hashlib.sha256(local_design.read_bytes()).hexdigest()
+
+
+# ── Devin Review Regression Tests (#1–#5) ────────────────────────────────
+
+
+def test_devin1_entry_hook_design_argv_takes_precedence_over_campaign_json(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Devin #1: seed_ring_02 entry.py --design path is hashed instead of campaign.json."""
+    seed_ring_dir = REPO_ROOT / "campaigns" / "covid" / "seed_ring_02"
+    hook_design_path = REPO_ROOT / "picard_framework" / "runs" / "covid_seed_ring_02_design.json"
+    hook_design_sha = hashlib.sha256(hook_design_path.read_bytes()).hexdigest()
+    spec_sha = hashlib.sha256((seed_ring_dir / "campaign.json").read_bytes()).hexdigest()
+    assert hook_design_sha != spec_sha
+
+    monkeypatch.setenv(
+        "CAMPAIGN_IMAGE",
+        f"994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@{VALID_IMAGE_DIGEST}",
+    )
+    monkeypatch.setenv("ENGINE_GIT_SHA", VALID_GIT_SHA)
+    monkeypatch.setenv("ENGINE_TREE_SHA256", VALID_TREE_SHA)
+    monkeypatch.delenv("RUNTIME_TREE_SHA256", raising=False)
+    monkeypatch.delenv("CAMPAIGN_DESIGN_SHA256", raising=False)
+
+    seed_ring_spec = json.loads((seed_ring_dir / "campaign.json").read_text(encoding="utf-8"))
+    first_block = next(iter(seed_ring_spec["blocks"]))
+    first_seed = str(seed_ring_spec["blocks"][first_block]["seeds"][0])
+    uploaded_meta: list[dict[str, str]] = []
+
+    class NotFound(Exception):
+        response = {"ResponseMetadata": {"HTTPStatusCode": 404}}
+
+    class RecordingS3:
+        def head_object(self, Bucket: str, Key: str) -> dict[str, Any]:
+            del Bucket, Key
+            raise NotFound()
+
+        def upload_file(
+            self,
+            filename: str,
+            bucket: str,
+            key: str,
+            ExtraArgs: dict[str, Any] | None = None,  # noqa: N803 - boto3 signature
+        ) -> None:
+            del filename, bucket, key
+            uploaded_meta.append(dict((ExtraArgs or {}).get("Metadata") or {}))
+
+    def _fake_worker(command: list[str], check: bool = False) -> subprocess.CompletedProcess[str]:
+        del check
+        out = Path(command[command.index("--out") + 1])
+        seed = command[command.index("--seed") + 1]
+        out.mkdir(parents=True, exist_ok=True)
+        (out / f"cell_{seed}.json").write_text("{}", encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(ep, "_s3_client", lambda: RecordingS3())
+    monkeypatch.setattr(ep.subprocess, "run", _fake_worker)
+    rc = ep.main([
+        "--campaign", "covid/seed_ring_02",
+        "--block", first_block,
+        "--seeds", first_seed,
+        "--s3-prefix", "s3://bucket/campaign/covid_seed_ring_02/",
+        "--index", "0",
+        "--out", str(tmp_path),
+    ])
+    assert rc == 0
+    assert len(uploaded_meta) == 1
+    assert uploaded_meta[0]["design_sha256"] == hook_design_sha
+    assert uploaded_meta[0]["design_sha256"] != spec_sha
+
+    # Also verify --design=<path> equals-form extraction
+    assert ep._resolve_design_sha256(
+        seed_ring_dir,
+        seed_ring_spec,
+        seed_ring_spec["blocks"][first_block],
+        command=["python3", "worker.py", f"--design={hook_design_path}"],
+    ) == hook_design_sha
+
+
+@pytest.mark.parametrize(
+    ("anchor_id", "citation"),
+    [
+        ("covid.H1", "Authoritative COVID holdout"),
+        ("covid.H2", "Authoritative COVID holdout"),
+        ("covid.H5", "Diamond Princess total infections"),
+        ("covid.T3", "Held-out COVID target"),
+        ("GM-BLIND-VAL-02", "Sealed holdout campaign"),
+        ("generic_id", "Greg Mortimer cruise outbreak report 2020"),
+        ("generic_id", "Explorer of the Seas cruise outbreak"),
+        ("generic_id", "Isakbaeva et al. 2005 EID 11:154-158"),
+        ("generic_id", "Chimonas et al. 2008 EID 14:434-439"),
+        ("generic_id", "Wikswo et al. 2011 CID 52:1116-1122"),
+        ("generic_id", "Park et al. 2015 AEM surface swab gradient"),
+        ("flu.F1", "Influenza regression holdout anchor"),
+    ],
+)
+def test_devin2_authoritative_holdout_anchors_and_citations_rejected(
+    anchor_id: str,
+    citation: str,
+) -> None:
+    """Devin #2: every authoritative holdout anchor and standard author-year citation fails closed."""
+    entry = _valid_waiver_entry()
+    entry["quantified_residual_and_anchor_scope"]["empirical_anchor_interval"]["anchor_id"] = anchor_id
+    entry["quantified_residual_and_anchor_scope"]["empirical_anchor_interval"]["citation"] = citation
+    errs = validate_irreducible_model_limits_register_payload(
+        _valid_register_payload([entry]), repo_root=REPO_ROOT,
+    )
+    assert any("sealed/held-out" in e for e in errs), f"Expected holdout rejection for ({anchor_id}, {citation})"
+
+
+def test_devin3_structured_breach_action_and_advisory_language_rejected() -> None:
+    """Devin #3: missing/non-automatic breach_action and discretionary Gated-Hold wording fail closed."""
+    missing_action = _valid_waiver_entry()
+    missing_action["falsification_and_non_escalation_bound"].pop("breach_action")
+    errs_missing = validate_irreducible_model_limits_register_payload(
+        _valid_register_payload([missing_action]), repo_root=REPO_ROOT,
+    )
+    assert any("breach_action" in e for e in errs_missing)
+
+    wrong_action = _valid_waiver_entry()
+    wrong_action["falsification_and_non_escalation_bound"]["breach_action"] = "manual_owner_review"
+    errs_wrong = validate_irreducible_model_limits_register_payload(
+        _valid_register_payload([wrong_action]), repo_root=REPO_ROOT,
+    )
+    assert any("breach_action" in e for e in errs_wrong)
+
+    advisory = _valid_waiver_entry()
+    advisory["falsification_and_non_escalation_bound"]["gated_hold_retrigger_action"] = (
+        "Notify the Owner to review whether Gated-Hold is needed on ceiling breach."
+    )
+    errs_advisory = validate_irreducible_model_limits_register_payload(
+        _valid_register_payload([advisory]), repo_root=REPO_ROOT,
+    )
+    assert any("advisory/discretionary" in e for e in errs_advisory)
+
+
+def test_devin4_summary_table_status_drift_missing_active_and_duplicates_rejected(
+    tmp_path: Path,
+) -> None:
+    """Devin #4: revoked JSON vs active table row, missing active table row, and duplicate rows fail closed."""
+    revoked_entry = _valid_waiver_entry()
+    revoked_entry["status"] = "revoked"
+    stale_md = _render_register_markdown(
+        _valid_register_payload([revoked_entry]),
+        summary_rows=[
+            f"| `{revoked_entry['waiver_id']}` | `norwalk_gi` | `active` | `vsp_fleet_empirical_ratio_band` | ratio | <= 0.60 | 2027-01-01 | `ADV-155` |",
+        ],
+    )
+    repo_stale = _stage_synthetic_repo(tmp_path / "stale", stale_md)
+    res_stale = validate_irreducible_model_limits_register(repo_stale)
+    assert res_stale.passed is False
+    assert "status mismatch" in res_stale.detail
+
+    active_entry = _valid_waiver_entry()
+    missing_row_md = _render_register_markdown(_valid_register_payload([active_entry]))
+    repo_missing = _stage_synthetic_repo(tmp_path / "missing_row", missing_row_md)
+    res_missing = validate_irreducible_model_limits_register(repo_missing)
+    assert res_missing.passed is False
+    assert "missing from Active Waivers Summary table" in res_missing.detail
+
+    dup_row = f"| `{active_entry['waiver_id']}` | `norwalk_gi` | `active` | `vsp_fleet_empirical_ratio_band` | ratio | <= 0.60 | 2027-01-01 | `ADV-155` |"
+    dup_md = _render_register_markdown(
+        _valid_register_payload([active_entry]),
+        summary_rows=[dup_row, dup_row],
+    )
+    repo_dup = _stage_synthetic_repo(tmp_path / "dup", dup_md)
+    res_dup = validate_irreducible_model_limits_register(repo_dup)
+    assert res_dup.passed is False
+    assert "duplicate summary table row" in res_dup.detail
+
+
+def test_devin5_nonfinite_json_exponent_overflow_and_inmemory_inf_rejected(
+    tmp_path: Path,
+) -> None:
+    """Devin #5: legal JSON 1e309 float overflow and in-memory inf on bounds/median/IQR fail closed."""
+    entry = _valid_waiver_entry()
+    raw_json = json.dumps(_valid_register_payload([entry]), indent=2).replace(
+        '"upper": 4.5', '"upper": 1e309',
+    )
+    overflow_md = "\n".join([
+        "# Irreducible Model-Limits Register",
+        REGISTER_BLOCK_START,
+        "```json",
+        raw_json,
+        "```",
+        REGISTER_BLOCK_END,
+    ])
+    repo = _stage_synthetic_repo(tmp_path / "overflow", overflow_md)
+    file_res = validate_irreducible_model_limits_register(repo)
+    assert file_res.passed is False
+    assert "non-finite JSON float overflow" in file_res.detail
+
+    # Direct in-memory payload validation must also reject inf/nan across lower, upper, median, iqr
+    inf_entry = _valid_waiver_entry()
+    inf_entry["quantified_residual_and_anchor_scope"]["empirical_anchor_interval"]["upper"] = float("inf")
+    inf_entry["quantified_residual_and_anchor_scope"]["observed_across_rungs"]["median"] = float("inf")
+    inf_entry["quantified_residual_and_anchor_scope"]["observed_across_rungs"]["iqr"] = [float("-inf"), float("inf")]
+    errs = validate_irreducible_model_limits_register_payload(
+        _valid_register_payload([inf_entry]), repo_root=REPO_ROOT,
+    )
+    assert any("empirical_anchor_interval.upper" in e for e in errs)
+    assert any("observed_across_rungs.median" in e for e in errs)
+    assert any("observed_across_rungs.iqr[0]" in e for e in errs)
+    assert any("observed_across_rungs.iqr[1]" in e for e in errs)
+
 

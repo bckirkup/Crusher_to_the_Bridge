@@ -38,7 +38,8 @@ Every entry under `active_waivers` MUST supply all five structured fields below 
 - `metric_name`: Exact monitored residual or divergence metric.
 - `ceiling_value`: Finite quantitative ceiling beyond which the waiver is automatically invalidated.
 - `comparison_operator`: Explicit inequality semantics (`"<="`, `"<"`, `">="`, `">"`, or `"abs_diff_<="`).
-- `gated_hold_retrigger_action`: Mandatory automatic **Gated-Hold** re-trigger clause specifying that breaching `ceiling_value` automatically re-triggers Gated-Hold and blocks downstream calibration/promotion until re-adjudicated.
+- `breach_action`: Required structured constant `"automatic_gated_hold"` enforced by the JSON schema (discretionary or advisory alternatives are rejected fail-closed).
+- `gated_hold_retrigger_action`: Mandatory human-readable procedure describing the automatic **Gated-Hold** re-trigger that blocks downstream calibration/promotion until re-adjudicated (advisory/optional hedging is rejected fail-closed).
 - `monitoring_cadence`: Required evaluation cadence (e.g., every confirmatory or regression campaign touching the affected pathogen arm).
 
 ### (d) External & Public-Health Disclosure Clause (`external_and_public_health_disclosure_clause`)
@@ -121,6 +122,7 @@ Copy and populate the template object below into `active_waivers` only after Wav
     "metric_name": "residual_metric_name",
     "ceiling_value": 0.0,
     "comparison_operator": "<=",
+    "breach_action": "automatic_gated_hold",
     "gated_hold_retrigger_action": "Automatic Gated-Hold re-triggered if monitored metric exceeds ceiling; blocks promotion until re-adjudicated.",
     "monitoring_cadence": "Every confirmatory campaign touching pathogen arm"
   },

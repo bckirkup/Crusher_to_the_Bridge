@@ -446,12 +446,27 @@ def _resolve_repo_candidate(raw_path: str) -> Path:
     return candidate if candidate.is_absolute() else (_REPO_ROOT / candidate)
 
 
+def _extract_argv_design_path(command: list[str] | None) -> str | None:
+    """Return the explicit ``--design`` path from a resolved worker argv, if any."""
+    if not command:
+        return None
+    for idx, token in enumerate(command):
+        if token == "--design" and idx + 1 < len(command):
+            val = command[idx + 1].strip()
+            return val or None
+        if token.startswith("--design="):
+            val = token.split("=", 1)[1].strip()
+            return val or None
+    return None
+
+
 def _resolve_design_sha256(
     directory: Path,
     spec: dict[str, Any],
     block: dict[str, Any],
     *,
     manifest: str | None = None,
+    command: list[str] | None = None,
 ) -> str | None:
     """Resolve deterministic SHA-256 of the active campaign design/manifest contract."""
     env_raw = os.environ.get("CAMPAIGN_DESIGN_SHA256")
@@ -461,8 +476,14 @@ def _resolve_design_sha256(
     if spec_sha is not None:
         return _normalize_hex64(spec_sha)
 
+    argv_design = _extract_argv_design_path(command)
     block_args = block.get("args") if isinstance(block.get("args"), dict) else {}
-    for explicit in (block_args.get("design"), spec.get("design"), spec.get("readout_design")):
+    for explicit in (
+        argv_design,
+        block_args.get("design"),
+        spec.get("design"),
+        spec.get("readout_design"),
+    ):
         if isinstance(explicit, str) and explicit.strip():
             resolved = _resolve_repo_candidate(explicit.strip())
             return _sha256_file(resolved) if resolved.is_file() else None
@@ -483,6 +504,7 @@ def _expected_fast_skip_provenance(
     block: dict[str, Any],
     *,
     manifest: str | None = None,
+    command: list[str] | None = None,
 ) -> dict[str, str | None]:
     """Expected 4-field execution provenance required to honor an S3 fast-skip (ADV-156)."""
     image_digest = (
@@ -493,7 +515,9 @@ def _expected_fast_skip_provenance(
         "image_digest": image_digest,
         "engine_git_sha": _normalize_git_sha(os.environ.get("ENGINE_GIT_SHA")),
         "runtime_tree_sha256": _normalize_hex64(_engine_tree_sha256()),
-        "design_sha256": _resolve_design_sha256(directory, spec, block, manifest=manifest),
+        "design_sha256": _resolve_design_sha256(
+            directory, spec, block, manifest=manifest, command=command,
+        ),
     }
 
 
@@ -813,7 +837,7 @@ def main(argv: list[str] | None = None) -> int:
     artifacts = [*extra_artifacts, artifact]
 
     expected_provenance = _expected_fast_skip_provenance(
-        directory, spec, block, manifest=args.manifest,
+        directory, spec, block, manifest=args.manifest, command=command,
     )
     design_sha256 = expected_provenance["design_sha256"]
 
