@@ -317,21 +317,54 @@ def _boarding_cell(seed: int, stratum: str, hull: dict[str, Any]) -> dict[str, A
     }
 
 
+def coerce_boarding_allocation_document(raw: Any) -> dict[str, dict[str, int]]:
+    """Validate a raw Stage 2b allocation document or bare allocation mapping."""
+    if not isinstance(raw, Mapping):
+        raise ValueError("boarding allocation JSON must be an object")
+    allocation = raw.get("boarding_allocation", raw)
+    if not isinstance(allocation, Mapping):
+        raise ValueError("boarding allocation must be an object")
+    return validate_boarding_allocation(allocation)
+
+
+def load_boarding_allocation_json(path: str | Path) -> dict[str, dict[str, int]]:
+    """Load and validate an allocation document or enclosing Stage 2a receipt."""
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(raw, Mapping) and "boarding_allocation" not in raw:
+        gate = raw.get("stage2a_decision_gate")
+        sizing = gate.get("stage2b_replicate_sizing") if isinstance(gate, Mapping) else None
+        if isinstance(sizing, Mapping) and "recommended_stage2b_boarding_allocation" in sizing:
+            raw = sizing["recommended_stage2b_boarding_allocation"]
+    return coerce_boarding_allocation_document(raw)
+
+
 def validate_boarding_allocation(
     allocation: Mapping[str, Mapping[str, int]],
 ) -> dict[str, dict[str, int]]:
     """Validate configurable per-hull Stage 2b boarding counts against Stage 2a and bank caps."""
+    expected_hulls = {hull["hull_label"] for hull in HULLS}
+    unknown_hulls = sorted(set(allocation) - expected_hulls)
+    if unknown_hulls:
+        raise ValueError(f"boarding allocation has unknown hulls {unknown_hulls!r}")
     normalized: dict[str, dict[str, int]] = {}
     for hull in HULLS:
         hull_label = hull["hull_label"]
         if hull_label not in allocation:
             raise ValueError(f"boarding allocation missing hull {hull_label!r}")
         raw_counts = allocation[hull_label]
+        if not isinstance(raw_counts, Mapping):
+            raise ValueError(f"boarding allocation for {hull_label!r} must be an object")
+        unknown_strata = sorted(set(raw_counts) - set(BOARDING_ACTIVE_STRATA))
+        if unknown_strata:
+            raise ValueError(f"boarding allocation for {hull_label!r} has unknown strata {unknown_strata!r}")
         hull_norm: dict[str, int] = {}
         for stratum in BOARDING_ACTIVE_STRATA:
             if stratum not in raw_counts:
                 raise ValueError(f"boarding allocation for {hull_label!r} missing {stratum!r}")
-            count = int(raw_counts[stratum])
+            raw_count = raw_counts[stratum]
+            if isinstance(raw_count, bool) or not isinstance(raw_count, int):
+                raise ValueError(f"boarding allocation for {hull_label!r}.{stratum} must be an integer")
+            count = raw_count
             floor = STAGE2A_BOARDING_ALLOCATION[hull_label][stratum]
             cap = BANKED_BOARDING_CAPACITY_BY_HULL[hull_label][stratum]
             if count < floor or count > cap:

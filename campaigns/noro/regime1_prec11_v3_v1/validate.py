@@ -21,10 +21,13 @@ Enforces:
 
 from __future__ import annotations
 
+import argparse
+import fnmatch
 import hashlib
 import json
 import math
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -271,6 +274,27 @@ def _validate_occupancy_and_adv127(index: int, payload: dict[str, Any]) -> list[
     return errors
 
 
+@contextmanager
+def _bound_base_matrix(matrix: list[dict[str, Any]] | None):
+    """Temporarily bind inherited validators/reducers to a resized design matrix."""
+    if matrix is None:
+        yield
+        return
+    original_cell_for_index = _base.cell_for_index
+    original_matrix = _base.MATRIX
+
+    def _cell_for_index(index: int) -> dict[str, Any]:
+        return _design.cell_for_index(index, matrix=matrix)
+
+    _base.cell_for_index = _cell_for_index
+    _base.MATRIX = matrix
+    try:
+        yield
+    finally:
+        _base.cell_for_index = original_cell_for_index
+        _base.MATRIX = original_matrix
+
+
 def validate_cell_payload(
     index: int,
     payload: dict[str, Any],
@@ -279,19 +303,21 @@ def validate_cell_payload(
     expected_image_digest: str | None = None,
     expected_engine_git_sha: str | None = None,
     expected_engine_tree_sha256: str | None = None,
+    matrix: list[dict[str, Any]] | None = None,
 ) -> list[str]:
-    errors = _base_validate_cell_payload(
-        index,
-        payload,
-        allow_short_epochs=allow_short_epochs,
-        expected_image_digest=expected_image_digest,
-        expected_engine_git_sha=expected_engine_git_sha,
-        expected_engine_tree_sha256=expected_engine_tree_sha256,
-    )
+    with _bound_base_matrix(matrix):
+        errors = _base_validate_cell_payload(
+            index,
+            payload,
+            allow_short_epochs=allow_short_epochs,
+            expected_image_digest=expected_image_digest,
+            expected_engine_git_sha=expected_engine_git_sha,
+            expected_engine_tree_sha256=expected_engine_tree_sha256,
+        )
     errors.extend(_validate_route_parity(index, payload))
     errors.extend(_validate_occupancy_and_adv127(index, payload))
     try:
-        design = _design.cell_for_index(index)
+        design = _design.cell_for_index(index, matrix=matrix)
     except IndexError:
         return errors
     if bool(design["boarding_enabled"]):
@@ -301,9 +327,9 @@ def validate_cell_payload(
     return errors
 
 
-def _is_null_control_index(index: int) -> bool:
+def _is_null_control_index(index: int, matrix: list[dict[str, Any]] | None = None) -> bool:
     try:
-        return str(_design.cell_for_index(index)["cohort_type"]) in _NULL_COHORT_TYPES
+        return str(_design.cell_for_index(index, matrix=matrix)["cohort_type"]) in _NULL_COHORT_TYPES
     except (IndexError, KeyError, TypeError):
         return False
 
@@ -316,6 +342,7 @@ def _validate_null_controls(
     expected_engine_git_sha: str | None,
     expected_engine_tree_sha256: str | None,
     allow_short_epochs: bool,
+    matrix: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -337,6 +364,7 @@ def _validate_null_controls(
             expected_image_digest=expected_image_digest,
             expected_engine_git_sha=expected_engine_git_sha,
             expected_engine_tree_sha256=expected_engine_tree_sha256,
+            matrix=matrix,
         )
         errors.extend(cell_errors)
         if not cell_errors:
@@ -368,15 +396,22 @@ def _declared_scientific_payload_canonicalizer() -> Any:
 def _base_validate_cells_bound(
     cells: dict[int, dict[str, Any]],
     expected_count: int,
+    *,
+    matrix: list[dict[str, Any]] | None = None,
     **kwargs: Any,
 ) -> dict[str, Any]:
     original = _base.validate_cell_payload
+
+    def _validate_with_matrix(index: int, payload: dict[str, Any], **inner_kwargs: Any) -> list[str]:
+        return validate_cell_payload(index, payload, matrix=matrix, **inner_kwargs)
+
     try:
-        _base.validate_cell_payload = validate_cell_payload
+        _base.validate_cell_payload = _validate_with_matrix
         canonicalizer = _declared_scientific_payload_canonicalizer()
         if canonicalizer is not None:
             kwargs.setdefault("scientific_payload_canonicalizer", canonicalizer)
-        return _base_validate_cells(cells, expected_count, **kwargs)
+        with _bound_base_matrix(matrix):
+            return _base_validate_cells(cells, expected_count, **kwargs)
     finally:
         _base.validate_cell_payload = original
 
@@ -407,13 +442,14 @@ def validate_cells(
     allow_short_epochs: bool = False,
     operational_receipt: bool = False,
     load_errors: list[str] | None = None,
+    matrix: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     indexes = (
         tuple(sorted({int(i) for i in expected_indexes}))
         if expected_indexes is not None
         else canonical_canary_indexes()
     )
-    null_expected = tuple(i for i in indexes if _is_null_control_index(i))
+    null_expected = tuple(i for i in indexes if _is_null_control_index(i, matrix=matrix))
     if not null_expected:
         return _base_validate_cells_bound(
             cells,
@@ -425,10 +461,11 @@ def validate_cells(
             allow_short_epochs=allow_short_epochs,
             operational_receipt=operational_receipt,
             load_errors=load_errors,
+            matrix=matrix,
         )
     null_set = set(null_expected)
     active_expected = tuple(i for i in indexes if i not in null_set)
-    null_cells = {i: p for i, p in cells.items() if _is_null_control_index(i)}
+    null_cells = {i: p for i, p in cells.items() if _is_null_control_index(i, matrix=matrix)}
     active_cells = {i: p for i, p in cells.items() if i not in null_cells}
     errors: list[str] = list(load_errors or [])
     warnings: list[str] = []
@@ -448,6 +485,7 @@ def validate_cells(
             allow_short_epochs=allow_short_epochs,
             operational_receipt=operational_receipt,
             load_errors=[],
+            matrix=matrix,
         )
         errors.extend(active_result["errors"])
         warnings.extend(active_result["warnings"])
@@ -464,6 +502,7 @@ def validate_cells(
         expected_engine_git_sha=expected_engine_git_sha,
         expected_engine_tree_sha256=expected_engine_tree_sha256,
         allow_short_epochs=allow_short_epochs,
+        matrix=matrix,
     )
     errors.extend(null_result["errors"])
     warnings.extend(null_result["warnings"])
@@ -633,17 +672,60 @@ def compute_stage2a_gate_for_receipt(
     )
 
 
-parse_args = _base.parse_args
+def _validate_output_destination(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    output = args.output.expanduser().resolve()
+    roots = (Path.cwd().resolve(), _CAMPAIGN_DIR.parents[2].resolve())
+    if not any(output == root or output.is_relative_to(root) for root in roots):
+        parser.error("--output must stay inside cwd or the repository so scripts/campaign can read the receipt")
+    input_dir = args.input_dir.expanduser().resolve()
+    if output.parent == input_dir and fnmatch.fnmatch(output.name, _ARTIFACT_GLOB):
+        parser.error("--output must not overwrite a cell artifact in --input-dir")
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input-dir", type=Path, required=True)
+    parser.add_argument("--expected-count", type=int, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--campaign-queue", required=True)
+    parser.add_argument("--campaign-s3-prefix", required=True)
+    parser.add_argument("--campaign-image-digest", default=None)
+    parser.add_argument("--campaign-engine-git-sha", default=None)
+    parser.add_argument("--campaign-engine-tree-sha256", default=None)
+    parser.add_argument("--matrix-indexes", type=_base._parse_matrix_indexes, default=None)
+    parser.add_argument("--operational-receipt", action="store_true")
+    parser.add_argument("--allow-short-epochs", action="store_true")
+    parser.add_argument("--allocation-json", type=Path, default=None)
+    args = parser.parse_args(argv)
+    _validate_output_destination(parser, args)
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     spec = _load_this_campaign_spec()
-    cells, load_errors = load_artifact_directory(args.input_dir)
+    allocation = (
+        _design.load_boarding_allocation_json(args.allocation_json)
+        if args.allocation_json is not None
+        else None
+    )
+    active_matrix = _design.build_matrix(allocation) if allocation is not None else None
+    matrix_len = len(active_matrix) if active_matrix is not None else len(_design.MATRIX)
+    cells, load_errors = load_artifact_directory(args.input_dir, matrix_len=matrix_len)
+    canonical_indexes = canonical_canary_indexes(spec)
+    scientific_index_errors: list[str] = []
+    if (
+        not args.operational_receipt
+        and args.matrix_indexes is not None
+        and tuple(sorted(int(i) for i in args.matrix_indexes)) != canonical_indexes
+    ):
+        scientific_index_errors.append(
+            "scientific receipt matrix indexes must exactly match the frozen Stage 2a panel",
+        )
     expected_indexes = (
         tuple(args.matrix_indexes)
         if args.matrix_indexes is not None
-        else (tuple(range(int(args.expected_count))) if args.operational_receipt else canonical_canary_indexes(spec))
+        else (tuple(range(int(args.expected_count))) if args.operational_receipt else canonical_indexes)
     )
     result = validate_cells(
         cells,
@@ -655,10 +737,11 @@ def main(argv: list[str] | None = None) -> int:
         allow_short_epochs=args.allow_short_epochs,
         operational_receipt=args.operational_receipt,
         load_errors=load_errors,
+        matrix=active_matrix,
     )
     pin_errors = _base._declared_pin_errors(args, spec)
-    errors = [*result["errors"], *pin_errors]
-    receipt_valid = bool(result["valid"] and not pin_errors)
+    errors = [*result["errors"], *pin_errors, *scientific_index_errors]
+    receipt_valid = bool(result["valid"] and not pin_errors and not scientific_index_errors)
     payload: dict[str, Any] = {
         "valid": receipt_valid,
         "errors": errors,
