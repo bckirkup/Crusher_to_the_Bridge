@@ -32,6 +32,24 @@ from typing import Any
 
 import numpy as np
 
+from simulation_utils.launch_gate.irreducible_limits_register import (
+    IRREDUCIBLE_LIMITS_REGISTER_REL as IRREDUCIBLE_LIMITS_REGISTER_REL,
+)
+from simulation_utils.launch_gate.irreducible_limits_register import (
+    IRREDUCIBLE_LIMITS_SCHEMA_REL as IRREDUCIBLE_LIMITS_SCHEMA_REL,
+)
+from simulation_utils.launch_gate.irreducible_limits_register import (
+    MANDATORY_WAIVER_FIELDS as MANDATORY_WAIVER_FIELDS,
+)
+from simulation_utils.launch_gate.irreducible_limits_register import (
+    load_irreducible_model_limits_register as load_irreducible_model_limits_register,
+)
+from simulation_utils.launch_gate.irreducible_limits_register import (
+    validate_irreducible_model_limits_register as validate_irreducible_model_limits_register,
+)
+from simulation_utils.launch_gate.irreducible_limits_register import (
+    validate_irreducible_model_limits_register_payload as validate_irreducible_model_limits_register_payload,
+)
 from simulation_utils.launch_gate.models import (
     REPO_ROOT,
     CheckResult,
@@ -1525,6 +1543,7 @@ def run_tier15_anticheat_gate(
         validate_ratio_reducer_zero_denominator_guard(
             spec, block_name, campaign_dir=campaign_dir, repo_root=repo_root,
         ),
+        validate_irreducible_model_limits_register(repo_root=repo_root),
     )
     return TierResult(
         tier=1.5,

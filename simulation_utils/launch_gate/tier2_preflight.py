@@ -2149,6 +2149,93 @@ def _probe_realized_disembarkation_and_silent_override(repo_root: Path = REPO_RO
     return ok_res.passed and (not inert_res.passed)
 
 
+def _probe_irreducible_model_limits_register_fail_closed(
+    *,
+    repo_root: Path = REPO_ROOT,
+) -> bool:
+    """ADV-155: prove register validator passes baseline & valid 5/5 entries and rejects incomplete/tautological ones."""
+    from simulation_utils.launch_gate.irreducible_limits_register import (
+        validate_irreducible_model_limits_register,
+        validate_irreducible_model_limits_register_payload,
+    )
+
+    live_check = validate_irreducible_model_limits_register(repo_root=repo_root)
+    if not live_check.passed:
+        return False
+
+    valid_entry = {
+        "waiver_id": "IML-PROBE10-SYNTH-01",
+        "pathogen_id": "norwalk_gi",
+        "status": "active",
+        "quantified_residual_and_anchor_scope": {
+            "operational_metric": "Synthetic preflight probe residual metric",
+            "empirical_anchor_interval": {
+                "anchor_id": "synthetic_non_holdout_anchor",
+                "lower": 0.10,
+                "upper": 0.20,
+                "units_or_scale": "proportion",
+                "citation": "Synthetic Probe Reference 2026",
+            },
+            "observed_across_rungs": {
+                "median": 0.24,
+                "iqr": [0.21, 0.27],
+                "tail_summary": "p05=0.19, p95=0.30 across 20 seeds",
+                "rungs_evaluated": ["rung_a", "rung_b"],
+            },
+            "pax_crew_stratification": {
+                "passengers": "median 0.25 (IQR 0.22-0.28)",
+                "crew": "median 0.08 (IQR 0.06-0.10)",
+            },
+        },
+        "non_tautological_mechanistic_attribution": {
+            "mechanism_statement": "Lumped public-zone geometry omits fine-scale seating cluster heterogeneity.",
+            "structural_cause_category": "spatial_resolution",
+            "falsified_alternative_hypotheses": [
+                "Shedding duration misspecification ruled out by paired sensitivity sweep",
+            ],
+            "tautology_audit_confirmed": True,
+        },
+        "falsification_and_non_escalation_bound": {
+            "metric_name": "median_residual_abs_gap",
+            "ceiling_value": 0.08,
+            "comparison_operator": "<=",
+            "gated_hold_retrigger_action": "Automatic Gated-Hold re-triggered if residual exceeds 0.08.",
+            "monitoring_cadence": "Every confirmatory campaign",
+        },
+        "external_and_public_health_disclosure_clause": {
+            "disclosure_text": "Outputs carry a documented spatial-resolution residual limit and are research-only.",
+            "prohibited_claims": ["Clinical or operational clearance claim prohibited"],
+            "required_surfaces": ["open ledger", "manuscript limitations"],
+        },
+        "owner_adjudication_and_provenance_pin": {
+            "owner_name": "Dr. Jane Doe",
+            "adjudication_date_utc": "2027-01-01",
+            "commit_sha": "a" * 40,
+            "campaign_receipt_sha256": "b" * 64,
+            "linked_adv_ids": ["ADV-155"],
+        },
+    }
+    base_payload = {
+        "schema_version": "1.0.0",
+        "register_id": "irreducible_model_limits_register",
+        "governance_basis": "Strategy Playbook v3 / ADV-155 (Gate B-6)",
+        "active_waivers": [valid_entry],
+    }
+    if validate_irreducible_model_limits_register_payload(base_payload, repo_root=repo_root):
+        return False
+
+    incomplete = copy.deepcopy(base_payload)
+    incomplete["active_waivers"][0].pop("owner_adjudication_and_provenance_pin")
+    if not validate_irreducible_model_limits_register_payload(incomplete, repo_root=repo_root):
+        return False
+
+    tautology = copy.deepcopy(base_payload)
+    tautology["active_waivers"][0]["non_tautological_mechanistic_attribution"]["mechanism_statement"] = (
+        "Residual holds by strict == 1.0000 algebraic identity across rungs."
+    )
+    return bool(validate_irreducible_model_limits_register_payload(tautology, repo_root=repo_root))
+
+
 def verify_tier2_fault_injections(
     *,
     repo_root: Path = REPO_ROOT,
@@ -2267,7 +2354,13 @@ def verify_tier2_fault_injections(
             "fault_injection[adv140_silent_override_and_realized_disembarkation] failed to reject defects",
         )
 
-    total_probes = 9
+    # Probe 10: ADV-155 Irreducible Model-Limits Register fail-closed schema & anti-tautology gate
+    if not _probe_irreducible_model_limits_register_fail_closed(repo_root=repo_root):
+        failures.append(
+            "fault_injection[adv155_irreducible_model_limits_register] failed to reject defective register entries",
+        )
+
+    total_probes = 10
     return CheckResult(
         "fault_injection_self_check",
         not failures,

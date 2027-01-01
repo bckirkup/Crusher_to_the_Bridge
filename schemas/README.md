@@ -34,6 +34,7 @@ definitions for all data contracts used in the Crusher-to-the-Bridge platform.
 | File | Validates | Path |
 |------|-----------|------|
 | `publication_campaign_provenance.schema.json` | Immutable campaign identity and parent/revision lineage | Campaign archive provenance envelope |
+| `irreducible_model_limits_register.schema.json` | Versioned schema for Irreducible Model-Limits Register entries (`ADV-155` / Gate B-6) | `docs/irreducible_model_limits_register.md` |
 | `simulation_history.schema.json` | Per-epoch simulation state | `telemetry_buffer/simulation_history.json` |
 | `lab_notebook.schema.json` | Diagnostic records & audit | `telemetry_buffer/artificial_lab_notebook.json` |
 
