@@ -908,15 +908,15 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
                 f"Invalid image_digest in {manifest_path}: {digest!r}"
             )
 
-    assert active_count == 32
+    assert active_count == 33
     assert archived_count == 17
     assert pinned_declared_pre_execution_count == 0
-    # PR-A3 is the sole intentionally unpinned declared non-COVID successor;
-    # its jobdef rendering must remain fail-closed until post-merge pinning.
-    assert unpinned_declared_pre_execution_count == 1
-    assert unpinned_declared_pre_execution_paths == [
-        "campaigns/noro/regime1_prec11_v3_v1/campaign.json",
-    ]
+    # PR-A3 is no longer declared pre-execution: Wave 2 Stage 2a pinned it from
+    # the built image and terminated it at the Case B gate. It therefore now
+    # satisfies the active/pinned-digest branch rather than the unpinned
+    # declared-pre-execution fail-closed branch.
+    assert unpinned_declared_pre_execution_count == 0
+    assert unpinned_declared_pre_execution_paths == []
     assert len(non_covid) == (
         active_count
         + archived_count

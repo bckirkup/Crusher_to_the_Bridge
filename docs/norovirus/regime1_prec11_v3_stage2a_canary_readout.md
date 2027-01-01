@@ -1,5 +1,7 @@
 # Norovirus Pre-C11 v3 Stage 2a Canary Readout
 
+**Evidence tier:** [In-Sample Diagnostic]
+
 > **Status:** measured Stage 2a scientific canary; Stage 2b was not submitted.
 > **Campaign:** `noro_regime1_prec11_v3_v1`
 > **Runtime SHA:** `14bd9e934e0d51b471d8b9cd096c5da5ac58716d`
