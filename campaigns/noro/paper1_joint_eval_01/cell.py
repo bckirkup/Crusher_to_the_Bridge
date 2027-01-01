@@ -64,6 +64,7 @@ from simulation_utils.paths import (  # noqa: E402
     prepare_output_directory,
     resolve_child_path,
 )
+from simulation_utils.repo_scratch import repo_scratch_prefix  # noqa: E402
 from tools.diag.instrument_common import materialized_picard_spec  # noqa: E402
 from tools.diag.json_io import validated_json_load  # noqa: E402
 from tools.diag.manifest_args import (  # noqa: E402
@@ -624,7 +625,7 @@ def run_voyage(
     spec = json.loads(json.dumps(spec_dict))
     recorder = EnvRecorder()
     checks: dict[str, Any] = {}
-    with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp:
+    with tempfile.TemporaryDirectory(dir=REPO_ROOT, prefix=repo_scratch_prefix()) as tmp:
         line_path = resolve_child_path(tmp, "sentinel_line_list.json")
         if instrumented:
             spec.setdefault("run", {})["sentinel_line_list"] = line_path

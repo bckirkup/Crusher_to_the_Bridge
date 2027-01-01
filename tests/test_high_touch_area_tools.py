@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from simulation_utils.paths import REPO_ROOT
+from simulation_utils.repo_scratch import repo_scratch_prefix
 from tools.noro_diag import high_touch_area_envelope as htae
 from tools.noro_diag import high_touch_area_readout as htar
 
@@ -400,7 +401,7 @@ def test_main_writes_named_readout_json(monkeypatch, tmp_path):
         monkeypatch, tmp_path, scale=_SCALE,
         base_cells=base, arm_cells=arm,
     )
-    out_dir = Path(tempfile.mkdtemp(dir=REPO_ROOT))
+    out_dir = Path(tempfile.mkdtemp(dir=REPO_ROOT, prefix=repo_scratch_prefix()))
     try:
         rc = htar.main(
             [
@@ -428,7 +429,7 @@ def test_main_per_class_path_writes_class_map(monkeypatch, tmp_path):
         scale_by_zone_class={"cabin": 0.5, "dining": 2.0},
         base_cells=base, arm_cells=arm,
     )
-    out_dir = Path(tempfile.mkdtemp(dir=REPO_ROOT))
+    out_dir = Path(tempfile.mkdtemp(dir=REPO_ROOT, prefix=repo_scratch_prefix()))
     try:
         rc = htar.main(
             [

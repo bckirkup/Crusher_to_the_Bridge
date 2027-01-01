@@ -21,6 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from simulation_utils.repo_scratch import repo_scratch_prefix  # noqa: E402
 from tools.noro_diag import route_attribution_readout as readout  # noqa: E402
 
 
@@ -215,7 +216,7 @@ def test_print_and_main_write_output(tmp_path: Path) -> None:
     for tag, d in (("per_surface_areal", "a"), ("per_surface_declared", "d"),
                    ("pooled", "p")):
         _write_cell(tmp_path / d, tag, _cell(1, [_acq(1, "fomite")]))
-    scratch = Path(tempfile.mkdtemp(dir=REPO_ROOT))
+    scratch = Path(tempfile.mkdtemp(dir=REPO_ROOT, prefix=repo_scratch_prefix()))
     try:
         rc = readout.main([
             "--areal-dir", str(tmp_path / "a"),

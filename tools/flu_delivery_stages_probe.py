@@ -50,6 +50,7 @@ from simulation_utils.paths import (  # noqa: E402
     resolve_repo_path,
     validated_open,
 )
+from simulation_utils.repo_scratch import repo_scratch_prefix  # noqa: E402
 from tools.covid_route_attribution import (  # noqa: E402
     CabinPairChallengeLedger,
     cabin_compartment_key,
@@ -508,7 +509,7 @@ def run_stage_cell(*, bundle: str, seed: int, platform: str, epochs: int,
         }
     rec = StageRecorder(PATHOGEN)
     ledger = CabinPairChallengeLedger()
-    with _tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp:
+    with _tempfile.TemporaryDirectory(dir=REPO_ROOT, prefix=repo_scratch_prefix()) as tmp:
         spec_path = Path(tmp) / "run_spec.json"
         with validated_open(
             spec_path, "w", allowed_roots=(tmp,), encoding="utf-8",
