@@ -323,7 +323,7 @@ def test_v1_v2_seed_bank_complements_match_locked_platform_declarations() -> Non
     )
     for generator, bundle in zip(generators, bundles):
         for hull, n_pax, n_crew in generator.HULL_COMPLEMENTS:
-            assert (n_pax, n_crew) == declared_complement(hull)
+            assert declared_complement(hull) == (n_pax, n_crew)
             probe = bundle["renewal_boarding_banks"][hull]["probe"]
             assert int(probe["n_pax"]) == n_pax
             assert int(probe["n_crew"]) == n_crew
