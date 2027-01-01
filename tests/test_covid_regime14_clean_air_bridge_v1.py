@@ -231,8 +231,8 @@ def test_regime14_design_campaign_contracts_5_rungs_and_pre_execution_locks() ->
     assert len(BLOCK_SPECS) == 5
     total_cells = sum(len(b["seeds"]) for b in campaign["blocks"].values())
     assert total_cells == 5 * N_PAIRED_SEEDS == 800
-    assert campaign["lifecycle_status"] == "declared_pre_execution"
-    assert campaign["status"] == "pre_registered_unexecuted"
+    assert campaign["lifecycle_status"] == "amended_pending_reexecution"
+    assert campaign["status"] == "operational_gate_amended_pending_reexecution"
     assert campaign["image_tag"] is None
     assert campaign["image_digest"] is None
     assert campaign["engine_git_sha"] is None
@@ -245,10 +245,29 @@ def test_regime14_design_campaign_contracts_5_rungs_and_pre_execution_locks() ->
     assert campaign["execution_lock"]["authorized_canary_arrays"] == {CANARY_BLOCK_ID: [CANARY_SEED_COUNT]}
     assert campaign["blocks"][CANARY_BLOCK_ID]["prereceipt_canary_sizes"] == [CANARY_SEED_COUNT]
     assert campaign["blocks"]["clean_air_end34_disembark_t2320"]["prereceipt_canary_sizes"] == []
-    # Historical PR #1684 operational receipts remain preserved untouched.
+    # Launcher allows amended re-execution once pinned, while remaining fail-closed unpinned.
+    launcher = _load_campaign_launcher()
+    launcher._enforce_campaign_submittable(campaign)
+    with pytest.raises(SystemExit, match="image_digest is required"):
+        launcher._resolve_pinned_image(campaign)
+    with pytest.raises(SystemExit, match="engine_git_sha is required"):
+        launcher._enforce_required_source_pins(campaign)
+    # Historical PR #1684 operational receipts remain preserved untouched, and the active
+    # re-execution S3 prefix does not reuse any key from the historical census.
     receipts_dir = REPO_ROOT / "campaigns/covid/regime14_clean_air_bridge_v1/receipts"
     assert (receipts_dir / "operational_gate_summary.json").is_file()
     assert (receipts_dir / "operational_clean_air_end34_disembark_t2320_validation.json").is_file()
+    historical_census = json.loads(
+        (receipts_dir / "operational_s3_census.json").read_text(encoding="utf-8"),
+    )
+    historical_keys = {str(obj["key"]) for obj in historical_census["objects"]}
+    active_prefix = str(campaign["s3_prefix"])
+    assert active_prefix != str(historical_census["prefix"])
+    for block_id, bspec in campaign["blocks"].items():
+        first_seed = int(bspec["seeds"][0])
+        artifact = str(bspec["artifact"]).format(seed=first_seed)
+        planned_key = f"{active_prefix}{block_id}/{artifact}"
+        assert planned_key not in historical_keys
     assert campaign["firewall"]["gm_blind_val_02_sealed"] is True
     assert campaign["firewall"]["theta_selection_performed"] is False
     assert campaign["firewall"]["mizumoto_day31_t4_contract_unchanged"] is True
@@ -438,6 +457,7 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
     write_regime14_cell_payload(op_cell, op_dir / CANARY_BLOCK_ID, CANARY_BLOCK_ID, SEED_BASE)
     op_receipt = validate_directory(op_dir, campaign_path=pinned_path, mode="operational")
     assert op_receipt["valid"] is True, op_receipt["errors"]
+    assert op_receipt["campaign_s3_prefix"] == pinned["s3_prefix"]
     assert op_receipt["saturation_gate_scope"] == "operational_n1_diagnostic_only"
     assert op_receipt["saturation_cohort_gate_enforced"] is False
     assert op_receipt["saturation_passed"] is True

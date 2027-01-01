@@ -97,7 +97,7 @@ from crusher_labs.canonical_json import strict_json_loads  # noqa: E402
 
 DEFAULT_REGIME14_CAMPAIGN_REL = "campaigns/covid/regime14_clean_air_bridge_v1/campaign.json"
 VALIDATION_SCHEMA = "crusher/covid-regime14-clean-air-bridge-validation/v1"
-_EXPECTED_S3_PREFIX = "campaign/covid_regime14_clean_air_bridge_v1/"
+_EXPECTED_S3_PREFIX = "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/"
 _MODES = frozenset({"operational", "scientific_canary", "full_production", "smoke"})
 _REQUIRED_FORWARD_SOURCE_COHORTS = ("d0_5", "d6_10")
 _REQUIRED_FORWARD_GENERATIONS = ("gen_1",)

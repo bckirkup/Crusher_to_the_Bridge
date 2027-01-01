@@ -17,7 +17,7 @@
   "require_image_digest": true,
   "require_engine_git_sha": true,
   "require_engine_tree_sha256": true,
-  "lifecycle_status": "declared_pre_execution",
+  "lifecycle_status": "amended_pending_reexecution",
   "execution_lock": {
     "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
     "production_fanout_authorized": false,
@@ -45,9 +45,9 @@
       ]
     }
   },
-  "status": "pre_registered_unexecuted",
+  "status": "operational_gate_amended_pending_reexecution",
   "campaign_class": "exploratory_diagnostic",
-  "s3_prefix": "campaign/covid_regime14_clean_air_bridge_v1/",
+  "s3_prefix": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/",
   "readout": "campaigns/covid/regime14_clean_air_bridge_v1/readout.py",
   "readout_design": "campaigns/covid/regime14_clean_air_bridge_v1/design.json",
   "runtime_block_args": true,

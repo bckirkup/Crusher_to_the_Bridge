@@ -1098,6 +1098,18 @@ def test_tier3_multiday_receipt_validation_prefers_cohort_median() -> None:
             op_missing_ar, **kwargs, validation_mode="operational",
         )
     )
+    op_malformed_ar = {
+        "validation_mode": "operational",
+        "arm_id": "sens_puhach_correlated_bursts",
+        "canary_duration_days": 35.0,
+        "pre_day16_attack_rate_median": "NaN",
+    }
+    assert any(
+        "invalid saturation check evidence" in v
+        for v in t3_mod.validate_multiday_canary_receipt(
+            op_malformed_ar, **kwargs, validation_mode="operational",
+        )
+    )
 
 
 def test_tier3_reducer_receipt_firewall_and_sensitivity_arms() -> None:
