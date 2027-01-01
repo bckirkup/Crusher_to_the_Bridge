@@ -1,0 +1,62 @@
+[
+  {
+    "stage": "operational_single_child",
+    "block": "clean_air_end34_disembark_t1944",
+    "job_id": "7e22c71a-a319-4e11-8781-0b191d08057e",
+    "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t1944-20270101-164046-canary",
+    "jobdef_revision": 1,
+    "index": 0,
+    "seed": 20630101,
+    "array_size": null,
+    "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t1944.log",
+    "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t1944_validation.json"
+  },
+  {
+    "stage": "operational_single_child",
+    "block": "clean_air_end34_disembark_t2130",
+    "job_id": "947ca554-0424-45a0-b96b-21ded67faa29",
+    "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2130-20270101-164054-canary",
+    "jobdef_revision": 2,
+    "index": 0,
+    "seed": 20630101,
+    "array_size": null,
+    "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2130.log",
+    "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2130_validation.json"
+  },
+  {
+    "stage": "operational_single_child",
+    "block": "clean_air_end34_disembark_t2320",
+    "job_id": "cf922036-e94f-4137-bf58-d12008a919a2",
+    "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2320-20270101-164100-canary",
+    "jobdef_revision": 3,
+    "index": 0,
+    "seed": 20630101,
+    "array_size": null,
+    "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2320.log",
+    "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2320_validation.json"
+  },
+  {
+    "stage": "operational_single_child",
+    "block": "clean_air_end34_disembark_t2550",
+    "job_id": "629370f9-d978-47da-8a4d-01e2cf723c90",
+    "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2550-20270101-164106-canary",
+    "jobdef_revision": 4,
+    "index": 0,
+    "seed": 20630101,
+    "array_size": null,
+    "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2550.log",
+    "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2550_validation.json"
+  },
+  {
+    "stage": "operational_single_child",
+    "block": "clean_air_end34_disembark_t2768",
+    "job_id": "29d16452-9643-44c6-860f-d8c2d6a99502",
+    "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2768-20270101-164111-canary",
+    "jobdef_revision": 5,
+    "index": 0,
+    "seed": 20630101,
+    "array_size": null,
+    "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2768.log",
+    "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2768_validation.json"
+  }
+]

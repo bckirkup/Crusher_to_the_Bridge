@@ -71,6 +71,7 @@ ALLOWED_EPOCH_KEYS = (
     ("campaigns/covid/iteration12_paired_exploratory_v1/receipts/*.json", "num_epochs"),  # exact per-cell artifact witness echoes run-length bookkeeping
     ("campaigns/covid/regime13_clinical_only_bridge_v1/receipts/*.json", "canary_epochs"),  # exact canonical validator receipt echoes run-length bookkeeping
     ("campaigns/covid/regime13_clinical_only_bridge_v1/receipts/*.json", "campaign_epochs"),  # exact preflight receipt echoes frozen campaign run-length bookkeeping
+    ("campaigns/covid/regime14_clean_air_bridge_v1/receipts/*.json", "canary_epochs"),  # exact canonical validator receipt echoes run-length bookkeeping
     ("campaigns/covid/regime1_exploratory_v1/receipts/*.json", "canary_epochs"),  # exact canonical validator receipt echoes run-length bookkeeping
     ("campaigns/covid/regime1_exploratory_v1/receipts/*.json", "num_epochs"),  # exact per-cell artifact witness echoes run-length bookkeeping
     ("campaigns/noro/regime1_post1646_receipt_diagnostic_v1/receipts/canary_artifact_audit.json", "num_epochs"),  # exact per-cell artifact witness echoes run-length bookkeeping

@@ -34,6 +34,7 @@ from campaigns.covid.regime14_clean_air_bridge_v1 import (
     PRODUCTION_NUM_EPOCHS,
     SEED_BASE,
     THETA_GRID,
+    execution_evidence,
 )
 from campaigns.covid.regime14_clean_air_bridge_v1.entry import build_argv
 from campaigns.covid.regime14_clean_air_bridge_v1.readout import (
@@ -213,28 +214,34 @@ def _sample_specimen_log() -> list[dict[str, Any]]:
     ]
 
 
-def test_regime14_design_campaign_contracts_5_rungs_and_pre_execution_locks() -> None:
+def test_regime14_design_campaign_contracts_5_rungs_and_terminal_locks() -> None:
     design = load_regime14_design(DEFAULT_REGIME14_DESIGN_REL)
     campaign = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
     validate_regime14_design_constants(design)
 
-    # Static contract passes unpinned and FAILS CLOSED when pins are required.
+    # Static contract passes in either pin mode once the actual execution pins are recorded.
     assert validate_static_campaign_contract(campaign, design, require_pinned=False) == []
-    pinned_errors = validate_static_campaign_contract(campaign, design, require_pinned=True)
-    assert len(pinned_errors) >= 3
-    assert campaign_execution_pin_errors(campaign)
+    assert validate_static_campaign_contract(campaign, design, require_pinned=True) == []
+    assert campaign_execution_pin_errors(campaign) == []
+    unpinned = copy.deepcopy(campaign)
+    unpinned["image_digest"] = None
+    unpinned["engine_git_sha"] = None
+    unpinned["engine_tree_sha256"] = None
+    unpinned_errors = validate_static_campaign_contract(unpinned, design, require_pinned=True)
+    assert len(unpinned_errors) >= 3
+    assert campaign_execution_pin_errors(unpinned)
 
-    # 5-rung CRN bracket x N=160 = 800 cells, pre-execution unpinned state.
+    # 5-rung CRN bracket x N=160 = 800 cells, terminal operational-canary gate-failed state.
     assert tuple(design["theta_grid"]) == THETA_GRID == (1944.0, 2130.0, 2320.0, 2550.0, 2768.0)
     assert len(BLOCK_SPECS) == 5
     total_cells = sum(len(b["seeds"]) for b in campaign["blocks"].values())
     assert total_cells == 5 * N_PAIRED_SEEDS == 800
-    assert campaign["lifecycle_status"] == "declared_pre_execution"
-    assert campaign["status"] == "pre_registered_unexecuted"
-    assert campaign["image_tag"] is None
-    assert campaign["image_digest"] is None
-    assert campaign["engine_git_sha"] is None
-    assert campaign["engine_tree_sha256"] is None
+    assert campaign["lifecycle_status"] == "executed_operational_canary_gate_failed_no_scientific_or_production"
+    assert campaign["status"] == "executed_operational_canary_gate_failed_no_scientific_or_production"
+    assert campaign["image_tag"] == "wave2-14bd9e93"
+    assert campaign["image_digest"] == "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a"
+    assert campaign["engine_git_sha"] == "14bd9e934e0d51b471d8b9cd096c5da5ac58716d"
+    assert campaign["engine_tree_sha256"] == "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920"
     assert campaign["execution_lock"]["production_fanout_authorized"] is False
     assert campaign["canary"]["block"] == CANARY_BLOCK_ID
     assert campaign["canary"]["seeds"] == CANARY_SEED_COUNT
@@ -737,16 +744,16 @@ def test_regime14_adv156_fast_skip_provenance_parity(
 
 def test_regime14_launch_gate_tier1_tier15_tier2_preflight(tmp_path: Path) -> None:
     """Verify Tier 1 / Tier 1.5 / Tier 2 launch-gate checks with zero AWS Batch calls."""
-    # Committed unpinned manifest MUST fail closed at Tier 1 due to null execution pins.
-    unpinned_spec = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
+    # Committed pinned terminal manifest passes the static Tier 1 manifest gate.
+    pinned_committed_spec = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
     campaign_dir = REPO_ROOT / "campaigns/covid/regime14_clean_air_bridge_v1"
-    t1_unpinned = run_tier1_manifest_gate(
-        unpinned_spec,
+    t1_committed = run_tier1_manifest_gate(
+        pinned_committed_spec,
         CANARY_BLOCK_ID,
         campaign_dir=campaign_dir,
         repo_root=REPO_ROOT,
     )
-    assert t1_unpinned.passed is False
+    assert t1_committed.passed is True
 
     # Synthetically pinned copy MUST pass Tier 1, Tier 1.5, and Tier 2 across all 5 blocks.
     _pinned_path, pinned_spec = _write_pinned_campaign(tmp_path)
@@ -896,3 +903,85 @@ def test_regime14_role_stratified_t4_3way_mece_and_forward_gt_summary() -> None:
     assert hl["d0_5"]["overall"]["edge_weighted_mean_days"] == pytest.approx(5.0)
     assert hl["gen_1"]["edge_weighted_mean_days"] == pytest.approx(2.0)
     assert summary["rung_gate_summary"]["cycle10_gates_pass"] is True
+
+
+def _patch_operational_evidence_refresh(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    audit_valid: bool,
+    census_objects: list[dict[str, Any]] | None = None,
+    image_readback_exact: bool = True,
+) -> None:
+    monkeypatch.setattr(execution_evidence, "load_spec", lambda: {})
+    monkeypatch.setattr(execution_evidence, "read_json", lambda _path: [])
+    monkeypatch.setattr(execution_evidence, "batch_manifest", lambda *_args: {
+        "totals": {"status_counts": {}},
+        "job_definition_image_readback": {"all_images_match_campaign_digest": image_readback_exact},
+    })
+    monkeypatch.setattr(execution_evidence, "s3_census", lambda *_args: {
+        "object_count": len(census_objects or []),
+        "objects": census_objects or [],
+        "missing_expected_keys": [],
+        "unexpected_keys": [],
+    })
+    monkeypatch.setattr(execution_evidence, "artifact_audit", lambda *_args: {
+        "valid": audit_valid,
+        "errors": [] if audit_valid else ["missing artifact"],
+        "four_field_provenance_parity": {"all_exact": audit_valid},
+    })
+
+
+def test_operational_evidence_failed_refresh_preserves_committed_receipts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_operational_evidence_refresh(monkeypatch, audit_valid=False)
+    out_dir = tmp_path / "receipts"
+    out_dir.mkdir()
+    canonical = out_dir / "operational_artifact_provenance_audit.json"
+    canonical.write_text('{"canonical": true}\n', encoding="utf-8")
+
+    rc = execution_evidence.main(["--artifact-root", str(tmp_path), "--out-dir", str(out_dir)])
+
+    assert rc == 2
+    assert json.loads(canonical.read_text(encoding="utf-8")) == {"canonical": True}
+    assert not (out_dir / "operational_batch_execution_manifest.json").exists()
+    assert not (out_dir / "operational_s3_census.json").exists()
+    assert not (out_dir / "execution_image_pins.json").exists()
+
+
+def test_operational_evidence_s3_byte_mismatch_preserves_committed_receipts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    artifact_root = tmp_path / "artifacts"
+    local = artifact_root / "block" / "cell.json"
+    local.parent.mkdir(parents=True)
+    local.write_text('{"local": true}\n', encoding="utf-8")
+    census_objects = [{
+        "relative_key": "block/cell.json",
+        "classification": "operational_primary_json",
+        "sha256": "0" * 64,
+    }]
+    _patch_operational_evidence_refresh(monkeypatch, audit_valid=True, census_objects=census_objects)
+    out_dir = tmp_path / "receipts"
+    out_dir.mkdir()
+
+    rc = execution_evidence.main(["--artifact-root", str(artifact_root), "--out-dir", str(out_dir)])
+
+    assert rc == 2
+    assert not (out_dir / "operational_artifact_provenance_audit.json").exists()
+
+
+def test_operational_evidence_missing_jobdef_readback_preserves_committed_receipts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_operational_evidence_refresh(monkeypatch, audit_valid=True, image_readback_exact=False)
+    out_dir = tmp_path / "receipts"
+    out_dir.mkdir()
+
+    rc = execution_evidence.main(["--artifact-root", str(tmp_path), "--out-dir", str(out_dir)])
+
+    assert rc == 2
+    assert not (out_dir / "execution_image_pins.json").exists()

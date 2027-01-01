@@ -10,14 +10,14 @@
     "memory": "4096",
     "shm": 512
   },
-  "image_tag": null,
-  "image_digest": null,
-  "engine_git_sha": null,
-  "engine_tree_sha256": null,
+  "image_tag": "wave2-14bd9e93",
+  "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+  "engine_git_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
+  "engine_tree_sha256": "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920",
   "require_image_digest": true,
   "require_engine_git_sha": true,
   "require_engine_tree_sha256": true,
-  "lifecycle_status": "declared_pre_execution",
+  "lifecycle_status": "executed_operational_canary_gate_failed_no_scientific_or_production",
   "execution_lock": {
     "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
     "production_fanout_authorized": false,
@@ -45,7 +45,7 @@
       ]
     }
   },
-  "status": "pre_registered_unexecuted",
+  "status": "executed_operational_canary_gate_failed_no_scientific_or_production",
   "campaign_class": "exploratory_diagnostic",
   "s3_prefix": "campaign/covid_regime14_clean_air_bridge_v1/",
   "readout": "campaigns/covid/regime14_clean_air_bridge_v1/readout.py",

@@ -1,0 +1,73 @@
+{
+  "schema": "crusher/covid-regime14-clean-air-bridge-v1-operational-gate-summary/v1",
+  "generated_at_utc": "2027-01-01T17:23:12.332136Z",
+  "scientific_canary_submitted": false,
+  "production_submitted": false,
+  "launcher_gate_block": "canonical operational receipt for canary block clean_air_end34_disembark_t2320 is valid=false, so scripts/campaign rejects it as a scientific-canary prerequisite",
+  "rows": [
+    {
+      "block": "clean_air_end34_disembark_t1944",
+      "theta": 1944.0,
+      "job_id": "7e22c71a-a319-4e11-8781-0b191d08057e",
+      "jobdef_revision": 1,
+      "validation_valid": true,
+      "validation_errors": [],
+      "founder_median": 0.23443815683104285,
+      "founder_tail_probability_gt_025": 0.0,
+      "founder_gate_pass": true
+    },
+    {
+      "block": "clean_air_end34_disembark_t2130",
+      "theta": 2130.0,
+      "job_id": "947ca554-0424-45a0-b96b-21ded67faa29",
+      "jobdef_revision": 2,
+      "validation_valid": true,
+      "validation_errors": [],
+      "founder_median": 0.18377795742387495,
+      "founder_tail_probability_gt_025": 0.0,
+      "founder_gate_pass": true
+    },
+    {
+      "block": "clean_air_end34_disembark_t2320",
+      "theta": 2320.0,
+      "job_id": "cf922036-e94f-4137-bf58-d12008a919a2",
+      "jobdef_revision": 3,
+      "validation_valid": false,
+      "validation_errors": [
+        "founder median pre-Day-16 attack rate 0.305039 >= 0.25 (ADV-152)",
+        "founder pre-Day-16 saturation tail P(> 0.25 | founder) = 1.0000 (1/1) > 0.2 (ADV-152)"
+      ],
+      "founder_median": 0.30503907302613853,
+      "founder_tail_probability_gt_025": 1.0,
+      "founder_gate_pass": false
+    },
+    {
+      "block": "clean_air_end34_disembark_t2550",
+      "theta": 2550.0,
+      "job_id": "629370f9-d978-47da-8a4d-01e2cf723c90",
+      "jobdef_revision": 4,
+      "validation_valid": false,
+      "validation_errors": [
+        "founder median pre-Day-16 attack rate 0.317974 >= 0.25 (ADV-152)",
+        "founder pre-Day-16 saturation tail P(> 0.25 | founder) = 1.0000 (1/1) > 0.2 (ADV-152)"
+      ],
+      "founder_median": 0.3179735920237133,
+      "founder_tail_probability_gt_025": 1.0,
+      "founder_gate_pass": false
+    },
+    {
+      "block": "clean_air_end34_disembark_t2768",
+      "theta": 2768.0,
+      "job_id": "29d16452-9643-44c6-860f-d8c2d6a99502",
+      "jobdef_revision": 5,
+      "validation_valid": false,
+      "validation_errors": [
+        "founder median pre-Day-16 attack rate 0.336297 >= 0.25 (ADV-152)",
+        "founder pre-Day-16 saturation tail P(> 0.25 | founder) = 1.0000 (1/1) > 0.2 (ADV-152)"
+      ],
+      "founder_median": 0.33629749393694425,
+      "founder_tail_probability_gt_025": 1.0,
+      "founder_gate_pass": false
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "schema": "crusher/covid-regime14-clean-air-bridge-v1-operational-batch-manifest/v1",
+  "generated_at_utc": "2027-01-01T17:23:09.299248Z",
+  "execution_context": {
+    "campaign_image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+    "engine_git_sha": "14bd9e934e0d51b471d8b9cd096c5da5ac58716d",
+    "engine_tree_sha256": "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920",
+    "queue": "picard-campaign-queue",
+    "s3_prefix": "campaign/covid_regime14_clean_air_bridge_v1/"
+  },
+  "submissions": [
+    {
+      "stage": "operational_single_child",
+      "block": "clean_air_end34_disembark_t1944",
+      "job_id": "7e22c71a-a319-4e11-8781-0b191d08057e",
+      "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t1944-20270101-164046-canary",
+      "jobdef_revision": 1,
+      "index": 0,
+      "seed": 20630101,
+      "array_size": null,
+      "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t1944.log",
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t1944_validation.json",
+      "job": {
+        "job_id": "7e22c71a-a319-4e11-8781-0b191d08057e",
+        "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t1944-20270101-164046-canary",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:1",
+        "created_at_utc": "2027-01-01T16:40:47.918000+00:00",
+        "started_at_utc": "2027-01-01T16:43:36.638000+00:00",
+        "stopped_at_utc": "2027-01-01T16:51:15.171000+00:00",
+        "queue_wait_seconds": 168.72,
+        "runtime_seconds": 458.533,
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_position": 1,
+            "exit_code": 0,
+            "log_stream": "covid-regime14-clean-air-bridge-v1/default/02562903727342c68fce9be13819a8aa",
+            "status_reason": "Essential container in task exited",
+            "started_at_utc": "2027-01-01T16:43:36.638000+00:00",
+            "stopped_at_utc": "2027-01-01T16:51:15.171000+00:00",
+            "runtime_seconds": 458.533
+          }
+        ],
+        "container_exit_code": 0
+      }
+    },
+    {
+      "stage": "operational_single_child",
+      "block": "clean_air_end34_disembark_t2130",
+      "job_id": "947ca554-0424-45a0-b96b-21ded67faa29",
+      "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2130-20270101-164054-canary",
+      "jobdef_revision": 2,
+      "index": 0,
+      "seed": 20630101,
+      "array_size": null,
+      "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2130.log",
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2130_validation.json",
+      "job": {
+        "job_id": "947ca554-0424-45a0-b96b-21ded67faa29",
+        "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2130-20270101-164054-canary",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:2",
+        "created_at_utc": "2027-01-01T16:40:54.855000+00:00",
+        "started_at_utc": "2027-01-01T16:43:42.385000+00:00",
+        "stopped_at_utc": "2027-01-01T16:50:38.279000+00:00",
+        "queue_wait_seconds": 167.53,
+        "runtime_seconds": 415.894,
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_position": 1,
+            "exit_code": 0,
+            "log_stream": "covid-regime14-clean-air-bridge-v1/default/ef50904db2b84133b44ed0456eeb2203",
+            "status_reason": "Essential container in task exited",
+            "started_at_utc": "2027-01-01T16:43:42.385000+00:00",
+            "stopped_at_utc": "2027-01-01T16:50:38.279000+00:00",
+            "runtime_seconds": 415.894
+          }
+        ],
+        "container_exit_code": 0
+      }
+    },
+    {
+      "stage": "operational_single_child",
+      "block": "clean_air_end34_disembark_t2320",
+      "job_id": "cf922036-e94f-4137-bf58-d12008a919a2",
+      "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2320-20270101-164100-canary",
+      "jobdef_revision": 3,
+      "index": 0,
+      "seed": 20630101,
+      "array_size": null,
+      "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2320.log",
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2320_validation.json",
+      "job": {
+        "job_id": "cf922036-e94f-4137-bf58-d12008a919a2",
+        "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2320-20270101-164100-canary",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:3",
+        "created_at_utc": "2027-01-01T16:41:00.804000+00:00",
+        "started_at_utc": "2027-01-01T16:43:36.669000+00:00",
+        "stopped_at_utc": "2027-01-01T16:51:28.654000+00:00",
+        "queue_wait_seconds": 155.865,
+        "runtime_seconds": 471.985,
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_position": 1,
+            "exit_code": 0,
+            "log_stream": "covid-regime14-clean-air-bridge-v1/default/1012dd5e46544eaea420a5c9bdadb229",
+            "status_reason": "Essential container in task exited",
+            "started_at_utc": "2027-01-01T16:43:36.669000+00:00",
+            "stopped_at_utc": "2027-01-01T16:51:28.654000+00:00",
+            "runtime_seconds": 471.985
+          }
+        ],
+        "container_exit_code": 0
+      }
+    },
+    {
+      "stage": "operational_single_child",
+      "block": "clean_air_end34_disembark_t2550",
+      "job_id": "629370f9-d978-47da-8a4d-01e2cf723c90",
+      "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2550-20270101-164106-canary",
+      "jobdef_revision": 4,
+      "index": 0,
+      "seed": 20630101,
+      "array_size": null,
+      "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2550.log",
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2550_validation.json",
+      "job": {
+        "job_id": "629370f9-d978-47da-8a4d-01e2cf723c90",
+        "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2550-20270101-164106-canary",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:4",
+        "created_at_utc": "2027-01-01T16:41:06.688000+00:00",
+        "started_at_utc": "2027-01-01T16:43:42.382000+00:00",
+        "stopped_at_utc": "2027-01-01T16:51:16.575000+00:00",
+        "queue_wait_seconds": 155.694,
+        "runtime_seconds": 454.193,
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_position": 1,
+            "exit_code": 0,
+            "log_stream": "covid-regime14-clean-air-bridge-v1/default/d926336e5e244372897bae985e44d6a6",
+            "status_reason": "Essential container in task exited",
+            "started_at_utc": "2027-01-01T16:43:42.382000+00:00",
+            "stopped_at_utc": "2027-01-01T16:51:16.575000+00:00",
+            "runtime_seconds": 454.193
+          }
+        ],
+        "container_exit_code": 0
+      }
+    },
+    {
+      "stage": "operational_single_child",
+      "block": "clean_air_end34_disembark_t2768",
+      "job_id": "29d16452-9643-44c6-860f-d8c2d6a99502",
+      "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2768-20270101-164111-canary",
+      "jobdef_revision": 5,
+      "index": 0,
+      "seed": 20630101,
+      "array_size": null,
+      "submission_log": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/covid_clean_air_end34_disembark_t2768.log",
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/operational_clean_air_end34_disembark_t2768_validation.json",
+      "job": {
+        "job_id": "29d16452-9643-44c6-860f-d8c2d6a99502",
+        "job_name": "picard-covid-regime14-clean-air-bridge-v1-clean_air_end34_disembark_t2768-20270101-164111-canary",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:5",
+        "created_at_utc": "2027-01-01T16:41:12.784000+00:00",
+        "started_at_utc": "2027-01-01T16:43:36.633000+00:00",
+        "stopped_at_utc": "2027-01-01T16:51:36.920000+00:00",
+        "queue_wait_seconds": 143.849,
+        "runtime_seconds": 480.287,
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_position": 1,
+            "exit_code": 0,
+            "log_stream": "covid-regime14-clean-air-bridge-v1/default/5cd07408c31f4efdb8c4ee191437ef5b",
+            "status_reason": "Essential container in task exited",
+            "started_at_utc": "2027-01-01T16:43:36.633000+00:00",
+            "stopped_at_utc": "2027-01-01T16:51:36.920000+00:00",
+            "runtime_seconds": 480.287
+          }
+        ],
+        "container_exit_code": 0
+      }
+    }
+  ],
+  "totals": {
+    "operational_single_child_jobs": 5,
+    "status_counts": {
+      "SUCCEEDED": 5
+    },
+    "attempt_count": 5,
+    "work_runtime_seconds_total": 2280.892
+  },
+  "job_definition_image_readback": {
+    "requested_revisions": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "returned_revisions": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "missing_revisions": [],
+    "unexpected_revisions": [],
+    "all_images_match_campaign_digest": true,
+    "rows": [
+      {
+        "revision": 1,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:1",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 2,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:2",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 3,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:3",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 4,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:4",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 5,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:5",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "image_digest": "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a",
+        "matches_campaign_digest": true
+      }
+    ]
+  }
+}
