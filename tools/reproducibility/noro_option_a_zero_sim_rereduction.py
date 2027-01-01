@@ -32,7 +32,6 @@ from picard_framework.analysis.norovirus_a3_food import (  # noqa: E402
     sanitize_json_value,
 )
 from simulation_utils.paths import (  # noqa: E402
-    confine_to_base,
     prepare_output_directory,
     validated_open,
 )
@@ -365,13 +364,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     payload = build_rereduction_payload(n_bootstrap=args.bootstrap)
-    cwd = os.path.realpath(os.getcwd())
+    allowed_roots = (os.path.realpath(os.getcwd()), str(REPO_ROOT))
+    output = os.path.realpath(str(args.output))
     try:
-        output = confine_to_base(cwd, str(args.output))
+        prepare_output_directory(os.path.dirname(output), allowed_roots=allowed_roots)
+        fh = validated_open(output, "w", allowed_roots=allowed_roots, encoding="utf-8")
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
-    prepare_output_directory(os.path.dirname(output), allowed_roots=(cwd,))
-    with validated_open(output, "w", allowed_roots=(cwd,), encoding="utf-8") as fh:
+    with fh:
         json.dump(payload, fh, indent=2, allow_nan=False)
         fh.write("\n")
     print(json.dumps({

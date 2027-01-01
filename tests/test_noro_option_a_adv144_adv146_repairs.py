@@ -25,6 +25,7 @@ from picard_framework.analysis.pre_voyage_seed_bank import (
     combine_conditional_estimates,
 )
 from simulation_utils.platform_complement import declared_complement
+import tools.reproducibility.noro_option_a_zero_sim_rereduction as rereduction_tool
 from tools.reproducibility.noro_option_a_zero_sim_rereduction import (
     DEFAULT_OUTPUT_PATH,
     audit_design_complement_parity,
@@ -272,6 +273,28 @@ def test_renewal_a5_bootstrap_retains_zero_crew_inf_draws_without_dropping() -> 
     assert mixed["bootstrap_ci_95"] is not None
     assert math.isfinite(mixed["bootstrap_ci_95"][0])
     assert math.isinf(mixed["bootstrap_ci_95"][1])
+
+
+def test_cli_output_inside_repo_is_allowed_when_cwd_is_tools(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert DEFAULT_OUTPUT_PATH.resolve().is_relative_to(REPO_ROOT)
+    output = REPO_ROOT / ".tmp_noro_option_a_cli_output_test.json"
+    monkeypatch.chdir(REPO_ROOT / "tools")
+    monkeypatch.setattr(
+        rereduction_tool,
+        "build_rereduction_payload",
+        lambda *, n_bootstrap: {
+            "schema": "test",
+            "n_bootstrap": n_bootstrap,
+            "exit_criteria_summary": {},
+        },
+    )
+    try:
+        assert rereduction_tool.main(["--output", str(output), "--bootstrap", "1"]) == 0
+        written = json.loads(output.read_text(encoding="utf-8"))
+        assert written["schema"] == "test"
+        assert written["n_bootstrap"] == 1
+    finally:
+        output.unlink(missing_ok=True)
 
 
 def test_five_hull_complement_parity_exact_in_option_a_v1_and_v2_designs() -> None:
