@@ -1,0 +1,92 @@
+{
+  "schema": "crusher/covid-regime14-clean-air-bridge-v1-execution-image-pins/v1",
+  "generated_at_utc": "2027-01-01T23:12:24.688646Z",
+  "source": {
+    "origin_main_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+    "clean_origin_main_verified_before_build": true,
+    "merged_design_prs": [
+      "PR-B2-design",
+      "PR-A3-design"
+    ]
+  },
+  "campaign_image": {
+    "ecr_repository": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign",
+    "tag": "wave2-8fbb0675",
+    "digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+    "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+    "engine_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+    "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12"
+  },
+  "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b",
+  "job_definition_readback": {
+    "requested_revisions": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "returned_revisions": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "missing_revisions": [],
+    "unexpected_revisions": [],
+    "all_images_match_campaign_digest": true,
+    "rows": [
+      {
+        "revision": 6,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:6",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 7,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:7",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 8,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:8",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 9,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:9",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 10,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:10",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 11,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-covid-regime14-clean-air-bridge-v1:11",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "matches_campaign_digest": true
+      }
+    ]
+  }
+}

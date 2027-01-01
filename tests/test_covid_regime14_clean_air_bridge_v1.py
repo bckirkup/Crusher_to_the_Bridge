@@ -215,28 +215,27 @@ def _sample_specimen_log() -> list[dict[str, Any]]:
     ]
 
 
-def test_regime14_design_campaign_contracts_5_rungs_and_pre_execution_locks() -> None:
+def test_regime14_design_campaign_contracts_5_rungs_and_terminal_execution_locks() -> None:
     design = load_regime14_design(DEFAULT_REGIME14_DESIGN_REL)
     campaign = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
     validate_regime14_design_constants(design)
 
-    # Static contract passes unpinned and FAILS CLOSED when pins are required.
+    # The measured terminal manifest is fully pinned and passes static validation.
     assert validate_static_campaign_contract(campaign, design, require_pinned=False) == []
-    pinned_errors = validate_static_campaign_contract(campaign, design, require_pinned=True)
-    assert len(pinned_errors) >= 3
-    assert campaign_execution_pin_errors(campaign)
+    assert validate_static_campaign_contract(campaign, design, require_pinned=True) == []
+    assert campaign_execution_pin_errors(campaign) == []
 
-    # 5-rung CRN bracket x N=160 = 800 cells, fail-closed unpinned pre-execution state.
+    # 5-rung CRN bracket x N=160 = 800 designed cells; execution stopped at the scientific gate.
     assert tuple(design["theta_grid"]) == THETA_GRID == (1944.0, 2130.0, 2320.0, 2550.0, 2768.0)
     assert len(BLOCK_SPECS) == 5
     total_cells = sum(len(b["seeds"]) for b in campaign["blocks"].values())
     assert total_cells == 5 * N_PAIRED_SEEDS == 800
-    assert campaign["lifecycle_status"] == "amended_pending_reexecution"
-    assert campaign["status"] == "operational_gate_amended_pending_reexecution"
-    assert campaign["image_tag"] is None
-    assert campaign["image_digest"] is None
-    assert campaign["engine_git_sha"] is None
-    assert campaign["engine_tree_sha256"] is None
+    assert campaign["lifecycle_status"] == "executed_scientific_canary_gate_failed_no_production"
+    assert campaign["status"] == "scientific_canary_gate_failed_no_production"
+    assert campaign["image_tag"] == "wave2-8fbb0675"
+    assert campaign["image_digest"] == "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737"
+    assert campaign["engine_git_sha"] == "8fbb06755382d4aac0dd5c38d918b6f8bf09a740"
+    assert campaign["engine_tree_sha256"] == "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12"
     assert campaign["execution_lock"]["production_fanout_authorized"] is False
     assert CANARY_BLOCK_ID == "clean_air_end34_disembark_t2130"
     assert CANARY_THETA == pytest.approx(2130.0)
@@ -245,13 +244,14 @@ def test_regime14_design_campaign_contracts_5_rungs_and_pre_execution_locks() ->
     assert campaign["execution_lock"]["authorized_canary_arrays"] == {CANARY_BLOCK_ID: [CANARY_SEED_COUNT]}
     assert campaign["blocks"][CANARY_BLOCK_ID]["prereceipt_canary_sizes"] == [CANARY_SEED_COUNT]
     assert campaign["blocks"]["clean_air_end34_disembark_t2320"]["prereceipt_canary_sizes"] == []
-    # Launcher allows amended re-execution once pinned, while remaining fail-closed unpinned.
+    # Terminal measured campaigns cannot be rerendered or resubmitted in place.
     launcher = _load_campaign_launcher()
-    launcher._enforce_campaign_submittable(campaign)
-    with pytest.raises(SystemExit, match="image_digest is required"):
-        launcher._resolve_pinned_image(campaign)
-    with pytest.raises(SystemExit, match="engine_git_sha is required"):
-        launcher._enforce_required_source_pins(campaign)
+    with pytest.raises(SystemExit, match="terminal lifecycle status"):
+        launcher._enforce_campaign_submittable(campaign)
+    separator, digest = launcher._resolve_pinned_image(campaign)
+    assert separator == "@"
+    assert digest == "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737"
+    launcher._enforce_required_source_pins(campaign)
     # Historical PR #1684 operational receipts remain preserved untouched, and the active
     # re-execution S3 prefix does not reuse any key from the historical census.
     receipts_dir = REPO_ROOT / "campaigns/covid/regime14_clean_air_bridge_v1/receipts"
@@ -310,6 +310,60 @@ def test_regime14_design_campaign_contracts_5_rungs_and_pre_execution_locks() ->
     bad_pass1["blocks"][CANARY_BLOCK_ID]["dp_pass1_never_swabbed_only"] = True
     with pytest.raises(ValueError, match="Forbidden Pass-1 lever"):
         resolve_regime14_block_spec(CANARY_BLOCK_ID, SEED_BASE, design=bad_pass1)
+
+
+def test_regime14_reexec_scientific_gate_evidence_is_terminal_and_exact() -> None:
+    receipts = REPO_ROOT / "campaigns/covid/regime14_clean_air_bridge_v1/receipts/reexec_20270101"
+    validation = json.loads((receipts / "scientific_canary_validation.json").read_text(encoding="utf-8"))
+    summary = json.loads((receipts / "scientific_gate_summary.json").read_text(encoding="utf-8"))
+    audit = json.loads((receipts / "matrix_artifact_provenance_audit.json").read_text(encoding="utf-8"))
+    census = json.loads((receipts / "matrix_s3_census.json").read_text(encoding="utf-8"))
+    manifest = json.loads((receipts / "matrix_batch_execution_manifest.json").read_text(encoding="utf-8"))
+    pins = json.loads((receipts / "execution_image_pins.json").read_text(encoding="utf-8"))
+    submissions = json.loads((receipts / "execution_submissions.json").read_text(encoding="utf-8"))
+    readout = json.loads((receipts / "scientific_canary_readout.json").read_text(encoding="utf-8"))
+
+    assert validation["valid"] is False
+    assert validation["errors"] == [
+        "founder median pre-Day-16 attack rate 0.254648 >= 0.25 (ADV-152)",
+        "founder pre-Day-16 saturation tail P(> 0.25 | founder) = 0.5556 (5/9) > 0.2 (ADV-152)",
+    ]
+    assert validation["cells_present"] == 20
+    assert validation["canary_cells_validated"] == 20
+    assert validation["canary_nondegenerate"] is True
+    saturation = validation["block_founder_saturation"][CANARY_BLOCK_ID]
+    assert saturation["n_founder"] == 9
+    assert saturation["founder_median"] == pytest.approx(0.25464834276475345)
+    assert saturation["founder_gt_025_count"] == 5
+    assert saturation["founder_gt_025_prob"] == pytest.approx(5 / 9)
+
+    assert summary["scientific_canary_submitted"] is True
+    assert summary["production_submitted"] is False
+    assert len(summary["scientific_canary"]["founder_seed_rows"]) == 9
+    assert {row["stage"] for row in submissions} == {"operational_single_child", "scientific_canary"}
+    assert not any(row["stage"] == "production_array" for row in submissions)
+
+    assert manifest["totals"]["child_status_counts"] == {"SUCCEEDED": 25}
+    assert manifest["totals"]["attempt_count"] == 25
+    assert manifest["job_definition_image_readback"]["all_images_match_campaign_digest"] is True
+    assert audit["valid"] is True
+    assert audit["errors"] == []
+    assert audit["artifacts_present"] == 24
+    assert audit["four_field_provenance_parity"] == {
+        "fields": ["campaign_image_digest", "engine_git_sha", "runtime_tree_sha256", "design_sha256"],
+        "cells_exact": 24,
+        "cells_checked": 24,
+        "all_exact": True,
+    }
+    assert audit["s3_local_size_parity"]["all_exact"] is True
+    assert census["object_count"] == 24
+    assert census["missing_expected_keys"] == []
+    assert census["unexpected_keys"] == []
+    assert pins["campaign_image"]["digest"] == validation["campaign_image_digest"]
+    assert pins["campaign_image"]["engine_git_sha"] == validation["campaign_engine_git_sha"]
+    assert pins["campaign_image"]["engine_tree_sha256"] == validation["campaign_engine_tree_sha256"]
+    assert readout["validation"]["valid"] is False
+    assert readout["blocks"] == {}
 
 
 def test_regime14_run_spec_locks_wave1_track_b_controls() -> None:
@@ -935,9 +989,20 @@ def test_regime14_adv156_fast_skip_provenance_parity(
 
 def test_regime14_launch_gate_tier1_tier15_tier2_preflight(tmp_path: Path) -> None:
     """Verify Tier 1 / Tier 1.5 / Tier 2 launch-gate checks with zero AWS Batch calls."""
-    # Committed unpinned pre-execution manifest MUST fail closed at Tier 1 due to null execution pins.
-    unpinned_spec = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
+    # The committed measured manifest is pinned and passes Tier 1; a synthetic unpinned copy fails closed.
+    committed_spec = load_regime14_campaign(DEFAULT_REGIME14_CAMPAIGN_REL)
     campaign_dir = REPO_ROOT / "campaigns/covid/regime14_clean_air_bridge_v1"
+    t1_committed = run_tier1_manifest_gate(
+        committed_spec,
+        CANARY_BLOCK_ID,
+        campaign_dir=campaign_dir,
+        repo_root=REPO_ROOT,
+    )
+    assert t1_committed.passed is True, [c for c in t1_committed.checks if not c.passed]
+    unpinned_spec = copy.deepcopy(committed_spec)
+    unpinned_spec["image_digest"] = None
+    unpinned_spec["engine_git_sha"] = None
+    unpinned_spec["engine_tree_sha256"] = None
     t1_unpinned = run_tier1_manifest_gate(
         unpinned_spec,
         CANARY_BLOCK_ID,
@@ -946,7 +1011,7 @@ def test_regime14_launch_gate_tier1_tier15_tier2_preflight(tmp_path: Path) -> No
     )
     assert t1_unpinned.passed is False
 
-    # Synthetically pinned copy MUST pass Tier 1, Tier 1.5, and Tier 2 across all 5 blocks.
+    # A synthetically pinned copy also passes Tier 1, Tier 1.5, and Tier 2 across all 5 blocks.
     _pinned_path, pinned_spec = _write_pinned_campaign(tmp_path)
     for block_id in pinned_spec["blocks"]:
         t1 = run_tier1_manifest_gate(
