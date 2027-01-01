@@ -1210,7 +1210,9 @@ def _host_susceptibility(
         rel = float(
             profile.get("secretor_negative_relative_susceptibility", 0.0) or 0.0,
         )
-        if abs(susc - base_susc) <= 1e-12 and rel != 1.0:
+        if abs(susc - base_susc) <= 1e-12 and not math.isclose(
+            rel, 1.0, rel_tol=0.0, abs_tol=1e-12,
+        ):
             susc = base_susc * rel
     elif is_sec_neg and "innate_nonsusceptible_fraction" in profile:
         if abs(susc - base_susc) <= 1e-12:
