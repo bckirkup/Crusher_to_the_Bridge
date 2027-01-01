@@ -45,6 +45,9 @@ from campaigns.covid.dp_union_04.readout import (  # noqa: E402
     evaluate_founder_pre_day16_saturation,
     evaluate_role_stratified_t4_clinical_only,
 )
+from campaigns.covid.dp_union_04.readout import (  # noqa: E402
+    _extract_ignition_day as _extract_core_ignition_day,
+)
 from campaigns.covid.regime1_exploratory_v1.readout import (  # noqa: E402
     _cell_seed,
     _finite_scalar,
@@ -105,13 +108,16 @@ def _stats(values: Sequence[float]) -> dict[str, Any]:
 
 
 def _extract_ignition_day(cell: Mapping[str, Any]) -> float | None:
-    for container in (cell, cell.get("observables")):
-        if isinstance(container, Mapping):
-            val = container.get("ignition_day")
-            if val is not None and not isinstance(val, bool):
-                num = float(val)
-                if math.isfinite(num):
-                    return num
+    canonical = _extract_core_ignition_day(cell)
+    if canonical is not None:
+        return canonical
+    observables = cell.get("observables")
+    if isinstance(observables, Mapping):
+        val = observables.get("ignition_day")
+        if val is not None and not isinstance(val, bool):
+            num = float(val)
+            if math.isfinite(num):
+                return num
     return None
 
 
@@ -130,19 +136,28 @@ def evaluate_core_feasibility(cells: Sequence[Mapping[str, Any]]) -> dict[str, A
     before_vals = list(_founder_metric_by_seed(cells, "before_share").values())
     during_vals = list(_founder_metric_by_seed(cells, "during_passenger").values())
     capture_vals = list(_founder_metric_by_seed(cells, "capture_serial_icc").values())
+    raw_ignition = [_extract_ignition_day(c) for c in founders]
     ignition_vals = [
-        v for c in founders if (v := _extract_ignition_day(c)) is not None
+        float(day) if day is not None else float("inf") for day in raw_ignition
     ]
+    n_ignited = sum(1 for day in raw_ignition if day is not None)
 
     before_stats = _stats(before_vals)
     during_stats = _stats(during_vals)
     capture_stats = _stats(capture_vals)
-    ignition_stats = _stats(ignition_vals)
 
     before_med = before_stats["median"]
     during_med = during_stats["median"]
     capture_med = capture_stats["median"]
-    ignition_med = ignition_stats["median"]
+    ignition_med_raw = statistics.median(ignition_vals) if ignition_vals else None
+    ignition_censored = bool(
+        ignition_med_raw is not None and not math.isfinite(float(ignition_med_raw)),
+    )
+    ignition_med = (
+        None
+        if ignition_med_raw is None or ignition_censored
+        else float(ignition_med_raw)
+    )
 
     before_le_ceiling = bool(
         before_med is not None and float(before_med) <= float(BEFORE_SHARE_BAND[1]),
@@ -189,6 +204,9 @@ def evaluate_core_feasibility(cells: Sequence[Mapping[str, Any]]) -> dict[str, A
         "capture_serial_ge_067": capture_ge_floor,
         "ignition_day_max": float(IGNITION_DAY_MAX),
         "ignition_day_median": ignition_med,
+        "ignition_day_censored": ignition_censored,
+        "n_ignited_founders": n_ignited,
+        "n_non_igniting_founders": len(founders) - n_ignited,
         "ignition_day_le_9": ignition_le_max,
         "core_feasibility_pass": core_feasibility_pass,
         "core_full_band_pass": core_full_band_pass,
@@ -224,7 +242,8 @@ def _load_one_projected_and_t4_3way(
         before_projection=_before_projection,
         derive_missing_summaries=True,
     )
-    return projected, t4_3way_holder[0]
+    scored = t4_3way_holder[0] if t4_3way_holder else {}
+    return projected, scored
 
 
 def _load_projected_cells(
@@ -234,6 +253,8 @@ def _load_projected_cells(
     t4_3way_by_block: dict[str, list[dict[str, Any]]] = {}
     for path in iter_regime14_cell_artifact_paths(input_dir):
         projected, scored_3way = _load_one_projected_and_t4_3way(path)
+        if projected.get("malformed_or_unreadable_artifact") is True:
+            continue
         meta = projected.get("cell") if isinstance(projected.get("cell"), Mapping) else {}
         block_id = str(projected.get("block_id") or meta.get("block_id") or "")
         if block_id not in BLOCK_SPECS:
@@ -339,7 +360,10 @@ def reduce_regime14_directory(
         allow_short_epochs=allow_short_epochs,
         require_pinned=require_pinned,
     )
-    cells_by_block, t4_3way_by_block = _load_projected_cells(input_dir)
+    if validation["valid"]:
+        cells_by_block, t4_3way_by_block = _load_projected_cells(input_dir)
+    else:
+        cells_by_block, t4_3way_by_block = {}, {}
     block_summaries = {
         block_id: _summarize_block(
             block_id,

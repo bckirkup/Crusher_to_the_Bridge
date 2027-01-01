@@ -39,8 +39,10 @@ from campaigns.covid.regime14_clean_air_bridge_v1.entry import build_argv
 from campaigns.covid.regime14_clean_air_bridge_v1.readout import (
     READOUT_SCHEMA,
     evaluate_core_feasibility,
-    main as readout_main,
     reduce_regime14_directory,
+)
+from campaigns.covid.regime14_clean_air_bridge_v1.readout import (
+    main as readout_main,
 )
 from campaigns.covid.regime14_clean_air_bridge_v1.runner import (
     DEFAULT_REGIME14_DESIGN_REL,
@@ -61,9 +63,9 @@ from campaigns.covid.regime14_clean_air_bridge_v1.validate import (
 )
 from deploy.aws import campaign_entrypoint as aws_ep
 from simulation_utils.launch_gate.tier1_manifest import run_tier1_manifest_gate
-from simulation_utils.launch_gate.tier15_anticheat import run_tier15_anticheat_gate
 from simulation_utils.launch_gate.tier2_preflight import run_tier2_preflight_gate
 from simulation_utils.launch_gate.tier3_dryrun import validate_multiday_canary_receipt
+from simulation_utils.launch_gate.tier15_anticheat import run_tier15_anticheat_gate
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 _SYNTH_DIGEST = "sha256:" + "a" * 64
@@ -437,6 +439,23 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
         block_name=CANARY_BLOCK_ID,
         block=pinned["blocks"][CANARY_BLOCK_ID],
     )
+    multi_child_args = SimpleNamespace(
+        register_only=False,
+        dry_run=False,
+        canary=True,
+        size=CANARY_SEED_COUNT,
+        canary_receipt=str(op_receipt_path),
+        block=CANARY_BLOCK_ID,
+    )
+    launcher._enforce_canary_receipt(multi_child_args, pinned, pinned["queue"])
+
+    wrong_mode_receipt = dict(op_receipt)
+    wrong_mode_receipt["validation_mode"] = "scientific_canary"
+    wrong_mode_path = tmp_path / "wrong_mode_receipt.json"
+    wrong_mode_path.write_text(json.dumps(wrong_mode_receipt, indent=2) + "\n", encoding="utf-8")
+    multi_child_args.canary_receipt = str(wrong_mode_path)
+    with pytest.raises(SystemExit, match="validation_mode"):
+        launcher._enforce_canary_receipt(multi_child_args, pinned, pinned["queue"])
 
     # 2. Diluted scientific canary (12 non-founders @ 0.0 -> all-cell median = 0.0 < 0.25,
     #    8 founders with 3 > 0.25 -> P(>0.25 | founder) = 3/8 = 0.375 > 0.20) MUST FAIL!
@@ -461,7 +480,8 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
     diluted_receipt = validate_directory(
         diluted_dir, campaign_path=pinned_path, mode="scientific_canary",
     )
-    assert diluted_receipt["pre_day16_attack_rate_median"] == pytest.approx(0.0)
+    assert diluted_receipt["pre_day16_attack_rate_median"] == pytest.approx(667 / 3711)
+    assert diluted_receipt["all_cell_pre_day16_attack_rate_median_diagnostic"] == pytest.approx(0.0)
     assert diluted_receipt["founder_saturation_n_founders"] == 8
     assert diluted_receipt["founder_saturation_gt_025_prob"] == pytest.approx(3 / 8)
     assert diluted_receipt["founder_saturation_pass"] is False
@@ -520,7 +540,87 @@ def test_regime14_founder_saturation_defeats_all_cell_dilution_and_canary_receip
         == []
     )
 
-    # 4. Partial production (20 of 800 cells) MUST fail full_production completeness.
+    # 4. High non-founder cells do not reintroduce all-cell median dilution into
+    # the launcher's canonical median field when the founder-conditional gate passes.
+    mixed_dir = tmp_path / "founder_gate_high_nonfounders"
+    for idx in range(CANARY_SEED_COUNT):
+        seed = SEED_BASE + idx
+        nonfounder_high = idx < 11
+        rate = (0.4 if nonfounder_high else 0.1) + idx * 0.0005
+        cell = _make_pinned_production_cell(
+            base_payload,
+            pinned=pinned,
+            block_id=CANARY_BLOCK_ID,
+            seed=seed,
+            pre_day16_infections=int(rate * 3711),
+            founder=not nonfounder_high,
+        )
+        write_regime14_cell_payload(cell, mixed_dir / CANARY_BLOCK_ID, CANARY_BLOCK_ID, seed)
+    mixed_receipt = validate_directory(
+        mixed_dir, campaign_path=pinned_path, mode="scientific_canary",
+    )
+    assert mixed_receipt["valid"] is True, mixed_receipt["errors"]
+    assert mixed_receipt["all_cell_pre_day16_attack_rate_median_diagnostic"] > 0.25
+    assert mixed_receipt["pre_day16_attack_rate_median"] < 0.25
+    assert mixed_receipt["founder_saturation_pass"] is True
+    assert (
+        validate_multiday_canary_receipt(
+            mixed_receipt,
+            pinned,
+            pinned["blocks"][CANARY_BLOCK_ID],
+            block_name=CANARY_BLOCK_ID,
+        )
+        == []
+    )
+
+    # 5. Smoke receipts neither attest pinned execution nor substitute for an
+    # operational receipt at the multi-child canary gate.
+    smoke_dir = tmp_path / "smoke_cells"
+    smoke_cell = _make_pinned_production_cell(
+        base_payload,
+        pinned=pinned,
+        block_id=CANARY_BLOCK_ID,
+        seed=SEED_BASE,
+        pre_day16_infections=100,
+    )
+    write_regime14_cell_payload(smoke_cell, smoke_dir / CANARY_BLOCK_ID, CANARY_BLOCK_ID, SEED_BASE)
+    smoke_receipt = validate_directory(
+        smoke_dir,
+        campaign_path=pinned_path,
+        mode="smoke",
+        require_pinned=False,
+    )
+    assert smoke_receipt["valid"] is True, smoke_receipt["errors"]
+    assert smoke_receipt["campaign_image_digest"] is None
+    assert smoke_receipt["campaign_engine_git_sha"] is None
+    assert smoke_receipt["campaign_engine_tree_sha256"] is None
+    smoke_receipt_path = tmp_path / "smoke_receipt.json"
+    smoke_receipt_path.write_text(json.dumps(smoke_receipt, indent=2) + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="validation_mode"):
+        launcher._validate_canary_receipt(
+            str(smoke_receipt_path),
+            pinned,
+            pinned["queue"],
+            min_canary_cells=1,
+            require_nondegenerate=False,
+            block_name=CANARY_BLOCK_ID,
+            block=pinned["blocks"][CANARY_BLOCK_ID],
+            expected_validation_mode="operational",
+        )
+    unmoded_smoke = dict(smoke_receipt)
+    unmoded_smoke.pop("validation_mode")
+    unmoded_path = tmp_path / "unmoded_smoke_receipt.json"
+    unmoded_path.write_text(json.dumps(unmoded_smoke, indent=2) + "\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="missing execution pins"):
+        launcher._validate_canary_receipt(
+            str(unmoded_path),
+            pinned,
+            pinned["queue"],
+            min_canary_cells=1,
+            require_nondegenerate=False,
+        )
+
+    # 6. Partial production (20 of 800 cells) MUST fail full_production completeness.
     partial_full = validate_directory(
         clean_dir, campaign_path=pinned_path, mode="full_production",
     )
@@ -691,6 +791,36 @@ def test_evaluate_core_feasibility_thresholds() -> None:
         {**row, "during_passenger": 149.9} for row in passing
     ]
     assert evaluate_core_feasibility(failing_during)["core_feasibility_pass"] is False
+
+    non_igniting = [
+        {key: value for key, value in row.items() if key != "ignition_day"}
+        for row in passing[:2]
+    ]
+    censored = evaluate_core_feasibility([passing[0], *non_igniting])
+    assert censored["ignition_day_median"] is None
+    assert censored["ignition_day_censored"] is True
+    assert censored["n_ignited_founders"] == 1
+    assert censored["n_non_igniting_founders"] == 2
+    assert censored["ignition_day_le_9"] is False
+    assert censored["core_full_band_pass"] is False
+
+
+def test_regime14_readout_fails_closed_before_scoring_invalid_artifacts(tmp_path: Path) -> None:
+    """Malformed artifacts produce validation errors, never scored/feasible rungs."""
+    malformed = tmp_path / f"cell_{CANARY_BLOCK_ID}_{SEED_BASE}.json"
+    malformed.write_text("{truncated", encoding="utf-8")
+
+    report = reduce_regime14_directory(
+        tmp_path,
+        validation_mode="smoke",
+        require_pinned=False,
+    )
+
+    assert report["validation"]["valid"] is False
+    assert any("unreadable cell JSON" in err for err in report["validation"]["errors"])
+    assert report["blocks"] == {}
+    assert report["feasible_rungs_diagnostic"] == []
+    assert report["paired_theta_slopes"] == {}
 
 
 def test_regime14_role_stratified_t4_3way_mece_and_forward_gt_summary() -> None:

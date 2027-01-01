@@ -24,7 +24,7 @@ import argparse
 import json
 import math
 import sys
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -496,8 +496,16 @@ def _founder_multiday_evidence(
         and int(base.get("canary_saturation_evidence_cells") or 0) == len(payloads)
     )
     founder_sat_passed = bool(duration_ok and rates_complete and founder_sat["pass"])
+    all_cell_median = base.get("pre_day16_attack_rate_median")
+    gate_median = (
+        founder_sat["founder_median"]
+        if founder_sat["gate_basis"] == "founder_conditional"
+        else all_cell_median
+    )
     evidence = {
         **base,
+        "pre_day16_attack_rate_median": gate_median,
+        "all_cell_pre_day16_attack_rate_median_diagnostic": all_cell_median,
         "saturation_gate_statistic": "founder_conditional_pre_day16_attack_rate",
         "saturation_passed": founder_sat_passed,
         "founder_saturation_n_founders": founder_sat["n_founder_with_rate"],
@@ -780,9 +788,15 @@ def validate_directory(
         "errors": errors,
         "cells_present": cells_present,
         "cells_checked": cells_present,
-        "campaign_image_digest": campaign.get("image_digest"),
-        "campaign_engine_git_sha": campaign.get("engine_git_sha"),
-        "campaign_engine_tree_sha256": campaign.get("engine_tree_sha256"),
+        "campaign_image_digest": (
+            campaign.get("image_digest") if effective_require_pinned else None
+        ),
+        "campaign_engine_git_sha": (
+            campaign.get("engine_git_sha") if effective_require_pinned else None
+        ),
+        "campaign_engine_tree_sha256": (
+            campaign.get("engine_tree_sha256") if effective_require_pinned else None
+        ),
         "campaign_queue": campaign.get("queue"),
         "campaign_s3_prefix": str(campaign.get("s3_prefix") or "").lstrip("/"),
         "design_sha256": design_sha,

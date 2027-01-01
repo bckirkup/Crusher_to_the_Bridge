@@ -339,9 +339,32 @@ def _validate_canary_receipt(
     require_nondegenerate: bool = True,
     block_name: str | None = None,
     block: dict | None = None,
+    expected_validation_mode: str | None = None,
 ) -> None:
     """Require the receipt's scale and execution pins to match this campaign."""
     receipt = _read_canary_receipt(path)
+    declared_mode = receipt.get("validation_mode")
+    accepted_modes = (
+        {"scientific", "scientific_canary"}
+        if expected_validation_mode == "scientific_canary"
+        else {expected_validation_mode}
+    )
+    if (
+        expected_validation_mode is not None
+        and declared_mode is not None
+        and declared_mode not in accepted_modes
+    ):
+        raise _die(
+            "--canary-receipt validation_mode "
+            f"{declared_mode!r} != required {expected_validation_mode!r}",
+        )
+    if expected_validation_mode == "operational" and block_name is not None:
+        receipt_block = receipt.get("canary_block") or receipt.get("block")
+        if isinstance(receipt_block, str) and receipt_block != block_name:
+            raise _die(
+                "--canary-receipt operational block "
+                f"{receipt_block!r} != submission block {block_name!r}",
+            )
     cells_present = receipt.get("cells_present")
     if (
         isinstance(cells_present, bool)
@@ -406,7 +429,11 @@ def _validate_canary_receipt(
         )
         if sat_errs:
             raise _die("--canary-receipt failed multi-day saturation evidence check: " + "; ".join(sat_errs))
-        if isinstance(block, dict) and block_name is not None:
+        if (
+            expected_validation_mode == "scientific_canary"
+            and isinstance(block, dict)
+            and block_name is not None
+        ):
             _enforce_production_receipt_gate(receipt, spec, block, block_name)
 
 
@@ -651,6 +678,8 @@ def _enforce_canary_receipt(args: argparse.Namespace, spec: dict, queue: str) ->
     """
     if args.register_only or args.dry_run:
         return
+    block = (spec.get("blocks") or {}).get(args.block) if getattr(args, "block", None) else None
+    block_name = getattr(args, "block", None)
     if args.canary and args.size is None:
         if args.canary_receipt:
             raise _die(
@@ -670,6 +699,9 @@ def _enforce_canary_receipt(args: argparse.Namespace, spec: dict, queue: str) ->
             queue,
             min_canary_cells=1,
             require_nondegenerate=False,
+            block_name=block_name,
+            block=block,
+            expected_validation_mode="operational",
         )
         return
     if not args.canary_receipt:
@@ -677,13 +709,13 @@ def _enforce_canary_receipt(args: argparse.Namespace, spec: dict, queue: str) ->
             "--canary-receipt <validated_json> is required before "
             "a non-dry-run non-canary array submission",
         )
-    block = (spec.get("blocks") or {}).get(args.block) if getattr(args, "block", None) else None
     _validate_canary_receipt(
         args.canary_receipt,
         spec,
         queue,
-        block_name=getattr(args, "block", None),
+        block_name=block_name,
         block=block,
+        expected_validation_mode="scientific_canary",
     )
 
 
