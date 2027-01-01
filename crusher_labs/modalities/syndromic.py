@@ -25,6 +25,7 @@ Syndromic surveillance – models sick-call reporting with:
 from __future__ import annotations
 
 import math
+import zlib
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Any
@@ -1750,37 +1751,73 @@ class SyndromicSurveillance:
                 return sole
         return None
 
+    def _elapsed_infection_epochs(
+        self,
+        infection: dict[str, Any],
+        epoch: int | None,
+        acquisition_epoch: int | None = None,
+    ) -> int | None:
+        """Epochs since acquisition, advancing post-recovery via epoch - acq (ADV-154)."""
+        status = str(infection.get("status") or "").upper()
+        raw_ti = infection.get("time_infected")
+        recorded_elapsed = None if raw_ti is None else max(0, int(raw_ti))
+        acq = acquisition_epoch
+        if acq is None:
+            acq = infection.get("acquisition_epoch")
+        if acq is None:
+            acq = infection.get("infection_epoch")
+        if status == "INFECTED":
+            if recorded_elapsed is not None:
+                return recorded_elapsed
+            if epoch is not None and acq is not None:
+                return max(0, int(epoch) - int(acq))
+            return None
+        if epoch is not None and acq is not None:
+            clock_elapsed = max(0, int(epoch) - int(acq))
+            return (
+                max(recorded_elapsed, clock_elapsed)
+                if recorded_elapsed is not None
+                else clock_elapsed
+            )
+        return recorded_elapsed
+
     def _onset_relative_day(
         self,
         infection: dict[str, Any],
         epoch: int | None,
+        *,
+        acquisition_epoch: int | None = None,
     ) -> int | None:
+        """Return signed onset-relative swab day, matching ``_shedding_age`` (ADV-154).
+
+        Priority:
+        1. Unclamped ``elapsed - onset_time_infected`` when both are present
+           (preserves presymptomatic negative days and post-recovery tail days).
+        2. Direct ``epochs_since_symptom_onset`` when ``onset_time_infected`` is absent.
+        3. Virtual onset ``days_elapsed(elapsed) - incubation_days`` for asymptomatic,
+           presymptomatic, or unpresented hosts.
+        """
+        elapsed = self._elapsed_infection_epochs(
+            infection, epoch, acquisition_epoch=acquisition_epoch,
+        )
+        onset_ti = infection.get("onset_time_infected")
+        if onset_ti is not None and elapsed is not None:
+            return int(math.floor(self.clock.days_elapsed(int(elapsed) - int(onset_ti))))
         since_onset = infection.get("epochs_since_symptom_onset")
         if since_onset is not None:
             return int(math.floor(self.clock.days_elapsed(int(since_onset))))
-        onset_ti = infection.get("onset_time_infected")
-        if onset_ti is None:
-            return None
-        elapsed = infection.get("time_infected")
-        if elapsed is None and epoch is not None and infection.get("infection_epoch") is not None:
-            elapsed = max(0, int(epoch) - int(infection["infection_epoch"]))
-        if elapsed is None:
-            return None
-        return int(math.floor(self.clock.days_elapsed(int(elapsed) - int(onset_ti))))
+        incubation_days = infection.get("incubation_days")
+        if incubation_days is not None and elapsed is not None:
+            days_since_onset = self.clock.days_elapsed(int(elapsed)) - float(incubation_days)
+            return int(math.floor(days_since_onset))
+        return None
 
-    def _active_emission_occurrence_index(
-        self,
+    @staticmethod
+    def _active_emission_indices(
         profile: dict[str, Any] | None,
-        infection: dict[str, Any],
         occ_len: int,
-        epoch: int | None,
-    ) -> int:
-        """Select active swab-day or peak-active emission-shape row (ADV-136).
-
-        Never reads inert eclipse day ``-5`` (``detection_probability == 0``) when
-        the pathogen profile declares active shedding rows.
-        """
-        daily = ((profile or {}).get("emission_shape") or {}).get("daily") or ()
+    ) -> tuple[list[int], list[dict[str, Any]]]:
+        daily = list(((profile or {}).get("emission_shape") or {}).get("daily") or ())
         active_indices = [
             idx
             for idx, row in enumerate(daily)
@@ -1789,9 +1826,28 @@ class SyndromicSurveillance:
             and float(row.get("detection_probability") or 0.0) > 0.0
             and float(row.get("conditional_positive_relative_shape") or 0.0) > 0.0
         ]
+        return active_indices, daily
+
+    def _active_emission_occurrence_index(
+        self,
+        profile: dict[str, Any] | None,
+        infection: dict[str, Any],
+        occ_len: int,
+        epoch: int | None,
+        *,
+        acquisition_epoch: int | None = None,
+    ) -> int:
+        """Select active swab-day or peak-active emission-shape row (ADV-136 / ADV-154).
+
+        Never reads inert eclipse day ``-5`` (``detection_probability == 0``) when
+        the pathogen profile declares active shedding rows.
+        """
+        active_indices, daily = self._active_emission_indices(profile, occ_len)
         if not active_indices:
             return 0
-        rel_day = self._onset_relative_day(infection, epoch)
+        rel_day = self._onset_relative_day(
+            infection, epoch, acquisition_epoch=acquisition_epoch,
+        )
         if rel_day is not None:
             for idx in active_indices:
                 if int(daily[idx].get("day", -999)) == rel_day:
@@ -1804,6 +1860,50 @@ class SyndromicSurveillance:
                 -idx,
             ),
         )
+
+    @staticmethod
+    def _out_of_window_viral_load_z(
+        profile: dict[str, Any] | None,
+        infection: dict[str, Any],
+        occ: list[float],
+        active_indices: list[int],
+        rel_day: int,
+        host_key: tuple[str, int] | None,
+    ) -> float:
+        """Day-indexed correlated Gaussian-copula latent Z for out-of-window swabs (ADV-154).
+
+        Preserves exact marginal ``N(0, 1)`` calibration (``E[p_host] == sensitivity``)
+        and cross-day correlation ``rho = within_host_correlation`` across active and
+        post-viable (``rel_day >= +9``) swab days without pinning to peak ``occ[4]``.
+        """
+        shape = (profile or {}).get("emission_shape") or {}
+        corr_raw = float(shape.get("within_host_correlation", 0.0) or 0.0)
+        rho = min(max(corr_raw, 0.0), 0.999)
+        seed = infection.get("emission_shape_seed")
+        if seed is not None:
+            day_seed = zlib.crc32(f"vl_tail:{int(seed)}:{int(rel_day)}".encode("utf-8"))
+            eps_day = float(np.random.default_rng(day_seed).standard_normal())
+            if rho <= 0.0:
+                return eps_day
+            # First draw of default_rng(emission_shape_seed) is the exact host factor
+            # z_host from engines/infection_dynamics_bridge.py::_draw_uniform_series.
+            z_host_raw = float(np.random.default_rng(int(seed)).standard_normal())
+            return -math.sqrt(rho) * z_host_raw + math.sqrt(1.0 - rho) * eps_day
+        host_tag = f"{host_key[0]}:{host_key[1]}" if host_key is not None else "anon"
+        day_seed = zlib.crc32(f"vl_tail_occ:{host_tag}:{int(rel_day)}".encode("utf-8"))
+        eps_day = float(np.random.default_rng(day_seed).standard_normal())
+        if rho <= 0.0 or not active_indices:
+            return eps_day
+        z_active = [
+            _normal_ppf(min(max(1.0 - float(occ[i]), 1e-12), 1.0 - 1e-12))
+            for i in active_indices
+        ]
+        n_obs = len(z_active)
+        z_bar = sum(z_active) / float(n_obs)
+        denom = 1.0 + float(n_obs - 1) * rho
+        mu_cond = (float(n_obs) * rho / denom) * z_bar
+        var_cond = max(1.0 - (float(n_obs) * rho * rho) / denom, 1e-12)
+        return mu_cond + math.sqrt(var_cond) * eps_day
 
     @staticmethod
     def _shedding_multiplier_z(
@@ -1835,8 +1935,9 @@ class SyndromicSurveillance:
         host_key: tuple[str, int] | None,
         *,
         epoch: int | None = None,
+        acquisition_epoch: int | None = None,
     ) -> float:
-        """Unit-variance host latent score coupled to true viral-load/shedding trajectory (ADV-136)."""
+        """Unit-variance host latent score coupled to true viral-load/shedding trajectory (ADV-136 / ADV-154)."""
         ct_active = (
             self.pcr_ct_coupled
             or self.pcr_sensitivity_mode == PCR_SENSITIVITY_MODE_CT_COUPLED
@@ -1845,7 +1946,29 @@ class SyndromicSurveillance:
             profile = self._profile_for_host_key(host_key)
             occ = infection.get("emission_shape_occurrence")
             if isinstance(occ, list) and occ:
-                idx = self._active_emission_occurrence_index(profile, infection, len(occ), epoch)
+                active_indices, daily = self._active_emission_indices(profile, len(occ))
+                rel_day = self._onset_relative_day(
+                    infection, epoch, acquisition_epoch=acquisition_epoch,
+                )
+                if active_indices and rel_day is not None:
+                    matched_idx = None
+                    for idx in active_indices:
+                        if int(daily[idx].get("day", -999)) == rel_day:
+                            matched_idx = idx
+                            break
+                    if matched_idx is not None:
+                        u_vl = min(max(1.0 - float(occ[matched_idx]), 1e-12), 1.0 - 1e-12)
+                        return _normal_ppf(u_vl)
+                    # Known swab day outside active viable window (-4..+8), e.g.
+                    # post-viable PCR clearance tail (+9..+21) or eclipse (-5):
+                    # draw a day-indexed copula latent Z rather than pinning to occ[4].
+                    return self._out_of_window_viral_load_z(
+                        profile, infection, occ, active_indices, rel_day, host_key,
+                    )
+                idx = self._active_emission_occurrence_index(
+                    profile, infection, len(occ), epoch,
+                    acquisition_epoch=acquisition_epoch,
+                )
                 u_vl = min(max(1.0 - float(occ[idx]), 1e-12), 1.0 - 1e-12)
                 return _normal_ppf(u_vl)
             z_mult = self._shedding_multiplier_z(profile, infection)
@@ -1867,13 +1990,16 @@ class SyndromicSurveillance:
         host_key: tuple[str, int] | None,
         *,
         epoch: int | None = None,
+        acquisition_epoch: int | None = None,
     ) -> float:
-        """Return host-specific viral-load/Ct-coupled probit positivity (ADV-119 / ADV-136)."""
+        """Return host-specific viral-load/Ct-coupled probit positivity (ADV-119 / ADV-136 / ADV-154)."""
         if sensitivity <= 0.0:
             return 0.0
         if sensitivity >= 1.0:
             return 1.0
-        z_host = self._host_viral_load_z(infection, host_key, epoch=epoch)
+        z_host = self._host_viral_load_z(
+            infection, host_key, epoch=epoch, acquisition_epoch=acquisition_epoch,
+        )
         return ct_coupled_probit_host_probability(
             sensitivity,
             z_host,
@@ -1900,7 +2026,11 @@ class SyndromicSurveillance:
                 or self.pcr_ct_coupled
             ):
                 p_host = self._ct_coupled_host_probability(
-                    sensitivity, infection, host_key, epoch=epoch,
+                    sensitivity,
+                    infection,
+                    host_key,
+                    epoch=epoch,
+                    acquisition_epoch=acquisition_epoch,
                 )
             else:
                 p_host = self._beta_binomial_host_probability(sensitivity, host_key)

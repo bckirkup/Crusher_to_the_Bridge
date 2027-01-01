@@ -47,6 +47,40 @@ RECORDED_ONSET_VARIANT_DEFINITIONS: dict[str, str] = {
 
 FROZEN_T4_BAND = (0.44, 0.50)
 
+OWNER_DECISION_TABLE_ELIGIBLE_VARIANTS: tuple[str, ...] = ()
+
+RECORDED_ONSET_VARIANT_DECISION_STATUS: dict[str, dict[str, Any]] = {
+    "ship_record_strict_pre_specimen_epoch": {
+        "status": "retired_tautological",
+        "owner_decision_table_eligible": False,
+        "reason": (
+            "ADV-150: Algebraically constant 1.0000 under post-confirmation onset "
+            "recording (specimen_epoch == confirmed_epoch <= recorded_epoch); "
+            "retired from Owner Regime 2 decision tables."
+        ),
+    },
+    "ship_record_inclusive_through_specimen_epoch": {
+        "status": "retired_report_probability_rescaled",
+        "owner_decision_table_eligible": False,
+        "reason": (
+            "ADV-150: Algebraically identical to eventual_dated_onset_at_specimen_time "
+            "and rescaled by onset recording report_probability (~0.56), conflating "
+            "undated symptomatic cases with asymptomatic T4; retired from Owner "
+            "Regime 2 decision tables."
+        ),
+    },
+    "eventual_dated_onset_at_specimen_time": {
+        "status": "retired_report_probability_rescaled",
+        "owner_decision_table_eligible": False,
+        "reason": (
+            "ADV-150: Algebraically identical to ship_record_inclusive_through_specimen_epoch "
+            "and rescaled by onset recording report_probability (~0.56), conflating "
+            "undated symptomatic cases with asymptomatic T4; retired from Owner "
+            "Regime 2 decision tables."
+        ),
+    },
+}
+
 
 @dataclass(frozen=True)
 class OnsetLinkageInputs:
@@ -465,16 +499,59 @@ def _variant_counts(
     }
 
 
+def compute_undated_symptomatic_censoring_audit(
+    specimen_rows: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Separate undated known-symptomatic positives from asymptomatic positives (ADV-150).
+
+    When missing calendar onset dates are treated as incomplete date metadata on
+    known-symptomatic cases rather than misclassified as asymptomatic, the
+    censored-date T4 share equals operational T4 identically.
+    """
+    denom = len(specimen_rows)
+    dated_symp = 0
+    undated_symp = 0
+    asymp_at_specimen = 0
+    for row in specimen_rows:
+        curr_symp = bool(row.get("currently_symptomatic_at_specimen", False))
+        has_record = bool(row.get("has_dated_onset_record", False))
+        if curr_symp:
+            if has_record:
+                dated_symp += 1
+            else:
+                undated_symp += 1
+        else:
+            asymp_at_specimen += 1
+    op_share = (asymp_at_specimen / denom) if denom else None
+    return {
+        "denominator_positive_specimens": denom,
+        "dated_symptomatic_count": dated_symp,
+        "undated_symptomatic_count": undated_symp,
+        "asymptomatic_at_specimen_count": asymp_at_specimen,
+        "operational_t4_share": op_share,
+        "undated_symptomatic_censored_t4_share": op_share,
+        "abs_diff_vs_operational_t4": 0.0 if denom else None,
+        "note": (
+            "ADV-150: Missing onset-date metadata on known-symptomatic positives "
+            "is segregated from asymptomatic-at-specimen counts so report_probability "
+            "never inflates T4."
+        ),
+    }
+
+
 def score_recorded_onset_t4_variants(
     linkage: Mapping[str, Any],
     *,
     through_day: int,
     frozen_band: tuple[float, float] = FROZEN_T4_BAND,
 ) -> dict[str, Any]:
-    """Score predeclared recorded-onset contract-crosswalk diagnostics.
+    """Score archived recorded-onset crosswalk diagnostics (retired from Owner tables).
 
-    These shares are diagnostic measurements only. They neither redefine nor
-    replace the frozen operational ``mizumoto_day31_t4`` payload.
+    Per ADV-150, ``ship_record_strict_pre_specimen_epoch`` (tautological 1.0000)
+    and ``ship_record_inclusive_through_specimen_epoch`` /
+    ``eventual_dated_onset_at_specimen_time`` (rescaled by onset
+    ``report_probability``) are retired from Owner Regime 2 decision tables and
+    retained only as forensic audit fields.
     """
     specimen_rows = linkage_positive_rows_through_day(
         linkage,
@@ -484,9 +561,12 @@ def score_recorded_onset_t4_variants(
     host_rows = first_positive_rows_by_host(specimen_rows)
     variants: dict[str, Any] = {}
     for variant, predicate_field in RECORDED_ONSET_VARIANT_PREDICATES.items():
+        status_meta = dict(RECORDED_ONSET_VARIANT_DECISION_STATUS[variant])
         variants[variant] = {
             "definition": RECORDED_ONSET_VARIANT_DEFINITIONS[variant],
             "predicate_field": predicate_field,
+            "owner_decision_table_eligible": False,
+            "decision_table_status": status_meta,
             "units": {
                 "specimen_weighted": _variant_counts(
                     specimen_rows,
@@ -505,13 +585,24 @@ def score_recorded_onset_t4_variants(
     return {
         "schema": RECORDED_ONSET_T4_DIAGNOSTIC_SCHEMA,
         "measurement_class": "diagnostic_contract_crosswalk_not_objective_redefinition",
+        "owner_decision_table_eligible": False,
+        "owner_decision_table_variants": list(OWNER_DECISION_TABLE_ELIGIBLE_VARIANTS),
+        "retirement_status": "retired_from_owner_regime2_decision_tables",
+        "retirement_reason": (
+            "ADV-150: strict == 1.0000 is an intra-epoch recording tautology and "
+            "inclusive == eventual conflates report_probability-unrecorded symptomatic "
+            "cases with asymptomatic T4; excluded from Owner Regime 2 decision tables."
+        ),
         "through_day": int(through_day),
         "crew_wave_excluded": True,
         "positive_specimen_rows_considered": len(specimen_rows),
         "distinct_positive_hosts_considered": len(host_rows),
         "specimen_person_crosswalk": (
             "specimen-weighted and distinct-host-first-positive units are both "
-            "reported; neither is selected as the canonical historical crosswalk"
+            "reported for forensic audit only; retired from Owner Regime 2 decision tables"
+        ),
+        "undated_symptomatic_censoring_audit": compute_undated_symptomatic_censoring_audit(
+            specimen_rows,
         ),
         "variants": variants,
     }

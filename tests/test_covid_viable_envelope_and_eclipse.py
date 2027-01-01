@@ -71,15 +71,22 @@ def test_episodic_burst_gating_and_puhach_correlation_preserve_mean() -> None:
     # Zero super-bursts past primary-culture max_viable_day = 8 even at burst_uniform = 0.0
     for day in (9, 10, 11, 12, 13):
         assert episodic_burst_multiplier(shape, 0.0, day=day) == pytest.approx(1.0)
-    assert episodic_burst_multiplier(shape, 0.0, day=8) > 10.0
+    # ADV-153 promoted Puhach default (gamma = 0.2403, rho = 0.5): 3.18x burst/baseline ratio (~2.88x mean)
+    assert shape["within_host_correlation"] == pytest.approx(0.5)
+    assert shape["episodic_burst"]["puhach_viable_exponent"] == pytest.approx(0.2403)
+    assert 2.0 < episodic_burst_multiplier(shape, 0.0, day=8) < 5.0
 
-    # Puhach (r = +0.7597 -> gamma = 0.2403) + Gaussian-copula within-host correlation arm
+    # Puhach (r = +0.7597 -> gamma = 0.2403) + Gaussian-copula within-host correlation matches base default
+    # and strictly compresses retired linear RNA bursts (puhach_viable_exponent = 1.0)
     puhach_ov = puhach_correlated_emission_overrides(profile, 3.16e6)
     puhach_profile = copy.deepcopy(profile)
     puhach_profile["emission_shape"] = puhach_ov["emission_shape"]
     assert expected_shedding_multiplier(puhach_profile) == pytest.approx(1.0, abs=1e-9)
     puhach_burst = episodic_burst_multiplier(puhach_profile["emission_shape"], 0.0, day=0)
-    linear_burst = episodic_burst_multiplier(shape, 0.0, day=0)
+    assert puhach_burst == pytest.approx(episodic_burst_multiplier(shape, 0.0, day=0))
+    linear_shape = copy.deepcopy(shape)
+    linear_shape["episodic_burst"]["puhach_viable_exponent"] = 1.0
+    linear_burst = episodic_burst_multiplier(linear_shape, 0.0, day=0)
     assert 1.0 < puhach_burst < linear_burst
 
     # Gaussian copula preserves Uniform(0,1) marginals and positive within-host correlation

@@ -42,7 +42,7 @@ import json
 import math
 import os
 import warnings
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
@@ -3830,12 +3830,15 @@ class TransmissionCore:
             str(k): int(v) for k, v in (runtime.zone_capacities or {}).items()
             if int(v) > 0
         }
-        # Zone name -> air changes removed per hour (ach x hvac_duty from
-        # the platform's air_flow_paths), the first-order removal rate the
-        # ROOM-AIR-01 residence factor reads. An empty map means no declared
-        # ventilation removal. ShipSimulation populates
-        # it post-construction from build_zone_air_exchange_map.
+        # Zone name -> clean air changes removed per hour from the platform's
+        # air_flow_paths (Q_supply * (oa + (1 - oa) * filter_efficiency) / V_zone
+        # plus ambient openings), the first-order removal rate the ROOM-AIR-01
+        # residence factor reads. An empty map means no declared ventilation
+        # removal. ShipSimulation populates it post-construction from
+        # build_zone_air_exchange_map and binds a filter-efficiency rebuilder.
         self.zone_air_exchange_per_hour: dict[str, float] = {}
+        self._air_exchange_builder: Callable[[float | None], dict[str, float]] | None = None
+        self._current_hvac_filter_efficiency: float | None = None
         # ROOM-AIR-PAIRED-VALIDATION-01 encounter witness. The zones whose
         # declared openings change the sole-active ambient_on room-air map
         # are held here only to sum over; nothing per-zone is reported.
@@ -7825,6 +7828,37 @@ class TransmissionCore:
             "far_field": far_f,
             "settled": settled_f,
         }
+
+    def bind_air_exchange_builder(
+        self,
+        builder: Callable[[float | None], dict[str, float]],
+        *,
+        initial_filter_efficiency: float | None = None,
+    ) -> None:
+        """Register a zone air-exchange map builder for runtime HVAC filter updates (ADV-151)."""
+        self._air_exchange_builder = builder
+        self._current_hvac_filter_efficiency = (
+            None
+            if initial_filter_efficiency is None
+            else min(max(float(initial_filter_efficiency), 0.0), 1.0)
+        )
+
+    def set_hvac_filter_efficiency(
+        self,
+        filter_efficiency: float | None,
+    ) -> None:
+        """Update intra-room clean-air removal rates when HVAC filtration changes (ADV-151)."""
+        if self._air_exchange_builder is None:
+            return
+        eff = (
+            None
+            if filter_efficiency is None
+            else min(max(float(filter_efficiency), 0.0), 1.0)
+        )
+        if eff == self._current_hvac_filter_efficiency:
+            return
+        self.zone_air_exchange_per_hour = self._air_exchange_builder(eff)
+        self._current_hvac_filter_efficiency = eff
 
     def _unit_air_exchange_rate(self, unit_name: str) -> float:
         """First-order air-removal rate (changes/hour) for an air unit (ADV-017).
@@ -12154,6 +12188,10 @@ class TransmissionCore:
         provenance_zones: set[str] | None = None,
     ) -> dict[str, list[str]]:
         upstream: dict[str, set[str]] = {}
+        active_shedder_parents = {
+            z.split(CABIN_COMPARTMENT_SEPARATOR, 1)[0]
+            for z in zone_shedders
+        }
         candidate_sources = set(zone_shedders)
         if provenance_zones:
             candidate_sources.update(provenance_zones)
@@ -12164,6 +12202,17 @@ class TransmissionCore:
             for target_zone in hvac_downstream_zones.get(route_source, []):
                 if target_zone != route_source:
                     upstream.setdefault(target_zone, set()).add(route_source)
+            # ADV-151: self-recirculated / lingering standing airborne mass in
+            # an HVAC-served room remains inhalable after active shedders leave,
+            # while skipping rooms with active shedders prevents double-counting
+            # against _pathway_droplet in the emission epoch.
+            if (
+                provenance_zones
+                and route_source in provenance_zones
+                and route_source not in active_shedder_parents
+                and route_source in hvac_downstream_zones
+            ):
+                upstream.setdefault(route_source, set()).add(route_source)
         return {
             target_zone: sorted(source_zones)
             for target_zone, source_zones in upstream.items()
@@ -22738,19 +22787,29 @@ def build_zone_air_exchange_map(
     ambient_exchange_m3h: Mapping[str, float] | None = None,
     *,
     map_arm: str = DEFAULT_ROOM_AIR_MAP_ARM,
+    outdoor_air_fraction_override: float | None = None,
+    filter_efficiency: float | None = None,
 ) -> dict[str, float]:
-    """Room -> air changes removed per hour, from platform airflow data.
+    """Room -> clean air changes removed per hour, from platform airflow data.
 
-    The declared AHU figure is ``ach`` x ``hvac_duty`` — the same ``ach *
-    volume * duty`` mass flow the CONTAM bridge uses for room->plenum
-    return (``_build_one_hvac_zone_paths``). A branch that declares
-    ``hvac_duty: 0`` with ``oa_fraction: 1.0`` is a dedicated exhaust fan
-    (the sanitary extract branches): it is not on the AHU duty cycle and
-    still removes room air at the declared ``ach``. Positive
-    ``ambient_openings`` exchange adds ``sum(exchange_m3h) / volume_m3``
-    on top (ROOM-AIR-01-AMBIENT-EXCHANGE-01); zero-exchange records add
-    nothing. Rooms with no HVAC entry and no positive opening get no entry,
-    and the engine reads absence as zero declared ventilation.
+    For an AHU with supply turnover ``ach * hvac_duty`` (``Q_supply / V_zone``),
+    recirculated return air returns ``(1 - oa_fraction) * (1 - filter_efficiency)``
+    of suspended aerosol back into the room. The net intra-room clean-air
+    removal rate is therefore (ADV-151 / ADV-139):
+
+        ``ach * hvac_duty * (oa_fraction + (1 - oa_fraction) * filter_efficiency)``
+
+    matching ``Q_supply * (oa + (1 - oa) * eta) / V_zone`` with zero mass-balance
+    error against the CONTAM return/supply split (``_build_one_hvac_zone_paths``).
+    A branch declaring ``hvac_duty: 0`` with ``oa_fraction: 1.0`` is a dedicated
+    exhaust fan (sanitary extract): it is not on the AHU duty cycle, is not
+    retyped by ``outdoor_air_fraction_override``, and removes room air at ``ach``.
+    Positive ``ambient_openings`` exchange adds ``sum(exchange_m3h) / volume_m3``
+    on top (ROOM-AIR-01-AMBIENT-EXCHANGE-01); zero-exchange records add nothing.
+    Balcony outdoor-air exchange (``Q_balcony / V_zone``) is added in
+    ``_unit_air_exchange_rate`` for ``balcony_partial`` corridors. Rooms with no
+    HVAC entry and no positive opening get no entry, and the engine reads absence
+    as zero declared ventilation.
 
     Sole-active ``map_arm="ambient_on"`` adds positive declared opening
     exchange; retired ``ambient_off`` fails closed.
@@ -22762,15 +22821,29 @@ def build_zone_air_exchange_map(
         )
     default_duty = float(airflow_paths.get("hvac_duty", 1.0))
     default_oa = float(airflow_paths.get("oa_fraction", 0.2))
+    default_filter = float(airflow_paths.get("filter_efficiency", 0.0))
     rates: dict[str, float] = {}
     for hvac_zone in airflow_paths.get("hvac_zones", []):
         ach = float(hvac_zone.get("ach", 6.0))
-        duty = float(hvac_zone.get("hvac_duty", default_duty))
-        oa = float(hvac_zone.get("oa_fraction", default_oa))
-        duty = max(duty, 0.0)
-        rate = ach * duty
-        if duty <= 0.0 and oa >= 1.0:
-            rate = ach
+        duty = max(float(hvac_zone.get("hvac_duty", default_duty)), 0.0)
+        declared_oa = float(hvac_zone.get("oa_fraction", default_oa))
+        if duty <= 0.0:
+            rate = ach if declared_oa >= 1.0 else 0.0
+        else:
+            oa_raw = (
+                outdoor_air_fraction_override
+                if outdoor_air_fraction_override is not None
+                else declared_oa
+            )
+            oa = min(max(float(oa_raw), 0.0), 1.0)
+            eff_raw = (
+                filter_efficiency
+                if filter_efficiency is not None
+                else hvac_zone.get("filter_efficiency", default_filter)
+            )
+            eff = min(max(float(eff_raw), 0.0), 1.0)
+            clean_air_fraction = oa + (1.0 - oa) * eff
+            rate = ach * duty * clean_air_fraction
         for room in hvac_zone.get("rooms", []):
             rates[room] = rate
     opening_ach_by_zone = _ambient_opening_ach_contributions(

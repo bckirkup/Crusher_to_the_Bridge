@@ -45,6 +45,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from picard_framework.analysis.generation_time import (  # noqa: E402
+    aggregate_cohort_forward_generation_time,
     aggregate_realized_generation_time,
     aggregate_role_stratified_day31,
     is_founder_cell,
@@ -94,6 +95,8 @@ CREW_EXEMPT_SHARE_RANGE = (0.20, 0.30)
 T4_CURRENT_ASYMPTOMATIC_SHARE_RANGE = (0.44, 0.50)
 T4_THROUGH_DAY = 31
 SATURATED_PRE_DAY16_ATTACK_RATE = 0.25
+FOUNDER_SATURATION_TAIL_PROB_CEILING = 0.20
+REQUIRED_SUBCLINICAL_PREDICATE_MODE = "clinical_only"
 IGNITION_DAY_MAX = 9.0
 FOUNDER_MIN_CELLS = 20
 SEED_BUDGET_CAP = 120
@@ -403,6 +406,144 @@ def evaluate_crew_activation_health(
     }
 
 
+def evaluate_founder_pre_day16_saturation(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    ceiling: float = SATURATED_PRE_DAY16_ATTACK_RATE,
+    tail_prob_ceiling: float = FOUNDER_SATURATION_TAIL_PROB_CEILING,
+) -> dict[str, Any]:
+    """Evaluate founder-conditional pre-Day-16 saturation (ADV-152).
+
+    Replaces all-cell median dilution with founder-conditional gating:
+      - ``founder_median < 0.25`` AND ``P(pre_day16_ar > 0.25 | founder) <= 0.20``.
+    Falls back to all-cell median only when ``n_founder_with_rate == 0`` (e.g.
+    extinct-only or non-founder unit fixtures).
+    """
+    all_rates: list[float] = []
+    founder_rates: list[float] = []
+    n_founder = 0
+    for cell in cells:
+        founder = _is_founder(cell)
+        n_founder += int(founder)
+        rate = extract_pre_day16_attack_rate(cell)
+        if rate is None:
+            continue
+        all_rates.append(rate)
+        if founder:
+            founder_rates.append(rate)
+    all_median = _median(all_rates)
+    all_gt_count = sum(1 for r in all_rates if r > ceiling)
+    founder_median = _median(founder_rates)
+    founder_p75 = float(np.percentile(founder_rates, 75)) if founder_rates else None
+    founder_p90 = float(np.percentile(founder_rates, 90)) if founder_rates else None
+    founder_gt_count = sum(1 for r in founder_rates if r > ceiling)
+    founder_gt_prob = (
+        float(founder_gt_count / len(founder_rates)) if founder_rates else None
+    )
+    if founder_rates:
+        median_lt_ceiling: bool | None = bool(founder_median is not None and founder_median < ceiling)
+        tail_prob_le_ceiling: bool | None = bool(
+            founder_gt_prob is not None and founder_gt_prob <= tail_prob_ceiling
+        )
+        saturated = not (median_lt_ceiling and tail_prob_le_ceiling)
+        gate_basis = "founder_conditional"
+    elif all_rates:
+        median_lt_ceiling = bool(all_median is not None and all_median < ceiling)
+        tail_prob_le_ceiling = True
+        saturated = bool(all_median is not None and all_median >= ceiling)
+        gate_basis = "all_cell_fallback_no_founders"
+    else:
+        median_lt_ceiling = None
+        tail_prob_le_ceiling = None
+        saturated = False
+        gate_basis = "no_pre_day16_rates"
+    return {
+        "ceiling": float(ceiling),
+        "tail_prob_ceiling": float(tail_prob_ceiling),
+        "gate_basis": gate_basis,
+        "gating_rule": (
+            f"founder_median < {ceiling} and P(pre_day16_ar > {ceiling} | founder) <= {tail_prob_ceiling}"
+        ),
+        "n_cells": len(cells),
+        "n_cells_with_rate": len(all_rates),
+        "n_founder": n_founder,
+        "n_founder_with_rate": len(founder_rates),
+        "founder_median": founder_median,
+        "founder_p75": founder_p75,
+        "founder_p90": founder_p90,
+        "founder_gt_025_count": founder_gt_count,
+        "founder_gt_025_prob": founder_gt_prob,
+        "founder_median_lt_025": median_lt_ceiling,
+        "founder_tail_prob_le_020": tail_prob_le_ceiling,
+        "all_cell_median_diagnostic": all_median,
+        "all_cell_gt_025_count_diagnostic": all_gt_count,
+        "saturated": bool(saturated),
+        "pass": bool(median_lt_ceiling is True and tail_prob_le_ceiling is True),
+    }
+
+
+def _extract_subclinical_predicate_mode(cell: Mapping[str, Any]) -> str | None:
+    witness = cell.get("regime1_witness")
+    if isinstance(witness, Mapping):
+        controls = witness.get("realized_arm_controls")
+        if isinstance(controls, Mapping) and controls.get("subclinical_predicate_mode"):
+            return str(controls["subclinical_predicate_mode"])
+    obs = cell.get("observation_provenance")
+    if isinstance(obs, Mapping) and obs.get("subclinical_predicate_mode"):
+        return str(obs["subclinical_predicate_mode"])
+    cp = cell.get("campaign_parameters")
+    if isinstance(cp, Mapping) and cp.get("subclinical_predicate_mode"):
+        return str(cp["subclinical_predicate_mode"])
+    if cell.get("subclinical_predicate_mode"):
+        return str(cell["subclinical_predicate_mode"])
+    return None
+
+
+def evaluate_role_stratified_t4_clinical_only(
+    cells: Sequence[Mapping[str, Any]],
+    *,
+    share_range: tuple[float, float] = T4_CURRENT_ASYMPTOMATIC_SHARE_RANGE,
+    through_day: int = T4_THROUGH_DAY,
+) -> dict[str, Any]:
+    """Enforce role-stratified clinical_only Day-31 T4 reporting (ADV-150 / ADV-135).
+
+    Removes legacy pooled ``in_band: true`` flags, audits that no evaluated cell
+    declares retired ``subclinical_predicate_mode == "legacy"``, and reports
+    passenger vs. crew Day-31 operational T4 and positivity separately.
+    """
+    founders = [c for c in cells if _is_founder(c)]
+    role_summary = aggregate_role_stratified_day31(founders, through_day=through_day)
+    observed_modes = sorted({
+        mode
+        for c in cells
+        if (mode := _extract_subclinical_predicate_mode(c)) is not None
+    })
+    legacy_count = sum(
+        1 for c in cells if _extract_subclinical_predicate_mode(c) == "legacy"
+    )
+    clinical_only_enforced = legacy_count == 0
+    role_subclinical_shares: dict[str, float | None] = {}
+    for role in ("passenger", "crew"):
+        r_block = role_summary.get(role) or {}
+        asym = r_block.get("currently_asymptomatic_total") or 0
+        subclin = r_block.get("subclinical_positives_total") or 0
+        role_subclinical_shares[role] = (
+            float(subclin / asym) if asym > 0 else None
+        )
+    return {
+        "through_day": int(through_day),
+        "reference_band_diagnostic_only": [float(share_range[0]), float(share_range[1])],
+        "pooled_in_band_removed": True,
+        "pooled_diagnostic_only": True,
+        "required_subclinical_predicate_mode": REQUIRED_SUBCLINICAL_PREDICATE_MODE,
+        "observed_subclinical_predicate_modes": observed_modes,
+        "legacy_predicate_cell_count": legacy_count,
+        "clinical_only_enforced": clinical_only_enforced,
+        "role_stratified_day31": role_summary,
+        "subclinical_share_of_t4_numerator_by_role": role_subclinical_shares,
+    }
+
+
 def evaluate_crew_exemption_window(
     cells: Sequence[Mapping[str, Any]],
     *,
@@ -419,6 +560,7 @@ def evaluate_crew_exemption_window(
     required, missing regime evidence fails closed because neither regime can
     be established.
     """
+    founder_sat = evaluate_founder_pre_day16_saturation(cells)
     attack_rates = [
         rate for cell in cells
         if (rate := extract_pre_day16_attack_rate(cell)) is not None
@@ -468,6 +610,9 @@ def evaluate_crew_exemption_window(
         "out_of_range_seeds": activation["out_of_range_seeds"],
         "regime": regime,
         "pre_day16_attack_rate_median": attack_median,
+        "founder_pre_day16_attack_rate_median": founder_sat["founder_median"],
+        "founder_pre_day16_gt_025_prob": founder_sat["founder_gt_025_prob"],
+        "founder_pre_day16_saturation": founder_sat,
         "n_missing_pre_day16_attack_rate": n_missing_attack_rate,
         "regime_evidence_missing": regime_evidence_missing,
         "assignment_gate": assignment,
@@ -978,11 +1123,14 @@ def evaluate_t4_founder_class(
         and lo <= pooled <= hi
     )
     evaluable = bool(primary and n_founder > 0 and founder_positive > 0)
+    founders_only = [cell for cell in cells if _is_founder(cell)]
     return {
         "target_range": [lo, hi],
         "through_day": int(through_day),
         "primary": bool(primary),
         "evaluable": evaluable,
+        "pooled_in_band_removed": True,
+        "pooled_diagnostic_only": True,
         "founder_class_median": median,
         "founder_class_pooled_specimen_weighted": pooled,
         "n_founder": n_founder,
@@ -992,6 +1140,9 @@ def evaluate_t4_founder_class(
         "all_cell_mean_diagnostic": _mean(all_shares),
         "all_cell_median_diagnostic": _median(all_shares),
         "n_all_cells_with_positive_specimens": len(all_shares),
+        "role_stratified_day31": aggregate_role_stratified_day31(
+            founders_only, through_day=through_day,
+        ),
         "gating_rule": (
             "founder_class_median_and_pooled_specimen_weighted_both_in_"
             f"[{lo},{hi}]"
@@ -1420,18 +1571,21 @@ def summarize_epidemic_outcomes(
         primary=crew_window["regime"] == "unsaturated",
     )
     pre_d16_med = _median(pre_d16_vals)
-    pre_d16_lt_25 = (
-        bool(pre_d16_med < SATURATED_PRE_DAY16_ATTACK_RATE)
-        if pre_d16_med is not None
-        else None
-    )
+    founder_sat = evaluate_founder_pre_day16_saturation(cells)
     adv099_clause1 = {
         "arm_id": arm_id,
         "pre_day16_attack_rate_threshold": SATURATED_PRE_DAY16_ATTACK_RATE,
+        "founder_tail_prob_ceiling": FOUNDER_SATURATION_TAIL_PROB_CEILING,
+        "gate_basis": founder_sat["gate_basis"],
         "pre_day16_attack_rate_median": pre_d16_med,
-        "pre_day16_ar_lt_25pct": pre_d16_lt_25,
+        "founder_pre_day16_attack_rate_median": founder_sat["founder_median"],
+        "founder_pre_day16_p75": founder_sat["founder_p75"],
+        "founder_pre_day16_p90": founder_sat["founder_p90"],
+        "founder_pre_day16_gt_025_prob": founder_sat["founder_gt_025_prob"],
+        "pre_day16_ar_lt_25pct": founder_sat["founder_median_lt_025"],
+        "founder_tail_prob_le_20pct": founder_sat["founder_tail_prob_le_020"],
         "non_extinct": non_extinct,
-        "pass": bool(pre_d16_lt_25 is True and non_extinct),
+        "pass": bool(founder_sat["pass"] and non_extinct),
     }
     return {
         "arm_id": arm_id,
@@ -1466,6 +1620,7 @@ def summarize_epidemic_outcomes(
         "crew_exemption_regime": crew_window["regime"],
         "crew_exemption_ok": crew_window["ok"],
         "effective_susceptibility": _summarize_effective_susceptibility(cells),
+        "founder_pre_day16_saturation": founder_sat,
         "adv099_clause1_check": adv099_clause1,
     }
 
@@ -1512,19 +1667,27 @@ def evaluate_rung(
         share_range=crew_exempt_share_range,
         require_present=require_crew_exemption_window,
     )
+    founder_saturation = evaluate_founder_pre_day16_saturation(cells)
+    role_stratified_t4 = evaluate_role_stratified_t4_clinical_only(cells)
     t4_evaluation = evaluate_t4_founder_class(
         cells,
-        primary=crew_exemption["regime"] == "unsaturated",
+        primary=(
+            crew_exemption["regime"] == "unsaturated"
+            and not founder_saturation["saturated"]
+        ),
     )
     t4_evaluation["pre_day16_attack_rate_median"] = crew_exemption[
         "pre_day16_attack_rate_median"
     ]
+    t4_evaluation["founder_pre_day16_saturation"] = founder_saturation
     legs = _score_four_legs(medians, quota_met=quota_met)
     admissible = (
         quota_met
         and all(legs.values())
         and bool(kagoshima["balanced"])
         and bool(crew_exemption["ok"])
+        and not bool(founder_saturation["saturated"])
+        and bool(role_stratified_t4["clinical_only_enforced"])
     )
     return {
         "theta": float(theta),
@@ -1534,15 +1697,20 @@ def evaluate_rung(
         "founder_quota_met": quota_met,
         "legs": legs,
         "capture_gating_rule": "founder_median_and_pooled_ex_index_both_ge_0.67_unweighted_banned",
+        "pooled_in_band_removed": True,
+        "pooled_diagnostic_only": True,
         "admissible": admissible,
         "medians": medians,
         "kagoshima_balance": kagoshima,
         "crew_exemption_window": crew_exemption,
+        "founder_pre_day16_saturation": founder_saturation,
         "reporting_lag_sensitivity": compute_reporting_lag_sensitivity(cells),
         "t4_evaluation": t4_evaluation,
+        "role_stratified_t4_clinical_only": role_stratified_t4,
         "t4_diagnostics": _aggregate_t4_diagnostics(founders),
-        "role_stratified_day31": aggregate_role_stratified_day31(founders),
+        "role_stratified_day31": role_stratified_t4["role_stratified_day31"],
         "realized_generation_time_d0_15": aggregate_realized_generation_time(founders),
+        "cohort_forward_gt": aggregate_cohort_forward_generation_time(founders),
         "provenance_audit": _aggregate_provenance_audit(cells),
         "grandplaza_hvac_enforcement_audit": _aggregate_grandplaza_hvac_audit(cells),
         "epidemic_outcomes": summarize_epidemic_outcomes(cells, arm_id=arm_id),
@@ -1979,6 +2147,13 @@ def evaluate_dp_union_04(
         "campaign_id": "DP-UNION-04",
         "primary_arm_id": primary_arm_id,
         "scored_legs": list(SCORED_LEGS),
+        "pooled_in_band_removed": True,
+        "pooled_diagnostic_only": True,
+        "founder_saturation_gate": {
+            "ceiling": SATURATED_PRE_DAY16_ATTACK_RATE,
+            "tail_prob_ceiling": FOUNDER_SATURATION_TAIL_PROB_CEILING,
+            "rule": "founder_median < 0.25 and P(pre_day16_ar > 0.25 | founder) <= 0.20",
+        },
         "constants_evidence": compute_live_covid_constants(),
         "operational_network_telemetry": aggregate_operational_network_telemetry(
             all_evaluated_cells

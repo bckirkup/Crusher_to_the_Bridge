@@ -66,7 +66,11 @@ from campaigns.covid.regime13_clinical_only_bridge_v1.runner import (  # noqa: E
     validate_regime13_design_constants,
 )
 from crusher_labs.canonical_json import strict_json_loads  # noqa: E402
+from campaigns.covid.dp_union_04.readout import (  # noqa: E402
+    FOUNDER_SATURATION_TAIL_PROB_CEILING,
+)
 from crusher_labs.onset_record_linkage import ONSET_RECORD_LINKAGE_SCHEMA  # noqa: E402
+from picard_framework.analysis.generation_time import is_founder_cell  # noqa: E402
 
 DEFAULT_REGIME13_CAMPAIGN_REL = "campaigns/covid/regime13_clinical_only_bridge_v1/campaign.json"
 VALIDATION_SCHEMA = "crusher/covid-regime13-clinical-only-bridge-validation/v1"
@@ -571,16 +575,61 @@ def validate_directory(
         for row in by_key.values()
         if (rate := _pre_day16_attack_rate(row)) is not None
     ]
+    founder_pre_day16_rates = [
+        rate
+        for row in by_key.values()
+        if is_founder_cell(row) and (rate := _pre_day16_attack_rate(row)) is not None
+    ]
     sat_median = statistics.median(pre_day16_rates) if pre_day16_rates else None
     sat_tail = sum(1 for r in pre_day16_rates if r > SATURATION_PRE_DAY16_AR_CEILING)
-    if (
-        not effective_allow_short
-        and sat_median is not None
-        and sat_median > SATURATION_PRE_DAY16_AR_CEILING
-    ):
-        errors.append(
-            f"cohort median pre-Day-16 attack rate {sat_median:.6f} > {SATURATION_PRE_DAY16_AR_CEILING}",
+    founder_sat_median = (
+        statistics.median(founder_pre_day16_rates) if founder_pre_day16_rates else None
+    )
+    founder_sat_tail = sum(
+        1 for r in founder_pre_day16_rates if r > SATURATION_PRE_DAY16_AR_CEILING
+    )
+    founder_sat_tail_prob = (
+        float(founder_sat_tail / len(founder_pre_day16_rates))
+        if founder_pre_day16_rates
+        else None
+    )
+    founder_sat_pass = (
+        bool(
+            founder_sat_median is not None
+            and founder_sat_median < SATURATION_PRE_DAY16_AR_CEILING
+            and founder_sat_tail_prob is not None
+            and founder_sat_tail_prob <= FOUNDER_SATURATION_TAIL_PROB_CEILING
         )
+        if founder_pre_day16_rates
+        else (
+            bool(sat_median <= SATURATION_PRE_DAY16_AR_CEILING)
+            if sat_median is not None
+            else True
+        )
+    )
+    if not effective_allow_short:
+        if founder_pre_day16_rates:
+            if (
+                founder_sat_median is not None
+                and founder_sat_median >= SATURATION_PRE_DAY16_AR_CEILING
+            ):
+                errors.append(
+                    f"founder median pre-Day-16 attack rate {founder_sat_median:.6f} >= "
+                    f"{SATURATION_PRE_DAY16_AR_CEILING} (ADV-152)",
+                )
+            if (
+                founder_sat_tail_prob is not None
+                and founder_sat_tail_prob > FOUNDER_SATURATION_TAIL_PROB_CEILING
+            ):
+                errors.append(
+                    f"founder pre-Day-16 saturation tail P(> {SATURATION_PRE_DAY16_AR_CEILING} | founder) = "
+                    f"{founder_sat_tail_prob:.4f} ({founder_sat_tail}/{len(founder_pre_day16_rates)}) "
+                    f"> {FOUNDER_SATURATION_TAIL_PROB_CEILING} (ADV-152)",
+                )
+        elif sat_median is not None and sat_median > SATURATION_PRE_DAY16_AR_CEILING:
+            errors.append(
+                f"cohort median pre-Day-16 attack rate {sat_median:.6f} > {SATURATION_PRE_DAY16_AR_CEILING}",
+            )
     return {
         "schema": VALIDATION_SCHEMA,
         "campaign_id": CAMPAIGN_ID,
@@ -596,6 +645,12 @@ def validate_directory(
         "regime13_design_sha256": design_sha,
         "saturation_pre_day16_median": sat_median,
         "saturation_upper_tail_count": sat_tail,
+        "founder_saturation_n_founders": len(founder_pre_day16_rates),
+        "founder_saturation_pre_day16_median": founder_sat_median,
+        "founder_saturation_gt_025_count": founder_sat_tail,
+        "founder_saturation_gt_025_prob": founder_sat_tail_prob,
+        "founder_saturation_tail_prob_ceiling": FOUNDER_SATURATION_TAIL_PROB_CEILING,
+        "founder_saturation_pass": founder_sat_pass,
         **cohort_evidence,
     }
 

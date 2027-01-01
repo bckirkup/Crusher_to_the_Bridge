@@ -130,7 +130,10 @@ def test_ambient_off_fails_closed() -> None:
 
 def test_exchange_map_grows_with_opening_exchange() -> None:
     on = [_map("ambient_on", q) for q in (0.0, 50.0, 200.0)]
-    assert on[0] == {"Cabin": 2.0, ZONE: 3.0}
+    assert on[0] == {
+        "Cabin": pytest.approx(4.0 * 0.5 * 0.2),
+        ZONE: pytest.approx(6.0 * 0.5 * 0.2),
+    }
     gaps = [on_map[ZONE] - on[0][ZONE] for on_map in on]
     assert gaps == sorted(gaps)
     assert gaps[0] == pytest.approx(0.0)

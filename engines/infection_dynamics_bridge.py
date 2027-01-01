@@ -2575,6 +2575,17 @@ class KorkinAgent:
                     else self.get_chronic_recovery_day(pid, base_recovery_day)
                 ),
             }
+            # ADV-154 / ADV-136: export onset/virtual-onset and viral-load copula
+            # fields when present so ct_coupled_probit indexes the true swab day.
+            for opt_key in (
+                "incubation_days",
+                "onset_time_infected",
+                "emission_shape_occurrence",
+                "emission_shape_seed",
+                "shedding_multiplier",
+            ):
+                if opt_key in inf and inf[opt_key] is not None:
+                    pathogen_states[pid][opt_key] = inf[opt_key]
 
         result = {
             "agent_id": self.agent_id,
