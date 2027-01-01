@@ -387,6 +387,49 @@ def test_archived_row_complement_controls_renewal_importance_weights(
         reducer.build_renewal_boarding_report(mixed_rows, [], n_bootstrap=20)
 
 
+@pytest.mark.parametrize(
+    ("campaign_dir", "suffix", "artifact_name", "report_name"),
+    (
+        (V1_DIR, "v1_preflight", "r1noro_cell_{index:03d}.json", "regime1_noro_exploratory_evaluation.json"),
+        (V2_DIR, "v2_preflight", "r1norov2_cell_{index:03d}.json", "regime1_option_a_renewal_v2_evaluation.json"),
+    ),
+)
+def test_mixed_complement_preflight_preserves_existing_report(
+    tmp_path: Path,
+    campaign_dir: Path,
+    suffix: str,
+    artifact_name: str,
+    report_name: str,
+) -> None:
+    reducer = _load_campaign_module(campaign_dir, "reduce.py", f"test_reducer_{suffix}")
+    input_dir = tmp_path / "input"
+    output_dir = tmp_path / "output"
+    input_dir.mkdir()
+    output_dir.mkdir()
+    for index, n_pax in enumerate((1340, 1350)):
+        payload = {
+            "matrix_index": index,
+            "row": {
+                "cohort_type": "renewal_boarding_primary",
+                "hull_label": "classic_cruise_1900",
+                "stratum": "sym_founder_present",
+                "n_pax": n_pax,
+                "n_crew": 560,
+            },
+        }
+        (input_dir / artifact_name.format(index=index)).write_text(
+            json.dumps(payload),
+            encoding="utf-8",
+        )
+    report_path = output_dir / report_name
+    report_path.write_text("prior report\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="mix complements"):
+        reducer.reduce_directory(input_dir, output_dir, n_bootstrap=20)
+
+    assert report_path.read_text(encoding="utf-8") == "prior report\n"
+
+
 def test_zero_epoch_probes_replay_selected_seeds_deterministically() -> None:
     generator = _load_v2_module("generate_seed_bank.py", "seed_probe_determinism")
     bundle = _load_json(V2_DIR / "seed_bank.json")

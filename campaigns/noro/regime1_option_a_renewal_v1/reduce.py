@@ -349,6 +349,21 @@ def _boarding_analytic_for_rows(
     return probe.analytic_stratum_probabilities()
 
 
+def _preflight_boarding_complements(rows: list[dict[str, Any]]) -> None:
+    boarding_rows = [
+        row for row in rows
+        if str(row.get("cohort_type") or "") in (
+            "renewal_boarding_primary", "renewal_boarding_null",
+        )
+    ]
+    for hull in _design.HULLS:
+        hull_label = str(hull["hull_label"])
+        _boarding_analytic_for_rows(
+            hull_label,
+            [row for row in boarding_rows if str(row.get("hull_label")) == hull_label],
+        )
+
+
 def _boarding_hull_metrics(
     hull_label: str,
     hull_rows: list[dict[str, Any]],
@@ -457,6 +472,10 @@ def reduce_directory(
     allow_short_epochs: bool = False,
     n_bootstrap: int = 2000,
 ) -> dict[str, Any]:
+    cells = _impl.load_artifacts(input_dir)
+    ordered_indices = sorted(cells)
+    rows = [dict(cells[idx]["row"]) for idx in ordered_indices]
+    _preflight_boarding_complements(rows)
     report = _impl.reduce_directory(
         input_dir,
         out_dir,
@@ -464,9 +483,6 @@ def reduce_directory(
         allow_short_epochs=allow_short_epochs,
         n_bootstrap=n_bootstrap,
     )
-    cells = _impl.load_artifacts(input_dir)
-    ordered_indices = sorted(cells)
-    rows = [dict(cells[idx]["row"]) for idx in ordered_indices]
     diags = [dict(cells[idx].get("diagnostics") or {}) for idx in ordered_indices]
     parity_checks = [
         check_route_accounting_parity(
