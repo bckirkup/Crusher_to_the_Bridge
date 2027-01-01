@@ -72,7 +72,7 @@ def _dp04_cell(
         "crew_berthing_conserved": True,
         "mixed_status_cabins": 0,
         "pre_day16_attack_rate": float(pre_day16_ar),
-        "campaign_parameters": {"subclinical_predicate_mode": subclinical_mode},
+        "arm_controls": {"subclinical_predicate_mode": subclinical_mode},
         "campaign_specimen_log": (
             [
                 {"agent_id": 1000 + i, "role": "passenger", "day": 25, "epoch": 600, "positive": True, "wave": "pax_sweep", "currently_symptomatic_at_specimen": False, "subclinical_at_specimen": (i < 16)}

@@ -488,6 +488,9 @@ def _extract_subclinical_predicate_mode(cell: Mapping[str, Any]) -> str | None:
         controls = witness.get("realized_arm_controls")
         if isinstance(controls, Mapping) and controls.get("subclinical_predicate_mode"):
             return str(controls["subclinical_predicate_mode"])
+    arm_controls = cell.get("arm_controls")
+    if isinstance(arm_controls, Mapping) and arm_controls.get("subclinical_predicate_mode"):
+        return str(arm_controls["subclinical_predicate_mode"])
     obs = cell.get("observation_provenance")
     if isinstance(obs, Mapping) and obs.get("subclinical_predicate_mode"):
         return str(obs["subclinical_predicate_mode"])
