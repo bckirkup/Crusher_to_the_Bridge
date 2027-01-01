@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "irreducible_model_limits_register.schema.json",
+  "title": "Irreducible Model-Limits Register (Strategy Playbook v3 / ADV-155 / Gate B-6)",
+  "description": "Versioned, fail-closed schema for docs/irreducible_model_limits_register.md enforcing all five mandatory fields per active or historical irreducible model-limit waiver entry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "register_id",
+    "governance_basis",
+    "active_waivers"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "register_id": {
+      "const": "irreducible_model_limits_register"
+    },
+    "governance_basis": {
+      "type": "string",
+      "minLength": 1
+    },
+    "active_waivers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/waiver_entry"
+      }
+    }
+  },
+  "$defs": {
+    "waiver_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "waiver_id",
+        "pathogen_id",
+        "status",
+        "quantified_residual_and_anchor_scope",
+        "non_tautological_mechanistic_attribution",
+        "falsification_and_non_escalation_bound",
+        "external_and_public_health_disclosure_clause",
+        "owner_adjudication_and_provenance_pin"
+      ],
+      "properties": {
+        "waiver_id": {
+          "type": "string",
+          "pattern": "^IML-[A-Z0-9][A-Z0-9_-]{2,47}$"
+        },
+        "pathogen_id": {
+          "type": "string",
+          "enum": [
+            "norwalk_gi",
+            "sars_cov2_resp",
+            "influenza_a"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "gated_hold",
+            "revoked",
+            "superseded"
+          ]
+        },
+        "quantified_residual_and_anchor_scope": {
+          "$ref": "#/$defs/quantified_residual_and_anchor_scope"
+        },
+        "non_tautological_mechanistic_attribution": {
+          "$ref": "#/$defs/non_tautological_mechanistic_attribution"
+        },
+        "falsification_and_non_escalation_bound": {
+          "$ref": "#/$defs/falsification_and_non_escalation_bound"
+        },
+        "external_and_public_health_disclosure_clause": {
+          "$ref": "#/$defs/external_and_public_health_disclosure_clause"
+        },
+        "owner_adjudication_and_provenance_pin": {
+          "$ref": "#/$defs/owner_adjudication_and_provenance_pin"
+        }
+      }
+    },
+    "quantified_residual_and_anchor_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operational_metric",
+        "empirical_anchor_interval",
+        "observed_across_rungs",
+        "pax_crew_stratification"
+      ],
+      "properties": {
+        "operational_metric": {
+          "type": "string",
+          "minLength": 3
+        },
+        "empirical_anchor_interval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "anchor_id",
+            "lower",
+            "upper",
+            "units_or_scale",
+            "citation"
+          ],
+          "properties": {
+            "anchor_id": {
+              "type": "string",
+              "minLength": 2
+            },
+            "lower": {
+              "type": "number"
+            },
+            "upper": {
+              "type": "number"
+            },
+            "units_or_scale": {
+              "type": "string",
+              "minLength": 1
+            },
+            "citation": {
+              "type": "string",
+              "minLength": 3
+            }
+          }
+        },
+        "observed_across_rungs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "median",
+            "iqr",
+            "tail_summary",
+            "rungs_evaluated"
+          ],
+          "properties": {
+            "median": {
+              "type": "number"
+            },
+            "iqr": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            },
+            "tail_summary": {
+              "type": "string",
+              "minLength": 3
+            },
+            "rungs_evaluated": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          }
+        },
+        "pax_crew_stratification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "passengers",
+            "crew"
+          ],
+          "properties": {
+            "passengers": {
+              "type": "string",
+              "minLength": 3
+            },
+            "crew": {
+              "type": "string",
+              "minLength": 3
+            }
+          }
+        }
+      }
+    },
+    "non_tautological_mechanistic_attribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mechanism_statement",
+        "structural_cause_category",
+        "falsified_alternative_hypotheses",
+        "tautology_audit_confirmed"
+      ],
+      "properties": {
+        "mechanism_statement": {
+          "type": "string",
+          "minLength": 20
+        },
+        "structural_cause_category": {
+          "type": "string",
+          "minLength": 3
+        },
+        "falsified_alternative_hypotheses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 5
+          }
+        },
+        "tautology_audit_confirmed": {
+          "const": true
+        }
+      }
+    },
+    "falsification_and_non_escalation_bound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric_name",
+        "ceiling_value",
+        "comparison_operator",
+        "breach_action",
+        "gated_hold_retrigger_action",
+        "monitoring_cadence"
+      ],
+      "properties": {
+        "metric_name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "ceiling_value": {
+          "type": "number"
+        },
+        "comparison_operator": {
+          "type": "string",
+          "enum": [
+            "<=",
+            "<",
+            ">=",
+            ">",
+            "abs_diff_<="
+          ]
+        },
+        "breach_action": {
+          "const": "automatic_gated_hold"
+        },
+        "gated_hold_retrigger_action": {
+          "type": "string",
+          "minLength": 10
+        },
+        "monitoring_cadence": {
+          "type": "string",
+          "minLength": 3
+        }
+      }
+    },
+    "external_and_public_health_disclosure_clause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "disclosure_text",
+        "prohibited_claims",
+        "required_surfaces"
+      ],
+      "properties": {
+        "disclosure_text": {
+          "type": "string",
+          "minLength": 20
+        },
+        "prohibited_claims": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 5
+          }
+        },
+        "required_surfaces": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 3
+          }
+        }
+      }
+    },
+    "owner_adjudication_and_provenance_pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner_name",
+        "adjudication_date_utc",
+        "commit_sha",
+        "campaign_receipt_sha256",
+        "linked_adv_ids"
+      ],
+      "properties": {
+        "owner_name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "adjudication_date_utc": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "campaign_receipt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "linked_adv_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^ADV-[0-9]+$"
+          }
+        }
+      }
+    }
+  }
+}

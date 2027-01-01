@@ -20,8 +20,10 @@ import argparse
 import base64
 import hashlib
 import importlib.util
+import inspect
 import json
 import os
+import re
 import subprocess  # noqa: S404 - fixed argv, no shell
 import sys
 from datetime import datetime, timezone
@@ -40,6 +42,18 @@ _BUCKET_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789.-")
 _KEY_CHARS = set(
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/-",
 )
+
+FAST_SKIP_PROVENANCE_KEYS: tuple[str, ...] = (
+    "image_digest",
+    "engine_git_sha",
+    "runtime_tree_sha256",
+    "design_sha256",
+)
+_IMAGE_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+_GIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+_ALL_ZERO_SHA40 = "0" * 40
+_ALL_ZERO_SHA64 = "0" * 64
 
 
 def _s3_uri(raw: str) -> tuple[str, str]:
@@ -77,10 +91,37 @@ def _array_index(explicit: int | None = None) -> int:
         raise SystemExit("AWS_BATCH_JOB_ARRAY_INDEX must be an integer") from exc
 
 
-def _already_uploaded(client: Any, bucket: str, key: str) -> bool:
-    """Whether this cell's dump is already in S3 (retry -> done, not redo)."""
+def _normalize_image_digest(raw: Any) -> str | None:
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if "@" in text:
+        text = text.rsplit("@", 1)[1].strip()
+    return text if _IMAGE_DIGEST_RE.fullmatch(text) else None
+
+
+def _normalize_git_sha(raw: Any) -> str | None:
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip().lower()
+    if not text or text == "unknown" or text == _ALL_ZERO_SHA40:
+        return None
+    return text if _GIT_SHA_RE.fullmatch(text) else None
+
+
+def _normalize_hex64(raw: Any) -> str | None:
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip().lower()
+    if not text or text == "unknown" or text == _ALL_ZERO_SHA64:
+        return None
+    return text if _HEX64_RE.fullmatch(text) else None
+
+
+def _head_existing_object(client: Any, bucket: str, key: str) -> dict[str, Any] | None:
+    """Return S3 HeadObject response dict if object exists, else None on 404."""
     try:
-        client.head_object(Bucket=bucket, Key=key)
+        response = client.head_object(Bucket=bucket, Key=key)
     except Exception as exc:  # noqa: BLE001 - boto3 raises per-client classes
         response = getattr(exc, "response", {}) or {}
         status = response.get("ResponseMetadata", {}).get("HTTPStatusCode")
@@ -91,8 +132,208 @@ def _already_uploaded(client: Any, bucket: str, key: str) -> bool:
             ) from exc
         if status not in (404, None):
             raise
+        return None
+    return response if isinstance(response, dict) else {}
+
+
+def _resolve_aliased_field(
+    source: dict[str, Any],
+    canonical: str,
+    aliases: tuple[str, ...],
+    label: str,
+) -> tuple[str | None, list[str]]:
+    values: list[tuple[str, str]] = []
+    for key in (canonical, *aliases):
+        raw = source.get(key)
+        if isinstance(raw, str) and raw.strip():
+            values.append((key, raw.strip()))
+    if not values:
+        return None, []
+    distinct = {val for _, val in values}
+    if len(distinct) > 1:
+        detail = ", ".join(f"{k}={v!r}" for k, v in values)
+        return values[0][1], [f"conflicting {label} values for {canonical!r}: {detail}"]
+    return values[0][1], []
+
+
+def _extract_s3_metadata_provenance(
+    head_response: dict[str, Any],
+) -> tuple[dict[str, str | None], list[str]]:
+    raw_meta = head_response.get("Metadata")
+    norm: dict[str, str] = {}
+    if isinstance(raw_meta, dict):
+        for k, v in raw_meta.items():
+            if isinstance(k, str) and isinstance(v, str) and v.strip():
+                clean_k = k.strip().lower().removeprefix("x-amz-meta-").replace("-", "_")
+                norm[clean_k] = v.strip()
+    alias_map = (
+        ("image_digest", ("campaign_image_digest",)),
+        ("engine_git_sha", ()),
+        ("runtime_tree_sha256", ("engine_tree_sha256",)),
+        ("design_sha256", ()),
+    )
+    extracted: dict[str, str | None] = {}
+    errors: list[str] = []
+    for canonical, aliases in alias_map:
+        val, errs = _resolve_aliased_field(norm, canonical, aliases, "S3 metadata")
+        extracted[canonical] = val
+        errors.extend(errs)
+    return extracted, errors
+
+
+def _read_s3_body_bytes(response: Any) -> bytes:
+    body = response.get("Body") if isinstance(response, dict) else None
+    if body is None:
+        raise ValueError("S3 GetObject response missing Body")
+    raw = body.read() if hasattr(body, "read") else body
+    if isinstance(raw, str):
+        return raw.encode("utf-8")
+    if isinstance(raw, (bytes, bytearray)):
+        return bytes(raw)
+    raise ValueError(f"unsupported S3 Body type: {type(raw).__name__}")
+
+
+def _extract_json_design_sha256(payload: dict[str, Any], ep: dict[str, Any]) -> tuple[str | None, list[str]]:
+    candidates: dict[str, Any] = {}
+    if isinstance(ep.get("design_sha256"), str):
+        candidates["execution_provenance.design_sha256"] = ep["design_sha256"]
+    if isinstance(payload.get("design_sha256"), str):
+        candidates["design_sha256"] = payload["design_sha256"]
+    pf = payload.get("platform_fidelity")
+    if isinstance(pf, dict) and isinstance(pf.get("input_hashes"), dict):
+        nested = pf["input_hashes"].get("design_sha256")
+        if isinstance(nested, str):
+            candidates["platform_fidelity.input_hashes.design_sha256"] = nested
+    keys = tuple(candidates)
+    if not keys:
+        return None, []
+    return _resolve_aliased_field(candidates, keys[0], keys[1:], "JSON body")
+
+
+def _extract_json_body_provenance(
+    client: Any,
+    bucket: str,
+    key: str,
+) -> tuple[dict[str, str | None], list[str]]:
+    try:
+        raw_bytes = _read_s3_body_bytes(client.get_object(Bucket=bucket, Key=key))
+        payload = json.loads(raw_bytes.decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001 - fail closed on unreadable/corrupt object
+        return dict.fromkeys(FAST_SKIP_PROVENANCE_KEYS), [
+            f"failed to read JSON completion marker provenance from s3://{bucket}/{key}: {exc}",
+        ]
+    if not isinstance(payload, dict):
+        return dict.fromkeys(FAST_SKIP_PROVENANCE_KEYS), [
+            f"JSON completion marker s3://{bucket}/{key} is not a JSON object",
+        ]
+    ep = payload.get("execution_provenance")
+    ep_map = ep if isinstance(ep, dict) else {}
+    extracted: dict[str, str | None] = {}
+    errors: list[str] = []
+    for canonical, aliases in (
+        ("image_digest", ("campaign_image_digest",)),
+        ("engine_git_sha", ()),
+        ("runtime_tree_sha256", ("engine_tree_sha256",)),
+    ):
+        val, errs = _resolve_aliased_field(ep_map, canonical, aliases, "JSON execution_provenance")
+        extracted[canonical] = val
+        errors.extend(errs)
+    design_val, design_errs = _extract_json_design_sha256(payload, ep_map)
+    extracted["design_sha256"] = design_val
+    errors.extend(design_errs)
+    return extracted, errors
+
+
+def _merge_remote_provenance(
+    meta_prov: dict[str, str | None],
+    body_prov: dict[str, str | None],
+) -> tuple[dict[str, str | None], list[str]]:
+    merged = dict(meta_prov)
+    errors: list[str] = []
+    for field in FAST_SKIP_PROVENANCE_KEYS:
+        m_val = meta_prov.get(field)
+        b_val = body_prov.get(field)
+        if m_val and b_val and m_val != b_val:
+            errors.append(
+                f"remote provenance conflict on {field!r}: S3 Metadata={m_val!r} != JSON body={b_val!r}",
+            )
+        elif not m_val and b_val:
+            merged[field] = b_val
+    return merged, errors
+
+
+def verify_fast_skip_provenance(
+    client: Any,
+    bucket: str,
+    key: str,
+    head_response: dict[str, Any],
+    expected: dict[str, str | None],
+) -> list[str]:
+    """Assert exact 4-field provenance parity before honoring an S3 fast-skip (ADV-156 / Gate B-7)."""
+    remote, errors = _extract_s3_metadata_provenance(head_response)
+    missing_in_meta = any(not remote.get(field) for field in FAST_SKIP_PROVENANCE_KEYS)
+    if missing_in_meta and key.endswith(".json") and hasattr(client, "get_object"):
+        body_prov, body_errs = _extract_json_body_provenance(client, bucket, key)
+        errors.extend(body_errs)
+        remote, merge_errs = _merge_remote_provenance(remote, body_prov)
+        errors.extend(merge_errs)
+
+    for field in FAST_SKIP_PROVENANCE_KEYS:
+        exp_val = expected.get(field)
+        rem_val = remote.get(field)
+        if not exp_val:
+            errors.append(f"missing expected runtime provenance {field!r}")
+        elif not rem_val:
+            errors.append(f"missing remote S3 provenance metadata {field!r}")
+        elif rem_val != exp_val:
+            errors.append(
+                f"provenance mismatch on {field!r}: remote={rem_val!r} != expected={exp_val!r}",
+            )
+    return errors
+
+
+def _already_uploaded(
+    client: Any,
+    bucket: str,
+    key: str,
+    expected_provenance: dict[str, str | None] | None = None,
+) -> bool:
+    """Verify exact 4-field provenance parity before honoring an existing S3 completion marker (ADV-156)."""
+    head_response = _head_existing_object(client, bucket, key)
+    if head_response is None:
         return False
+    if expected_provenance is None:
+        raise SystemExit(
+            f"ADV-156 fast-skip provenance verification failed for s3://{bucket}/{key}: "
+            "expected_provenance is required before honoring an S3 fast-skip",
+        )
+    errors = verify_fast_skip_provenance(client, bucket, key, head_response, expected_provenance)
+    if errors:
+        raise SystemExit(
+            f"ADV-156 fast-skip provenance verification failed for s3://{bucket}/{key}: "
+            + "; ".join(errors),
+        )
     return True
+
+
+def _upload_file_accepts_extra_args(upload_fn: Any) -> bool:
+    try:
+        params = inspect.signature(upload_fn).parameters
+    except (TypeError, ValueError):
+        return True
+    if "ExtraArgs" in params:
+        return True
+    return any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+
+
+def _s3_upload_metadata(provenance: dict[str, str | None] | None) -> dict[str, str]:
+    if not provenance:
+        return {}
+    return {
+        field: value
+        for field in FAST_SKIP_PROVENANCE_KEYS
+        if isinstance((value := provenance.get(field)), str) and value.strip()
+    }
 
 
 def _upload_paths(
@@ -100,12 +341,23 @@ def _upload_paths(
     bucket: str,
     key_prefix: str,
     paths: list[Path],
+    *,
+    metadata: dict[str, str] | None = None,
 ) -> None:
     """Upload existing local artifacts under ``key_prefix`` (trailing slash OK)."""
     prefix = key_prefix if key_prefix.endswith("/") else f"{key_prefix}/"
+    use_extra = bool(metadata) and _upload_file_accepts_extra_args(client.upload_file)
     for path in paths:
         upload_key = f"{prefix}{path.name}"
-        client.upload_file(str(path), bucket, upload_key)
+        if use_extra:
+            client.upload_file(
+                str(path),
+                bucket,
+                upload_key,
+                ExtraArgs={"Metadata": dict(metadata or {})},
+            )
+        else:
+            client.upload_file(str(path), bucket, upload_key)
         print(f"UPLOADED {path} -> s3://{bucket}/{upload_key}")
 
 
@@ -182,7 +434,91 @@ def _engine_tree_sha256() -> str | None:
         value = stamped.read_text(encoding="ascii").strip()
     except OSError:
         value = ""
-    return value or os.environ.get("ENGINE_TREE_SHA256")
+    return value or os.environ.get("RUNTIME_TREE_SHA256") or os.environ.get("ENGINE_TREE_SHA256")
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _resolve_repo_candidate(raw_path: str) -> Path:
+    candidate = Path(raw_path)
+    return candidate if candidate.is_absolute() else (_REPO_ROOT / candidate)
+
+
+def _extract_argv_design_path(command: list[str] | None) -> str | None:
+    """Return the explicit ``--design`` path from a resolved worker argv, if any."""
+    if not command:
+        return None
+    for idx, token in enumerate(command):
+        if token == "--design" and idx + 1 < len(command):
+            val = command[idx + 1].strip()
+            return val or None
+        if token.startswith("--design="):
+            val = token.split("=", 1)[1].strip()
+            return val or None
+    return None
+
+
+def _resolve_design_sha256(
+    directory: Path,
+    spec: dict[str, Any],
+    block: dict[str, Any],
+    *,
+    manifest: str | None = None,
+    command: list[str] | None = None,
+) -> str | None:
+    """Resolve deterministic SHA-256 of the active campaign design/manifest contract."""
+    env_raw = os.environ.get("CAMPAIGN_DESIGN_SHA256")
+    if env_raw is not None and env_raw.strip():
+        return _normalize_hex64(env_raw)
+    spec_sha = spec.get("design_sha256")
+    if spec_sha is not None:
+        return _normalize_hex64(spec_sha)
+
+    argv_design = _extract_argv_design_path(command)
+    block_args = block.get("args") if isinstance(block.get("args"), dict) else {}
+    for explicit in (
+        argv_design,
+        block_args.get("design"),
+        spec.get("design"),
+        spec.get("readout_design"),
+    ):
+        if isinstance(explicit, str) and explicit.strip():
+            resolved = _resolve_repo_candidate(explicit.strip())
+            return _sha256_file(resolved) if resolved.is_file() else None
+
+    fallbacks: list[Path] = [directory / "design.json", directory / "design.py"]
+    if isinstance(manifest, str) and manifest.strip():
+        fallbacks.append(_resolve_repo_candidate(manifest.strip()))
+    fallbacks.append(directory / "campaign.json")
+    for candidate in fallbacks:
+        if candidate.is_file():
+            return _sha256_file(candidate)
+    return None
+
+
+def _expected_fast_skip_provenance(
+    directory: Path,
+    spec: dict[str, Any],
+    block: dict[str, Any],
+    *,
+    manifest: str | None = None,
+    command: list[str] | None = None,
+) -> dict[str, str | None]:
+    """Expected 4-field execution provenance required to honor an S3 fast-skip (ADV-156)."""
+    image_digest = (
+        _normalize_image_digest(os.environ.get("CAMPAIGN_IMAGE"))
+        or _normalize_image_digest(os.environ.get("CAMPAIGN_IMAGE_DIGEST"))
+    )
+    return {
+        "image_digest": image_digest,
+        "engine_git_sha": _normalize_git_sha(os.environ.get("ENGINE_GIT_SHA")),
+        "runtime_tree_sha256": _normalize_hex64(_engine_tree_sha256()),
+        "design_sha256": _resolve_design_sha256(
+            directory, spec, block, manifest=manifest, command=command,
+        ),
+    }
 
 
 def runtime_host_provenance(
@@ -208,21 +544,27 @@ def runtime_host_provenance(
     }
 
 
-def _runtime_execution_provenance(block: dict[str, Any]) -> dict[str, Any]:
-    """Execution identity available to the Batch entrypoint wrapper (ADV-046 / ADV-065)."""
+def _runtime_execution_provenance(
+    block: dict[str, Any],
+    *,
+    design_sha256: str | None = None,
+) -> dict[str, Any]:
+    """Execution identity available to the Batch entrypoint wrapper (ADV-046 / ADV-065 / ADV-156)."""
     from simulation_utils.execution_provenance import (
         batch_env_provenance,
         host_hardware_provenance,
     )
 
     image = os.environ.get("CAMPAIGN_IMAGE")
+    tree_sha = _engine_tree_sha256()
     canonical_args = json.dumps(
         block.get("args") or {}, sort_keys=True, separators=(",", ":"),
     )
     hardware = host_hardware_provenance()
-    return {
+    provenance: dict[str, Any] = {
         "engine_git_sha": os.environ.get("ENGINE_GIT_SHA"),
-        "engine_tree_sha256": _engine_tree_sha256(),
+        "engine_tree_sha256": tree_sha,
+        "runtime_tree_sha256": tree_sha,
         "overlay_tree_sha256": os.environ.get("OVERLAY_TREE_SHA256"),
         "overlay_unpinned": os.environ.get("ALLOW_UNPINNED_OVERLAY") == "1",
         "campaign_image": image,
@@ -244,6 +586,9 @@ def _runtime_execution_provenance(block: dict[str, Any]) -> dict[str, Any]:
             ).hexdigest(),
         },
     }
+    if design_sha256 is not None:
+        provenance["design_sha256"] = design_sha256
+    return provenance
 
 
 def _has_informative_hardware_value(value: Any) -> bool:
@@ -274,7 +619,10 @@ def _merge_execution_provenance(
 
 
 def _augment_json_artifact_provenance(
-    artifact: Path, block: dict[str, Any],
+    artifact: Path,
+    block: dict[str, Any],
+    *,
+    design_sha256: str | None = None,
 ) -> None:
     """Write wrapper provenance into a per-cell JSON artifact when possible."""
     if artifact.suffix != ".json":
@@ -285,15 +633,20 @@ def _augment_json_artifact_provenance(
         raise SystemExit(f"artifact {artifact} is not valid JSON") from exc
     if not isinstance(payload, dict):
         raise SystemExit(f"artifact {artifact} is not a JSON object")
-    _merge_execution_provenance(payload, _runtime_execution_provenance(block))
+    _merge_execution_provenance(
+        payload, _runtime_execution_provenance(block, design_sha256=design_sha256),
+    )
     artifact.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
 def _augment_json_artifacts(
-    artifacts: list[Path], block: dict[str, Any],
+    artifacts: list[Path],
+    block: dict[str, Any],
+    *,
+    design_sha256: str | None = None,
 ) -> None:
     for artifact in artifacts:
-        _augment_json_artifact_provenance(artifact, block)
+        _augment_json_artifact_provenance(artifact, block, design_sha256=design_sha256)
 
 
 def _load_entry_hook(directory: Path) -> Any:
@@ -483,6 +836,11 @@ def main(argv: list[str] | None = None) -> int:
     # mixed-attempt set under the success prefix.
     artifacts = [*extra_artifacts, artifact]
 
+    expected_provenance = _expected_fast_skip_provenance(
+        directory, spec, block, manifest=args.manifest, command=command,
+    )
+    design_sha256 = expected_provenance["design_sha256"]
+
     print(f"RUN {' '.join(command)}")
     if args.local:
         result = subprocess.run(command, check=False)
@@ -492,34 +850,35 @@ def main(argv: list[str] | None = None) -> int:
             return int(result.returncode)
         if missing:
             raise SystemExit(f"worker did not produce {missing}")
-        _augment_json_artifacts(artifacts, block)
+        _augment_json_artifacts(artifacts, block, design_sha256=design_sha256)
         print(f"LOCAL {artifact}")
         return 0
 
     block_prefix = f"{prefix}{args.block}/"
     key = f"{block_prefix}{artifact.name}"
-    if _already_uploaded(client, bucket, key):
-        print(f"SKIP {key} already uploaded")
+    if _already_uploaded(client, bucket, key, expected_provenance):
+        print(f"SKIP {key} already uploaded (provenance verified)")
         return 0
 
     result = subprocess.run(command, check=False)
     existing = [path for path in artifacts if path.is_file()]
     missing = [str(path) for path in artifacts if not path.is_file()]
+    upload_meta = _s3_upload_metadata(expected_provenance)
     if result.returncode != 0:
         # Fail-closed validators write reports before exiting nonzero. Publish
         # whatever exists under an attempt-specific failure prefix so operators
         # keep gate evidence, but never write the success completion marker.
         fail_prefix = _failure_upload_prefix(block_prefix)
-        _upload_paths(client, bucket, fail_prefix, existing)
+        _upload_paths(client, bucket, fail_prefix, existing, metadata=upload_meta)
         if missing:
             print(f"WARNING: worker failed and did not produce {missing}")
         return int(result.returncode)
     if missing:
         raise SystemExit(f"worker did not produce {missing}")
-    _augment_json_artifacts(artifacts, block)
+    _augment_json_artifacts(artifacts, block, design_sha256=design_sha256)
     # Completion marker was absent before the worker ran: upload every artifact
     # from this attempt unconditionally before writing the marker last.
-    _upload_paths(client, bucket, block_prefix, artifacts)
+    _upload_paths(client, bucket, block_prefix, artifacts, metadata=upload_meta)
     return 0
 
 
