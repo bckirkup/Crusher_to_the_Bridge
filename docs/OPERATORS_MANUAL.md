@@ -274,6 +274,13 @@ ship_graph:
 - `role_group` must be `"passenger"` or `"crew"`
 - `duty_zone` values are cross-referenced against `spatial_layout.json`
 
+**Platform crew manifests:** when the active platform carries
+`crew_manifest.json` and the run's class list is the exact shipped cruise
+default above, initialization substitutes the hull-specific manifest roster:
+exact class counts at full complement, or proportional class weights for a
+smaller smoke complement. Any custom `agent_classes` list is an explicit
+declaration and is never rewritten.
+
 To add a new class, append an entry to the `agent_classes` list.
 No code changes required.
 

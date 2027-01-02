@@ -25,7 +25,11 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from simulation_utils.paths import load_validated_json
+from simulation_utils.paths import (
+    load_validated_json,
+    validate_path_component,
+    validated_open,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = REPO_ROOT / "data" / "platforms"
@@ -101,6 +105,85 @@ DEFAULT_CRUISE_PASSENGER_SCHEMA: tuple[dict[str, Any], ...] = (
         "duty_zone": "",
     },
 )
+
+
+def _validated_manifest_row(
+    platform_id: str,
+    row: object,
+) -> tuple[str, str, int, str, str]:
+    """Validate one crew-manifest row and return its class fields."""
+    if not isinstance(row, Mapping):
+        raise ValueError(f"{platform_id}: crew_manifest rows must be objects")
+    class_id = str(row.get("class_id") or "").strip()
+    role_group = str(row.get("role_group") or "").strip()
+    count = row.get("count")
+    berth_zone = str(row.get("berth_zone") or "").strip()
+    duty_zone = str(row.get("duty_zone") or "").strip()
+    if not class_id:
+        raise ValueError(f"{platform_id}: crew_manifest row missing class_id")
+    if role_group not in {"passenger", "crew"}:
+        raise ValueError(
+            f"{platform_id}.{class_id}: role_group must be passenger or crew",
+        )
+    if isinstance(count, bool) or not isinstance(count, int) or count <= 0:
+        raise ValueError(
+            f"{platform_id}.{class_id}: count must be a positive integer",
+        )
+    if not berth_zone:
+        raise ValueError(f"{platform_id}.{class_id}: missing berth_zone")
+    return class_id, role_group, count, berth_zone, duty_zone
+
+
+def crew_manifest_roster(
+    platform_id: str,
+    num_agents: int,
+) -> tuple[int, int, list[dict[str, Any]]] | None:
+    """Build a hull-specific roster from ``crew_manifest.json`` when present.
+
+    Full-complement runs (``num_agents == manifest_total``) keep the manifest's
+    exact class counts. Smaller smoke runs keep ``num_agents`` and use the
+    manifest counts as fractional weights, so a naval hull never inherits the
+    cruise taxonomy's passenger/crew split or facility pins.
+    """
+    safe_id = validate_path_component(platform_id, label="platform_id")
+    manifest_path = PLATFORMS / safe_id / "crew_manifest.json"
+    if not manifest_path.is_file():
+        return None
+    with validated_open(
+        str(manifest_path), "r", allowed_roots=(str(PLATFORMS),), encoding="utf-8",
+    ) as fh:
+        document = json.load(fh)
+    rows = document.get("manifest") if isinstance(document, Mapping) else None
+    if not isinstance(rows, list) or not rows:
+        raise ValueError(f"{platform_id}: crew_manifest.json has no manifest rows")
+
+    validated = [_validated_manifest_row(platform_id, row) for row in rows]
+    class_ids = [row[0] for row in validated]
+    if len(class_ids) != len(set(class_ids)):
+        raise ValueError(f"{platform_id}: crew_manifest class_id values must be unique")
+    total = sum(row[2] for row in validated)
+    passengers_total = sum(row[2] for row in validated if row[1] == "passenger")
+    crew_total = total - passengers_total
+    exact = int(num_agents) == total
+
+    classes: list[dict[str, Any]] = []
+    for class_id, role_group, count, berth_zone, duty_zone in validated:
+        entry: dict[str, Any] = {
+            "class_id": class_id,
+            "role_group": role_group,
+            "fraction": count / total,
+            "home_zone_preference": berth_zone,
+            "free_zone_preference": "",
+            "duty_zone": duty_zone,
+        }
+        if exact:
+            entry["count"] = count
+        classes.append(entry)
+
+    if exact:
+        return passengers_total, crew_total, classes
+    passengers = int(int(num_agents) * passengers_total / total)
+    return passengers, int(num_agents) - passengers, classes
 
 
 def declaring_platforms() -> tuple[str, ...]:

@@ -18,6 +18,7 @@ from functools import lru_cache
 from typing import Any
 
 import numpy as np
+import yaml
 
 from crusher_labs.cost_ledger import (
     build_ledger_from_config,
@@ -98,9 +99,10 @@ from orchestrator_types import (
     ProtocolContext,
 )
 from simulation_utils import asset_defaults
-from simulation_utils.paths import load_validated_json, resolve_repo_path
+from simulation_utils.paths import load_validated_json, resolve_repo_path, validated_open
 from simulation_utils.platform_complement import (
     allocate_nominal_agent_classes,
+    crew_manifest_roster,
     nominal_complement_from_layout,
 )
 from telemetry_buffer.agent_axes import (
@@ -1046,6 +1048,44 @@ def _validate_passenger_fraction_override(
         )
 
 
+@lru_cache(maxsize=2)
+def _shipped_agent_classes_cached(config_path: str, mtime_ns: int, size: int) -> list[dict[str, Any]]:
+    del mtime_ns, size  # cache-busting file identity; the path is the payload
+    with validated_open(config_path, "r", allowed_roots=(REPO_ROOT,), encoding="utf-8") as fh:
+        shipped_cfg = yaml.safe_load(fh)
+    return copy.deepcopy((shipped_cfg.get("ship_graph") or {}).get("agent_classes") or [])
+
+
+def _shipped_agent_classes() -> list[dict[str, Any]]:
+    config_path = os.path.join(REPO_ROOT, "crusher_labs", "config.yaml")
+    stat = os.stat(config_path)
+    return copy.deepcopy(
+        _shipped_agent_classes_cached(config_path, stat.st_mtime_ns, stat.st_size),
+    )
+
+
+def _crew_manifest_resolution(
+    cfg: dict[str, Any],
+    num_agents: int,
+    agent_classes: list[dict[str, Any]] | None,
+) -> tuple[int, int, list[dict[str, Any]]] | None:
+    """Substitute a manifest-bearing hull's roster for the shipped cruise default.
+
+    Only an exact copy of the shipped ``config.yaml`` roster is replaced; any
+    custom class list remains an explicit declaration and keeps fail-closed
+    semantic validation. This is the default-roster compatibility path for
+    naval/GA-imported hulls whose facilities do not include cruise amenities
+    such as a passenger galley (ADV-160).
+    """
+    if not agent_classes or agent_classes != _shipped_agent_classes():
+        return None
+    layout = load_platform_layout_doc(cfg)
+    platform_id = str((layout or {}).get("platform") or "").strip()
+    if not platform_id:
+        return None
+    return crew_manifest_roster(platform_id, int(num_agents))
+
+
 def _resolve_nominal_role_allocation(
     cfg: dict[str, Any],
     num_agents: int,
@@ -1060,7 +1100,14 @@ def _resolve_nominal_role_allocation(
     (e.g. ``explorer_seas_06`` 3,245/1,183) cannot drift to 3,102/1,326.
     Explicit ``count`` declarations in ``agent_classes`` always retain precedence.
     Conflicting dead ``agent_roles.passenger_fraction`` overrides fail fast.
+    An exact shipped cruise-roster copy on a manifest-bearing non-cruise hull is
+    first replaced by that hull's ``crew_manifest.json`` roster; custom class
+    declarations retain precedence and are never rewritten.
     """
+    manifest_resolution = _crew_manifest_resolution(cfg, num_agents, agent_classes)
+    if manifest_resolution is not None:
+        return manifest_resolution
+
     layout = load_platform_layout_doc(cfg)
     nominal = nominal_complement_from_layout(layout)
     uses_nominal = (

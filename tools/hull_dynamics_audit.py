@@ -15,15 +15,14 @@ Check 6 — no-pathogen occupancy smoke. A 48-epoch voyage with zero
 infectives; per-epoch zone occupancy is observed from agent locations.
 Two arms per manifest-bearing hull:
 
-* ``default`` — the engine's shipped ``ship_graph.agent_classes`` taxonomy
-  (cruise hull classes: ``PC_``/``CC_`` home prefs, ``Medical_Center``/
-  ``Engine``/``Galley`` duty). This is what a naval hull sails with today —
-  substring prefs mostly miss naval zone ids and fall back to random
-  draws, which the smoke makes *visible*.
-* ``manifest`` — ``agent_classes`` generated from ``crew_manifest.json``
-  (each class pins ``home_zone_preference``/``duty_zone`` to the manifest's
-  exact zone ids). This is what the hull should sail like once the
-  manifest is wired.
+* ``default`` — the engine's shipped ``ship_graph.agent_classes`` input.
+  On current code, initialization substitutes ``crew_manifest.json`` for
+  that exact default roster on manifest-bearing hulls, so this arm is the
+  automatic-wiring regression control rather than the historical scatter
+  measurement recorded in ``docs/hull_model_audit.md``.
+* ``manifest`` — ``agent_classes`` generated explicitly from
+  ``crew_manifest.json`` (each class pins ``home_zone_preference`` and
+  ``duty_zone`` to the manifest's exact zone ids).
 
 Findings: zones never entered (placement/adjacency errors), occupancy vs
 rated ``max_occupancy`` overflow (``max_occupancy`` is a selection weight,

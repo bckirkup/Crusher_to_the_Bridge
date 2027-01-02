@@ -4,8 +4,9 @@ Covers:
 - ADV-160: semantic ``function:*`` duty_zone selectors, fail-closed init validation,
   ``duty_zone_silent_fallback_count == 0`` across 7/7 cruise hulls (0-epoch dry-run
   including sealed ``greg_mortimer``), reconciled ``crew_medical`` share (~2.39% of crew),
-  positive ``medical_clinic`` crew person-hours on 6/6 active hulls, and mean on-duty
-  clinic occupancy ``<= max_occupancy``.
+  positive ``medical_clinic`` crew person-hours on 6/6 active hulls, mean on-duty
+  clinic occupancy ``<= max_occupancy``, and automatic ``crew_manifest.json``
+  roster substitution on manifest-bearing non-cruise hulls (USS Wright regression).
 - ADV-169: pre-epoch standing HVAC mass ``M_standing`` (``continuous=False``, ``f(x)``)
   decoupled from current-epoch continuous emission ``E_zone`` (``_pathway_droplet``,
   ``continuous=True``, ``g(x)``); zero double-dosing of active-shedder rooms on
@@ -21,7 +22,7 @@ Covers:
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from unittest.mock import patch
 
@@ -51,6 +52,7 @@ from engines.transmission_core import (
     build_zone_air_exchange_map,
 )
 from orchestrator_epoch import step_infection_progression
+from orchestrator_init import build_engine
 from simulation_utils.platform_complement import allocate_nominal_agent_classes
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -173,6 +175,67 @@ def test_adv160_zero_epoch_dry_run_all_seven_hulls_no_silent_fallbacks() -> None
         assert mean_on_duty <= total_clinic_cap, (
             f"{hull}: mean on-duty medical occupancy {mean_on_duty:.2f} > cap {total_clinic_cap}"
         )
+
+
+def test_adv160_cruise_default_roster_is_not_rewritten() -> None:
+    eng = build_engine(_load_shipped_cfg(), seed=42)
+
+    assert any(a.agent_class == "crew_galley" for a in eng.agents)
+    assert any(a.agent_class == "passenger_general" for a in eng.agents)
+    assert eng.duty_zone_silent_fallback_count == 0
+
+
+def test_adv160_wright_default_roster_uses_crew_manifest_at_init() -> None:
+    """USS Wright initialization regression: the shipped cruise roster is incompatible."""
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/wright_cc2/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 1768
+
+    eng = build_engine(cfg, seed=42)
+
+    assert eng.num_passengers == 0
+    assert eng.num_crew == 1768
+    assert len(eng.agents) == 1768
+    assert Counter(a.agent_class for a in eng.agents) == {
+        "officers": 228,
+        "cpo": 105,
+        "crew": 1207,
+        "marine_det": 85,
+        "hospital_overflow": 143,
+    }
+    assert eng.duty_zone_silent_fallback_count == 0
+    assert {a.work_zone for a in eng.agents} <= {
+        "COC_Hangar", "Crew_Mess_2nd", "Island_Gal", "Medical_Main",
+    }
+
+
+def test_adv160_wright_scaled_smoke_uses_manifest_roster() -> None:
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/wright_cc2/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 20
+
+    eng = build_engine(cfg, seed=42)
+
+    assert len(eng.agents) == 20
+    assert {a.agent_class for a in eng.agents} <= {
+        "officers", "cpo", "crew", "marine_det", "hospital_overflow",
+    }
+    assert eng.duty_zone_silent_fallback_count == 0
+
+
+def test_adv160_custom_roster_is_not_rewritten_on_manifest_hulls() -> None:
+    """A custom class list remains an explicit declaration and fails closed."""
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/wright_cc2/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 1768
+    galley = next(
+        cls for cls in cfg["ship_graph"]["agent_classes"]
+        if cls["class_id"] == "crew_galley"
+    )
+    galley["fraction"] += 0.000001
+
+    with pytest.raises(ValueError, match="crew_galley.*matched 0 zones"):
+        build_engine(cfg, seed=42)
 
 
 def test_adv160_unmatched_semantic_duty_zone_fails_closed_at_init() -> None:
