@@ -377,6 +377,18 @@ def test_adv160_scaled_passenger_fraction_matches_allocated_split_not_raw_weight
     assert eng.num_crew == 11
 
 
+def test_adv160_scaled_passenger_fraction_matching_raw_manifest_weight_is_accepted() -> None:
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/gordon_gunter_r338/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 20
+    cfg["ship_graph"]["agent_roles"]["passenger_fraction"] = 15 / 35
+
+    eng = build_engine(cfg, seed=42)
+
+    assert eng.num_passengers == 9
+    assert eng.num_crew == 11
+
+
 def test_adv160_unmatched_semantic_duty_zone_fails_closed_at_init() -> None:
     zones = [
         {"name": "Bridge", "type": "Free", "zone_function": "bridge"},

@@ -1026,16 +1026,19 @@ def _validate_passenger_fraction_override(
     if "passenger_fraction" not in roles_cfg:
         return
     pf = float(passenger_frac)
-    class_share = (
-        allocated_passenger_share
-        if allocated_passenger_share is not None
-        else _agent_classes_passenger_share(agent_classes)
-    )
+    configured_share = _agent_classes_passenger_share(agent_classes)
+    reference_shares: list[float] = []
+    for share in (configured_share, allocated_passenger_share):
+        if share is None:
+            continue
+        if all(abs(share - existing) > 1e-12 for existing in reference_shares):
+            reference_shares.append(share)
+    class_share = reference_shares[0] if reference_shares else None
     is_shipped_baseline = abs(pf - 0.70) <= 1e-4
     if uses_nominal and nominal is not None:
         nom_share = nominal[0] / max(nominal[0] + nominal[1], 1)
-        matches_classes = (
-            class_share is not None and abs(pf - class_share) <= 1e-4
+        matches_classes = any(
+            abs(pf - share) <= 1e-4 for share in reference_shares
         )
         if not (is_shipped_baseline or matches_classes) and abs(pf - nom_share) > 1e-3:
             raise ValueError(
@@ -1045,11 +1048,13 @@ def _validate_passenger_fraction_override(
                 "override or adjust num_agents/agent_classes explicitly."
             )
         return
-    if class_share is not None and not is_shipped_baseline and abs(pf - class_share) > 1e-3:
+    matches_classes = any(abs(pf - share) <= 1e-3 for share in reference_shares)
+    if class_share is not None and not is_shipped_baseline and not matches_classes:
+        share_text = "/".join(f"{share:.4f}" for share in reference_shares)
         raise ValueError(
             f"Dead ship_graph.agent_roles.passenger_fraction={pf!r} is "
             f"silently overridden by ship_graph.agent_classes passenger "
-            f"share ({class_share:.4f}); update agent_classes or omit "
+            f"share ({share_text}); update agent_classes or omit "
             "agent_classes so passenger_fraction takes effect."
         )
 
