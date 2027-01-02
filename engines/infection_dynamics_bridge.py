@@ -3156,8 +3156,11 @@ class KorkinShipEngine:
         self._zone_pathogen_mass: dict[str, float] = {z["name"]: 0.0 for z in self.zones}
         # Multi-pathogen mass pools: {pathogen_id: {zone_name: float}}
         self._multi_pathogen_mass: dict[str, dict[str, float]] = {}
+        self.last_epoch_airborne_deposits: dict[str, float] = {}
         self._external_transport: bool = False
         self._external_transmission: bool = False
+        self.duty_zone_silent_fallback_count: int = 0
+        self.duty_zone_fallbacks: list[dict[str, str]] = []
 
         # SHIP-RHYTHM-02: schedule-conditioned co-presence layer
         # (docs/rhythm/rhythm_spec.md). ``rhythm.enabled: false`` (or a
@@ -3170,6 +3173,7 @@ class KorkinShipEngine:
         self._symptom_withdrawal: SymptomWithdrawal | None = None
         self._seed = seed
 
+        self._validate_semantic_duty_zones()
         self._initialize_agents()
 
     def attach_symptom_withdrawal(
@@ -3352,29 +3356,72 @@ class KorkinShipEngine:
             return str(self.rng.choice(fallback_zones))
         return "unknown"
 
+    _SEMANTIC_DUTY_PREFIXES: tuple[str, ...] = (
+        "function:", "type:", "role:", "tag:",
+    )
+
+    def _resolve_semantic_duty_candidates(self, preference: str) -> list[str]:
+        """Resolve a semantic ``duty_zone`` selector to sorted hull zone IDs."""
+        from crusher_labs.protocol_engine import resolve_exempt_work_zones
+
+        lower = preference.strip().lower()
+        matched, _ = resolve_exempt_work_zones([preference], self.zones)
+        if not matched and lower == "function:cabin_passenger":
+            matched, _ = resolve_exempt_work_zones(
+                ["function:crew_service"], self.zones,
+            )
+            if not matched:
+                matched, _ = resolve_exempt_work_zones(
+                    ["function:cabin"], self.zones,
+                )
+        elif not matched and lower == "function:medical_clinic":
+            matched, _ = resolve_exempt_work_zones(
+                ["function:medical"], self.zones,
+            )
+        return sorted(matched)
+
+    def _validate_semantic_duty_zones(self) -> None:
+        """Fail closed at init when a configured semantic duty selector misses."""
+        if not self._agent_classes:
+            return
+        for cls_cfg in self._agent_classes:
+            pref = str(cls_cfg.get("duty_zone") or "").strip()
+            if not pref.lower().startswith(self._SEMANTIC_DUTY_PREFIXES):
+                continue
+            if not self._resolve_semantic_duty_candidates(pref):
+                class_id = cls_cfg.get("class_id", "unknown")
+                raise ValueError(
+                    f"agent_classes.{class_id}.duty_zone={pref!r} matched 0 zones "
+                    f"on hull ({len(self.zones)} zones available); semantic duty_zone "
+                    "selectors must resolve without silent fallback (ADV-160)"
+                )
+
     def _resolve_duty_zone(self, preference: str) -> str:
         """Resolve a duty pin against every zone, including semantic selectors.
 
-        Supports ``function:<category>`` / ``type:<zone_type>`` selectors
-        against hull metadata across all 83 platforms (ADV-078), falling back
-        to crew-service or leisure zones on hulls lacking that function.
+        Semantic ``function:<category>`` / ``type:<zone_type>`` selectors
+        validate fail-closed against hull metadata (ADV-160 / ADV-078).
+        Legacy literal substring pins that fail to match record a silent
+        fallback in ``duty_zone_silent_fallback_count`` before falling back.
         """
-        lower = preference.lower()
-        if lower.startswith(("function:", "type:", "role:", "tag:")):
-            from crusher_labs.protocol_engine import resolve_exempt_work_zones
-
-            matched, _ = resolve_exempt_work_zones([preference], self.zones)
-            if not matched and lower == "function:cabin_passenger":
-                matched, _ = resolve_exempt_work_zones(
-                    ["function:crew_service"], self.zones,
+        lower = preference.strip().lower()
+        if lower.startswith(self._SEMANTIC_DUTY_PREFIXES):
+            candidates = self._resolve_semantic_duty_candidates(preference)
+            if not candidates:
+                raise ValueError(
+                    f"duty_zone selector {preference!r} matched 0 zones on hull "
+                    "(ADV-160 fail-closed semantic resolution)"
                 )
-            if matched:
-                return str(self.rng.choice(sorted(matched)))
-            return self._resolve_zone("", self._free_zones + self._dining_zones)
+            return str(self.rng.choice(candidates))
         matches = [z for z in self._all_zone_names if lower in z.lower()]
         if matches:
             return str(self.rng.choice(matches))
-        return self._resolve_zone(preference, self._free_zones + self._dining_zones)
+        resolved = self._resolve_zone(preference, self._free_zones + self._dining_zones)
+        self.duty_zone_silent_fallback_count += 1
+        self.duty_zone_fallbacks.append(
+            {"preference": preference, "resolved": resolved},
+        )
+        return resolved
 
     def _resolve_crew_home(self, preference: str, work_zone: str) -> str:
         """Berth crew by department: one home corridor per work zone.
@@ -4682,12 +4729,15 @@ class KorkinShipEngine:
                     )
                 )
 
+        deposits: dict[str, float] = {}
         for agent in self.agents:
             if agent.is_infected and agent.current_shedding > 0:
                 loc = agent.current_location
                 if loc in self._zone_pathogen_mass:
                     deposited = agent.current_shedding * SURFACE_DEPOSITION_FRACTION
                     self._zone_pathogen_mass[loc] += deposited
+                    deposits[loc] = deposits.get(loc, 0.0) + deposited
+        self.last_epoch_airborne_deposits = deposits
 
     def _native_transmission(self, ashore_location: str) -> None:
         """Legacy monolithic transmission used when TransmissionCore is off.

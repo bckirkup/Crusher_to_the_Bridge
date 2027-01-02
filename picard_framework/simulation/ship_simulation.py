@@ -1461,6 +1461,10 @@ class ShipSimulation:
             if self.crew_exclusion is not None
             else set()
         )
+        if not self.pathogen_profiles:
+            self.tx_core.set_epoch_airborne_deposits(
+                "_default", self.engine.last_epoch_airborne_deposits,
+            )
         tracing, tx_events = self.tx_core.execute_transmission(
             epoch=work.epoch,
             agents=self.engine.agents,

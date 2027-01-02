@@ -307,7 +307,7 @@ def test_runtime_apply_and_reset_hvac_modifiers_update_room_air_removal() -> Non
 
 
 def test_hvac_self_recirculation_carryover_without_active_shedder_double_counting() -> None:
-    """Self-recirculation doses lingering room mass after shedder leaves without double-counting."""
+    """ADV-151 / ADV-169: self-recirculation doses decoupled standing mass without double-counting E_zone."""
     airflow = {
         "hvac_duty": 0.5,
         "oa_fraction": 0.2,
@@ -319,15 +319,16 @@ def test_hvac_self_recirculation_carryover_without_active_shedder_double_countin
     shedder = _make_agent(1, "Theatre", infected=True)
     susceptible = _make_agent(2, "Theatre", infected=False)
 
-    # Active shedder present -> skip Theatre -> Theatre so _pathway_droplet is not double-counted.
+    # ADV-169: _hvac_upstream_sources admits standing provenance on HVAC-served rooms
+    # regardless of active shedders; double-counting of current-epoch emission E_zone
+    # is eliminated by decoupling epoch airborne deposits from standing mass.
     upstream_active = TransmissionCore._hvac_upstream_sources(
         {"Theatre": [(shedder, 100.0)]},
         downstream,
         provenance_zones={"Theatre"},
     )
-    assert "Theatre" not in upstream_active
+    assert upstream_active == {"Theatre": ["Theatre"]}
 
-    # Shedder left -> lingering recirculated airborne mass in Theatre is inhaled via HVAC route.
     upstream_carryover = TransmissionCore._hvac_upstream_sources(
         {},
         downstream,
@@ -335,7 +336,7 @@ def test_hvac_self_recirculation_carryover_without_active_shedder_double_countin
     )
     assert upstream_carryover == {"Theatre": ["Theatre"]}
 
-    # End-to-end check on _pathway_hvac_airborne with standing mass after shedder departs.
+    # End-to-end check on _pathway_hvac_airborne with ADV-169 decoupled deposits.
     core = TransmissionCore(
         rng=np.random.default_rng(11),
         zone_volumes={"Theatre": 500.0},
@@ -352,9 +353,11 @@ def test_hvac_self_recirculation_carryover_without_active_shedder_double_countin
     # Seed airborne provenance from an earlier epoch when shedder was in Theatre.
     core._airborne_composition("_default", {"Theatre": [(shedder, 1000.0)]})
 
-    # Epoch t: shedder still present -> zero HVAC self-exposure (no double counting).
+    # Epoch t: zone mass equals current-epoch deposit E_zone (M_standing == 0) ->
+    # zero HVAC self-exposure (no double counting against _pathway_droplet).
     m_active = ContactTracingMatrix(epoch=10)
     doses_active: dict[int, float] = {}
+    core.set_epoch_airborne_deposits("_default", {"Theatre": 2000.0})
     core._pathway_hvac_airborne(
         10,
         {"Theatre": [shedder, susceptible]},
@@ -369,7 +372,8 @@ def test_hvac_self_recirculation_carryover_without_active_shedder_double_countin
     assert m_active.hvac_downstream_exposures == []
     assert susceptible.agent_id not in doses_active
 
-    # Epoch t+1: shedder left, susceptible enters -> inhales lingering recirculated mass.
+    # Epoch t+1: shedder left, susceptible enters -> inhales lingering recirculated
+    # standing mass with continuous=False residence factor f(x).
     m_after = ContactTracingMatrix(epoch=11)
     doses_after: dict[int, float] = {}
     core._pathway_hvac_airborne(
@@ -384,5 +388,7 @@ def test_hvac_self_recirculation_carryover_without_active_shedder_double_countin
         pathogen_id="_default",
     )
     assert len(m_after.hvac_downstream_exposures) == 1
-    assert doses_after[susceptible.agent_id] > 0.0
+    expected_f = core._room_air_residence_factor("Theatre", continuous=False)
+    expected_dose = (1200.0 / 500.0) * core.inhaled_air_volume_m3_per_epoch * expected_f
+    assert doses_after[susceptible.agent_id] == pytest.approx(expected_dose, rel=1e-9)
     assert m_after.hvac_downstream_exposures[0]["source_agent_ids"] == [shedder.agent_id]
