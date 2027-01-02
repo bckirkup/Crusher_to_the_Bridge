@@ -1,0 +1,136 @@
+{
+  "schema": "crusher/covid-regime14-clean-air-bridge-v1-scientific-gate-summary/v1",
+  "generated_at_utc": "2027-01-01T23:12:54.284310Z",
+  "scientific_canary_submitted": true,
+  "production_submitted": false,
+  "production_stop_reason": "scientific canary validation valid=false; production fan-out remained unauthorized and no non-canary array was submitted",
+  "scientific_canary": {
+    "block": "clean_air_end34_disembark_t2130",
+    "array_size": 20,
+    "job_id": "34a3f53e-3976-45e6-af8c-e266cb1e1f6b",
+    "jobdef_revision": 11,
+    "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/reexec_20270101/scientific_canary_validation.json",
+    "validation_valid": false,
+    "validation_errors": [
+      "founder median pre-Day-16 attack rate 0.254648 >= 0.25 (ADV-152)",
+      "founder pre-Day-16 saturation tail P(> 0.25 | founder) = 0.5556 (5/9) > 0.2 (ADV-152)"
+    ],
+    "cells_present": 20,
+    "canary_cells_validated": 20,
+    "canary_nondegenerate": true,
+    "n_founders": 9,
+    "founder_median_pre_day16_attack_rate": 0.25464834276475345,
+    "founder_p75_pre_day16_attack_rate": 0.2977634060900027,
+    "founder_p90_pre_day16_attack_rate": 0.31452438695769336,
+    "founder_tail_probability_gt_025": 0.5555555555555556,
+    "founder_tail_count": 5,
+    "ceiling": 0.25,
+    "tail_probability_ceiling": 0.2,
+    "founder_seed_rows": [
+      {
+        "seed": 20630101,
+        "pre_day16_attack_rate": 0.18377795742387495
+      },
+      {
+        "seed": 20630102,
+        "pre_day16_attack_rate": 0.23767178658043653
+      },
+      {
+        "seed": 20630104,
+        "pre_day16_attack_rate": 0.25464834276475345
+      },
+      {
+        "seed": 20630105,
+        "pre_day16_attack_rate": 0.36863379143088115
+      },
+      {
+        "seed": 20630107,
+        "pre_day16_attack_rate": 0.2627324171382377
+      },
+      {
+        "seed": 20630108,
+        "pre_day16_attack_rate": 0.1816222042576125
+      },
+      {
+        "seed": 20630113,
+        "pre_day16_attack_rate": 0.3009970358393964
+      },
+      {
+        "seed": 20630116,
+        "pre_day16_attack_rate": 0.1643761789275128
+      },
+      {
+        "seed": 20630119,
+        "pre_day16_attack_rate": 0.2977634060900027
+      }
+    ]
+  },
+  "execution_evidence": {
+    "batch_child_status_counts": {
+      "SUCCEEDED": 25
+    },
+    "batch_children_including_fast_skip_parent_child_jobs": 25,
+    "batch_attempt_count": 25,
+    "unique_cell_artifacts": 24,
+    "four_field_provenance_parity": {
+      "fields": [
+        "campaign_image_digest",
+        "engine_git_sha",
+        "runtime_tree_sha256",
+        "design_sha256"
+      ],
+      "cells_exact": 24,
+      "cells_checked": 24,
+      "all_exact": true
+    },
+    "s3_object_count": 24,
+    "s3_classification_counts": {
+      "primary_json": 24
+    },
+    "s3_missing_expected_count": 0,
+    "s3_unexpected_count": 0,
+    "s3_local_size_parity": {
+      "cells_exact": 24,
+      "cells_checked": 24,
+      "all_exact": true
+    },
+    "job_definition_image_readback_exact": true
+  },
+  "operational_rows": [
+    {
+      "block": "clean_air_end34_disembark_t1944",
+      "job_id": "c2500a9b-6bdb-4673-88e6-42eb9dc2f3e0",
+      "jobdef_revision": 6,
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/reexec_20270101/operational_clean_air_end34_disembark_t1944_validation.json",
+      "validation_valid": true
+    },
+    {
+      "block": "clean_air_end34_disembark_t2130",
+      "job_id": "8851aa11-25a0-4532-8886-275fa77ca262",
+      "jobdef_revision": 7,
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/reexec_20270101/operational_clean_air_end34_disembark_t2130_validation.json",
+      "validation_valid": true
+    },
+    {
+      "block": "clean_air_end34_disembark_t2320",
+      "job_id": "9aa497fb-2108-4254-aefa-145b183c9894",
+      "jobdef_revision": 8,
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/reexec_20270101/operational_clean_air_end34_disembark_t2320_validation.json",
+      "validation_valid": true
+    },
+    {
+      "block": "clean_air_end34_disembark_t2550",
+      "job_id": "3c7fba2a-50c6-431d-a70c-41a4c73750d9",
+      "jobdef_revision": 9,
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/reexec_20270101/operational_clean_air_end34_disembark_t2550_validation.json",
+      "validation_valid": true
+    },
+    {
+      "block": "clean_air_end34_disembark_t2768",
+      "job_id": "1563e2d4-e9be-4628-a2bd-eeafd204e58d",
+      "jobdef_revision": 10,
+      "validation_receipt": "campaigns/covid/regime14_clean_air_bridge_v1/receipts/reexec_20270101/operational_clean_air_end34_disembark_t2768_validation.json",
+      "validation_valid": true
+    }
+  ]
+}

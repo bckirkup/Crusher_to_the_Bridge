@@ -1,0 +1,376 @@
+{
+  "schema": "crusher/covid-regime14-clean-air-bridge-v1-matrix-s3-census/v1",
+  "generated_at_utc": "2027-01-01T23:25:30.650839Z",
+  "bucket": "crusherbucket-994254241749-us-east-1-an",
+  "prefix": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/",
+  "object_count": 24,
+  "total_bytes": 208043530,
+  "classification_counts": {
+    "primary_json": 24
+  },
+  "expected_object_count": 24,
+  "missing_expected_keys": [],
+  "unexpected_keys": [],
+  "objects": [
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t1944/cell_clean_air_end34_disembark_t1944_20630101.json",
+      "relative_key": "clean_air_end34_disembark_t1944/cell_clean_air_end34_disembark_t1944_20630101.json",
+      "size_bytes": 10065076,
+      "last_modified": "2027-01-01T22:48:57+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t1944",
+      "seed": 20630101,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630101.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630101.json",
+      "size_bytes": 9187617,
+      "last_modified": "2027-01-01T22:48:46+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630101,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630102.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630102.json",
+      "size_bytes": 10310319,
+      "last_modified": "2027-01-01T23:08:20+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630102,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630103.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630103.json",
+      "size_bytes": 6284999,
+      "last_modified": "2027-01-01T23:06:57+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630103,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630104.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630104.json",
+      "size_bytes": 10441251,
+      "last_modified": "2027-01-01T23:08:24+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630104,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630105.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630105.json",
+      "size_bytes": 12258633,
+      "last_modified": "2027-01-01T23:08:55+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630105,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630106.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630106.json",
+      "size_bytes": 6793121,
+      "last_modified": "2027-01-01T23:07:13+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630106,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630107.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630107.json",
+      "size_bytes": 10469387,
+      "last_modified": "2027-01-01T23:08:25+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630107,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630108.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630108.json",
+      "size_bytes": 9172828,
+      "last_modified": "2027-01-01T23:08:05+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630108,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630109.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630109.json",
+      "size_bytes": 8021644,
+      "last_modified": "2027-01-01T23:07:42+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630109,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630110.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630110.json",
+      "size_bytes": 4544905,
+      "last_modified": "2027-01-01T23:05:12+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630110,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630111.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630111.json",
+      "size_bytes": 5520783,
+      "last_modified": "2027-01-01T23:06:37+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630111,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630112.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630112.json",
+      "size_bytes": 9607600,
+      "last_modified": "2027-01-01T23:08:08+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630112,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630113.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630113.json",
+      "size_bytes": 10995272,
+      "last_modified": "2027-01-01T23:08:37+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630113,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630114.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630114.json",
+      "size_bytes": 4542954,
+      "last_modified": "2027-01-01T23:05:19+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630114,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630115.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630115.json",
+      "size_bytes": 4543714,
+      "last_modified": "2027-01-01T23:05:22+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630115,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630116.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630116.json",
+      "size_bytes": 8844624,
+      "last_modified": "2027-01-01T23:07:59+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630116,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630117.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630117.json",
+      "size_bytes": 7145201,
+      "last_modified": "2027-01-01T23:07:24+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630117,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630118.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630118.json",
+      "size_bytes": 7984232,
+      "last_modified": "2027-01-01T23:07:45+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630118,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630119.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630119.json",
+      "size_bytes": 11211464,
+      "last_modified": "2027-01-01T23:08:34+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630119,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630120.json",
+      "relative_key": "clean_air_end34_disembark_t2130/cell_clean_air_end34_disembark_t2130_20630120.json",
+      "size_bytes": 5049531,
+      "last_modified": "2027-01-01T23:06:17+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2130",
+      "seed": 20630120,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2320/cell_clean_air_end34_disembark_t2320_20630101.json",
+      "relative_key": "clean_air_end34_disembark_t2320/cell_clean_air_end34_disembark_t2320_20630101.json",
+      "size_bytes": 11294243,
+      "last_modified": "2027-01-01T22:49:19+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2320",
+      "seed": 20630101,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2550/cell_clean_air_end34_disembark_t2550_20630101.json",
+      "relative_key": "clean_air_end34_disembark_t2550/cell_clean_air_end34_disembark_t2550_20630101.json",
+      "size_bytes": 11779647,
+      "last_modified": "2027-01-01T22:49:33+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2550",
+      "seed": 20630101,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    },
+    {
+      "key": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/clean_air_end34_disembark_t2768/cell_clean_air_end34_disembark_t2768_20630101.json",
+      "relative_key": "clean_air_end34_disembark_t2768/cell_clean_air_end34_disembark_t2768_20630101.json",
+      "size_bytes": 11974485,
+      "last_modified": "2027-01-01T22:49:41+00:00",
+      "classification": "primary_json",
+      "block": "clean_air_end34_disembark_t2768",
+      "seed": 20630101,
+      "metadata": {
+        "engine_git_sha": "8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        "runtime_tree_sha256": "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12",
+        "image_digest": "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+        "design_sha256": "7025347d6778ced58a2f2efc09a0bb3474dd7ace98091579227de638a4a2e23b"
+      }
+    }
+  ]
+}
