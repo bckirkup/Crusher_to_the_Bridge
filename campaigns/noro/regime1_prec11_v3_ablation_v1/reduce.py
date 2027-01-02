@@ -349,6 +349,16 @@ def _ratio_preserving_zero_denominator(num: float, den: float) -> float | None:
     return None
 
 
+def _matched_pair_ids(items: list[dict[str, Any]], treatment_ids: tuple[str, ...]) -> set[str]:
+    pair_sets: list[set[str]] = []
+    for treatment_id in treatment_ids:
+        ids = {str(item["pair_id"]) for item in items if item["treatment_id"] == treatment_id}
+        if not ids:
+            return set()
+        pair_sets.append(ids)
+    return set.intersection(*pair_sets)
+
+
 def _summarize_food_treatment_group(
     items: list[dict[str, Any]],
     *,
@@ -421,18 +431,39 @@ def _aggregate_food_treatments(summaries: list[dict[str, Any]]) -> list[dict[str
     return rows
 
 
-def _build_food_effect_summary(food_treatments: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    by_key = {(row["scope"], row["treatment_id"]): row for row in food_treatments}
+def _build_food_effect_summary(summaries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    food = [item for item in summaries if item["leg"] == "food_mechanistic_ablation"]
+    treatments = (
+        "baseline_full_cascade",
+        "ablation_primary_only",
+        "ablation_unity_disinfection_zero_refuge",
+    )
     rows: list[dict[str, Any]] = []
-    for scope in sorted({row["scope"] for row in food_treatments}):
-        base = by_key.get((scope, "baseline_full_cascade"))
-        primary = by_key.get((scope, "ablation_primary_only"))
-        unity = by_key.get((scope, "ablation_unity_disinfection_zero_refuge"))
-        if base is None or primary is None or unity is None:
+    for scope in sorted({item["hull_label"] for item in food} | {"fleet"}):
+        scoped = [
+            item for item in food
+            if scope == "fleet" or item["hull_label"] == scope
+        ]
+        matched_pair_ids = _matched_pair_ids(scoped, treatments)
+        if not matched_pair_ids:
             continue
+        matched = [item for item in scoped if item["pair_id"] in matched_pair_ids]
+        by_treatment = {
+            treatment: _summarize_food_treatment_group(
+                [item for item in matched if item["treatment_id"] == treatment],
+                hull_label=scope,
+                treatment_id=treatment,
+            )
+            for treatment in treatments
+        }
+        base = by_treatment["baseline_full_cascade"]
+        primary = by_treatment["ablation_primary_only"]
+        unity = by_treatment["ablation_unity_disinfection_zero_refuge"]
         rows.append(
             {
                 "scope": scope,
+                "n_matched_pairs": len(matched_pair_ids),
+                "matched_pair_ids": sorted(matched_pair_ids),
                 "baseline": base,
                 "ablation_primary_only": primary,
                 "ablation_unity_disinfection_zero_refuge": unity,
@@ -467,6 +498,47 @@ def _build_food_effect_summary(food_treatments: list[dict[str, Any]]) -> list[di
     return rows
 
 
+def _summarize_renewal_treatment_group(
+    items: list[dict[str, Any]],
+    *,
+    hull_label: str,
+    treatment_id: str,
+) -> dict[str, Any]:
+    reported_pax = sum(int(item["reported_pax"]) for item in items)
+    reported_crew = sum(int(item["reported_crew"]) for item in items)
+    n_pax = sum(int(item["n_pax"]) for item in items)
+    n_crew = sum(int(item["n_crew"]) for item in items)
+    pax_ar = _safe_div(float(reported_pax), float(n_pax))
+    crew_ar = _safe_div(float(reported_crew), float(n_crew))
+    return {
+        "hull_label": hull_label,
+        "treatment_id": treatment_id,
+        "n_cells": len(items),
+        "reported_pax": reported_pax,
+        "reported_crew": reported_crew,
+        "n_pax": n_pax,
+        "n_crew": n_crew,
+        "pooled_pax_reported_ar": pax_ar,
+        "pooled_crew_reported_ar": crew_ar,
+        "pooled_a5_ratio": (
+            _ratio_preserving_zero_denominator(float(pax_ar), float(crew_ar))
+            if pax_ar is not None and crew_ar is not None
+            else (math.inf if pax_ar and pax_ar > 0.0 else None)
+        ),
+        "role_pair_totals": {
+            pair: sum(int(item["role_pairs"].get(pair, 0)) for item in items)
+            for pair in (
+                "passenger->passenger",
+                "passenger->crew",
+                "crew->passenger",
+                "crew->crew",
+                "unattributed->passenger",
+                "unattributed->crew",
+            )
+        },
+    }
+
+
 def _aggregate_renewal_treatments(summaries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     renewal = [item for item in summaries if item["leg"] == "renewal_founder_ablation"]
     rows: list[dict[str, Any]] = []
@@ -476,57 +548,42 @@ def _aggregate_renewal_treatments(summaries: list[dict[str, Any]]) -> list[dict[
                 item for item in renewal
                 if item["hull_label"] == hull and item["treatment_id"] == treatment
             ]
-            if not items:
-                continue
-            reported_pax = sum(int(item["reported_pax"]) for item in items)
-            reported_crew = sum(int(item["reported_crew"]) for item in items)
-            n_pax = sum(int(item["n_pax"]) for item in items)
-            n_crew = sum(int(item["n_crew"]) for item in items)
-            pax_ar = _safe_div(float(reported_pax), float(n_pax))
-            crew_ar = _safe_div(float(reported_crew), float(n_crew))
-            rows.append(
-                {
-                    "hull_label": hull,
-                    "treatment_id": treatment,
-                    "n_cells": len(items),
-                    "reported_pax": reported_pax,
-                    "reported_crew": reported_crew,
-                    "n_pax": n_pax,
-                    "n_crew": n_crew,
-                    "pooled_pax_reported_ar": pax_ar,
-                    "pooled_crew_reported_ar": crew_ar,
-                    "pooled_a5_ratio": (
-                        _ratio_preserving_zero_denominator(float(pax_ar), float(crew_ar))
-                        if pax_ar is not None and crew_ar is not None
-                        else (math.inf if pax_ar and pax_ar > 0.0 else None)
-                    ),
-                    "role_pair_totals": {
-                        pair: sum(int(item["role_pairs"].get(pair, 0)) for item in items)
-                        for pair in (
-                            "passenger->passenger",
-                            "passenger->crew",
-                            "crew->passenger",
-                            "crew->crew",
-                            "unattributed->passenger",
-                            "unattributed->crew",
-                        )
-                    },
-                }
-            )
+            if items:
+                rows.append(
+                    _summarize_renewal_treatment_group(
+                        items,
+                        hull_label=hull,
+                        treatment_id=treatment,
+                    )
+                )
     return rows
 
 
-def _build_renewal_effect_summary(renewal_treatments: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    by_key = {(row["hull_label"], row["treatment_id"]): row for row in renewal_treatments}
+def _build_renewal_effect_summary(summaries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    renewal = [item for item in summaries if item["leg"] == "renewal_founder_ablation"]
+    treatments = ("renewal_crew_inclusive", "renewal_pax_only")
     rows: list[dict[str, Any]] = []
-    for hull in sorted({row["hull_label"] for row in renewal_treatments}):
-        inc = by_key.get((hull, "renewal_crew_inclusive"))
-        pax = by_key.get((hull, "renewal_pax_only"))
-        if inc is None or pax is None:
+    for hull in sorted({item["hull_label"] for item in renewal}):
+        scoped = [item for item in renewal if item["hull_label"] == hull]
+        matched_pair_ids = _matched_pair_ids(scoped, treatments)
+        if not matched_pair_ids:
             continue
+        matched = [item for item in scoped if item["pair_id"] in matched_pair_ids]
+        by_treatment = {
+            treatment: _summarize_renewal_treatment_group(
+                [item for item in matched if item["treatment_id"] == treatment],
+                hull_label=hull,
+                treatment_id=treatment,
+            )
+            for treatment in treatments
+        }
+        inc = by_treatment["renewal_crew_inclusive"]
+        pax = by_treatment["renewal_pax_only"]
         rows.append(
             {
                 "hull_label": hull,
+                "n_matched_pairs": len(matched_pair_ids),
+                "matched_pair_ids": sorted(matched_pair_ids),
                 "renewal_crew_inclusive": inc,
                 "renewal_pax_only": pax,
                 "pax_only_minus_crew_inclusive": {
@@ -960,9 +1017,9 @@ def reduce_cells(
             "food_mechanistic_pairs": _build_food_paired_table(summaries),
             "renewal_founder_pairs": _build_renewal_paired_table(summaries),
             "food_treatment_summary": food_treatments,
-            "food_ablation_effect_summary": _build_food_effect_summary(food_treatments),
+            "food_ablation_effect_summary": _build_food_effect_summary(summaries),
             "renewal_treatment_summary": renewal_treatments,
-            "renewal_founder_effect_summary": _build_renewal_effect_summary(renewal_treatments),
+            "renewal_founder_effect_summary": _build_renewal_effect_summary(summaries),
             "zone_occupancy_summary": _aggregate_zone_occupancy(summaries),
             "cells": summaries,
         }

@@ -422,6 +422,30 @@ def test_short_epoch_cell_smoke_validator_and_reducer_end_to_end(tmp_path: Path)
     assert len(report["renewal_treatment_summary"]) == 2
     assert len(report["renewal_founder_effect_summary"]) == 1
     assert len(report["zone_occupancy_summary"]) > 0
+
+    summaries_by_idx = {
+        idx: red_mod._extract_cell_summary(cells_loaded[idx])
+        for idx in smoke_indexes
+    }
+    food_summaries = [copy.deepcopy(summaries_by_idx[idx]) for idx in (0, 1, 2)]
+    unmatched_food = copy.deepcopy(food_summaries[0])
+    unmatched_food["pair_id"] = "food_pair_unmatched_baseline_only"
+    food_summaries.append(unmatched_food)
+    food_effects = red_mod._build_food_effect_summary(food_summaries)
+    explorer_effect = next(row for row in food_effects if row["scope"] == "explorer_seas_06")
+    assert explorer_effect["n_matched_pairs"] == 1
+    assert explorer_effect["baseline"]["n_cells"] == 1
+
+    renewal_summaries = [copy.deepcopy(summaries_by_idx[idx]) for idx in (12, 13)]
+    unmatched_renewal = copy.deepcopy(renewal_summaries[0])
+    unmatched_renewal["pair_id"] = "renewal_pair_unmatched_crew_inclusive_only"
+    renewal_effects = red_mod._build_renewal_effect_summary([*renewal_summaries, unmatched_renewal])
+    assert len(renewal_effects) == 1
+    assert renewal_effects[0]["n_matched_pairs"] == 1
+    assert renewal_effects[0]["renewal_crew_inclusive"]["n_cells"] == 1
+    mismatched_renewal = copy.deepcopy(renewal_summaries)
+    mismatched_renewal[1]["pair_id"] = "renewal_pair_without_matching_treatment"
+    assert red_mod._build_renewal_effect_summary(mismatched_renewal) == []
     assert all("treatment_id" in row for row in report["zone_occupancy_summary"])
     first_outbreak = report["cells"][0]["surface_compartments_by_outbreak_state"]["outbreak_active"]
     assert set(first_outbreak["counts"]) == set(first_outbreak["shares"])

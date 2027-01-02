@@ -6477,6 +6477,11 @@
   "food_ablation_effect_summary": [
     {
       "scope": "explorer_seas_06",
+      "n_matched_pairs": 2,
+      "matched_pair_ids": [
+        "food_pair_01_salad_explorer_s640446",
+        "food_pair_03_produce_explorer_s683108"
+      ],
       "baseline": {
         "scope": "explorer_seas_06",
         "treatment_id": "baseline_full_cascade",
@@ -6662,6 +6667,13 @@
     },
     {
       "scope": "fleet",
+      "n_matched_pairs": 4,
+      "matched_pair_ids": [
+        "food_pair_01_salad_explorer_s640446",
+        "food_pair_02_salad_mega_s643523",
+        "food_pair_03_produce_explorer_s683108",
+        "food_pair_04_produce_mega_s685655"
+      ],
       "baseline": {
         "scope": "fleet",
         "treatment_id": "baseline_full_cascade",
@@ -6847,6 +6859,11 @@
     },
     {
       "scope": "mega_cruise_5000",
+      "n_matched_pairs": 2,
+      "matched_pair_ids": [
+        "food_pair_02_salad_mega_s643523",
+        "food_pair_04_produce_mega_s685655"
+      ],
       "baseline": {
         "scope": "mega_cruise_5000",
         "treatment_id": "baseline_full_cascade",
@@ -7116,6 +7133,12 @@
   "renewal_founder_effect_summary": [
     {
       "hull_label": "explorer_seas_06",
+      "n_matched_pairs": 3,
+      "matched_pair_ids": [
+        "renewal_pair_01_explorer_s890004",
+        "renewal_pair_02_explorer_s890017",
+        "renewal_pair_03_explorer_s890021"
+      ],
       "renewal_crew_inclusive": {
         "hull_label": "explorer_seas_06",
         "treatment_id": "renewal_crew_inclusive",
@@ -7172,6 +7195,12 @@
     },
     {
       "hull_label": "mega_cruise_5000",
+      "n_matched_pairs": 3,
+      "matched_pair_ids": [
+        "renewal_pair_04_mega_s900001",
+        "renewal_pair_05_mega_s900005",
+        "renewal_pair_06_mega_s900008"
+      ],
       "renewal_crew_inclusive": {
         "hull_label": "mega_cruise_5000",
         "treatment_id": "renewal_crew_inclusive",
