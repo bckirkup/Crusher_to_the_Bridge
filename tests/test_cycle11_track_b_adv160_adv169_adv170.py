@@ -224,6 +224,25 @@ def test_adv160_manifest_roster_preserves_declared_nominal_role_split() -> None:
     assert eng.duty_zone_silent_fallback_count == 0
 
 
+def test_adv160_manifest_roster_pins_reference_layout_zones() -> None:
+    """Automatic manifest wiring requires exact berth/duty zone referential integrity."""
+    missing: list[str] = []
+    for layout_path in sorted((REPO_ROOT / "data" / "platforms").glob("*/spatial_layout.json")):
+        manifest_path = layout_path.parent / "crew_manifest.json"
+        if not manifest_path.is_file():
+            continue
+        layout = json.loads(layout_path.read_text(encoding="utf-8"))
+        zone_ids = {str(zone.get("id") or "") for zone in layout.get("zones", [])}
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for row in manifest.get("manifest", []):
+            class_id = row.get("class_id", "<missing>")
+            for key in ("berth_zone", "duty_zone"):
+                zone_id = str(row.get(key) or "")
+                if zone_id and zone_id not in zone_ids:
+                    missing.append(f"{layout_path.parent.name}.{class_id}.{key}={zone_id}")
+    assert missing == []
+
+
 def test_adv160_wright_scaled_smoke_uses_manifest_roster() -> None:
     cfg = _load_shipped_cfg()
     cfg["ship_graph"]["spatial_layout"] = "data/platforms/wright_cc2/spatial_layout.json"
