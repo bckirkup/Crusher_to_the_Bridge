@@ -20,7 +20,7 @@
   "engine_tree_sha256": null,
   "require_image_digest": true,
   "require_engine_tree_sha256": true,
-  "lifecycle_status": "declared_pre_execution_unpinned",
+  "lifecycle_status": "declared_pre_execution",
   "execution_lock": {
     "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
     "engine_tree_sha256_pin_required": true,

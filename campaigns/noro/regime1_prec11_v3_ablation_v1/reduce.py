@@ -87,14 +87,28 @@ def compute_a5_row(row: dict[str, Any]) -> float | None:
     return pax_ar / crew_ar
 
 
-def _fmt_float(val: float | None, digits: int = 4) -> str:
+def _fmt_float(val: float | int | str | None, digits: int = 4) -> str:
     if val is None:
         return "NA"
-    if math.isinf(val) and val > 0.0:
-        return "+inf"
-    if not math.isfinite(val):
+    if isinstance(val, str):
+        token = val.strip().lower()
+        if token in {"+inf", "inf", "+infinity", "infinity"}:
+            return "+inf"
+        if token in {"-inf", "-infinity"}:
+            return "-inf"
+        if token in {"", "na", "nan", "+nan", "-nan"}:
+            return "NA"
+        try:
+            num = float(token)
+        except ValueError:
+            return "NA"
+    else:
+        num = float(val)
+    if math.isinf(num):
+        return "+inf" if num > 0.0 else "-inf"
+    if not math.isfinite(num):
         return "NA"
-    return f"{val:.{digits}f}"
+    return f"{num:.{digits}f}"
 
 
 def _extract_cell_summary(payload: dict[str, Any]) -> dict[str, Any]:

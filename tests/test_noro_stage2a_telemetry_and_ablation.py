@@ -459,3 +459,45 @@ def test_live_food_ablations_primary_only_and_unity_disinfection() -> None:
     unit_dw = unit["sf"]["by_surface_compartment_dose_weighted"]
     assert int((unit_comp.get("uncleaned_refuge") or {}).get("total", 0)) == 0
     assert float((unit_dw.get("uncleaned_refuge") or {}).get("total", 0.0)) == pytest.approx(0.0)
+def test_reduce_renders_infinite_a5_ratio_cleanly_in_markdown(tmp_path: Path) -> None:
+    """Sanitized '+inf'/'-inf' and float inf A5 ratios render cleanly in Markdown."""
+    _, _, _, red = _load_all_campaign_modules()
+    assert red._fmt_float("+inf", 3) == "+inf"
+    assert red._fmt_float("-inf", 3) == "-inf"
+    assert red._fmt_float(math.inf, 3) == "+inf"
+    assert red._fmt_float(-math.inf, 3) == "-inf"
+    assert red._fmt_float(math.nan, 3) == "NA"
+    assert red._fmt_float(None, 3) == "NA"
+    assert red._fmt_float("2.5", 3) == "2.500"
+
+    in_dir = tmp_path / "artifacts"
+    in_dir.mkdir(parents=True, exist_ok=True)
+    res = subprocess.run(
+        [
+            sys.executable,
+            str(CAMPAIGN_DIR / "cell.py"),
+            "--matrix-index",
+            "13",
+            "--out",
+            str(in_dir),
+            "--epochs",
+            "4",
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0, res.stderr
+
+    art_path = in_dir / "r1prec11v3_ablation_cell_013.json"
+    payload = json.loads(art_path.read_text(encoding="utf-8"))
+    payload["row"]["pax_reported_ar"] = 0.025
+    payload["row"]["crew_reported_ar"] = 0.0
+    payload["row"]["a5_posted"] = None
+    art_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    out_dir = tmp_path / "reduced"
+    report = red.reduce_directory(in_dir, out_dir, expected_indexes=[13])
+    assert report["cells"][0]["a5_ratio"] == "+inf"
+    md_text = (out_dir / red.REPORT_MD_NAME).read_text(encoding="utf-8")
+    assert "| +inf |" in md_text

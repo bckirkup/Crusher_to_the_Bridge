@@ -72,24 +72,6 @@ from engines.environmental_hazards import (
     CUMULATIVE_TOXICITY_MODEL,
     cumulative_toxicity_spec,
 )
-from dataclasses import replace as _dataclass_replace
-from engines.mechanistic_telemetry import (
-    SURFACE_COMPARTMENT_EMESIS_PATCH,
-    SURFACE_COMPARTMENT_OUTBREAK_EXTRA,
-    SURFACE_COMPARTMENT_ROUTINE_CLEANABLE,
-    SURFACE_COMPARTMENT_UNATTRIBUTED,
-    SURFACE_COMPARTMENT_UNCLEANED_REFUGE,
-    accumulate_epoch_zone_occupancy,
-    accumulate_fomite_surface_compartment,
-    accumulate_sanitary_visit_person_time,
-    accumulate_secondary_role_and_day,
-    blend_compartment_shares,
-    classify_zone_group,
-    init_secondary_cascade_telemetry,
-    init_zone_occupancy_person_time_telemetry,
-    normalize_compartment_shares,
-    parse_diagnostic_ablations,
-)
 from engines.fomite_surfaces import (
     ITEM_AREA_M2,
     ZONE_ITEM_SETS,
@@ -118,6 +100,23 @@ from engines.infection_dynamics_bridge import (
     environmental_release_log10_per_day,
     resolve_dining_service_type,
     seated_diners_in_booking_order,
+)
+from engines.mechanistic_telemetry import (
+    SURFACE_COMPARTMENT_EMESIS_PATCH,
+    SURFACE_COMPARTMENT_OUTBREAK_EXTRA,
+    SURFACE_COMPARTMENT_ROUTINE_CLEANABLE,
+    SURFACE_COMPARTMENT_UNATTRIBUTED,
+    SURFACE_COMPARTMENT_UNCLEANED_REFUGE,
+    accumulate_epoch_zone_occupancy,
+    accumulate_fomite_surface_compartment,
+    accumulate_sanitary_visit_person_time,
+    accumulate_secondary_role_and_day,
+    blend_compartment_shares,
+    classify_zone_group,
+    init_secondary_cascade_telemetry,
+    init_zone_occupancy_person_time_telemetry,
+    normalize_compartment_shares,
+    parse_diagnostic_ablations,
 )
 from engines.rhythm_layer import (
     DEFAULT_POST_PRANDIAL_EMESIS_MULTIPLIER,
@@ -5261,7 +5260,7 @@ class TransmissionCore:
             self.diagnostic_ablations.non_operating_unity_disinfection_zero_refuge
             and self.per_surface_config is not None
         ):
-            self.per_surface_config = _dataclass_replace(
+            self.per_surface_config = replace(
                 self.per_surface_config,
                 cleaning_coverage_by_item_class={
                     k: 1.0 for k in self.per_surface_config.cleaning_coverage_by_item_class
@@ -21886,28 +21885,45 @@ class TransmissionCore:
             ):
                 continue
             if obj["source_kind"] != "provisioned_lot":
-                if self.diagnostic_ablations.non_operating_disable_secondary_transmission:
-                    continue
                 self._cs_agent_object_serve(
                     obj, state, epoch, zone_name, token, occupant_ids,
                     members, pathogen_id, profile, matrix,
                 )
                 continue
-            if day > obj["start_day"] + obj["shelf_life_days"]:
-                # Perishability: residual servings are discarded and no
-                # pan lands after start_day + lot_shelf_life_days.
-                self._cs_close_object(obj, epoch, "perished", matrix)
-                continue
-            if not obj["active"]:
-                if (token, day) != (obj["start_token"], obj["start_day"]):
-                    continue
-                obj["active"] = True
-                obj["seeded_epoch"] = state["start_epoch"]
-            state["objects_served"].add(obj["object_id"])
-            self._cs_object_serve(
-                state, obj, epoch, zone_name, token,
+            self._cs_serve_provisioned_lot_object(
+                obj, state, epoch, day, zone_name, token,
                 members, pathogen_id, profile, matrix,
             )
+
+    def _cs_serve_provisioned_lot_object(
+        self,
+        obj: dict[str, Any],
+        state: dict[str, Any],
+        epoch: int,
+        day: int,
+        zone_name: str,
+        token: str,
+        members: list[KorkinAgent],
+        pathogen_id: str,
+        profile: dict | None,
+        matrix: ContactTracingMatrix,
+    ) -> None:
+        """Check perishability/activation and serve one provisioned-lot object."""
+        if day > obj["start_day"] + obj["shelf_life_days"]:
+            # Perishability: residual servings are discarded and no
+            # pan lands after start_day + lot_shelf_life_days.
+            self._cs_close_object(obj, epoch, "perished", matrix)
+            return
+        if not obj["active"]:
+            if (token, day) != (obj["start_token"], obj["start_day"]):
+                return
+            obj["active"] = True
+            obj["seeded_epoch"] = state["start_epoch"]
+        state["objects_served"].add(obj["object_id"])
+        self._cs_object_serve(
+            state, obj, epoch, zone_name, token,
+            members, pathogen_id, profile, matrix,
+        )
 
     def _cs_agent_object_serve(
         self,
@@ -21925,6 +21941,8 @@ class TransmissionCore:
         """One live handler/diner object emits its one pan for this
         window when the source agent works or passes it (the pan they
         work / the pan they take, spec §Leg 2)."""
+        if self.diagnostic_ablations.non_operating_disable_secondary_transmission:
+            return
         if not self._cs_agent_passes(obj, epoch, token, occupant_ids):
             return
         state["objects_served"].add(obj["object_id"])

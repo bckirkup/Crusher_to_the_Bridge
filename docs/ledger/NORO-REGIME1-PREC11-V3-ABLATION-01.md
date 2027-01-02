@@ -1,7 +1,9 @@
 # NORO-REGIME1-PREC11-V3-ABLATION-01
 **Date:** 2027-01-01
+**Commit:** #1689
 **Pathogens:** norwalk_gi
 **Status:** declared
+
 **Supersedes / Follows:** PR #1686 (`docs/ledger/NORO-REGIME1-PREC11-V3-STAGE2A-FORENSIC-01.md`, `docs/norovirus/regime1_prec11_v3_stage2a_forensic_handoff.md`)
 
 ## Summary
