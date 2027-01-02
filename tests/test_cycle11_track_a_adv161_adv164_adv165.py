@@ -54,12 +54,17 @@ from tools.diag.instrument_common import materialized_picard_spec
 REPO_ROOT = Path(__file__).resolve().parents[1]
 NORWALK_PATH = REPO_ROOT / "data" / "pathogens" / "norwalk_only.json"
 
+# ADV-160 attribution: the locked means are class-mix-weighted geometric
+# expectations. Reconciling crew_medical from 16.67% to 25/1045 = 2.392% of
+# crew reduces the share of class-pinned two-person medical cabins, moving the
+# affected means from 2.700/2.533 to the values below. They are strict change
+# detectors for the current shipped class mix, not fitted simulation goldens.
 LOCKED_NORO_HULL_CREW_MEANS: dict[str, float] = {
     "expedition_cruise_450": 2.167,
-    "classic_cruise_1900": 2.700,
-    "spirit_cruise_3000": 2.533,
-    "explorer_seas_06": 2.533,
-    "mega_cruise_5000": 2.533,
+    "classic_cruise_1900": 2.843,
+    "spirit_cruise_3000": 2.676,
+    "explorer_seas_06": 2.676,
+    "mega_cruise_5000": 2.676,
 }
 
 

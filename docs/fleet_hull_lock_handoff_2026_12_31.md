@@ -1,6 +1,6 @@
 # One-Time Fleet Hull Lock Handoff — ADV-158 & ADV-149 (2026-12-31)
 
-> **Status:** Fleet hull geometry and CONTAM commissioning lock prepared ahead of Wave 2 AWS verification and Regime 2 / NORO-C11.
+> **Status:** Fleet hull geometry and CONTAM commissioning lock prepared ahead of Wave 2 AWS verification and Regime 2 / NORO-C11; crew-berthing class-mix means updated for the post-lock ADV-160 medical staffing reconciliation.
 > **ContamX binary:** Official NIST ContamX `3.4.0.3 64 bit` (`third_party/contamx/contamx3`, SHA-256 `d14dc8020bd5e9f95962af52f46b7ce85e2899b63306309d6590cec652274b2b`; not committed).
 
 ## 1. Scope & Lock Decision
@@ -16,8 +16,8 @@ This change executes the one-time cruise fleet hull lock across the five canonic
 2. **ADV-149 (`mega_cruise_5000` crew berthing & cross-hull `public_entertainment` scaling):**
    - **Cross-hull crew berthing rule (MLC 2006 Standard A3.1.9 stratification):**
      - Boutique expedition (`expedition_cruise_450`, 150 crew): base `cabin_size = 2`, `cabin_size_by_class = {"crew_galley": 3}` → mean `2.167` (`1.167` cabinmates/crew).
-     - Classic pre-MLC mid-size (`classic_cruise_1900`, 560 crew): base `cabin_size = 3`, `cabin_size_by_class = {"crew_galley": 4, "crew_engineering": 2, "crew_medical": 2}` → mean `2.700` (`1.700` cabinmates/crew).
-     - Modern large / extra-large / mega (`spirit_cruise_3000`, `diamond_princess`, `explorer_seas_06`, and now **`mega_cruise_5000`**, 900–2,000 crew): base `cabin_size = 3`, `cabin_size_by_class = {"crew_engineering": 2, "crew_medical": 2}` → mean **`2.533`** (**`1.533`** cabinmates/crew under shipped `config.yaml` crew proportions).
+     - Classic pre-MLC mid-size (`classic_cruise_1900`, 560 crew): base `cabin_size = 3`, `cabin_size_by_class = {"crew_galley": 4, "crew_engineering": 2, "crew_medical": 2}` → mean `2.843` (`1.843` cabinmates/crew under the current shipped class mix; the original lock calculation was `2.700` / `1.700` before ADV-160 reconciled `crew_medical` from 16.67% to 2.392% of crew).
+     - Modern large / extra-large / mega (`spirit_cruise_3000`, `diamond_princess`, `explorer_seas_06`, and now **`mega_cruise_5000`**, 900–2,000 crew): base `cabin_size = 3`, `cabin_size_by_class = {"crew_engineering": 2, "crew_medical": 2}` → mean **`2.676`** (**`1.676`** cabinmates/crew under the current shipped `config.yaml` crew proportions; the original lock calculation was `2.533` / `1.533` before the ADV-160 `crew_medical` reconciliation).
      - Eliminated `mega_cruise_5000`'s legacy non-monotonic dip (`cabin_size = 2`, `cabin_size_by_class = {}`, mean `2.000` / `1.000` mate) in both `data/platforms/mega_cruise_5000/spatial_layout.json` and `scripts/generate_mega_cruise_cabin_layout.py`.
    - **`public_entertainment` hub sizing & floor-area reconciliation:**
      - The fleet audit showed `mega_cruise_5000` was a double outlier: only `8` `public_entertainment` zones (`625.0 pax/zone` vs `202.8–225.0` on `classic`/`spirit`/`explorer`) and `3.95 m²/occ` (`4.41 m²/pax`) via the `volume_m3 / 2.8 m` fallback because multi-deck halls (`Main_Theater` 30,000 m³, `Ice_Rink_Studio` 12,600 m³) lacked declared `floor_area_m2` / `ceiling_height_m`.
@@ -27,16 +27,16 @@ This change executes the one-time cruise fleet hull lock across the five canonic
 
 ## 2. Before / After Fleet Hull Geometry & Sanitary-Head Table
 
-Crew mean cabin size / cabinmates are computed under the shipped `crusher_labs/config.yaml` crew class mix (`crew_general` 5%, `Hotel_Steward` 5%, `crew_medical` 5%, `crew_engineering` 9%, `crew_bridge` 1%, `crew_galley` 5%). Public-entertainment effective floor area uses declared `floor_area_m2` where present and `volume_m3 / 2.8` (`PASSENGER_DECK_HEIGHT_M`) otherwise.
+Crew mean cabin size / cabinmates are computed under the current shipped `crusher_labs/config.yaml` crew class mix (`crew_general` 9.282%, `Hotel_Steward` 5%, `crew_medical` 0.718%, `crew_engineering` 9%, `crew_bridge` 1%, `crew_galley` 5% of total complement). ADV-160 moved `crew_medical` from the pre-lock 5% total-complement share to 0.718%, so the original `2.700` / `2.533` lock means are superseded by the current values below. Public-entertainment effective floor area uses declared `floor_area_m2` where present and `volume_m3 / 2.8` (`PASSENGER_DECK_HEIGHT_M`) otherwise.
 
 | Hull | Pax | Crew | Crew Heads (Blocks / WCs) | Crew / WC (Before → After) | Crew `cabin_size` / Mean Mates (Before → After) | `public_entertainment` Zones (Before → After) | Pax / PE Zone (Before → After) | PE Floor Area / Occ m² (Before → After) | Total Hull Vol (m³) |
 |---|---:|---:|---|---:|---|---:|---:|---:|---:|
 | `expedition_cruise_450` | 300 | 150 | 5 / 8 (unchanged) | 18.75 → 18.75 | 2 (`galley:3`) / 1.167 → 1.167 | 6 → 6 | 50.0 → 50.0 | 1.93 → 1.93 | 19,358.98 |
-| `classic_cruise_1900` | 1,350 | 560 | 8 / 12 (unchanged, PR #1633) | 46.67 → 46.67 | 3 (`gal:4,eng:2,med:2`) / 1.700 → 1.700 | 6 → 6 | 225.0 → 225.0 | 1.93 → 1.93 | 56,428.17 |
-| `spirit_cruise_3000` | 2,100 | 900 | 10 / 22 (unchanged, PR #1633) | 40.91 → 40.91 | 3 (`eng:2,med:2`) / 1.533 → 1.533 | 10 → 10 | 210.0 → 210.0 | 1.75 → 1.75 | 84,791.09 |
-| `explorer_seas_06` | 3,245 | 1,183 | 12 / 28 (unchanged, PR #1633) | 42.25 → 42.25 | 3 (`eng:2,med:2`) / 1.533 → 1.533 | 16 → 16 | 202.8 → 202.8 | 1.58 → 1.58 | 134,668.21 |
-| `mega_cruise_5000` | 5,000 | 2,000 | 19 / 43 (unchanged) | 46.51 → 46.51 | **2 (`{}`) / 1.000 → 3 (`eng:2,med:2`) / 1.533** | **8 → 22** | **625.0 → 227.3** | **3.95 → 1.81** | 403,554.55 |
-| `diamond_princess` | 2,710 | 1,100 | **8 / 12 → 12 / 24** | **91.67 → 45.83** *(DP-2020 1,045 crew: 87.08 → 43.54)* | 3 (`eng:2,med:2`) / 1.533 → 1.533 | 32 → 32 | 84.7 → 84.7 | 1.68 → 1.68 | 120,887.57 → 120,962.09 |
+| `classic_cruise_1900` | 1,350 | 560 | 8 / 12 (unchanged, PR #1633) | 46.67 → 46.67 | 3 (`gal:4,eng:2,med:2`) / 1.843 → 1.843 | 6 → 6 | 225.0 → 225.0 | 1.93 → 1.93 | 56,428.17 |
+| `spirit_cruise_3000` | 2,100 | 900 | 10 / 22 (unchanged, PR #1633) | 40.91 → 40.91 | 3 (`eng:2,med:2`) / 1.676 → 1.676 | 10 → 10 | 210.0 → 210.0 | 1.75 → 1.75 | 84,791.09 |
+| `explorer_seas_06` | 3,245 | 1,183 | 12 / 28 (unchanged, PR #1633) | 42.25 → 42.25 | 3 (`eng:2,med:2`) / 1.676 → 1.676 | 16 → 16 | 202.8 → 202.8 | 1.58 → 1.58 | 134,668.21 |
+| `mega_cruise_5000` | 5,000 | 2,000 | 19 / 43 (unchanged) | 46.51 → 46.51 | **2 (`{}`) / 1.000 → 3 (`eng:2,med:2`) / 1.676** | **8 → 22** | **625.0 → 227.3** | **3.95 → 1.81** | 403,554.55 |
+| `diamond_princess` | 2,710 | 1,100 | **8 / 12 → 12 / 24** | **91.67 → 45.83** *(DP-2020 1,045 crew: 87.08 → 43.54)* | 3 (`eng:2,med:2`) / 1.676 → 1.676 | 32 → 32 | 84.7 → 84.7 | 1.68 → 1.68 | 120,887.57 → 120,962.09 |
 
 ## 3. CONTAM Commissioning Verification (NIST ContamX 3.4.0.3)
 
