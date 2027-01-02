@@ -1,6 +1,6 @@
 # Norovirus Pre-C11 `nondegeneracy/v3` Two-Stage Campaign (`noro_regime1_prec11_v3_v1`)
 
-**Status:** `executed_stage2a_canary_gate_failed_no_stage2b` (`image_digest = sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a`, `engine_git_sha = 14bd9e934e0d51b471d8b9cd096c5da5ac58716d`, `engine_tree_sha256 = e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920`, `production_fanout_authorized = false`). The 74-cell Stage 2a canary passed v3 validation but failed the hard FOOD-1/sizing gate decisively; no Stage 2b array was submitted. The original declaration was intentionally unpinned and authorized no AWS submission until post-merge container rebuild and pin certification.
+**Status:** `executed_stage2a_canary_gate_failed_no_stage2b` (`image_digest = sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737`, `engine_git_sha = 8fbb06755382d4aac0dd5c38d918b6f8bf09a740`, `engine_tree_sha256 = 256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12`, `production_fanout_authorized = false`, reexecution S3 prefix `campaign/noro_regime1_prec11_v3_v1_reexec_20270101/`). The post-merge 74-cell Stage 2a canary reexecution passed v3 validation but failed the hard FOOD-1/sizing gate decisively; no Stage 2b array was submitted. The original declaration was intentionally unpinned and authorized no AWS submission until post-merge container rebuild and pin certification.
 
 ---
 

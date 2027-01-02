@@ -450,10 +450,10 @@ def test_execution_pin_contract_and_terminal_lifecycle() -> None:
     assert spec["name"] == "noro_regime1_prec11_v3_v1"
     assert spec["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v3"
     assert manifest["scientific_payload_contract"] == "crusher/scientific-realization-nondegeneracy/v3"
-    assert spec["s3_prefix"] == "campaign/noro_regime1_prec11_v3_v1/"
-    assert spec["image_digest"] == "sha256:52717ffc532ed27a91b7d3d7699ccabbc918fa4128c3a045ee4c7e6995f0a07a"
-    assert spec["engine_git_sha"] == "14bd9e934e0d51b471d8b9cd096c5da5ac58716d"
-    assert spec["engine_tree_sha256"] == "e33055201fb091b95db2ed6bdde2e82844fd1b64c1b504c3d3d1a3b100359920"
+    assert spec["s3_prefix"] == "campaign/noro_regime1_prec11_v3_v1_reexec_20270101/"
+    assert spec["image_digest"] == "sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737"
+    assert spec["engine_git_sha"] == "8fbb06755382d4aac0dd5c38d918b6f8bf09a740"
+    assert spec["engine_tree_sha256"] == "256c3a98347a3659c32b47950c9b414232c5e62b65f1f22e404e360c3b647c12"
     assert spec["require_image_digest"] is True
     assert spec["require_engine_tree_sha256"] is True
     assert spec["lifecycle_status"] == "executed_stage2a_canary_gate_failed_no_stage2b"

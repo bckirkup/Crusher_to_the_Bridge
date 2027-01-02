@@ -1,0 +1,104 @@
+{
+  "jobDefinitionName": "picard-noro-regime1-prec11-v3-v1",
+  "type": "container",
+  "retryStrategy": {
+    "attempts": 10,
+    "evaluateOnExit": [
+      {
+        "onStatusReason": "Host EC2*",
+        "action": "retry"
+      },
+      {
+        "onReason": "OutOfMemoryError*",
+        "action": "exit"
+      },
+      {
+        "onExitCode": "137",
+        "action": "exit"
+      },
+      {
+        "onExitCode": "0",
+        "action": "exit"
+      },
+      {
+        "onReason": "*",
+        "action": "retry"
+      }
+    ]
+  },
+  "containerProperties": {
+    "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737",
+    "command": [
+      "deploy/aws/campaign_entrypoint.py",
+      "--campaign",
+      "Ref::campaign",
+      "--block",
+      "Ref::block",
+      "--seeds",
+      "Ref::seeds",
+      "--s3-prefix",
+      "Ref::s3_prefix"
+    ],
+    "jobRoleArn": "arn:aws:iam::994254241749:role/picard-campaign-job-role",
+    "executionRoleArn": "arn:aws:iam::994254241749:role/picard-campaign-execution-role",
+    "resourceRequirements": [
+      {
+        "type": "VCPU",
+        "value": "1"
+      },
+      {
+        "type": "MEMORY",
+        "value": "4096"
+      }
+    ],
+    "linuxParameters": {
+      "sharedMemorySize": 512
+    },
+    "environment": [
+      {
+        "name": "PYTHONUTF8",
+        "value": "1"
+      },
+      {
+        "name": "PYTHONPATH",
+        "value": "/app"
+      },
+      {
+        "name": "PYTHONHASHSEED",
+        "value": "1"
+      },
+      {
+        "name": "CAMPAIGN_IMAGE",
+        "value": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:4d17639be37bc1eae229e2516b103593c7dab96911327b7ff2586d43cabc7737"
+      },
+      {
+        "name": "OPENBLAS_NUM_THREADS",
+        "value": "1"
+      },
+      {
+        "name": "OPENBLAS_CORETYPE",
+        "value": "NEHALEM"
+      },
+      {
+        "name": "OMP_NUM_THREADS",
+        "value": "1"
+      },
+      {
+        "name": "MKL_NUM_THREADS",
+        "value": "1"
+      },
+      {
+        "name": "NPY_DISABLE_CPU_FEATURES",
+        "value": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR"
+      }
+    ],
+    "logConfiguration": {
+      "logDriver": "awslogs",
+      "options": {
+        "awslogs-group": "/aws/batch/picard-campaign",
+        "awslogs-region": "us-east-1",
+        "awslogs-stream-prefix": "noro-regime1-prec11-v3-v1"
+      }
+    }
+  }
+}
