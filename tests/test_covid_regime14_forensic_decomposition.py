@@ -85,6 +85,14 @@ def _static_inputs(tmp_path: Path) -> dict[str, Path]:
     return {"layout13": layout13, "layout14": layout14, "air13": air13, "air14": air14}
 
 
+def test_quantile_rows_accepts_single_pass_iterables() -> None:
+    out = fd.quantile_rows(float(value) for value in range(10))
+    assert out["n"] == 10
+    assert out["p25"] is not None
+    assert out["p75"] is not None
+    assert out["p90"] is not None
+
+
 def test_route_normalization_and_pre_day16_contract() -> None:
     row = fd.pre_day16_route_payload(_artifact("b", 1, 1, "droplet"))
     assert row["counts"]["droplet"] == 1

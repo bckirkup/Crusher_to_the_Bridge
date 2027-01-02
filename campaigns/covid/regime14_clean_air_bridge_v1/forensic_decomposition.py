@@ -138,11 +138,12 @@ def percentile(values: Sequence[Any], q: float) -> float | None:
 
 
 def quantile_rows(values: Sequence[Any]) -> dict[str, Any]:
+    materialized = list(values)
     return {
-        **stats(values),
-        "p25": percentile(values, 25.0),
-        "p75": percentile(values, 75.0),
-        "p90": percentile(values, 90.0),
+        **stats(materialized),
+        "p25": percentile(materialized, 25.0),
+        "p75": percentile(materialized, 75.0),
+        "p90": percentile(materialized, 90.0),
     }
 
 
