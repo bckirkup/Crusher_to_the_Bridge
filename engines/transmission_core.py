@@ -6363,69 +6363,74 @@ class TransmissionCore:
         if self._per_surface is not None:
             self._routine_cleaning_event_by_class(zone_name, multiplier)
         else:
-            for pathogen_id, pools in self.surface_pools_by_pathogen.items():
-                total = max(0.0, float(pools.get(zone_name, 0.0)))
-                if total <= 0.0:
-                    continue
-                cleanable = (
-                    self.surface_pools_cleanable_by_pathogen.setdefault(
-                        pathogen_id, {},
-                    )
-                )
-                ob_extra = (
-                    self.surface_pools_outbreak_extra_by_pathogen.setdefault(
-                        pathogen_id, {},
-                    )
-                )
-                old_cleanable = min(
-                    total, max(0.0, float(cleanable.get(zone_name, 0.0))),
-                )
-                old_uncleaned = max(0.0, total - old_cleanable)
-                old_extra = min(
-                    old_uncleaned,
-                    max(0.0, float(ob_extra.get(zone_name, 0.0))),
-                )
-                zero_refuge = (old_uncleaned - old_extra) <= 0.0
-                new_cleanable = old_cleanable * multiplier
-                new_total = floor_surface_residue(new_cleanable + old_uncleaned)
-                retention = new_total / total
-                pools[zone_name] = new_total
-                aggregate = max(0.0, float(self.surface_pools.get(zone_name, 0.0)))
-                self.surface_pools[zone_name] = max(
-                    0.0, aggregate - total + new_total,
-                )
-                cleanable[zone_name] = min(new_total, new_cleanable)
-                rem = max(0.0, new_total - cleanable[zone_name])
-                ob_extra[zone_name] = (
-                    rem
-                    if zero_refuge and old_extra > 0.0
-                    else min(rem, old_extra)
-                )
-                self._decay_provenance_reservoir(
-                    retention,
-                    ReservoirComposition.key(
-                        SURFACE_RESERVOIR, pathogen_id, zone_name,
-                    ),
-                )
+            self._routine_cleaning_event_pooled(zone_name, multiplier)
         # Emesis patches sit on high-touch surface, so a routine pass sees
         # them as cleanable at the zone's routine coverage.
-        for pathogen_id, patches_by_unit in (
-            self.emesis_patch_pools_by_pathogen.items()
-        ):
-            coverage = self._routine_cleaning_schedule(zone_name)[0]
-            retention = (
-                multiplier
-                if coverage >= 1.0 - 1e-12
-                else 1.0 - coverage * (1.0 - multiplier)
-            )
+        coverage = self._routine_cleaning_schedule(zone_name)[0]
+        retention = (
+            multiplier
+            if coverage >= 1.0 - 1e-12
+            else 1.0 - coverage * (1.0 - multiplier)
+        )
+        for patches_by_unit in self.emesis_patch_pools_by_pathogen.values():
             patches = patches_by_unit.get(zone_name)
             if not patches:
                 continue
-            kept = [
+            patches_by_unit[zone_name] = [
                 p for p in patches
                 if self._scale_emesis_patch(p, retention) > 0.0
             ]
-            patches_by_unit[zone_name] = kept
+
+    def _routine_cleaning_event_pooled(
+        self,
+        zone_name: str,
+        multiplier: float,
+    ) -> None:
+        """Routine pass over pooled surface compartments in a zone (ADV-161)."""
+        for pathogen_id, pools in self.surface_pools_by_pathogen.items():
+            total = max(0.0, float(pools.get(zone_name, 0.0)))
+            if total <= 0.0:
+                continue
+            cleanable = (
+                self.surface_pools_cleanable_by_pathogen.setdefault(
+                    pathogen_id, {},
+                )
+            )
+            ob_extra = (
+                self.surface_pools_outbreak_extra_by_pathogen.setdefault(
+                    pathogen_id, {},
+                )
+            )
+            old_cleanable = min(
+                total, max(0.0, float(cleanable.get(zone_name, 0.0))),
+            )
+            old_uncleaned = max(0.0, total - old_cleanable)
+            old_extra = min(
+                old_uncleaned,
+                max(0.0, float(ob_extra.get(zone_name, 0.0))),
+            )
+            zero_refuge = (old_uncleaned - old_extra) <= 0.0
+            new_cleanable = old_cleanable * multiplier
+            new_total = floor_surface_residue(new_cleanable + old_uncleaned)
+            retention = new_total / total
+            pools[zone_name] = new_total
+            aggregate = max(0.0, float(self.surface_pools.get(zone_name, 0.0)))
+            self.surface_pools[zone_name] = max(
+                0.0, aggregate - total + new_total,
+            )
+            cleanable[zone_name] = min(new_total, new_cleanable)
+            rem = max(0.0, new_total - cleanable[zone_name])
+            ob_extra[zone_name] = (
+                rem
+                if zero_refuge and old_extra > 0.0
+                else min(rem, old_extra)
+            )
+            self._decay_provenance_reservoir(
+                retention,
+                ReservoirComposition.key(
+                    SURFACE_RESERVOIR, pathogen_id, zone_name,
+                ),
+            )
 
     def _routine_cleaning_event_by_class(
         self,

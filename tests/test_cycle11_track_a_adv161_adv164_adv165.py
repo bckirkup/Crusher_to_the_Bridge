@@ -393,7 +393,10 @@ class TestADV164HostDrawWitnessAndSusceptibilityWeighting:
 
 
 class TestADV165LockedMLC2006CrewBerthing:
-    def test_noro_campaign_designs_preserve_locked_crew_berthing(self) -> None:
+    def test_locked_crew_profile_and_completed_campaign_immutability(self) -> None:
+        # Completed pinned campaigns must keep their historical profile intact
+        # rather than mutating executed records in place; successor campaigns
+        # opt into EMPIRICAL_DP_PAX_LOCKED_CREW_PROFILE.
         v3_design = _load_campaign_module(
             "campaigns/noro/regime1_prec11_v3_v1/design.py",
             "t_adv165_v3_design",
@@ -402,21 +405,34 @@ class TestADV165LockedMLC2006CrewBerthing:
             "campaigns/noro/regime1_prec11_v3_ablation_v1/design.py",
             "t_adv165_ab_design",
         )
-        assert v3_design.CABIN_OCCUPANCY_PROFILE == EMPIRICAL_DP_PAX_LOCKED_CREW_PROFILE
-        assert ab_design.CABIN_OCCUPANCY_PROFILE == EMPIRICAL_DP_PAX_LOCKED_CREW_PROFILE
+        assert v3_design.CABIN_OCCUPANCY_PROFILE == EMPIRICAL_DP_VARIABLE_PROFILE
+        assert ab_design.CABIN_OCCUPANCY_PROFILE == EMPIRICAL_DP_VARIABLE_PROFILE
 
         sample_classes = [
             {"class_id": "passenger_general", "role_group": "passenger", "count": 100},
             {"class_id": "crew_bridge", "role_group": "crew", "count": 5},
             {"class_id": "crew_general", "role_group": "crew", "count": 40},
         ]
-        wired, meta = apply_cabin_occupancy_wiring(
+        wired_profile, meta_profile = apply_cabin_occupancy_wiring(
+            sample_classes,
+            occupancy_profile=EMPIRICAL_DP_PAX_LOCKED_CREW_PROFILE,
+        )
+        assert meta_profile["cabin_occupancy_profile"] == EMPIRICAL_DP_PAX_LOCKED_CREW_PROFILE
+        assert meta_profile["crew_berthing_preserved_from_hull"] is True
+        assert meta_profile["non_officer_crew_occupancy_distribution"] is None
+        for cls in wired_profile:
+            if cls["role_group"] == "crew":
+                assert "cabin_occupancy_distribution" not in cls
+            else:
+                assert "cabin_occupancy_distribution" in cls
+
+        wired_flag, meta_flag = apply_cabin_occupancy_wiring(
             sample_classes,
             occupancy_profile=EMPIRICAL_DP_VARIABLE_PROFILE,
             preserve_locked_crew_berthing=True,
         )
-        assert meta["crew_berthing_preserved_from_hull"] is True
-        for cls in wired:
+        assert meta_flag["crew_berthing_preserved_from_hull"] is True
+        for cls in wired_flag:
             if cls["role_group"] == "crew":
                 assert "cabin_occupancy_distribution" not in cls
             else:
@@ -449,6 +465,7 @@ class TestADV165LockedMLC2006CrewBerthing:
             cell,
             tmp_path / f"{hull_id}_line_list.json",
             epochs_override=1,
+            occupancy_profile=EMPIRICAL_DP_PAX_LOCKED_CREW_PROFILE,
         )
         with materialized_picard_spec(spec, REPO_ROOT) as picard_spec:
             sim = ShipSimulation(picard_spec, display=False)
