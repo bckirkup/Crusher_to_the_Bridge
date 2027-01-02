@@ -24,6 +24,11 @@ from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+_FORENSIC_INPUT_DIR = Path(__file__).resolve().parent / "forensic_inputs"
+_DEFAULT_R13_SPATIAL = _FORENSIC_INPUT_DIR / "regime13_pre_hull_lock_spatial_layout.json"
+_DEFAULT_R13_AIRFLOW = _FORENSIC_INPUT_DIR / "regime13_pre_hull_lock_air_flow_paths.json"
+_DEFAULT_R14_SPATIAL = _REPO_ROOT / "data/platforms/diamond_princess/spatial_layout.json"
+_DEFAULT_R14_AIRFLOW = _REPO_ROOT / "data/platforms/diamond_princess/air_flow_paths.json"
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
@@ -64,6 +69,10 @@ T4_BUCKETS = (
 )
 ROLES = ("passenger", "crew")
 WC_RE = re.compile(r"(\d+) water closets?")
+# Exact archived runtime hvac.filter_efficiency at both compared engine commits
+# (R1.3 92f53a80 and R1.4 8fbb0675); the platform airflow files intentionally
+# leave per-branch filter_efficiency null so the runtime config supplies it.
+ARCHIVED_HVAC_FILTER_EFFICIENCY = 0.25
 
 # Byte-exact static witnesses for this forensic comparison.  The Regime 1.3
 # pair is the parent of the one-time fleet hull-lock commit (`9492ecb31e...`),
@@ -172,6 +181,10 @@ def normalize_route(value: Any) -> str:
     return route if route in ROUTE_KEYS else "unknown"
 
 
+def is_dp_cabin_block_zone(zone: Any) -> bool:
+    return str(zone or "").startswith(("PC_", "CC_"))
+
+
 def strip_notes(value: Any) -> Any:
     if isinstance(value, dict):
         return {
@@ -218,8 +231,10 @@ def acquisition_day_curve(payload: Mapping[str, Any]) -> dict[str, int]:
 
 def pre_day16_route_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
     routes: Counter[str] = Counter()
+    hvac_zone_counts: Counter[str] = Counter()
     day_routes: dict[str, Counter[str]] = {str(day): Counter() for day in range(16)}
     hd_edges = 0
+    cabin_hvac_edges = 0
     epoch_hours = float(payload.get("epoch_duration_hours") or 1.0)
     epochs_per_day = HOURS_PER_DAY / epoch_hours
     pre_day16_epoch_cutoff = int(math.ceil(16.0 * epochs_per_day))
@@ -239,12 +254,19 @@ def pre_day16_route_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
         day = str(int(epoch / epochs_per_day))
         routes[route] += 1
         day_routes[day][route] += 1
-        if str(edge.get("zone") or "").startswith("HD_"):
+        zone = str(edge.get("zone") or "")
+        if zone.startswith("HD_"):
             hd_edges += 1
+        if route == "hvac_airborne":
+            hvac_zone_counts[zone] += 1
+            if is_dp_cabin_block_zone(zone):
+                cabin_hvac_edges += 1
     return {
         "counts": {key: int(routes.get(key, 0)) for key in ROUTE_KEYS},
         "total": int(sum(routes.values())),
         "hd_sanitary_edges": int(hd_edges),
+        "cabin_hvac_edges": int(cabin_hvac_edges),
+        "hvac_zone_counts": dict(sorted(hvac_zone_counts.items())),
         "day_route_counts": {
             day: {key: int(counter.get(key, 0)) for key in PRIMARY_ROUTE_KEYS}
             for day, counter in sorted(day_routes.items())
@@ -394,6 +416,13 @@ def extract_cell(task: tuple[str, str, str]) -> dict[str, Any]:
     return row
 
 
+def portable_path(path: Path) -> str:
+    try:
+        return str(Path(path).resolve().relative_to(_REPO_ROOT))
+    except ValueError:
+        return str(path)
+
+
 def verify_static_input_pins(paths: Mapping[str, Path], *, enforce: bool) -> dict[str, Any]:
     inputs = []
     mismatches = []
@@ -401,7 +430,7 @@ def verify_static_input_pins(paths: Mapping[str, Path], *, enforce: bool) -> dic
         actual = sha256_file(Path(paths[label]))
         row = {
             "label": label,
-            "path": str(paths[label]),
+            "path": portable_path(Path(paths[label])),
             "sha256": actual,
             "expected_sha256": expected,
             "matches_pin": actual == expected,
@@ -543,8 +572,16 @@ def verify_r13_lineage(rows: list[dict[str, Any]], lineage_path: Path) -> dict[s
 
 
 def sat_summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    founder_rates = [row["pre_day16_attack_rate"] for row in rows if row.get("founder")]
-    all_rates = [row["pre_day16_attack_rate"] for row in rows]
+    founder_rates = [
+        row.get("pre_day16_attack_rate")
+        for row in rows
+        if row.get("founder") and round6(row.get("pre_day16_attack_rate")) is not None
+    ]
+    all_rates = [
+        row.get("pre_day16_attack_rate")
+        for row in rows
+        if round6(row.get("pre_day16_attack_rate")) is not None
+    ]
     tail_count = sum(1 for val in founder_rates if val is not None and val > 0.25)
     founder_n = sum(1 for row in rows if row.get("founder"))
     founder_stats = quantile_rows(founder_rates)
@@ -571,15 +608,21 @@ def sat_summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 def summarize_routes(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     pooled: Counter[str] = Counter()
+    hvac_zone_counts: Counter[str] = Counter()
     total = 0
     per_cell_shares: dict[str, list[float]] = {key: [] for key in PRIMARY_ROUTE_KEYS}
     hd_edges = 0
+    cabin_hvac_edges = 0
+    hvac_edges = 0
     for row in rows:
         counts = row["pre_day16_routes"]["counts"]
         row_total = int(row["pre_day16_routes"]["total"])
         pooled.update(counts)
+        hvac_zone_counts.update(row["pre_day16_routes"].get("hvac_zone_counts") or {})
         total += row_total
         hd_edges += int(row["pre_day16_routes"]["hd_sanitary_edges"])
+        cabin_hvac_edges += int(row["pre_day16_routes"]["cabin_hvac_edges"])
+        hvac_edges += int(row["pre_day16_routes"]["counts"].get("hvac_airborne", 0))
         if row_total:
             for key in PRIMARY_ROUTE_KEYS:
                 per_cell_shares[key].append(float(counts.get(key, 0)) / row_total)
@@ -587,6 +630,7 @@ def summarize_routes(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     return {
         "pooled_counts": counts,
         "pooled_total": total,
+        "pooled_hvac_zone_counts": dict(sorted(hvac_zone_counts.items())),
         "pooled_shares": {key: ratio(counts[key], total) for key in ROUTE_KEYS},
         "per_cell_share_median": {
             key: round6(statistics.median(vals)) if vals else None
@@ -594,6 +638,9 @@ def summarize_routes(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         },
         "hd_sanitary_edges": hd_edges,
         "hd_sanitary_share": ratio(hd_edges, total),
+        "cabin_hvac_edges": cabin_hvac_edges,
+        "cabin_share_of_hvac_edges": ratio(cabin_hvac_edges, hvac_edges),
+        "non_cabin_share_of_hvac_edges": ratio(hvac_edges - cabin_hvac_edges, hvac_edges),
     }
 
 
@@ -606,7 +653,8 @@ def summarize_seed_ring(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     founder_rows = 0
     for row in rows:
         ring = row.get("seed_ring") or {}
-        if ring.get("aboard_window_acquisitions") is not None or ring.get("routes"):
+        measured_ring = ring.get("aboard_window_acquisitions") is not None or bool(ring.get("routes"))
+        if measured_ring:
             measured_rows += 1
         if ring.get("aboard_window_acquisitions") is not None:
             acquisitions.append(ring["aboard_window_acquisitions"])
@@ -614,7 +662,7 @@ def summarize_seed_ring(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             yields.append(ring["yield_per_seeded_host"])
         for route, count in (ring.get("routes") or {}).items():
             route_counts[normalize_route(route)] += int(count)
-        if row.get("founder"):
+        if row.get("founder") and measured_ring:
             founder_rows += 1
             for route, count in (ring.get("routes") or {}).items():
                 founder_route_counts[normalize_route(route)] += int(count)
@@ -880,19 +928,24 @@ def instantaneous_residence_factor(rate_per_hour: float, hours_per_epoch: float 
     return -math.expm1(-x) / x
 
 
-def branch_rates(airflow: Mapping[str, Any]) -> dict[str, dict[str, float | str]]:
+def branch_rates(
+    airflow: Mapping[str, Any],
+    default_filter_efficiency: float = ARCHIVED_HVAC_FILTER_EFFICIENCY,
+) -> dict[str, dict[str, float | str]]:
     default_duty = float(airflow.get("hvac_duty", 1.0))
     default_oa = float(airflow.get("oa_fraction", 0.2))
-    default_filter = float(airflow.get("filter_efficiency", 0.0))
+    default_filter = float(airflow["filter_efficiency"]) if airflow.get("filter_efficiency") is not None else float(default_filter_efficiency)
     rates = {}
     for zone in airflow.get("hvac_zones") or ():
         ach = float(zone.get("ach", 6.0))
         duty = max(float(zone.get("hvac_duty", default_duty)), 0.0)
-        oa = float(zone.get("oa_fraction", default_oa))
-        eff = float(zone.get("filter_efficiency", default_filter))
-        legacy = ach if duty <= 0.0 and oa >= 1.0 else ach * duty
-        clean = legacy if duty <= 0.0 and oa >= 1.0 else ach * duty * (oa + (1.0 - oa) * eff)
-        kind = "dedicated_exhaust" if duty <= 0.0 and oa >= 1.0 else "recirculating_or_mixed"
+        declared_oa = float(zone.get("oa_fraction", default_oa))
+        oa = min(max(declared_oa, 0.0), 1.0)
+        eff_raw = zone.get("filter_efficiency")
+        eff = min(max(float(default_filter if eff_raw is None else eff_raw), 0.0), 1.0)
+        legacy = ach if duty <= 0.0 and declared_oa >= 1.0 else ach * duty
+        clean = legacy if duty <= 0.0 and declared_oa >= 1.0 else ach * duty * (oa + (1.0 - oa) * eff)
+        kind = "dedicated_exhaust" if duty <= 0.0 and declared_oa >= 1.0 else "recirculating_or_mixed"
         for room in zone.get("rooms") or ():
             rates[str(room)] = {
                 "branch": str(zone.get("id")),
@@ -905,50 +958,155 @@ def branch_rates(airflow: Mapping[str, Any]) -> dict[str, dict[str, float | str]
     return rates
 
 
+def residence_ratio(row: Mapping[str, Any], factor: Any) -> float | None:
+    legacy = float(row["legacy_full_flow_rate_ach"])
+    if legacy <= 0.0:
+        return None
+    return factor(float(row["adv151_clean_air_rate_ach"])) / factor(legacy)
+
+
+def residence_summary(rows: Sequence[Mapping[str, Any]], factor: Any) -> dict[str, Any]:
+    ratios = [
+        value
+        for row in rows
+        if (value := residence_ratio(row, factor)) is not None
+    ]
+    legacy_factors = [
+        factor(float(row["legacy_full_flow_rate_ach"]))
+        for row in rows
+        if float(row["legacy_full_flow_rate_ach"]) > 0.0
+    ]
+    clean_factors = [
+        factor(float(row["adv151_clean_air_rate_ach"]))
+        for row in rows
+        if float(row["legacy_full_flow_rate_ach"]) > 0.0
+    ]
+    return {
+        "legacy_median": round6(statistics.median(legacy_factors)) if legacy_factors else None,
+        "adv151_median": round6(statistics.median(clean_factors)) if clean_factors else None,
+        "adv151_to_legacy_ratio_median": round6(statistics.median(ratios)) if ratios else None,
+        "adv151_to_legacy_ratio_mean": round6(statistics.mean(ratios)) if ratios else None,
+    }
+
+
+def positive_ambient_opening_zones(airflow: Mapping[str, Any]) -> set[str]:
+    zones = set()
+    for record in airflow.get("ambient_openings") or ():
+        if float(record.get("exchange_m3h") or 0.0) > 0.0:
+            zones.add(str(record.get("zone")))
+    return zones
+
+
+def edge_weighted_hvac_residence_envelope(
+    cohort: Mapping[str, Any],
+    ratio_by_hvac_room: Mapping[str, Any],
+    unchanged_zones: set[str] | None = None,
+) -> dict[str, Any]:
+    counts = cohort["pre_day16_routes"].get("pooled_hvac_zone_counts") or {}
+    total_edges = sum(int(v) for v in counts.values())
+    unchanged_zones = unchanged_zones or set()
+    non_cabin_edges = 0
+    cabin_edges = 0
+    non_cabin_weighted = 0.0
+    cabin_hvac_only_weighted = 0.0
+    mapped_non_cabin_edges = 0
+    unmapped_non_cabin: Counter[str] = Counter()
+    for zone, count in counts.items():
+        n = int(count)
+        if is_dp_cabin_block_zone(zone):
+            cabin_edges += n
+            cabin_hvac_only_weighted += n * float(ratio_by_hvac_room.get(zone) or 1.0)
+        else:
+            non_cabin_edges += n
+            if zone in ratio_by_hvac_room:
+                mapped_non_cabin_edges += n
+            else:
+                unmapped_non_cabin[zone] += n
+            # Zones outside the recirculating HVAC map are unchanged by ADV-151
+            # only when they are declared positive ambient-opening zones.
+            non_cabin_weighted += n * float(ratio_by_hvac_room.get(zone) or 1.0)
+    unjustified_unmapped = sorted(set(unmapped_non_cabin) - unchanged_zones)
+    if unjustified_unmapped:
+        raise ValueError(
+            "unmapped non-cabin HVAC edge zones lack positive ambient-opening evidence: "
+            + ",".join(unjustified_unmapped)
+        )
+    if not total_edges:
+        return {
+            "hvac_edges": 0,
+            "cabin_hvac_edges": 0,
+            "non_cabin_exact_edge_weighted_mean": None,
+            "non_cabin_mapped_edges": 0,
+            "non_cabin_unmapped_edges": 0,
+            "non_cabin_unmapped_zone_counts": {},
+            "all_edges_if_cabin_hvac_only_mean": None,
+            "all_edges_if_cabin_unchanged_mean": None,
+        }
+    return {
+        "hvac_edges": total_edges,
+        "cabin_hvac_edges": cabin_edges,
+        "cabin_edge_share": cabin_edges / total_edges,
+        "non_cabin_exact_edge_weighted_mean": (
+            non_cabin_weighted / non_cabin_edges if non_cabin_edges else None
+        ),
+        "non_cabin_mapped_edges": mapped_non_cabin_edges,
+        "non_cabin_unmapped_edges": sum(unmapped_non_cabin.values()),
+        "non_cabin_unmapped_zone_counts": dict(sorted(unmapped_non_cabin.items())),
+        "all_edges_if_cabin_hvac_only_mean": (
+            (non_cabin_weighted + cabin_hvac_only_weighted) / total_edges
+        ),
+        "all_edges_if_cabin_unchanged_mean": (
+            (non_cabin_weighted + cabin_edges) / total_edges
+        ),
+    }
+
+
 def audit_airflow(r13_path: Path, r14_path: Path) -> dict[str, Any]:
     out = {}
     for label, path in (("regime13_archived_pre_adv151", r13_path), ("regime14_archived_post_adv151", r14_path)):
         airflow = read_json(path)
         rows = branch_rates(airflow)
+        recirculating_items = [
+            (room, row)
+            for room, row in rows.items()
+            if row["kind"] == "recirculating_or_mixed"
+        ]
+        recirculating = [row for _, row in recirculating_items]
+        non_cabin = [
+            row
+            for room, row in recirculating_items
+            if not is_dp_cabin_block_zone(room)
+        ]
+        cabin = [
+            row
+            for room, row in recirculating_items
+            if is_dp_cabin_block_zone(room)
+        ]
+        ambient_zones = positive_ambient_opening_zones(airflow)
         ratios = [
             row["adv151_clean_air_rate_ach"] / row["legacy_full_flow_rate_ach"]
             for row in rows.values()
             if row["legacy_full_flow_rate_ach"] > 0
-        ]
-        recirculating = [row for row in rows.values() if row["kind"] == "recirculating_or_mixed"]
-        residence_ratios = [
-            continuous_residence_factor(row["adv151_clean_air_rate_ach"])
-            / continuous_residence_factor(row["legacy_full_flow_rate_ach"])
-            for row in recirculating
-            if row["legacy_full_flow_rate_ach"] > 0
-        ]
-        standing_residence_ratios = [
-            instantaneous_residence_factor(row["adv151_clean_air_rate_ach"])
-            / instantaneous_residence_factor(row["legacy_full_flow_rate_ach"])
-            for row in recirculating
-            if row["legacy_full_flow_rate_ach"] > 0
-        ]
-        legacy_factors = [
-            continuous_residence_factor(row["legacy_full_flow_rate_ach"])
-            for row in recirculating
-        ]
-        clean_factors = [
-            continuous_residence_factor(row["adv151_clean_air_rate_ach"])
-            for row in recirculating
-        ]
-        standing_legacy_factors = [
-            instantaneous_residence_factor(row["legacy_full_flow_rate_ach"])
-            for row in recirculating
-        ]
-        standing_clean_factors = [
-            instantaneous_residence_factor(row["adv151_clean_air_rate_ach"])
-            for row in recirculating
         ]
         out[label] = {
             "input_label": label,
             "sha256": sha256_file(path),
             "hvac_rooms": len(rows),
             "recirculating_or_mixed_rooms": len(recirculating),
+            "archived_filter_efficiency": ARCHIVED_HVAC_FILTER_EFFICIENCY,
+            "filter_efficiency_source": (
+                "crusher_labs/config.yaml hvac.filter_efficiency=0.25 at both exact archived engine commits"
+            ),
+            "positive_ambient_opening_zones": sorted(ambient_zones),
+            "positive_ambient_opening_overlaps_hvac_rooms": sorted(ambient_zones & set(rows)),
+            "non_cabin_total_rate_exact_scope": (
+                "exact for non-cabin HVAC rooms because no positive ambient-opening zone overlaps "
+                "a declared HVAC room and no balcony/cabin sanitary additive applies"
+            ),
+            "cabin_hvac_only_scope": (
+                "cabin rows are HVAC-only sensitivity witnesses; exact compartment totals also depend on "
+                "berth-volume sanitary exhaust and balcony outdoor-air exchange"
+            ),
             "legacy_full_flow_mean_ach": round6(statistics.mean(row["legacy_full_flow_rate_ach"] for row in rows.values())),
             "adv151_clean_air_mean_ach": round6(statistics.mean(row["adv151_clean_air_rate_ach"] for row in rows.values())),
             "clean_to_legacy_ratio_median": round6(statistics.median(ratios)),
@@ -956,17 +1114,17 @@ def audit_airflow(r13_path: Path, r14_path: Path) -> dict[str, Any]:
                 row["adv151_clean_air_rate_ach"] / row["legacy_full_flow_rate_ach"]
                 for row in recirculating
             )) if recirculating else None,
-            "recirculating_continuous_residence_factor": {
-                "legacy_median": round6(statistics.median(legacy_factors)) if legacy_factors else None,
-                "adv151_median": round6(statistics.median(clean_factors)) if clean_factors else None,
-                "adv151_to_legacy_ratio_median": round6(statistics.median(residence_ratios)) if residence_ratios else None,
-                "adv151_to_legacy_ratio_mean": round6(statistics.mean(residence_ratios)) if residence_ratios else None,
+            "non_cabin_exact_continuous_residence_factor": residence_summary(non_cabin, continuous_residence_factor),
+            "non_cabin_exact_standing_mass_residence_factor": residence_summary(non_cabin, instantaneous_residence_factor),
+            "cabin_hvac_only_continuous_residence_factor": residence_summary(cabin, continuous_residence_factor),
+            "cabin_hvac_only_standing_mass_residence_factor": residence_summary(cabin, instantaneous_residence_factor),
+            "continuous_ratio_by_hvac_room": {
+                room: residence_ratio(row, continuous_residence_factor)
+                for room, row in sorted(recirculating_items)
             },
-            "recirculating_standing_mass_residence_factor": {
-                "legacy_median": round6(statistics.median(standing_legacy_factors)) if standing_legacy_factors else None,
-                "adv151_median": round6(statistics.median(standing_clean_factors)) if standing_clean_factors else None,
-                "adv151_to_legacy_ratio_median": round6(statistics.median(standing_residence_ratios)) if standing_residence_ratios else None,
-                "adv151_to_legacy_ratio_mean": round6(statistics.mean(standing_residence_ratios)) if standing_residence_ratios else None,
+            "standing_ratio_by_hvac_room": {
+                room: residence_ratio(row, instantaneous_residence_factor)
+                for room, row in sorted(recirculating_items)
             },
         }
     return out
@@ -1188,6 +1346,11 @@ def residence_kernel_contract_witness(rows: Sequence[Mapping[str, Any]]) -> dict
             "docs/parameter_provenance_register.md Cycle 8 ADV-100 continuous well-mixed HVAC air residence entry",
         ],
         "standing_mass_docstring_conflicts_with_adv100_design": True,
+        "bookkeeping_timing_witness": (
+            "ShipSimulation._step_biology deposits current-epoch shedding inside engine.step before "
+            "execute_transmission, so HVAC dose mass mixes current-epoch inflow with prior transported "
+            "standing mass; archived artifacts do not separate those components"
+        ),
         "implementation_bug_proven": False,
         "kernel_exactness_unproven_by_archives": True,
         "requires_repair_or_owner_design_ruling_before_theta_scan": False,
@@ -1243,7 +1406,7 @@ def candidate_attribution(adj: Mapping[str, Any]) -> list[dict[str, Any]]:
             "implemented_continuous_static_excess_airborne_exposure": round6(adj["adv151_implemented_continuous_residence_factor_ratio_median"] - 1.0),
             "pulse_standing_mass_counterfactual_excess_airborne_exposure": round6(adj["adv151_pulse_standing_mass_counterfactual_ratio_median"] - 1.0),
             "measured_excess_seed_hvac_yield": round6(adj["measured_seed_hvac_yield_ratio"] - 1.0),
-            "basis": "dominant remaining measured signature; exact causal fraction is not identifiable without paired ablation, and continuous-kernel agreement is model-internal consistency rather than independent proof",
+            "basis": "dominant remaining measured signature; exact causal fraction is not identifiable without paired ablation, and the continuous-kernel static witness is directional rather than independent proof and does not explain the full measured magnitude",
         },
     ]
 
@@ -1260,10 +1423,28 @@ def build_adjudication(
     wc13 = hulls["regime13_pre_hull_lock"]["crew_water_closets_total"]
     wc14 = hulls["regime14_post_hull_lock"]["crew_water_closets_total"]
     r14_air = airflow["regime14_archived_post_adv151"]
-    continuous = r14_air["recirculating_continuous_residence_factor"]
-    standing = r14_air["recirculating_standing_mass_residence_factor"]
-    continuous_ratio = continuous["adv151_to_legacy_ratio_median"]
-    standing_ratio = standing["adv151_to_legacy_ratio_median"]
+    continuous_envelope = edge_weighted_hvac_residence_envelope(
+        cohorts["r14_t2130_canary_founders"],
+        r14_air["continuous_ratio_by_hvac_room"],
+        set(r14_air["positive_ambient_opening_zones"]),
+    )
+    standing_envelope = edge_weighted_hvac_residence_envelope(
+        cohorts["r14_t2130_canary_founders"],
+        r14_air["standing_ratio_by_hvac_room"],
+        set(r14_air["positive_ambient_opening_zones"]),
+    )
+    continuous_reference_envelope = edge_weighted_hvac_residence_envelope(
+        cohorts["r13_t2320_founders"],
+        r14_air["continuous_ratio_by_hvac_room"],
+        set(r14_air["positive_ambient_opening_zones"]),
+    )
+    standing_reference_envelope = edge_weighted_hvac_residence_envelope(
+        cohorts["r13_t2320_founders"],
+        r14_air["standing_ratio_by_hvac_room"],
+        set(r14_air["positive_ambient_opening_zones"]),
+    )
+    continuous_ratio = continuous_envelope["non_cabin_exact_edge_weighted_mean"]
+    standing_ratio = standing_envelope["non_cabin_exact_edge_weighted_mean"]
     measured_ratio = comparison["seed_ring_hvac_per_founder_ratio"]
     continuous_excess = continuous_ratio - 1.0
     measured_excess = measured_ratio - 1.0
@@ -1291,8 +1472,14 @@ def build_adjudication(
         "residence_kernel_exactness_unproven_by_archives": True,
         "production_theta_scan_ready": False,
         "theta_scan_direction_if_case1": "downward" if directional_supported else None,
-        "adv151_implemented_continuous_residence_factor_ratio_median": continuous_ratio,
-        "adv151_pulse_standing_mass_counterfactual_ratio_median": standing_ratio,
+        "adv151_implemented_continuous_residence_factor_ratio_median": round6(continuous_ratio),
+        "adv151_pulse_standing_mass_counterfactual_ratio_median": round6(standing_ratio),
+        "adv151_edge_weighted_residence_witness": {
+            "continuous": continuous_envelope,
+            "standing_mass_counterfactual": standing_envelope,
+            "continuous_reference_r13_t2320": continuous_reference_envelope,
+            "standing_mass_counterfactual_reference_r13_t2320": standing_reference_envelope,
+        },
         "measured_seed_hvac_yield_ratio": measured_ratio,
         "measured_to_implemented_continuous_residence_ratio": ratio(measured_ratio, continuous_ratio),
         "measured_excess_over_implemented_continuous_excess": round6(measured_excess_over_continuous_excess),
@@ -1301,8 +1488,14 @@ def build_adjudication(
             "ADV-153/Puhach observation controls are in exact cross-regime parity, so they cannot explain the pre-Day-16 move.",
             f"The DP hull lock changed crew water closets {wc13} -> {wc14}, but both regimes have zero pre-Day-16 transmission-tree edges in HD sanitary zones.",
             "The HVAC continuous=True residence kernel is not an accidental defect: ADV-100 regression tests and the parameter-provenance register explicitly pin it as the intended continuous-inflow approximation. The helper docstring's standing-HVAC-mass continuous=False wording conflicts with that design, but this is a documentation/semantics inconsistency, not proof of an implementation bug.",
-            f"The implemented continuous kernel implies a median ADV-151 residence amplification of x{continuous_ratio:.3f}, close to the measured seed-window HVAC yield ratio x{measured_ratio:.3f}; this is model-internal quantitative consistency, not independent causal proof.",
-            f"The pulse/standing-mass counterfactual would imply a median amplification of x{standing_ratio:.3f}; that sensitivity means exact kernel coupling remains a Case-2 uncertainty, but no archived evidence isolates it as the cause of the cross-regime growth difference.",
+            f"The implemented continuous kernel implies an edge-weighted non-cabin ADV-151 residence amplification of x{continuous_ratio:.3f}, directionally consistent with but smaller than the measured seed-window HVAC yield ratio x{measured_ratio:.3f}; the first-order static witness does not explain the full magnitude.",
+            f"The pulse/standing-mass counterfactual would imply an edge-weighted non-cabin amplification of x{standing_ratio:.3f}; that sensitivity means exact kernel coupling remains a Case-2 uncertainty, but no archived evidence isolates it as the cause of the cross-regime growth difference.",
+            (
+                "Cabin blocks carry "
+                f"{continuous_envelope['cabin_edge_share']:.1%} of founder HVAC edges; sensitivity endpoints "
+                f"x{continuous_envelope['all_edges_if_cabin_unchanged_mean']:.3f}–x{continuous_envelope['all_edges_if_cabin_hvac_only_mean']:.3f} "
+                "for the continuous kernel do not change the qualitative magnitude comparison."
+            ),
             directional_reasoning,
         ],
         "theta_candidate_diagnostic": theta_diag,
@@ -1499,8 +1692,8 @@ def hull_airflow_rows(report: Mapping[str, Any]) -> list[list[str]]:
             str(air["hvac_rooms"]),
             str(air["recirculating_or_mixed_rooms"]),
             fmt(air["recirculating_clean_to_legacy_ratio_median"], 3),
-            fmt(air["recirculating_continuous_residence_factor"]["adv151_to_legacy_ratio_median"], 3),
-            fmt(air["recirculating_standing_mass_residence_factor"]["adv151_to_legacy_ratio_median"], 3),
+            fmt(air["non_cabin_exact_continuous_residence_factor"]["adv151_to_legacy_ratio_median"], 3),
+            fmt(air["non_cabin_exact_standing_mass_residence_factor"]["adv151_to_legacy_ratio_median"], 3),
         ])
     return rows
 
@@ -1508,12 +1701,13 @@ def hull_airflow_rows(report: Mapping[str, Any]) -> list[list[str]]:
 def adjudication_summary_text(adj: Mapping[str, Any]) -> str:
     if adj["case_1_downward_theta_scale_shift_supported"]:
         return (
-            "The hot pre-Day-16 shift is quantitatively consistent with the intended ADV-151 "
-            "clean-air mass-balance correction raising airborne exposure (directionally Case 1, "
-            "downward theta), not with ADV-154, ADV-153, or the hull lock. ADV-100 explicitly "
-            "pins the continuous HVAC residence kernel as intended, so no implementation bug is "
-            "proven; exact kernel coupling remains a Case-2 uncertainty and the production theta "
-            "bracket is unidentifiable without paired mechanistic evidence."
+            "The hot pre-Day-16 shift is directionally consistent with the intended ADV-151 "
+            "clean-air mass-balance correction raising airborne exposure (Case 1, downward theta), "
+            "not with ADV-154, ADV-153, or the hull lock. The first-order continuous-kernel static "
+            "witness does not explain the full measured magnitude; ADV-100 explicitly pins that "
+            "kernel as intended, so no implementation bug is proven, but exact kernel coupling "
+            "remains a material Case-2 uncertainty and the production theta bracket is unidentifiable "
+            "without paired mechanistic evidence."
         )
     return (
         "The inputs do not jointly establish matched operational rows, a positive founder "
@@ -1526,9 +1720,10 @@ def handoff_adjudication_text(adj: Mapping[str, Any]) -> str:
     if adj["case_1_downward_theta_scale_shift_supported"]:
         return (
             "**Case 1 is favored directionally**: the hot Regime-1.4 pre-Day-16 surface is "
-            "quantitatively consistent with the intended ADV-151 clean-air mass-balance repair "
+            "directionally consistent with the intended ADV-151 clean-air mass-balance repair "
             "increasing airborne exposure, so any clean operating window should move downward in "
-            "theta. **Case 2 is not proven and not fully excluded**: ADV-100 explicitly pins the "
+            "theta; the first-order static witness does not account for the full measured magnitude. "
+            "**Case 2 is not proven and not fully excluded**: ADV-100 explicitly pins the "
             "continuous HVAC residence kernel as intended, so there is no evidence of an accidental "
             "implementation bug, but the unpaired corpus cannot verify exact standing "
             "transported-mass/residence-factor coupling. Do not treat the next theta scan as a "
@@ -1621,10 +1816,10 @@ def generate_markdown(report: Mapping[str, Any]) -> str:
         "",
         "### Hull and airflow static witnesses",
         "",
-        "The clean/legacy ratio below is a branch-level counterfactual audit of the declared airflow inputs: `legacy` means `ach × duty` full-flow removal, while `ADV-151` means `ach × duty × (oa + (1-oa) × filter_efficiency)` clean-air removal. Dedicated exhaust branches remain terminal in both calculations.",
+        "The clean/legacy ratio below is a non-cabin branch-level counterfactual audit of the declared airflow inputs using the archived filter efficiency `0.25`: `legacy` means `ach × duty` full-flow removal, while `ADV-151` means `ach × duty × (oa + (1-oa) × filter_efficiency)` clean-air removal. Dedicated exhaust branches remain terminal in both calculations.",
         "",
         table(
-            ["input state", "crew WCs", "HVAC rooms", "recirc./mixed rooms", "median ADV-151/legacy rate", "implemented continuous residence ratio", "standing-mass residence ratio"],
+            ["input state", "crew WCs", "HVAC rooms", "recirc./mixed rooms", "median ADV-151/legacy rate", "unweighted non-cabin continuous median ratio", "unweighted non-cabin standing median ratio"],
             hull_airflow_rows(report),
         ),
         "",
@@ -1663,6 +1858,7 @@ def generate_handoff(report: Mapping[str, Any]) -> str:
     hulls = report["mechanism_witnesses"]["hull_lock_and_airflow"]["hulls"]
     wc13 = hulls["regime13_pre_hull_lock"]["crew_water_closets_total"]
     wc14 = hulls["regime14_post_hull_lock"]["crew_water_closets_total"]
+    continuous_env = adj["adv151_edge_weighted_residence_witness"]["continuous"]
     prear_equiv = theta["scale_equivalent_theta_by_prear_ratio"]
     during_equiv = theta["scale_equivalent_theta_by_during_ratio"]
     prear_range = (
@@ -1690,14 +1886,14 @@ def generate_handoff(report: Mapping[str, Any]) -> str:
 | seed-window HVAC per founder | {fmt(r13['seed_ring']['per_founder_mean_routes']['hvac_airborne'], 2)} | {fmt(r14['seed_ring']['per_founder_mean_routes']['hvac_airborne'], 2)} | x{fmt(comp['seed_ring_hvac_per_founder_ratio'], 3)} |
 | backward d0–15 GT mean | {fmt(r13['generation_time']['backward_overall']['edge_weighted_mean_days'], 4)} | {fmt(r14['generation_time']['backward_overall']['edge_weighted_mean_days'], 4)} | {fmt(comp['generation_time_weighted_mean_deltas_days']['backward_overall'], 4)} d |
 
-The implemented continuous-emission kernel implies median ADV-151 residence amplification x{fmt(adj['adv151_implemented_continuous_residence_factor_ratio_median'], 3)}, close to measured seed-window HVAC yield x{fmt(adj['measured_seed_hvac_yield_ratio'], 3)}. That is model-internal quantitative consistency, not independent causal proof. The pulse/standing-mass counterfactual implies x{fmt(adj['adv151_pulse_standing_mass_counterfactual_ratio_median'], 3)} and is retained as a Case-2 sensitivity witness, not as evidence that the ADV-100 continuous kernel is a bug.
+The implemented continuous-emission kernel implies edge-weighted non-cabin ADV-151 residence amplification x{fmt(adj['adv151_implemented_continuous_residence_factor_ratio_median'], 3)}, directionally consistent with but smaller than measured seed-window HVAC yield x{fmt(adj['measured_seed_hvac_yield_ratio'], 3)}. Cabin blocks carry {continuous_env['cabin_edge_share']:.1%} of founder HVAC edges; continuous sensitivity endpoints are x{continuous_env['all_edges_if_cabin_unchanged_mean']:.3f}–x{continuous_env['all_edges_if_cabin_hvac_only_mean']:.3f}. That static witness does not explain the full measured magnitude and is not independent causal proof. The pulse/standing-mass counterfactual implies x{fmt(adj['adv151_pulse_standing_mass_counterfactual_ratio_median'], 3)} and brackets the measured ratio from the other side, making exact kernel coupling a material Case-2 sensitivity witness rather than evidence that the ADV-100 continuous kernel is a bug.
 
 ## Mechanism exclusions and remaining attribution
 
 - ADV-154: excluded for pre-Day-16 growth; both regimes have zero pre-Day-16 specimens and zero self-isolation.
 - ADV-153/Puhach: exact parity across the archived runtime controls; not a candidate explanation.
 - `#1674` hull lock: crew WCs change `{wc13} -> {wc14}`, but archived pre-Day-16 transmission trees have zero HD sanitary-zone edges in both regimes.
-- ADV-151: the dominant remaining measured signature and quantitatively consistent with the intended residence-factor correction. Exact causal fraction is not identifiable without a paired ablation.
+- ADV-151: the dominant remaining measured signature and directionally consistent with the intended residence-factor correction, but the first-order static witness does not explain the full magnitude. Exact causal fraction is not identifiable without a paired ablation.
 
 ## Candidate theta diagnostic
 
@@ -1705,7 +1901,7 @@ The implemented continuous-emission kernel implies median ADV-151 residence ampl
 
 ## Open decision
 
-The next evidence-producing step is an owner-governed paired ADV-151 on/off mechanistic ablation before any new theta scan is interpreted as a production surface. Separately, the `_room_air_residence_factor` standing-HVAC-mass docstring conflicts with the intentional ADV-100 continuous-kernel design and should be corrected as documentation; that documentation inconsistency is not evidence of an engine defect.
+The next evidence-producing step is an owner-governed paired ADV-151 on/off mechanistic ablation before any new theta scan is interpreted as a production surface. Static bookkeeping shows current-epoch shedding is deposited before transmission and mixes with prior transported standing mass; the archives do not separate those components. Separately, the `_room_air_residence_factor` standing-HVAC-mass docstring conflicts with the intentional ADV-100 continuous-kernel design and should be corrected as documentation; that documentation inconsistency is not evidence of an engine defect.
 """
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -1715,10 +1911,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--r13-t2320-dir", type=Path, required=True)
     parser.add_argument("--r14-census", type=Path, required=True)
     parser.add_argument("--r13-lineage", type=Path, required=True)
-    parser.add_argument("--r13-spatial-layout", type=Path, required=True)
-    parser.add_argument("--r14-spatial-layout", type=Path, required=True)
-    parser.add_argument("--r13-airflow", type=Path, required=True)
-    parser.add_argument("--r14-airflow", type=Path, required=True)
+    parser.add_argument("--r13-spatial-layout", type=Path, default=_DEFAULT_R13_SPATIAL)
+    parser.add_argument("--r14-spatial-layout", type=Path, default=_DEFAULT_R14_SPATIAL)
+    parser.add_argument("--r13-airflow", type=Path, default=_DEFAULT_R13_AIRFLOW)
+    parser.add_argument("--r14-airflow", type=Path, default=_DEFAULT_R14_AIRFLOW)
     parser.add_argument("--out-json", type=Path, required=True)
     parser.add_argument("--out-md", type=Path, required=True)
     parser.add_argument("--handoff-out", type=Path, required=True)

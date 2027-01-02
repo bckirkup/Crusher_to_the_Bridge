@@ -31,7 +31,7 @@ def _artifact(block: str, seed: int, theta: int, prefix: str) -> dict:
         "acquisition_curve": {"total_by_day": {str(day): 2 if day < 10 else 0 for day in range(16)}},
         "transmission_tree": [
             {"epoch": 24, "dominant_pathway": f"{prefix}:x", "zone": "C1"},
-            {"epoch": 48, "dominant_pathway": "hvac_airborne", "zone": "C2"},
+            {"epoch": 48, "dominant_pathway": "hvac_airborne", "zone": "r"},
             {"epoch": 384, "dominant_pathway": "droplet", "zone": "C3"},
         ],
         "funnel_hosts": {},
@@ -126,6 +126,44 @@ def test_branch_rates_clean_air_and_dedicated_exhaust() -> None:
     assert rates["b"]["adv151_clean_air_rate_ach"] == 10.0
 
 
+def test_branch_rates_use_archived_filter_efficiency_default() -> None:
+    airflow = {
+        "hvac_duty": 0.5,
+        "oa_fraction": 0.2,
+        "hvac_zones": [{"id": "z", "rooms": ["r"], "ach": 6.0}],
+    }
+    rates = fd.branch_rates(airflow)
+    assert rates["r"]["filter_efficiency"] == pytest.approx(0.25)
+    assert rates["r"]["adv151_clean_air_rate_ach"] == pytest.approx(1.2)
+
+
+def test_edge_weighted_hvac_residence_envelope() -> None:
+    cohort = {
+        "pre_day16_routes": {
+            "pooled_hvac_zone_counts": {
+                "GrandPlaza": 3,
+                "OpenAirCinema": 1,
+                "PC_D9_P_M": 1,
+            }
+        }
+    }
+    out = fd.edge_weighted_hvac_residence_envelope(
+        cohort,
+        {"GrandPlaza": 2.0, "PC_D9_P_M": 1.5},
+        {"OpenAirCinema"},
+    )
+    assert out["non_cabin_exact_edge_weighted_mean"] == pytest.approx(1.75)
+    assert out["all_edges_if_cabin_hvac_only_mean"] == pytest.approx(1.7)
+    assert out["all_edges_if_cabin_unchanged_mean"] == pytest.approx(1.6)
+    assert out["cabin_edge_share"] == pytest.approx(0.2)
+
+
+def test_edge_weighted_hvac_residence_envelope_rejects_unjustified_unmapped_zone() -> None:
+    cohort = {"pre_day16_routes": {"pooled_hvac_zone_counts": {"UnmappedRoom": 1}}}
+    with pytest.raises(ValueError, match="UnmappedRoom"):
+        fd.edge_weighted_hvac_residence_envelope(cohort, {}, set())
+
+
 def test_static_input_pin_mismatch_is_reported(tmp_path: Path) -> None:
     paths = {}
     for label in fd.STATIC_INPUT_SHA256:
@@ -162,6 +200,7 @@ def test_seed_ring_per_founder_means_exclude_nonfounders() -> None:
                 "routes": {"hvac_airborne": 1, "droplet": 1},
             },
         },
+        {"founder": True, "seed_ring": {}},
     ]
     out = fd.summarize_seed_ring(rows)
     assert out["per_founder_mean_routes"]["hvac_airborne"] == 8.0
@@ -187,6 +226,7 @@ def test_saturation_tail_probability_keeps_exact_internal_value() -> None:
         {"founder": True, "pre_day16_attack_rate": 0.3 if idx < 2 else 0.1}
         for idx in range(7)
     ]
+    rows.append({"founder": True, "pre_day16_attack_rate": None})
     out = fd.sat_summary(rows)
     assert out["founder_gt_025_prob_exact"] == pytest.approx(2.0 / 7.0)
     assert out["founder_gt_025_prob"] == pytest.approx(round(2.0 / 7.0, 6))
