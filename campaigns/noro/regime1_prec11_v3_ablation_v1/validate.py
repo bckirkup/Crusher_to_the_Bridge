@@ -371,7 +371,12 @@ def main(argv: list[str] | None = None) -> int:
     text = json.dumps(report, indent=2) + "\n"
     if args.out is not None:
         prepare_output_directory(str(args.out.parent), allowed_roots=(str(args.out.parent.resolve()),))
-        with validated_open(args.out, "w", encoding="utf-8") as fh:
+        with validated_open(
+            args.out,
+            "w",
+            encoding="utf-8",
+            allowed_roots=(str(args.out.parent.resolve()),),
+        ) as fh:
             fh.write(text)
     print(text, end="")
     return 0 if report["valid"] else 1

@@ -1,0 +1,939 @@
+{
+  "schema": "crusher/noro-regime1-prec11-v3-ablation-batch-manifest/v1",
+  "generated_at_utc": "2027-01-02T02:12:37.056033Z",
+  "execution_context": {
+    "campaign_image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+    "engine_git_sha": "c21831e3e065b8eff9e776f02221d54abe76dd76",
+    "engine_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0",
+    "queue": "picard-campaign-queue",
+    "s3_prefix": "campaign/noro_regime1_prec11_v3_ablation_v1/"
+  },
+  "submissions": [
+    {
+      "stage": "operational_single_child",
+      "block": "food_mechanistic_ablation",
+      "job_id": "e646173d-4232-4a4d-ab21-3def5fce09a9",
+      "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-012227-canary",
+      "jobdef_revision": 1,
+      "index": 0,
+      "matrix_index": 0,
+      "array_size": null,
+      "submission_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/submit_operational_food_index0.log",
+      "parent": {
+        "job_id": "e646173d-4232-4a4d-ab21-3def5fce09a9",
+        "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-012227-canary",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:1",
+        "array_index": null,
+        "matrix_index": null,
+        "created_at_utc": "2027-01-02T01:22:28.083000+00:00",
+        "started_at_utc": "2027-01-02T01:24:02.570000+00:00",
+        "stopped_at_utc": "2027-01-02T01:28:30.110000+00:00",
+        "queue_wait_seconds": 94.487,
+        "runtime_seconds": 267.54,
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_position": 1,
+            "exit_code": 0,
+            "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/1db0eef0bc1c4d1ab616e4edc4b88cd3",
+            "status_reason": "Essential container in task exited",
+            "started_at_utc": "2027-01-02T01:24:02.570000+00:00",
+            "stopped_at_utc": "2027-01-02T01:28:30.110000+00:00",
+            "runtime_seconds": 267.54
+          }
+        ],
+        "container_exit_code": 0
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 1
+      },
+      "children_succeeded": 1,
+      "children_failed": 0,
+      "children": [
+        {
+          "job_id": "e646173d-4232-4a4d-ab21-3def5fce09a9",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-012227-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:1",
+          "array_index": null,
+          "matrix_index": 0,
+          "created_at_utc": "2027-01-02T01:22:28.083000+00:00",
+          "started_at_utc": "2027-01-02T01:24:02.570000+00:00",
+          "stopped_at_utc": "2027-01-02T01:28:30.110000+00:00",
+          "queue_wait_seconds": 94.487,
+          "runtime_seconds": 267.54,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/1db0eef0bc1c4d1ab616e4edc4b88cd3",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:24:02.570000+00:00",
+              "stopped_at_utc": "2027-01-02T01:28:30.110000+00:00",
+              "runtime_seconds": 267.54
+            }
+          ],
+          "container_exit_code": 0
+        }
+      ]
+    },
+    {
+      "stage": "operational_single_child",
+      "block": "renewal_founder_ablation",
+      "job_id": "f7d6751a-c89d-4cf8-8016-d6cf35353fda",
+      "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012240-canary",
+      "jobdef_revision": 2,
+      "index": 0,
+      "matrix_index": 12,
+      "array_size": null,
+      "submission_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/submit_operational_renewal_index0_matrix12.log",
+      "parent": {
+        "job_id": "f7d6751a-c89d-4cf8-8016-d6cf35353fda",
+        "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012240-canary",
+        "status": "SUCCEEDED",
+        "status_reason": "Essential container in task exited",
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:2",
+        "array_index": null,
+        "matrix_index": null,
+        "created_at_utc": "2027-01-02T01:22:41.503000+00:00",
+        "started_at_utc": "2027-01-02T01:24:02.573000+00:00",
+        "stopped_at_utc": "2027-01-02T01:26:28.961000+00:00",
+        "queue_wait_seconds": 81.07,
+        "runtime_seconds": 146.388,
+        "attempt_count": 1,
+        "attempts": [
+          {
+            "attempt_position": 1,
+            "exit_code": 0,
+            "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/217565b497a9495d93f86148f0350c50",
+            "status_reason": "Essential container in task exited",
+            "started_at_utc": "2027-01-02T01:24:02.573000+00:00",
+            "stopped_at_utc": "2027-01-02T01:26:28.961000+00:00",
+            "runtime_seconds": 146.388
+          }
+        ],
+        "container_exit_code": 0
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 1
+      },
+      "children_succeeded": 1,
+      "children_failed": 0,
+      "children": [
+        {
+          "job_id": "f7d6751a-c89d-4cf8-8016-d6cf35353fda",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012240-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:2",
+          "array_index": null,
+          "matrix_index": 12,
+          "created_at_utc": "2027-01-02T01:22:41.503000+00:00",
+          "started_at_utc": "2027-01-02T01:24:02.573000+00:00",
+          "stopped_at_utc": "2027-01-02T01:26:28.961000+00:00",
+          "queue_wait_seconds": 81.07,
+          "runtime_seconds": 146.388,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/217565b497a9495d93f86148f0350c50",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:24:02.573000+00:00",
+              "stopped_at_utc": "2027-01-02T01:26:28.961000+00:00",
+              "runtime_seconds": 146.388
+            }
+          ],
+          "container_exit_code": 0
+        }
+      ]
+    },
+    {
+      "stage": "multi_child_canary_array",
+      "block": "renewal_founder_ablation",
+      "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d",
+      "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+      "jobdef_revision": 3,
+      "index": null,
+      "matrix_index": null,
+      "array_size": 12,
+      "submission_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/submit_array_renewal_size12.log",
+      "canary_receipt": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/operational_canary_receipt_renewal_index12.json",
+      "parent": {
+        "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d",
+        "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+        "array_index": null,
+        "matrix_index": null,
+        "created_at_utc": "2027-01-02T01:28:02.409000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "attempts": [],
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 12
+      },
+      "children_succeeded": 12,
+      "children_failed": 0,
+      "children": [
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:0",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 0,
+          "matrix_index": 12,
+          "created_at_utc": "2027-01-02T01:28:04.429000+00:00",
+          "started_at_utc": "2027-01-02T01:28:34.631000+00:00",
+          "stopped_at_utc": "2027-01-02T01:28:36.376000+00:00",
+          "queue_wait_seconds": 30.202,
+          "runtime_seconds": 1.745,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/99a712b141a04df0918aee182083d553",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:28:34.631000+00:00",
+              "stopped_at_utc": "2027-01-02T01:28:36.376000+00:00",
+              "runtime_seconds": 1.745
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:1",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 1,
+          "matrix_index": 13,
+          "created_at_utc": "2027-01-02T01:28:04.429000+00:00",
+          "started_at_utc": "2027-01-02T01:28:07.853000+00:00",
+          "stopped_at_utc": "2027-01-02T01:29:47.533000+00:00",
+          "queue_wait_seconds": 3.424,
+          "runtime_seconds": 99.68,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/02686cd1cac84f2e8a2a9c311aefa368",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:28:07.853000+00:00",
+              "stopped_at_utc": "2027-01-02T01:29:47.533000+00:00",
+              "runtime_seconds": 99.68
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:2",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 2,
+          "matrix_index": 14,
+          "created_at_utc": "2027-01-02T01:28:04.430000+00:00",
+          "started_at_utc": "2027-01-02T01:28:07.871000+00:00",
+          "stopped_at_utc": "2027-01-02T01:30:54.169000+00:00",
+          "queue_wait_seconds": 3.441,
+          "runtime_seconds": 166.298,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/d01c2a5ae4264267bbb2f36adc5a0916",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:28:07.871000+00:00",
+              "stopped_at_utc": "2027-01-02T01:30:54.169000+00:00",
+              "runtime_seconds": 166.298
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:3",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 3,
+          "matrix_index": 15,
+          "created_at_utc": "2027-01-02T01:28:04.430000+00:00",
+          "started_at_utc": "2027-01-02T01:30:04.764000+00:00",
+          "stopped_at_utc": "2027-01-02T01:32:18.903000+00:00",
+          "queue_wait_seconds": 120.334,
+          "runtime_seconds": 134.139,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/6244f28c0eac4b6aa14b32377f01599e",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:30:04.764000+00:00",
+              "stopped_at_utc": "2027-01-02T01:32:18.903000+00:00",
+              "runtime_seconds": 134.139
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:4",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 4,
+          "matrix_index": 16,
+          "created_at_utc": "2027-01-02T01:28:04.430000+00:00",
+          "started_at_utc": "2027-01-02T01:28:40.918000+00:00",
+          "stopped_at_utc": "2027-01-02T01:31:01.965000+00:00",
+          "queue_wait_seconds": 36.488,
+          "runtime_seconds": 141.047,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/217cb0cf48cb4a83a336ad9147c9de93",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:28:40.918000+00:00",
+              "stopped_at_utc": "2027-01-02T01:31:01.965000+00:00",
+              "runtime_seconds": 141.047
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:5",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 5,
+          "matrix_index": 17,
+          "created_at_utc": "2027-01-02T01:28:04.430000+00:00",
+          "started_at_utc": "2027-01-02T01:28:07.873000+00:00",
+          "stopped_at_utc": "2027-01-02T01:30:08.567000+00:00",
+          "queue_wait_seconds": 3.443,
+          "runtime_seconds": 120.694,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/56085dc27aab4b9bbc847fd0da71c8c7",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:28:07.873000+00:00",
+              "stopped_at_utc": "2027-01-02T01:30:08.567000+00:00",
+              "runtime_seconds": 120.694
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:6",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 6,
+          "matrix_index": 18,
+          "created_at_utc": "2027-01-02T01:28:04.431000+00:00",
+          "started_at_utc": "2027-01-02T01:28:07.867000+00:00",
+          "stopped_at_utc": "2027-01-02T01:34:48.830000+00:00",
+          "queue_wait_seconds": 3.436,
+          "runtime_seconds": 400.963,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/528e6976c5fe46c1a3cbd8e6e3f3b3d1",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:28:07.867000+00:00",
+              "stopped_at_utc": "2027-01-02T01:34:48.830000+00:00",
+              "runtime_seconds": 400.963
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:7",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 7,
+          "matrix_index": 19,
+          "created_at_utc": "2027-01-02T01:28:04.431000+00:00",
+          "started_at_utc": "2027-01-02T01:30:04.750000+00:00",
+          "stopped_at_utc": "2027-01-02T01:37:04.585000+00:00",
+          "queue_wait_seconds": 120.319,
+          "runtime_seconds": 419.835,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/a99740638c1b4538a6a99ccd73fe08bd",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:30:04.750000+00:00",
+              "stopped_at_utc": "2027-01-02T01:37:04.585000+00:00",
+              "runtime_seconds": 419.835
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:8",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 8,
+          "matrix_index": 20,
+          "created_at_utc": "2027-01-02T01:28:04.431000+00:00",
+          "started_at_utc": "2027-01-02T01:30:04.751000+00:00",
+          "stopped_at_utc": "2027-01-02T01:35:20.437000+00:00",
+          "queue_wait_seconds": 120.32,
+          "runtime_seconds": 315.686,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/a8ce2a124db943378c147d6294aaccd7",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:30:04.751000+00:00",
+              "stopped_at_utc": "2027-01-02T01:35:20.437000+00:00",
+              "runtime_seconds": 315.686
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:9",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 9,
+          "matrix_index": 21,
+          "created_at_utc": "2027-01-02T01:28:04.431000+00:00",
+          "started_at_utc": "2027-01-02T01:28:07.857000+00:00",
+          "stopped_at_utc": "2027-01-02T01:35:02.743000+00:00",
+          "queue_wait_seconds": 3.426,
+          "runtime_seconds": 414.886,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/276c8abbebba4297922407a9f5b02301",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:28:07.857000+00:00",
+              "stopped_at_utc": "2027-01-02T01:35:02.743000+00:00",
+              "runtime_seconds": 414.886
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:10",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 10,
+          "matrix_index": 22,
+          "created_at_utc": "2027-01-02T01:28:04.435000+00:00",
+          "started_at_utc": "2027-01-02T01:28:07.852000+00:00",
+          "stopped_at_utc": "2027-01-02T01:31:18.600000+00:00",
+          "queue_wait_seconds": 3.417,
+          "runtime_seconds": 190.748,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/1a31ee50d8ea4827949f783ac4adc893",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:28:07.852000+00:00",
+              "stopped_at_utc": "2027-01-02T01:31:18.600000+00:00",
+              "runtime_seconds": 190.748
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d:11",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+          "array_index": 11,
+          "matrix_index": 23,
+          "created_at_utc": "2027-01-02T01:28:04.436000+00:00",
+          "started_at_utc": "2027-01-02T01:30:04.765000+00:00",
+          "stopped_at_utc": "2027-01-02T01:33:56.722000+00:00",
+          "queue_wait_seconds": 120.329,
+          "runtime_seconds": 231.957,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/407f71563ff5446ba372dc07dbdfec11",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:30:04.765000+00:00",
+              "stopped_at_utc": "2027-01-02T01:33:56.722000+00:00",
+              "runtime_seconds": 231.957
+            }
+          ],
+          "container_exit_code": 0
+        }
+      ]
+    },
+    {
+      "stage": "multi_child_canary_array",
+      "block": "food_mechanistic_ablation",
+      "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5",
+      "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+      "jobdef_revision": 4,
+      "index": null,
+      "matrix_index": null,
+      "array_size": 12,
+      "submission_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/submit_array_food_size12.log",
+      "canary_receipt": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/operational_canary_receipt_food_index0.json",
+      "parent": {
+        "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5",
+        "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+        "status": "SUCCEEDED",
+        "status_reason": null,
+        "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+        "array_index": null,
+        "matrix_index": null,
+        "created_at_utc": "2027-01-02T01:30:25.313000+00:00",
+        "started_at_utc": null,
+        "stopped_at_utc": null,
+        "queue_wait_seconds": null,
+        "runtime_seconds": null,
+        "attempt_count": 0,
+        "attempts": [],
+        "container_exit_code": null
+      },
+      "child_status_counts": {
+        "SUCCEEDED": 12
+      },
+      "children_succeeded": 12,
+      "children_failed": 0,
+      "children": [
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:0",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 0,
+          "matrix_index": 0,
+          "created_at_utc": "2027-01-02T01:30:28.228000+00:00",
+          "started_at_utc": "2027-01-02T01:30:58.523000+00:00",
+          "stopped_at_utc": "2027-01-02T01:31:00.275000+00:00",
+          "queue_wait_seconds": 30.295,
+          "runtime_seconds": 1.752,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/a538ba2b8ee648a083865b62da4b3df6",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:30:58.523000+00:00",
+              "stopped_at_utc": "2027-01-02T01:31:00.275000+00:00",
+              "runtime_seconds": 1.752
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:1",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 1,
+          "matrix_index": 1,
+          "created_at_utc": "2027-01-02T01:30:28.228000+00:00",
+          "started_at_utc": "2027-01-02T01:30:32.600000+00:00",
+          "stopped_at_utc": "2027-01-02T01:31:24.769000+00:00",
+          "queue_wait_seconds": 4.372,
+          "runtime_seconds": 52.169,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/73ab8cac7bbc4d2d934a558a22b18c34",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:30:32.600000+00:00",
+              "stopped_at_utc": "2027-01-02T01:31:24.769000+00:00",
+              "runtime_seconds": 52.169
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:2",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 2,
+          "matrix_index": 2,
+          "created_at_utc": "2027-01-02T01:30:28.228000+00:00",
+          "started_at_utc": "2027-01-02T01:30:32.599000+00:00",
+          "stopped_at_utc": "2027-01-02T01:34:38.771000+00:00",
+          "queue_wait_seconds": 4.371,
+          "runtime_seconds": 246.172,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/6176cf56b4a2416e86887d29dc3dd030",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:30:32.599000+00:00",
+              "stopped_at_utc": "2027-01-02T01:34:38.771000+00:00",
+              "runtime_seconds": 246.172
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:3",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 3,
+          "matrix_index": 3,
+          "created_at_utc": "2027-01-02T01:30:28.228000+00:00",
+          "started_at_utc": "2027-01-02T01:30:33.623000+00:00",
+          "stopped_at_utc": "2027-01-02T01:37:57.680000+00:00",
+          "queue_wait_seconds": 5.395,
+          "runtime_seconds": 444.057,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/ef41471c6be34ed7a798d60f3a5b7557",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:30:33.623000+00:00",
+              "stopped_at_utc": "2027-01-02T01:37:57.680000+00:00",
+              "runtime_seconds": 444.057
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:4",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 4,
+          "matrix_index": 4,
+          "created_at_utc": "2027-01-02T01:30:28.229000+00:00",
+          "started_at_utc": "2027-01-02T01:30:32.610000+00:00",
+          "stopped_at_utc": "2027-01-02T01:31:56.304000+00:00",
+          "queue_wait_seconds": 4.381,
+          "runtime_seconds": 83.694,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/6bf8493845054d3fa9161fb6674350e6",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:30:32.610000+00:00",
+              "stopped_at_utc": "2027-01-02T01:31:56.304000+00:00",
+              "runtime_seconds": 83.694
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:5",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 5,
+          "matrix_index": 5,
+          "created_at_utc": "2027-01-02T01:30:28.229000+00:00",
+          "started_at_utc": "2027-01-02T01:31:04.853000+00:00",
+          "stopped_at_utc": "2027-01-02T01:37:06.464000+00:00",
+          "queue_wait_seconds": 36.624,
+          "runtime_seconds": 361.611,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/834050a8cc0a4e868782bb887085d388",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:31:04.853000+00:00",
+              "stopped_at_utc": "2027-01-02T01:37:06.464000+00:00",
+              "runtime_seconds": 361.611
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:6",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 6,
+          "matrix_index": 6,
+          "created_at_utc": "2027-01-02T01:30:28.230000+00:00",
+          "started_at_utc": "2027-01-02T01:30:33.622000+00:00",
+          "stopped_at_utc": "2027-01-02T01:34:55.810000+00:00",
+          "queue_wait_seconds": 5.392,
+          "runtime_seconds": 262.188,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/5ffc85da02e24c1ea35d695bad64f169",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:30:33.622000+00:00",
+              "stopped_at_utc": "2027-01-02T01:34:55.810000+00:00",
+              "runtime_seconds": 262.188
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:7",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 7,
+          "matrix_index": 7,
+          "created_at_utc": "2027-01-02T01:30:28.230000+00:00",
+          "started_at_utc": "2027-01-02T01:31:21.487000+00:00",
+          "stopped_at_utc": "2027-01-02T01:32:05.512000+00:00",
+          "queue_wait_seconds": 53.257,
+          "runtime_seconds": 44.025,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/c12062dd9cac4f1c80c66a176b87d273",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:31:21.487000+00:00",
+              "stopped_at_utc": "2027-01-02T01:32:05.512000+00:00",
+              "runtime_seconds": 44.025
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:8",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 8,
+          "matrix_index": 8,
+          "created_at_utc": "2027-01-02T01:30:28.230000+00:00",
+          "started_at_utc": "2027-01-02T01:31:25.976000+00:00",
+          "stopped_at_utc": "2027-01-02T01:35:17.078000+00:00",
+          "queue_wait_seconds": 57.746,
+          "runtime_seconds": 231.102,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/de4bffd4c40143409704920d3306b138",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:31:25.976000+00:00",
+              "stopped_at_utc": "2027-01-02T01:35:17.078000+00:00",
+              "runtime_seconds": 231.102
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:9",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 9,
+          "matrix_index": 9,
+          "created_at_utc": "2027-01-02T01:30:28.230000+00:00",
+          "started_at_utc": "2027-01-02T01:31:04.831000+00:00",
+          "stopped_at_utc": "2027-01-02T01:38:28.603000+00:00",
+          "queue_wait_seconds": 36.601,
+          "runtime_seconds": 443.772,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/2240bcf9e5924ec491efae0def68c22b",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:31:04.831000+00:00",
+              "stopped_at_utc": "2027-01-02T01:38:28.603000+00:00",
+              "runtime_seconds": 443.772
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:10",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 10,
+          "matrix_index": 10,
+          "created_at_utc": "2027-01-02T01:30:28.233000+00:00",
+          "started_at_utc": "2027-01-02T01:32:24.205000+00:00",
+          "stopped_at_utc": "2027-01-02T01:33:36.281000+00:00",
+          "queue_wait_seconds": 115.972,
+          "runtime_seconds": 72.076,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/6eea1fb1caed43b29e69b1fad3ae7fec",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:32:24.205000+00:00",
+              "stopped_at_utc": "2027-01-02T01:33:36.281000+00:00",
+              "runtime_seconds": 72.076
+            }
+          ],
+          "container_exit_code": 0
+        },
+        {
+          "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5:11",
+          "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+          "status": "SUCCEEDED",
+          "status_reason": "Essential container in task exited",
+          "job_definition": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+          "array_index": 11,
+          "matrix_index": 11,
+          "created_at_utc": "2027-01-02T01:30:28.234000+00:00",
+          "started_at_utc": "2027-01-02T01:32:24.198000+00:00",
+          "stopped_at_utc": "2027-01-02T01:38:13.218000+00:00",
+          "queue_wait_seconds": 115.964,
+          "runtime_seconds": 349.02,
+          "attempt_count": 1,
+          "attempts": [
+            {
+              "attempt_position": 1,
+              "exit_code": 0,
+              "log_stream": "noro-regime1-prec11-v3-ablation-v1/default/0371c016c8134bcd9acfe1c5309ee9f0",
+              "status_reason": "Essential container in task exited",
+              "started_at_utc": "2027-01-02T01:32:24.198000+00:00",
+              "stopped_at_utc": "2027-01-02T01:38:13.218000+00:00",
+              "runtime_seconds": 349.02
+            }
+          ],
+          "container_exit_code": 0
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "submissions": 4,
+    "operational_single_child_jobs": 2,
+    "multi_child_canary_array_jobs": 2,
+    "array_children": 24,
+    "child_status_counts": {
+      "SUCCEEDED": 26
+    },
+    "attempt_count": 26,
+    "work_runtime_seconds_total": 5643.244
+  },
+  "job_definition_image_readback": {
+    "requested_revisions": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "returned_revisions": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "missing_revisions": [],
+    "unexpected_revisions": [],
+    "all_images_match_campaign_digest": true,
+    "rows": [
+      {
+        "revision": 1,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:1",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 2,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:2",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 3,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 4,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "matches_campaign_digest": true
+      }
+    ]
+  }
+}

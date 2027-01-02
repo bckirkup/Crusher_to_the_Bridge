@@ -1,0 +1,30 @@
+launch gate PASS (noro/regime1_prec11_v3_ablation_v1:renewal_founder_ablation; T1=0.12s T1.5=0.53s T2=4.07s T3=1.63s)
+wrote deploy/aws/jobdef_picard-noro-regime1-prec11-v3-ablation-v1.rendered.json
+registered picard-noro-regime1-prec11-v3-ablation-v1:2
+{
+  "jobName": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012240-canary",
+  "jobQueue": "picard-campaign-queue",
+  "jobDefinition": "picard-noro-regime1-prec11-v3-ablation-v1:2",
+  "containerOverrides": {
+    "command": [
+      "deploy/aws/campaign_entrypoint.py",
+      "--campaign",
+      "noro/regime1_prec11_v3_ablation_v1",
+      "--s3-prefix",
+      "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_regime1_prec11_v3_ablation_v1/",
+      "--block",
+      "renewal_founder_ablation",
+      "--seeds",
+      "12,13,14,15,16,17,18,19,20,21,22,23",
+      "--manifest",
+      "campaigns/noro/regime1_prec11_v3_ablation_v1/manifest.json",
+      "--pathogen-id",
+      "norwalk_gi",
+      "--epochs",
+      "176",
+      "--index",
+      "0"
+    ]
+  }
+}
+submitted picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012240 -> f7d6751a-c89d-4cf8-8016-d6cf35353fda

@@ -308,7 +308,7 @@ def test_option_a_food_contract_fails_closed_on_non_operating_ablated_rows() -> 
 # ---------------------------------------------------------------------------
 
 
-def test_campaign_matrix_and_unpinned_fail_closed_contract() -> None:
+def test_campaign_matrix_and_execution_pin_lock_contract() -> None:
     design, _, _, _ = _load_all_campaign_modules()
     spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
     manifest = json.loads((CAMPAIGN_DIR / "manifest.json").read_text(encoding="utf-8"))
@@ -316,19 +316,32 @@ def test_campaign_matrix_and_unpinned_fail_closed_contract() -> None:
     assert len(design.MATRIX) == 24
     assert len(design.block_seed_indexes()["food_mechanistic_ablation"]) == 12
     assert len(design.block_seed_indexes()["renewal_founder_ablation"]) == 12
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert isinstance(spec["image_digest"], str)
+    assert spec["image_digest"].startswith("sha256:")
+    assert isinstance(spec["engine_git_sha"], str)
+    assert len(spec["engine_git_sha"]) == 40
+    assert isinstance(spec["engine_tree_sha256"], str)
+    assert len(spec["engine_tree_sha256"]) == 64
     assert spec["require_image_digest"] is True
     assert spec["require_engine_tree_sha256"] is True
     assert spec["execution_lock"]["production_fanout_authorized"] is False
+    assert spec["execution_lock"]["authorized_single_child_canaries"]["food_mechanistic_ablation"] == [0]
+    assert spec["execution_lock"]["authorized_single_child_canaries"]["renewal_founder_ablation"] == [0]
     assert spec["governance"]["aws_submission_authorized_by_this_declaration"] is False
     assert spec["governance"]["production_fanout_authorized_by_this_declaration"] is False
     assert manifest["governance"]["stage2b_authorized"] is False
 
     for block_name in spec["blocks"]:
-        unpinned_t1 = run_tier1_manifest_gate(
+        pinned_t1 = run_tier1_manifest_gate(
             spec, block_name, campaign_dir=CAMPAIGN_DIR, repo_root=REPO_ROOT,
+        )
+        assert pinned_t1.passed is True
+        unpinned = copy.deepcopy(spec)
+        unpinned["image_digest"] = None
+        unpinned["engine_git_sha"] = None
+        unpinned["engine_tree_sha256"] = None
+        unpinned_t1 = run_tier1_manifest_gate(
+            unpinned, block_name, campaign_dir=CAMPAIGN_DIR, repo_root=REPO_ROOT,
         )
         assert unpinned_t1.passed is False
         failed_names = [c.name for c in unpinned_t1.checks if not c.passed]
@@ -404,13 +417,47 @@ def test_short_epoch_cell_smoke_validator_and_reducer_end_to_end(tmp_path: Path)
     assert report["operating_gate_firewall"]["ablated_food_rows_rejected_by_option_a"] is True
     assert len(report["food_mechanistic_pairs"]) == 1
     assert len(report["renewal_founder_pairs"]) == 1
+    assert len(report["food_treatment_summary"]) == 6
+    assert len(report["food_ablation_effect_summary"]) == 2
+    assert len(report["renewal_treatment_summary"]) == 2
+    assert len(report["renewal_founder_effect_summary"]) == 1
     assert len(report["zone_occupancy_summary"]) > 0
+    assert all("treatment_id" in row for row in report["zone_occupancy_summary"])
+    first_outbreak = report["cells"][0]["surface_compartments_by_outbreak_state"]["outbreak_active"]
+    assert set(first_outbreak["counts"]) == set(first_outbreak["shares"])
+    assert sum(first_outbreak["counts"].values()) == first_outbreak["total"]
+    first_treatment = report["food_treatment_summary"][0]
+    assert math.isclose(
+        sum(first_treatment["surface_compartment_dose_weighted_totals"].values()),
+        float(first_treatment["route_count_fomite_plus_flush"]),
+        rel_tol=0.0,
+        abs_tol=1e-6,
+    )
+    if first_treatment["positive_receipt_rows"] > 0:
+        assert math.isclose(
+            first_treatment["conditional_posting_rate"],
+            first_treatment["strict_passenger_posted_rows"] / first_treatment["positive_receipt_rows"],
+            rel_tol=0.0,
+            abs_tol=1e-12,
+        )
     md_text = (out_dir / red_mod.REPORT_MD_NAME).read_text(encoding="utf-8")
     assert "Food Leg: Primary vs. Cascade Posting and ADV-148 Refuge Attribution" in md_text
     assert "Renewal Leg: Founder Composition and Passenger-to-Crew Bridging" in md_text
     assert "Zone Occupancy Person-Time" in md_text
     assert (out_dir / red_mod.SUMMARY_JSON_NAME).stat().st_size > 0
     assert (out_dir / red_mod.SUMMARY_CSV_NAME).stat().st_size > 0
+    csv_header = (out_dir / red_mod.SUMMARY_CSV_NAME).read_text(encoding="utf-8").splitlines()[0]
+    assert "food_receipt_conditioned" in csv_header
+    smoke_cli_out = tmp_path / "reduced_smoke_cli"
+    smoke_rc = red_mod.main([
+        "--input-dir",
+        str(tmp_path),
+        "--output-dir",
+        str(smoke_cli_out),
+        "--smoke-sample",
+    ])
+    assert smoke_rc == 0
+    assert (smoke_cli_out / red_mod.SUMMARY_JSON_NAME).stat().st_size > 0
     assert math.isinf(red_mod.compute_a5_row({"pax_reported_ar": 0.05, "crew_reported_ar": 0.0}))
 
 

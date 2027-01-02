@@ -1,0 +1,57 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.campaign
+#1 transferring dockerfile: 5.23kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/picard-campaign:base-c21831e3
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2.10kB done
+#3 DONE 0.0s
+
+#4 [1/7] FROM docker.io/library/picard-campaign:base-c21831e3@sha256:bff6aec3b563b08cf1237fdbc2241859bf3f4d02a2389be0ef1e23e48416eac3
+#4 resolve docker.io/library/picard-campaign:base-c21831e3@sha256:bff6aec3b563b08cf1237fdbc2241859bf3f4d02a2389be0ef1e23e48416eac3 0.0s done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 ...
+
+#6 [2/7] RUN if [ "c21831e3e065b8eff9e776f02221d54abe76dd76" != "unknown" ]; then       if [ -z "c21831e3e065b8eff9e776f02221d54abe76dd76" ] || [ "c21831e3e065b8eff9e776f02221d54abe76dd76" = "unknown" ]; then         echo "ERROR: base image ENGINE_GIT_SHA unavailable or unknown" >&2; exit 1;       fi;       if [ "c21831e3e065b8eff9e776f02221d54abe76dd76" != "c21831e3e065b8eff9e776f02221d54abe76dd76" ]; then         echo "ERROR: overlay SHA mismatch base=c21831e3e065b8eff9e776f02221d54abe76dd76 overlay=c21831e3e065b8eff9e776f02221d54abe76dd76" >&2; exit 1;       fi;     fi
+#6 DONE 0.4s
+
+#5 [internal] load build context
+#5 ...
+
+#7 [3/7] RUN if [ "${OVERLAY_TREE_SHA256}" = "unknown" ] || [ -z "${OVERLAY_TREE_SHA256}" ]; then       if [ "${ALLOW_UNPINNED_OVERLAY}" != "1" ]; then         echo "ERROR: OVERLAY_TREE_SHA256 is required for campaign images (pass --build-arg OVERLAY_TREE_SHA256=<digest> or ALLOW_UNPINNED_OVERLAY=1 for local smoke)" >&2; exit 1;       fi;     else       if [ ! -s /etc/crusher_engine_tree_sha256 ]; then         echo "ERROR: base image /etc/crusher_engine_tree_sha256 missing or empty" >&2; exit 1;       fi;       BASE_TREE_SHA256="$(tr -d ' \t\r\n' < /etc/crusher_engine_tree_sha256)";       case "${BASE_TREE_SHA256}" in         *[!0-9a-f]*|'') echo "ERROR: base image /etc/crusher_engine_tree_sha256 unavailable or invalid" >&2; exit 1 ;;       esac;       if [ "${#BASE_TREE_SHA256}" -ne 64 ]; then         echo "ERROR: base image /etc/crusher_engine_tree_sha256 invalid digest length" >&2; exit 1;       fi;       if [ "${BASE_TREE_SHA256}" != "${OVERLAY_TREE_SHA256}" ]; then         echo "ERROR: overlay tree SHA mismatch base=${BASE_TREE_SHA256} overlay=${OVERLAY_TREE_SHA256}" >&2; exit 1;       fi;     fi
+#7 DONE 0.4s
+
+#5 [internal] load build context
+#5 transferring context: 64.68MB 1.2s done
+#5 DONE 1.2s
+
+#8 [4/7] COPY --chown=campaign:campaign deploy/aws/ ./deploy/aws/
+#8 DONE 0.1s
+
+#9 [5/7] COPY --chown=campaign:campaign tools/ ./tools/
+#9 DONE 0.1s
+
+#10 [6/7] COPY --chown=campaign:campaign campaigns/ ./campaigns/
+#10 DONE 0.3s
+
+#11 [7/7] RUN rm -rf /app/campaigns/*/receipts /app/campaigns/*/*/receipts     && python3 deploy/aws/write_engine_tree_sha256.py /app /etc/crusher_engine_tree_sha256
+#11 DONE 2.8s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 1.1s done
+#12 exporting manifest sha256:e2caf5c69064b6e81b5f619cab76023fba0d5a7b1bc38f2f23279e687ab992f6
+#12 exporting manifest sha256:e2caf5c69064b6e81b5f619cab76023fba0d5a7b1bc38f2f23279e687ab992f6 done
+#12 exporting config sha256:aee338ba017f8e2bd05d96c40b7882f83ffca8da74fe25cda8ba4f19838489e1 done
+#12 exporting attestation manifest sha256:0722426088b3b904e93cca8e775bdb71bc1cdcf7fdbaf3a7dc9ee805ce389116 done
+#12 exporting manifest list sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a done
+#12 naming to docker.io/library/picard-campaign:noroabl-c21831e3 done
+#12 unpacking to docker.io/library/picard-campaign:noroabl-c21831e3
+#12 unpacking to docker.io/library/picard-campaign:noroabl-c21831e3 0.6s done
+#12 DONE 1.7s
