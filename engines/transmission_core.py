@@ -3864,6 +3864,11 @@ class TransmissionCore:
         self.zone_air_exchange_per_hour: dict[str, float] = {}
         self._air_exchange_builder: Callable[[float | None], dict[str, float]] | None = None
         self._current_hvac_filter_efficiency: float | None = None
+        # ADV-169: current-epoch continuous airborne deposits recorded by
+        # orchestrator_epoch / KorkinShipEngine so _pathway_hvac_airborne reads
+        # strictly pre-epoch standing HVAC mass (continuous=False, f(x)) without
+        # double-dosing current-epoch emissions already dosed in _pathway_droplet.
+        self._epoch_airborne_deposits: dict[str, dict[str, float]] = {}
         # ROOM-AIR-PAIRED-VALIDATION-01 encounter witness. The zones whose
         # declared openings change the sole-active ambient_on room-air map
         # are held here only to sum over; nothing per-zone is reported.
@@ -8070,6 +8075,28 @@ class TransmissionCore:
             return
         self.zone_air_exchange_per_hour = self._air_exchange_builder(eff)
         self._current_hvac_filter_efficiency = eff
+
+    def set_epoch_airborne_deposits(
+        self,
+        pathogen_id: str,
+        deposits: Mapping[str, float],
+    ) -> None:
+        """Record current-epoch continuous airborne deposits for ADV-169 decoupling.
+
+        ``orchestrator_epoch._accumulate_pathogen_zone_mass`` adds current-epoch
+        continuous emission to ``zone_pathogen_mass`` before ``execute_transmission``
+        so the post-transmission CONTAM transport step moves both standing and
+        newly emitted mass. Recording the current-epoch deposit here allows
+        ``_pathway_hvac_airborne`` to expose strictly pre-epoch standing mass
+        ``M_standing`` (integrated with ``continuous=False``, ``f(x)``) while
+        ``_pathway_droplet`` integrates current-epoch emission ``E_zone`` with
+        ``continuous=True``, ``g(x)``, eliminating multi-room AHU double-dosing.
+        """
+        self._epoch_airborne_deposits[pathogen_id] = {
+            str(zone): float(mass)
+            for zone, mass in deposits.items()
+            if float(mass) > 0.0
+        }
 
     def _unit_air_exchange_rate(self, unit_name: str) -> float:
         """First-order air-removal rate (changes/hour) for an air unit (ADV-017).
@@ -12344,11 +12371,14 @@ class TransmissionCore:
         susceptible = self._get_susceptible(occupants, pathogen_id)
         if not susceptible:
             return
-        # ADV-012 / ADV-100: Physical ducted HVAC airborne drift is decoupled from
+        # ADV-012 / ADV-169: Physical ducted HVAC airborne drift is decoupled from
         # personal contact budgets and ASCII zone-name sort order, and integrates
-        # continuous epoch-level room air residence (matching _droplet_unit_doses).
+        # pre-epoch standing HVAC mass M_standing over [0, dt] with continuous=False
+        # (f(x) = (1 - e^-x) / x, matching _room_air_residence_factor L8060), while
+        # current-epoch emission E_zone is integrated in _droplet_unit_doses with
+        # continuous=True (g(x)).
         _ = shedder_ctx
-        residence = self._room_air_residence_factor(unit_name, continuous=True)
+        residence = self._room_air_residence_factor(unit_name, continuous=False)
 
         sorted_sources = sorted(source_zones)
         sorted_shedders = sorted(shedder_ids)
@@ -12436,10 +12466,6 @@ class TransmissionCore:
         provenance_zones: set[str] | None = None,
     ) -> dict[str, list[str]]:
         upstream: dict[str, set[str]] = {}
-        active_shedder_parents = {
-            z.split(CABIN_COMPARTMENT_SEPARATOR, 1)[0]
-            for z in zone_shedders
-        }
         candidate_sources = set(zone_shedders)
         if provenance_zones:
             candidate_sources.update(provenance_zones)
@@ -12450,14 +12476,14 @@ class TransmissionCore:
             for target_zone in hvac_downstream_zones.get(route_source, []):
                 if target_zone != route_source:
                     upstream.setdefault(target_zone, set()).add(route_source)
-            # ADV-151: self-recirculated / lingering standing airborne mass in
-            # an HVAC-served room remains inhalable after active shedders leave,
-            # while skipping rooms with active shedders prevents double-counting
-            # against _pathway_droplet in the emission epoch.
+            # ADV-151 / ADV-169: pre-epoch standing airborne mass M_standing in
+            # an HVAC-served room (tracked via provenance_zones and decoupled
+            # from current-epoch emission E_zone in _pathway_hvac_airborne)
+            # remains inhalable via f(x) whether or not an active shedder is
+            # also emitting E_zone via _pathway_droplet (g(x)).
             if (
                 provenance_zones
                 and route_source in provenance_zones
-                and route_source not in active_shedder_parents
                 and route_source in hvac_downstream_zones
             ):
                 upstream.setdefault(route_source, set()).add(route_source)
@@ -12565,6 +12591,26 @@ class TransmissionCore:
             grouped.setdefault(self.compartment_parent(unit), []).extend(shedders)
         return grouped
 
+    def _standing_hvac_mass(
+        self,
+        pathogen_id: str,
+        zone_pathogen_mass: dict[str, float],
+    ) -> dict[str, float]:
+        """Return pre-epoch standing HVAC mass M_standing (ADV-169).
+
+        Removes current-epoch continuous airborne deposits already dosed via
+        ``_pathway_droplet`` (``g(x)``) so ``_pathway_hvac_airborne`` doses
+        strictly standing mass (``f(x)``) with zero double-dosing on single-
+        or multi-room AHUs.
+        """
+        deposits = self._epoch_airborne_deposits.pop(pathogen_id, None)
+        if not deposits:
+            return zone_pathogen_mass
+        return {
+            unit: max(0.0, float(mass) - float(deposits.get(unit, 0.0)))
+            for unit, mass in zone_pathogen_mass.items()
+        }
+
     def _pathway_hvac_airborne(
         self,
         epoch: int,
@@ -12580,16 +12626,20 @@ class TransmissionCore:
     ) -> None:
         """Exposure from airborne pathogen drifted via HVAC from upstream zones.
 
-        The standing mass in each target zone is inhaled once per epoch. The
-        pool is transported, so upstream sources are already integrated into
-        that mass; upstream shedders only gate the route and provide an
-        attribution fallback when the reservoir has no composition.
+        The pre-epoch standing mass ``M_standing`` in each target zone is
+        inhaled once per epoch with ``continuous=False`` (``f(x)``), decoupled
+        from current-epoch emission ``E_zone`` dosed via ``_pathway_droplet``
+        (``continuous=True``, ``g(x)``). The pool is transported, so upstream
+        sources are already integrated into that mass; upstream shedders only
+        gate the route and provide an attribution fallback when the reservoir
+        has no composition.
 
         Under ``cabin_air_mode: cabin_compartment`` the unit that inhales
         inside a cabin block is the stateroom, which holds its own share of
         the block's air; a stateroom hosting a shedder is left to the
         short-range route, as an upstream zone's own occupants already are.
         """
+        standing_mass = self._standing_hvac_mass(pathogen_id, zone_pathogen_mass)
         units = self._cabin_air_units(zone_occupants)
         zone_shedders = self._hvac_zone_shedders(units, pathogen_id)
         shedders_by_parent = self._airborne_composition_sources(zone_shedders)
@@ -12606,10 +12656,10 @@ class TransmissionCore:
             tuple[list[int], dict[int, float], EmissionMix | None],
         ] = {}
         for air_unit, target_zone, source_zones in self._hvac_air_units(
-            upstream, zone_shedders, units, zone_pathogen_mass,
+            upstream, zone_shedders, units, standing_mass,
             provenance_zones=provenance_zones,
         ):
-            mass_in_target = zone_pathogen_mass.get(air_unit, 0.0)
+            mass_in_target = standing_mass.get(air_unit, 0.0)
             if mass_in_target <= 0:
                 continue
             occupants = units.get(air_unit, [])
@@ -12633,7 +12683,7 @@ class TransmissionCore:
             )
 
         self._apply_hvac_corridor_egress(
-            epoch, zone_occupants, zone_pathogen_mass, upstream,
+            epoch, zone_occupants, standing_mass, upstream,
             zone_shedders, shedders_by_parent, source_cache,
             agent_doses, matrix, agent_pathway_doses, pathogen_id, ledger,
             provenance_zones=provenance_zones,

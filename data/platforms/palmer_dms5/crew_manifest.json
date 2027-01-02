@@ -21,8 +21,8 @@
       "role_group": "crew",
       "count": 11,
       "berth_zone": "CPO_Berthing_Main",
-      "duty_zone": "CPO_Mess",
-      "notes": "chief petty officers (plate-read count); duty_zone 'CPO_Mess' not a digest zone"
+      "duty_zone": "Crew_Mess",
+      "notes": "chief petty officers (plate-read count); digest has no separate CPO mess, so duty uses Crew_Mess"
     },
     {
       "class_id": "engine_room",

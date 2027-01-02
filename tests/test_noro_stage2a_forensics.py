@@ -297,7 +297,8 @@ def test_cascade_detections_are_not_vsp_reports_in_counterfactual() -> None:
 
 def test_surface_cleaning_contract_is_frozen() -> None:
     contract = forensic.surface_cleaning_contract()
-    assert contract["config_sha256"] == "ead949633de8dbf66d1ebaa35d0796d9c4b6a1ab64504b957e7b6c7444e98ea6"
+    # ADV-160 updated ship_graph.agent_classes; surface_cleaning fractions unchanged.
+    assert contract["config_sha256"] == "80af3a9adcfedb956c9096d9c2e443cf7266009ad633ba9c30964ca575e5c92f"
     assert contract["routine_cleanable_fraction"] == pytest.approx(0.37)
     assert contract["nominal_outbreak_coverage_fraction"] == pytest.approx(0.58)
     assert contract["outbreak_extra_fraction"] == pytest.approx(0.21)

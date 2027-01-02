@@ -77,7 +77,7 @@ ship_graph:
       duty_zone: ""
     - class_id: "crew_general"
       role_group: "crew"
-      fraction: 0.05
+      fraction: 0.09282
       home_zone_preference: "CC_"
       free_zone_preference: ""
       duty_zone: ""
@@ -91,17 +91,20 @@ ship_graph:
       schedule: {template: "Hotel_Steward", night_watch_fraction: 0.05}
     - class_id: "crew_medical"
       role_group: "crew"
-      fraction: 0.05
+      # Reconciled crew_medical share (ADV-160): 25/1,045 = 2.392% of crew
+      # (0.30 * 25/1045 = 0.00718 of complement), matching Diamond Princess 2020
+      # departmental crew roster (CRUISE_DEPARTMENTAL_CREW_SCHEMA, Grade B, Origin: Tr).
+      fraction: 0.00718
       home_zone_preference: "CC_"
       free_zone_preference: ""
-      duty_zone: "Medical_Center"
+      duty_zone: "function:medical_clinic"
       schedule: {template: "crew_medical", night_watch_fraction: 0.05}
     - class_id: "crew_engineering"
       role_group: "crew"
       fraction: 0.09
       home_zone_preference: "CC_"
       free_zone_preference: ""
-      duty_zone: "Engine"
+      duty_zone: "function:engineering"
       schedule: {template: "crew_engineering", night_watch_fraction: 0.05}
     - class_id: "crew_bridge"
       role_group: "crew"
@@ -115,7 +118,7 @@ ship_graph:
       fraction: 0.05
       home_zone_preference: "CC_"
       free_zone_preference: ""
-      duty_zone: "Galley"
+      duty_zone: "function:galley"
       schedule: {template: "crew_galley", night_watch_fraction: 0.05}
 
   # ── Infection Counters ─────────────────────────────────────

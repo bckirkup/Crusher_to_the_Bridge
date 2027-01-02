@@ -39,6 +39,7 @@ def synthesize_ahs_recirculation_paths(
     known_zones: set[str],
     *,
     oa_fraction: float = _DEFAULT_OA_FRACTION,
+    outdoor_air_fraction_override: float | None = None,
 ) -> list[ContamAirflowPath]:
     """Synthesize star HVAC paths from Contam AHS supply/return/recirc.
 
@@ -50,10 +51,17 @@ def synthesize_ahs_recirculation_paths(
     where ``R_i`` is return flow room→Ret, ``S_j`` is supply Sup→room, and
     ``Rec`` is the recirculation path Ret→Sup (all ContamX volumetric flows).
 
-    When ContamX reports Rec≈0 (common for simple-AHS SIM frames that only
-    expose terminal flows), fall back to declared PRJ outdoor-air intent.
-    Terminal entries may carry ``declared_oa_fraction``; the fallback is
-    the supply-weighted mean of those per-room values, or the scalar
+    When ``outdoor_air_fraction_override`` is provided (ADV-170 / ADV-139),
+    every supplying AHS group rescales recirculation to
+    ``(1 − oa_override) · min(ΣR, ΣS)``, matching native
+    ``ContamTransportEngine._build_one_hvac_zone_paths`` and
+    ``build_zone_air_exchange_map`` while leaving exhaust-only groups
+    (``ΣS == 0``) untouched.
+
+    Otherwise, when ContamX reports Rec≈0 (common for simple-AHS SIM frames
+    that only expose terminal flows), fall back to declared PRJ outdoor-air
+    intent. Terminal entries may carry ``declared_oa_fraction``; the fallback
+    is the supply-weighted mean of those per-room values, or the scalar
     ``oa_fraction`` when no entry declares one::
 
         Rec ≈ (1 − oa_effective) · min(ΣR, ΣS)
@@ -69,7 +77,14 @@ def synthesize_ahs_recirculation_paths(
 
     paths: list[ContamAirflowPath] = []
     for ahs_nr, group in sorted(by_ahs.items()):
-        paths.extend(_ahs_group_star_paths(ahs_nr, group, oa_fraction))
+        paths.extend(
+            _ahs_group_star_paths(
+                ahs_nr,
+                group,
+                oa_fraction,
+                outdoor_air_fraction_override=outdoor_air_fraction_override,
+            ),
+        )
     return paths
 
 
@@ -140,6 +155,8 @@ def _ahs_group_star_paths(
     ahs_nr: int,
     group: dict[str, Any],
     oa_fraction: float,
+    *,
+    outdoor_air_fraction_override: float | None = None,
 ) -> list[ContamAirflowPath]:
     """Star return/supply legs for one AHS group (empty when not viable)."""
     returns: dict[str, float] = group["returns"]
@@ -161,21 +178,24 @@ def _ahs_group_star_paths(
     paths = _ahs_return_paths(ahs_nr, plenum_id, returns)
     if sum_s < _FLOW_EPS:
         return paths
-    declared_oa = _effective_oa_fraction(group, supplies, oa_fraction)
-    declared_recirc = (1.0 - declared_oa) * min(sum_r, sum_s)
-    if recirc < _FLOW_EPS:
-        # ContamX often reports Rec/OA/exhaust Flow0 as 0 for simple AHS
-        # while terminals carry the scheduled duty flow. Recover PRJ
-        # recirculation from declared outdoor-air intent.
-        recirc = declared_recirc
-    elif group.get("oa_by_room") and _recirc_diverges(recirc, declared_recirc):
-        warnings.warn(
-            f"AHS {ahs_nr} recirc {recirc:.6g} m3/h diverges from "
-            f"declared-OA intent {declared_recirc:.6g} m3/h; "
-            "using measured ContamX recirc",
-            UserWarning,
-            stacklevel=3,
-        )
+    if outdoor_air_fraction_override is not None:
+        recirc = (1.0 - _clamp_oa(outdoor_air_fraction_override)) * min(sum_r, sum_s)
+    else:
+        declared_oa = _effective_oa_fraction(group, supplies, oa_fraction)
+        declared_recirc = (1.0 - declared_oa) * min(sum_r, sum_s)
+        if recirc < _FLOW_EPS:
+            # ContamX often reports Rec/OA/exhaust Flow0 as 0 for simple AHS
+            # while terminals carry the scheduled duty flow. Recover PRJ
+            # recirculation from declared outdoor-air intent.
+            recirc = declared_recirc
+        elif group.get("oa_by_room") and _recirc_diverges(recirc, declared_recirc):
+            warnings.warn(
+                f"AHS {ahs_nr} recirc {recirc:.6g} m3/h diverges from "
+                f"declared-OA intent {declared_recirc:.6g} m3/h; "
+                "using measured ContamX recirc",
+                UserWarning,
+                stacklevel=3,
+            )
     if recirc >= _FLOW_EPS:
         paths.extend(
             _ahs_supply_paths(ahs_nr, plenum_id, supplies, recirc, sum_s)

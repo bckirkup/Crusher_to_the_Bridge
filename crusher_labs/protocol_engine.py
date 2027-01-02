@@ -853,6 +853,7 @@ _SEMANTIC_ZONE_SELECTOR_PREFIXES = ("type:", "function:", "role:", "tag:")
 
 _SEMANTIC_ZONE_FUNCTION_ALIASES: dict[str, frozenset[str]] = {
     "medical": frozenset({"medical", "medical_clinic", "medical_isolation"}),
+    "medical_clinic": frozenset({"medical_clinic", "medical"}),
     "dining": frozenset({"dining", "dining_mdr", "dining_buffet", "dining_specialty"}),
     "food_service": frozenset({"galley", "dining", "dining_mdr", "dining_buffet", "dining_specialty", "crew_mess"}),
     "cabin": frozenset({"cabin", "cabin_passenger", "cabin_crew"}),
@@ -868,6 +869,7 @@ _SEMANTIC_ZONE_FUNCTION_TOKENS: dict[str, tuple[tuple[str, ...], tuple[str, ...]
     "crew_mess": ((), ("crew_mess", "crewmess", "mess_hall", "crew_dining")),
     "crew_service": ((), ("laundry", "stores", "provision", "linen", "housekeeping")),
     "medical": (("medical",), ("medbay", "medical", "infirmary", "hospital", "clinic", "isol")),
+    "medical_clinic": ((), ("medbay", "medcenter", "medical", "infirmary", "hospital", "clinic", "sick_bay", "sickbay")),
     "bridge": (("bridge",), ("bridge", "helm", "navigation")),
     "engineering": (("engineering",), ("engine", "machinery", "mechanical", "propulsion", "ecr", "wastetreat")),
     "cabin": (("cabin_corridor", "cabin", "berthing"), ("cabin", "stateroom", "berthing", "quarters")),

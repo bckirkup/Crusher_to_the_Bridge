@@ -104,7 +104,9 @@ def surface_cleaning_contract() -> dict[str, Any]:
     path = _CAMPAIGN_DIR.parents[2] / "crusher_labs" / "config.yaml"
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
-    expected = "ead949633de8dbf66d1ebaa35d0796d9c4b6a1ab64504b957e7b6c7444e98ea6"
+    # ADV-160 updated ship_graph.agent_classes (semantic duty_zone selectors &
+    # 2.393% crew_medical share); transmission.surface_cleaning is unchanged.
+    expected = "80af3a9adcfedb956c9096d9c2e443cf7266009ad633ba9c30964ca575e5c92f"
     if digest != expected:
         raise RuntimeError(f"surface-cleaning forensic config hash mismatch: {digest}")
     config = yaml.safe_load(raw.decode("utf-8"))

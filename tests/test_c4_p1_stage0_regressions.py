@@ -383,7 +383,10 @@ def test_shipped_config_and_cruise_profiles_populate_hotel_steward() -> None:
     by_id = {c["class_id"]: c for c in classes}
     assert "Hotel_Steward" in by_id
     assert by_id["Hotel_Steward"]["fraction"] == pytest.approx(0.05)
-    assert by_id["crew_general"]["fraction"] == pytest.approx(0.05)
+    # ADV-160: crew_medical reconciled from 0.05 (16.67% crew) to 0.00718 (2.393% crew);
+    # freed 0.04282 reallocated to crew_general (0.05 -> 0.09282), preserving 0.30 crew / 1.00 total.
+    assert by_id["crew_medical"]["fraction"] == pytest.approx(0.00718)
+    assert by_id["crew_general"]["fraction"] == pytest.approx(0.09282)
     crew_frac = sum(float(c["fraction"]) for c in classes if c["role_group"] == "crew")
     total_frac = sum(float(c["fraction"]) for c in classes)
     assert crew_frac == pytest.approx(0.30)

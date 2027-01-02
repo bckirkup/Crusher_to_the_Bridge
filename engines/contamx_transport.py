@@ -45,6 +45,7 @@ from engines.py_contam_bridge import (
     ContamAirflowPath,
     ContamTransportEngine,
     is_plenum_zone,
+    parse_outdoor_air_fraction_override,
     require_filter_efficiency,
 )
 from engines.sim_clock import SimClock
@@ -126,6 +127,7 @@ class ContamXTransportEngine(ContamTransportEngine):
         *,
         path_map_entries: list[dict[str, Any]] | None = None,
         oa_fraction: float = 0.2,
+        outdoor_air_fraction_override: float | None = None,
         clock: SimClock | None = None,
         envelope_leak_mode: str | None = None,
     ) -> None:
@@ -134,6 +136,7 @@ class ContamXTransportEngine(ContamTransportEngine):
             {},
             filter_efficiency=filter_efficiency,
             natural_decay_rate=natural_decay_rate,
+            outdoor_air_fraction_override=outdoor_air_fraction_override,
             clock=clock,
         )
         self.filter_efficiency = filter_efficiency
@@ -141,6 +144,11 @@ class ContamXTransportEngine(ContamTransportEngine):
         self.zone_nodes = {}
         self.airflow_paths = []
         self._oa_fraction = float(oa_fraction)
+        self.outdoor_air_fraction_override = (
+            None
+            if outdoor_air_fraction_override is None
+            else float(outdoor_air_fraction_override)
+        )
         self.envelope_leak_mode = resolve_envelope_leak_mode(envelope_leak_mode)
 
         self._build_zone_nodes(spatial_layout)
@@ -181,8 +189,11 @@ class ContamXTransportEngine(ContamTransportEngine):
         )
 
         ahs_paths = synthesize_ahs_recirculation_paths(
-            ordered, path_flows_m3h, known,
+            ordered,
+            path_flows_m3h,
+            known,
             oa_fraction=self._oa_fraction,
+            outdoor_air_fraction_override=self.outdoor_air_fraction_override,
         )
         for path in ahs_paths:
             for zid in (path.from_zone, path.to_zone):
@@ -412,6 +423,7 @@ def build_contamx_engine(
     cfg: dict[str, Any],
     *,
     clock: SimClock | None = None,
+    outdoor_air_fraction_override: float | None = None,
 ) -> ContamXTransportEngine:
     """Build a ContamX-backed transport engine for the configured platform.
 
@@ -433,6 +445,11 @@ def build_contamx_engine(
         raise ContamXUnavailable("Platform layout files not found.")
 
     hvac_cfg = cfg.get("hvac", {})
+    effective_oa_override = (
+        parse_outdoor_air_fraction_override(hvac_cfg)
+        if outdoor_air_fraction_override is None
+        else outdoor_air_fraction_override
+    )
     # ContamX reloads airflow from disk; re-apply the campaign override here so
     # hvac.oa_fraction is not silently dropped (native path mutates its copy in
     # build_transport_engine before _build_native_engine).
@@ -509,6 +526,7 @@ def build_contamx_engine(
         natural_decay_rate=decay_rate,
         path_map_entries=entries,
         oa_fraction=float(airflow.get("oa_fraction", 0.2)),
+        outdoor_air_fraction_override=effective_oa_override,
         clock=clock,
         envelope_leak_mode=(hvac_cfg.get("contamx") or {}).get("envelope_leak_mode"),
     )

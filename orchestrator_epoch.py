@@ -811,11 +811,18 @@ def _accumulate_pathogen_zone_mass(
     masses = engine.get_pathogen_zone_mass(pid)
     for zone_name in masses:
         masses[zone_name] *= survival
+    standing_before_deposit = dict(masses)
     for agent in engine.agents:
         _deposit_agent_emission(
             agent, pid, prof, masses, dep_frac, confinement_core,
         )
     if confinement_core is not None:
+        epoch_deposits = {
+            zone_name: max(0.0, masses[zone_name] - standing_before_deposit.get(zone_name, 0.0))
+            for zone_name in masses
+            if masses[zone_name] > standing_before_deposit.get(zone_name, 0.0)
+        }
+        confinement_core.set_epoch_airborne_deposits(pid, epoch_deposits)
         # Sanitary HVAC is exhaust-only, so a head venue normally has
         # nothing downstream to transport to; the drains exist for
         # parity and for cabin-compartment venues, whose mass is credited

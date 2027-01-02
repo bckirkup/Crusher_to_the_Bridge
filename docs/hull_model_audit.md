@@ -299,16 +299,20 @@ Headline findings (measured, this run):
    the reference hulls too: mega `Engine_Room_Aft` 727/60, classic
    `Engine_Room` 199/20. The imported hulls' deviations are therefore
    mostly *coverage* (duty pins unreachable), not a new class of scatter.
-7. **Default-arm scatter measured:** `home_on_manifest_berth_frac` under
-   the shipped taxonomy is 0.19–0.77 across manifest hulls (midway 0.19,
-   davison 0.26, castle 0.75) — i.e., 23–81% of crew get a non-berth
-   home zone when the cruise-class prefs miss naval zone ids. The
-   manifest arm is the meaningful wiring.
+7. **Default-arm scatter measured before automatic manifest wiring:**
+   `home_on_manifest_berth_frac` under the shipped taxonomy was 0.19–0.77
+   across manifest hulls (midway 0.19, davison 0.26, castle 0.75) — i.e.,
+   23–81% of crew got a non-berth home zone when the cruise-class prefs
+   missed naval zone ids. The manifest arm was the meaningful wiring.
 
-`crew_manifest.json` note: the sim does not consume it — it is the GA
-import's proposed-class ledger. The `manifest` arm exists to measure what
-wiring it into `ship_graph.agent_classes` would realize; today the hulls
-sail on the shipped cruise-taxonomy classes (the `default` arm).
+`crew_manifest.json` note: this audit predates automatic manifest wiring.
+Current initialization consumes the manifest when a manifest-bearing hull
+carries the exact shipped cruise default roster (exact counts when the
+manifest and declared nominal complement agree, proportional within-role
+weights otherwise; the declared nominal role split wins); custom
+`agent_classes` retain precedence. Consequently the audit's `default` arm
+no longer represents the legacy scatter on current code, while the
+`manifest` arm remains the explicit wiring reference.
 
 ### Berthing deficit table (static, widest domain)
 

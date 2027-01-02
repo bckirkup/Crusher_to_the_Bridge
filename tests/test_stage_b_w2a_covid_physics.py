@@ -64,12 +64,15 @@ def test_adv099_exponential_n50_matching_exact_and_eliminates_overpotency():
         exponential_dose_response_overrides(profile, theta, match_mode="invalid")
 
 
-def test_adv100_hvac_downstream_uses_continuous_residence_and_config_scalar():
-    src = inspect.getsource(TransmissionCore._apply_hvac_downstream_doses)
-    assert "_room_air_residence_factor(unit_name, continuous=True)" in src
-    assert "continuous=False" not in src
-    # Verify continuous factor is strictly below bolus factor for positive ACH*dt
+def test_adv169_hvac_downstream_uses_standing_mass_residence_and_droplet_uses_continuous():
+    """ADV-169 supersedes ADV-100: standing HVAC mass uses f(x) (continuous=False)
+    while current-epoch droplet emission uses g(x) (continuous=True), reconciling
+    _apply_hvac_downstream_doses with _room_air_residence_factor docstring L8060."""
+    hvac_src = inspect.getsource(TransmissionCore._apply_hvac_downstream_doses)
+    assert "_room_air_residence_factor(unit_name, continuous=False)" in hvac_src
+    assert "_room_air_residence_factor(unit_name, continuous=True)" not in hvac_src
+    # Verify continuous factor g(x) is strictly below standing-mass bolus factor f(x) for positive ACH*dt
     for x in (0.5, 2.0, 6.0):
-        bolus = (1.0 - math.exp(-x)) / x
+        standing = (1.0 - math.exp(-x)) / x
         cont = (x - 1.0 + math.exp(-x)) / (x * x)
-        assert cont < bolus
+        assert cont < standing

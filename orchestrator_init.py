@@ -10,6 +10,8 @@ initialization, observation engine, and protocol engine setup.
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import math
 import os
 import warnings
@@ -101,6 +103,7 @@ from simulation_utils import asset_defaults
 from simulation_utils.paths import load_validated_json, resolve_repo_path
 from simulation_utils.platform_complement import (
     allocate_nominal_agent_classes,
+    crew_manifest_roster,
     nominal_complement_from_layout,
 )
 from telemetry_buffer.agent_axes import (
@@ -1016,18 +1019,26 @@ def _validate_passenger_fraction_override(
     agent_classes: list[dict[str, Any]] | None,
     nominal: tuple[int, int] | None,
     uses_nominal: bool,
+    allocated_passenger_share: float | None = None,
 ) -> None:
     """Fail-fast reject dead ship_graph.agent_roles.passenger_fraction overrides (ADV-038)."""
     roles_cfg = (cfg.get("ship_graph") or {}).get("agent_roles") or {}
     if "passenger_fraction" not in roles_cfg:
         return
     pf = float(passenger_frac)
-    class_share = _agent_classes_passenger_share(agent_classes)
+    configured_share = _agent_classes_passenger_share(agent_classes)
+    reference_shares: list[float] = []
+    for share in (configured_share, allocated_passenger_share):
+        if share is None:
+            continue
+        if all(abs(share - existing) > 1e-12 for existing in reference_shares):
+            reference_shares.append(share)
+    class_share = reference_shares[0] if reference_shares else None
     is_shipped_baseline = abs(pf - 0.70) <= 1e-4
     if uses_nominal and nominal is not None:
         nom_share = nominal[0] / max(nominal[0] + nominal[1], 1)
-        matches_classes = (
-            class_share is not None and abs(pf - class_share) <= 1e-4
+        matches_classes = any(
+            abs(pf - share) <= 1e-4 for share in reference_shares
         )
         if not (is_shipped_baseline or matches_classes) and abs(pf - nom_share) > 1e-3:
             raise ValueError(
@@ -1037,13 +1048,66 @@ def _validate_passenger_fraction_override(
                 "override or adjust num_agents/agent_classes explicitly."
             )
         return
-    if class_share is not None and not is_shipped_baseline and abs(pf - class_share) > 1e-3:
+    matches_classes = any(abs(pf - share) <= 1e-3 for share in reference_shares)
+    if class_share is not None and not is_shipped_baseline and not matches_classes:
+        share_text = "/".join(f"{share:.4f}" for share in reference_shares)
         raise ValueError(
             f"Dead ship_graph.agent_roles.passenger_fraction={pf!r} is "
             f"silently overridden by ship_graph.agent_classes passenger "
-            f"share ({class_share:.4f}); update agent_classes or omit "
+            f"share ({share_text}); update agent_classes or omit "
             "agent_classes so passenger_fraction takes effect."
         )
+
+
+# Canonical digest of the repository's shipped ``config.yaml`` class roster.
+# A runtime digest comparison is deliberate: editing the master config makes
+# that list a custom declaration even though it still lives in config.yaml.
+SHIPPED_AGENT_CLASSES_SHA256 = (
+    "52d3d1d487cdd1a2746a3c460de007f74a4e4f037d5f6ae71a2336ea026e859c"
+)
+
+
+def agent_classes_digest(agent_classes: list[dict[str, Any]]) -> str | None:
+    """Canonical digest of an agent-class list, or ``None`` if not JSON-like."""
+    try:
+        payload = json.dumps(
+            agent_classes, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+        )
+    except (TypeError, ValueError):
+        return None
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def is_shipped_agent_classes(agent_classes: list[dict[str, Any]] | None) -> bool:
+    """Whether ``agent_classes`` is the exact canonical shipped cruise roster."""
+    return (
+        bool(agent_classes)
+        and agent_classes_digest(agent_classes) == SHIPPED_AGENT_CLASSES_SHA256
+    )
+
+
+def _crew_manifest_resolution(
+    cfg: dict[str, Any],
+    num_agents: int,
+    agent_classes: list[dict[str, Any]] | None,
+) -> tuple[int, int, list[dict[str, Any]]] | None:
+    """Substitute a manifest-bearing hull's roster for the shipped cruise default.
+
+    Only an exact copy of the shipped ``config.yaml`` roster is replaced; any
+    custom class list remains an explicit declaration and keeps fail-closed
+    semantic validation. This is the default-roster compatibility path for
+    naval/GA-imported hulls whose facilities do not include cruise amenities
+    such as a passenger galley (ADV-160).
+    """
+    if not is_shipped_agent_classes(agent_classes):
+        return None
+    layout = load_platform_layout_doc(cfg)
+    platform_id = str((layout or {}).get("platform") or "").strip()
+    if not platform_id:
+        return None
+    return crew_manifest_roster(
+        platform_id, int(num_agents), nominal_complement_from_layout(layout),
+    )
 
 
 def _resolve_nominal_role_allocation(
@@ -1060,15 +1124,35 @@ def _resolve_nominal_role_allocation(
     (e.g. ``explorer_seas_06`` 3,245/1,183) cannot drift to 3,102/1,326.
     Explicit ``count`` declarations in ``agent_classes`` always retain precedence.
     Conflicting dead ``agent_roles.passenger_fraction`` overrides fail fast.
+    An exact shipped cruise-roster copy on a manifest-bearing non-cruise hull is
+    first replaced by that hull's ``crew_manifest.json`` roster; custom class
+    declarations retain precedence and are never rewritten.
     """
     layout = load_platform_layout_doc(cfg)
     nominal = nominal_complement_from_layout(layout)
     uses_nominal = (
         nominal is not None and int(num_agents) == nominal[0] + nominal[1]
     )
+    manifest_resolution = _crew_manifest_resolution(cfg, num_agents, agent_classes)
+    if manifest_resolution is not None:
+        allocated_total = manifest_resolution[0] + manifest_resolution[1]
+        allocated_share = (
+            manifest_resolution[0] / allocated_total if allocated_total > 0 else None
+        )
+        _validate_passenger_fraction_override(
+            cfg,
+            passenger_frac,
+            manifest_resolution[2],
+            nominal,
+            uses_nominal,
+            allocated_share,
+        )
+        return manifest_resolution
+
     _validate_passenger_fraction_override(
         cfg, passenger_frac, agent_classes, nominal, uses_nominal,
     )
+
     if uses_nominal and nominal is not None:
         num_passengers, num_crew = nominal
         resolved_classes = (

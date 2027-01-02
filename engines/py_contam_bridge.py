@@ -1247,6 +1247,11 @@ def build_transport_engine(
         return None
 
     hvac_cfg = cfg.get("hvac", {})
+    effective_oa_override = (
+        parse_outdoor_air_fraction_override(hvac_cfg)
+        if outdoor_air_fraction_override is None
+        else outdoor_air_fraction_override
+    )
     # Native path: apply hvac.oa_fraction to the in-memory airflow dict passed
     # to _build_native_engine. ContamX reloads airflow from disk inside
     # build_contamx_engine and re-applies the same override there.
@@ -1260,7 +1265,12 @@ def build_transport_engine(
         from engines.contamx_runner import ContamXUnavailable
         from engines.contamx_transport import build_contamx_engine
         try:
-            return build_contamx_engine(repo_root, cfg, clock=clock)
+            return build_contamx_engine(
+                repo_root,
+                cfg,
+                clock=clock,
+                outdoor_air_fraction_override=effective_oa_override,
+            )
         except ContamXUnavailable as exc:
             if selection == "contamx":
                 print(
@@ -1274,5 +1284,5 @@ def build_transport_engine(
         airflow,
         hvac_cfg,
         clock=clock,
-        outdoor_air_fraction_override=outdoor_air_fraction_override,
+        outdoor_air_fraction_override=effective_oa_override,
     )

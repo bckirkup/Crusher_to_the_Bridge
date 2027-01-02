@@ -251,28 +251,40 @@ ship_graph:
       duty_zone: ""
     - class_id: "crew_medical"
       role_group: "crew"
-      fraction: 0.05
-      duty_zone: "MedBay"
+      fraction: 0.00718
+      duty_zone: "function:medical_clinic"
     # ... additional classes
 ```
 
-**Seven built-in classes:**
+**Nine built-in classes:**
 
 | Class ID | Role Group | Fraction | Duty Zone | Description |
 |----------|-----------|----------|-----------|-------------|
 | `passenger_general` | passenger | 0.50 | — | General passengers |
 | `passenger_family` | passenger | 0.10 | — | Family groups |
 | `passenger_elderly` | passenger | 0.10 | — | Elderly passengers (elevated baseline HR, reduced SpO2) |
-| `crew_general` | crew | 0.10 | — | General crew members |
-| `crew_medical` | crew | 0.05 | MedBay | Medical staff |
-| `crew_engineering` | crew | 0.10 | Engine | Engineering crew |
-| `crew_galley` | crew | 0.05 | Galley | Galley / food service crew |
+| `crew_general` | crew | 0.09282 | — | General crew members |
+| `Hotel_Steward` | crew | 0.05 | `function:cabin_passenger` | Cabin stewards / hotel service |
+| `crew_medical` | crew | 0.00718 | `function:medical_clinic` | Medical staff |
+| `crew_engineering` | crew | 0.09 | `function:engineering` | Engineering crew |
+| `crew_bridge` | crew | 0.01 | `function:bridge` | Bridge/watch officers |
+| `crew_galley` | crew | 0.05 | `function:galley` | Galley / food service crew |
 
 **Rules:**
 - Class fractions **must sum to 1.0**
 - Each class_id must be unique
 - `role_group` must be `"passenger"` or `"crew"`
-- `duty_zone` values are cross-referenced against `spatial_layout.json`
+- literal `duty_zone` values prefer exact `spatial_layout.json` zone IDs; semantic `function:*` selectors resolve against hull metadata and fail closed when unmatched
+
+**Platform crew manifests:** when the active platform carries
+`crew_manifest.json` and the run's class list is the canonical shipped cruise
+default above, initialization substitutes the hull-specific manifest roster:
+exact class counts when the manifest and declared nominal complement agree,
+or proportional within-role class weights for smaller smokes and for
+inconsistent generated manifests (the declared nominal role split wins). The
+canonical comparison is a roster digest, so editing the master config makes
+that edited list a custom declaration. Any custom `agent_classes` list is an
+explicit declaration and is never rewritten.
 
 To add a new class, append an entry to the `agent_classes` list.
 No code changes required.
