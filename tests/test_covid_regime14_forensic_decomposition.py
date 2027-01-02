@@ -117,6 +117,28 @@ def test_branch_rates_clean_air_and_dedicated_exhaust() -> None:
     assert rates["b"]["adv151_clean_air_rate_ach"] == 10.0
 
 
+def test_seed_ring_per_founder_means_exclude_nonfounders() -> None:
+    rows = [
+        {
+            "founder": True,
+            "seed_ring": {
+                "aboard_window_acquisitions": 10,
+                "routes": {"hvac_airborne": 8, "droplet": 2},
+            },
+        },
+        {
+            "founder": False,
+            "seed_ring": {
+                "aboard_window_acquisitions": 2,
+                "routes": {"hvac_airborne": 1, "droplet": 1},
+            },
+        },
+    ]
+    out = fd.summarize_seed_ring(rows)
+    assert out["per_founder_mean_routes"]["hvac_airborne"] == 8.0
+    assert out["per_input_cell_mean_routes"]["hvac_airborne"] == 4.5
+
+
 def test_t4_three_way_shares_mece() -> None:
     tally = {
         "swabs": 10,

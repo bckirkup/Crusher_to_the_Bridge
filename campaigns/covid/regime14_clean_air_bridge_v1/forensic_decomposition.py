@@ -535,26 +535,40 @@ def summarize_routes(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 def summarize_seed_ring(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     route_counts: Counter[str] = Counter()
+    founder_route_counts: Counter[str] = Counter()
     acquisitions = []
     yields = []
+    measured_rows = 0
+    founder_rows = 0
     for row in rows:
         ring = row.get("seed_ring") or {}
+        if ring.get("aboard_window_acquisitions") is not None or ring.get("routes"):
+            measured_rows += 1
         if ring.get("aboard_window_acquisitions") is not None:
             acquisitions.append(ring["aboard_window_acquisitions"])
         if ring.get("yield_per_seeded_host") is not None:
             yields.append(ring["yield_per_seeded_host"])
         for route, count in (ring.get("routes") or {}).items():
             route_counts[normalize_route(route)] += int(count)
+        if row.get("founder"):
+            founder_rows += 1
+            for route, count in (ring.get("routes") or {}).items():
+                founder_route_counts[normalize_route(route)] += int(count)
     total = sum(route_counts.values())
     counts = {key: int(route_counts.get(key, 0)) for key in PRIMARY_ROUTE_KEYS}
+    founder_counts = {key: int(founder_route_counts.get(key, 0)) for key in PRIMARY_ROUTE_KEYS}
     return {
         "aboard_window_acquisitions": quantile_rows(acquisitions),
         "yield_per_seeded_host": quantile_rows(yields),
         "pooled_route_counts": counts,
         "pooled_route_total": total,
         "pooled_route_shares": {key: ratio(counts[key], total) for key in counts},
+        "per_input_cell_mean_routes": {
+            key: ratio(counts[key], measured_rows) for key in counts
+        },
+        "founder_pooled_route_counts": founder_counts,
         "per_founder_mean_routes": {
-            key: ratio(counts[key], len(rows)) for key in counts
+            key: ratio(founder_counts[key], founder_rows) for key in founder_counts
         },
     }
 
