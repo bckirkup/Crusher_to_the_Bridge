@@ -137,6 +137,21 @@ def _validated_manifest_row(
     return class_id, role_group, count, berth_zone, duty_zone
 
 
+def _largest_remainder_counts(total: int, weights: list[float]) -> list[int]:
+    """Largest-remainder integer allocation matching engine role allocation."""
+    total_weight = sum(weights)
+    raw = [total * weight / total_weight for weight in weights]
+    floors = [int(value) for value in raw]
+    remainder = total - sum(floors)
+    by_fraction = sorted(
+        range(len(weights)), key=lambda idx: (floors[idx] - raw[idx], idx),
+    )
+    counts = floors[:]
+    for idx in by_fraction[:remainder]:
+        counts[idx] += 1
+    return counts
+
+
 def crew_manifest_roster(
     platform_id: str,
     num_agents: int,
@@ -148,8 +163,9 @@ def crew_manifest_roster(
     a conflicting ``nominal_complement`` role split; the declared nominal split
     then owns exact role totals and the manifest counts become within-role
     weights. Smaller smoke runs keep ``num_agents`` and use the manifest counts
-    as fractional weights, so a naval hull never inherits the cruise taxonomy's
-    passenger/crew split or facility pins.
+    as proportional fractional weights, so rounding is largest-remainder rather
+    than a systematic passenger-side floor and a naval hull never inherits the
+    cruise taxonomy's passenger/crew split or facility pins.
     """
     safe_id = validate_path_component(platform_id, label="platform_id")
     manifest_path = PLATFORMS / safe_id / "crew_manifest.json"
@@ -178,8 +194,20 @@ def crew_manifest_roster(
     if use_nominal and nominal_complement is not None:
         passengers, crew = nominal_complement
     else:
-        passengers = (num_agents * passengers_total) // total
-        crew = num_agents - passengers
+        role_order: list[str] = []
+        for _, role_group, _, _, _ in validated:
+            if role_group not in role_order:
+                role_order.append(role_group)
+        role_totals = _largest_remainder_counts(
+            num_agents,
+            [
+                (passengers_total if role_group == "passenger" else crew_total) / total
+                for role_group in role_order
+            ],
+        )
+        role_target_totals = dict(zip(role_order, role_totals, strict=True))
+        passengers = role_target_totals.get("passenger", 0)
+        crew = role_target_totals.get("crew", 0)
     exact = (
         num_agents == total
         and (passengers, crew) == (passengers_total, crew_total)
@@ -191,10 +219,13 @@ def crew_manifest_roster(
             passengers_total if role_group == "passenger" else crew_total
         )
         role_target = passengers if role_group == "passenger" else crew
+        fraction = count / total
+        if use_nominal:
+            fraction = (count / role_manifest_total) * (role_target / num_agents)
         entry: dict[str, Any] = {
             "class_id": class_id,
             "role_group": role_group,
-            "fraction": (count / role_manifest_total) * (role_target / num_agents),
+            "fraction": fraction,
             "home_zone_preference": berth_zone,
             "free_zone_preference": "",
             "duty_zone": duty_zone,

@@ -52,7 +52,11 @@ from engines.transmission_core import (
     build_zone_air_exchange_map,
 )
 from orchestrator_epoch import step_infection_progression
-from orchestrator_init import build_engine
+from orchestrator_init import (
+    SHIPPED_AGENT_CLASSES_SHA256,
+    agent_classes_digest,
+    build_engine,
+)
 from simulation_utils.platform_complement import allocate_nominal_agent_classes
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -270,6 +274,95 @@ def test_adv160_custom_roster_is_not_rewritten_on_manifest_hulls() -> None:
 
     with pytest.raises(ValueError, match="crew_galley.*matched 0 zones"):
         build_engine(cfg, seed=42)
+
+
+def test_adv160_shipped_roster_digest_tracks_canonical_config() -> None:
+    """The manifest substitution allowlist cannot follow master-config edits."""
+    cfg = _load_shipped_cfg()
+    assert agent_classes_digest(cfg["ship_graph"]["agent_classes"]) == SHIPPED_AGENT_CLASSES_SHA256
+
+
+def test_adv160_wright_manifest_classes_keep_their_own_berthing_blocks() -> None:
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/wright_cc2/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 1768
+
+    eng = build_engine(cfg, seed=42)
+
+    expected_home = {
+        "officers": "Staterooms_Hangar",
+        "cpo": "Staterooms_Hangar",
+        "crew": "Crew_Berthing_Aft_3rd",
+        "marine_det": "Crew_Berthing_Fwd_2nd",
+        "hospital_overflow": "Crew_Berthing_Fwd_3rd",
+    }
+    for class_id, home_zone in expected_home.items():
+        agents = [a for a in eng.agents if a.agent_class == class_id]
+        assert agents
+        assert {a.home_zone for a in agents} == {home_zone}
+
+
+def test_adv160_rolla_exact_duty_pin_prefers_galley_over_galley_stores() -> None:
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/rolla_pc483/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 99
+
+    eng = build_engine(cfg, seed=42)
+
+    commissary = [a for a in eng.agents if a.agent_class == "commissary"]
+    assert len(commissary) == 8
+    assert {a.work_zone for a in commissary} == {"Galley"}
+    assert eng.duty_zone_silent_fallback_count == 0
+
+
+def test_adv160_esteem_exact_berth_pin_prefers_crew_berthing_over_suffix() -> None:
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/esteem_mso438/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 74
+
+    eng = build_engine(cfg, seed=42)
+
+    for class_id in ("deck_force", "commissary"):
+        agents = [a for a in eng.agents if a.agent_class == class_id]
+        assert agents
+        assert {a.home_zone for a in agents} == {"Crew_Berthing"}
+    engine_room = [a for a in eng.agents if a.agent_class == "engine_room"]
+    assert {a.home_zone for a in engine_room} == {"Crew_Berthing_2"}
+
+
+def test_adv160_scaled_manifest_roster_uses_largest_remainder_role_split() -> None:
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/gordon_gunter_r338/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 20
+
+    eng = build_engine(cfg, seed=42)
+
+    assert eng.num_passengers == 9
+    assert eng.num_crew == 11
+    assert sum(a.role == "passenger" for a in eng.agents) == 9
+    assert sum(a.role == "crew" for a in eng.agents) == 11
+
+
+def test_adv160_conflicting_passenger_fraction_still_fails_before_manifest_substitution() -> None:
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/wright_cc2/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 1768
+    cfg["ship_graph"]["agent_roles"]["passenger_fraction"] = 0.50
+
+    with pytest.raises(ValueError, match="Dead ship_graph.agent_roles.passenger_fraction"):
+        build_engine(cfg, seed=42)
+
+
+def test_adv160_passenger_fraction_matching_manifest_split_is_accepted() -> None:
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/wright_cc2/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 1768
+    cfg["ship_graph"]["agent_roles"]["passenger_fraction"] = 0.0
+
+    eng = build_engine(cfg, seed=42)
+
+    assert eng.num_passengers == 0
+    assert eng.num_crew == 1768
 
 
 def test_adv160_unmatched_semantic_duty_zone_fails_closed_at_init() -> None:

@@ -3077,7 +3077,7 @@ class KorkinShipEngine:
             z["name"] for z in self.zones
             if z["type"] in ("Room", "Cabin_Corridor")
         ]
-        self._crew_corridor_by_work_zone: dict[str, str] = {}
+        self._crew_corridor_by_work_zone: dict[tuple[str, str], str] = {}
         self._all_zone_names = [z["name"] for z in self.zones]
         self._dining_catalog = _dining_catalog_from(self.zones)
         self._meal_seatings_by_zone: dict[str, int] = {
@@ -3348,8 +3348,12 @@ class KorkinShipEngine:
         return stagger_meal_seating(list(template), seating, seatings), seating
 
     def _resolve_zone(self, preference: str, fallback_zones: list[str]) -> str:
-        """Pick a zone matching *preference* substring, or fall back."""
-        matches = [z for z in fallback_zones if preference.lower() in z.lower()]
+        """Pick an exact zone ID when present, else a substring match or fallback."""
+        lower = preference.lower()
+        exact = [z for z in fallback_zones if z.lower() == lower]
+        if exact:
+            return str(self.rng.choice(exact))
+        matches = [z for z in fallback_zones if lower in z.lower()]
         if matches:
             return str(self.rng.choice(matches))
         if fallback_zones:
@@ -3413,6 +3417,9 @@ class KorkinShipEngine:
                     "(ADV-160 fail-closed semantic resolution)"
                 )
             return str(self.rng.choice(candidates))
+        exact = [z for z in self._all_zone_names if z.lower() == lower]
+        if exact:
+            return str(self.rng.choice(exact))
         matches = [z for z in self._all_zone_names if lower in z.lower()]
         if matches:
             return str(self.rng.choice(matches))
@@ -3424,24 +3431,30 @@ class KorkinShipEngine:
         return resolved
 
     def _resolve_crew_home(self, preference: str, work_zone: str) -> str:
-        """Berth crew by department: one home corridor per work zone.
+        """Berth crew by department and declared berthing block.
 
         Crew cabins sit near the workplace and roommates are drawn from the
-        same department and shift, so every crew member working *work_zone*
-        shares a corridor. Work zones are dealt onto the matching corridors
+        same department and shift, so crew members sharing both *work_zone*
+        and a berth preference share a corridor. Distinct classes that share
+        a duty station but declare different berthing blocks retain those
+        blocks. Work-zone/berth pairs are dealt onto the matching corridors
         round-robin in order of first appearance, which keeps corridor loads
         balanced without any department being split. Falls back to the
         preference draw when no corridor matches.
         """
+        lower = preference.lower()
         matches = sorted(
-            z for z in self._room_zones if preference.lower() in z.lower()
+            z for z in self._room_zones if z.lower() == lower
+        ) or sorted(
+            z for z in self._room_zones if lower in z.lower()
         )
         if not matches:
             return self._resolve_zone(preference, self._room_zones)
-        corridor = self._crew_corridor_by_work_zone.get(work_zone)
+        key = (work_zone, preference)
+        corridor = self._crew_corridor_by_work_zone.get(key)
         if corridor is None:
             corridor = matches[len(self._crew_corridor_by_work_zone) % len(matches)]
-            self._crew_corridor_by_work_zone[work_zone] = corridor
+            self._crew_corridor_by_work_zone[key] = corridor
         return corridor
 
     def _initialize_agents(self) -> None:

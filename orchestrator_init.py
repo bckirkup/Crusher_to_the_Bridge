@@ -10,6 +10,8 @@ initialization, observation engine, and protocol engine setup.
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import math
 import os
 import warnings
@@ -18,7 +20,6 @@ from functools import lru_cache
 from typing import Any
 
 import numpy as np
-import yaml
 
 from crusher_labs.cost_ledger import (
     build_ledger_from_config,
@@ -99,7 +100,7 @@ from orchestrator_types import (
     ProtocolContext,
 )
 from simulation_utils import asset_defaults
-from simulation_utils.paths import load_validated_json, resolve_repo_path, validated_open
+from simulation_utils.paths import load_validated_json, resolve_repo_path
 from simulation_utils.platform_complement import (
     allocate_nominal_agent_classes,
     crew_manifest_roster,
@@ -1048,19 +1049,30 @@ def _validate_passenger_fraction_override(
         )
 
 
-@lru_cache(maxsize=2)
-def _shipped_agent_classes_cached(config_path: str, mtime_ns: int, size: int) -> list[dict[str, Any]]:
-    del mtime_ns, size  # cache-busting file identity; the path is the payload
-    with validated_open(config_path, "r", allowed_roots=(REPO_ROOT,), encoding="utf-8") as fh:
-        shipped_cfg = yaml.safe_load(fh)
-    return copy.deepcopy((shipped_cfg.get("ship_graph") or {}).get("agent_classes") or [])
+# Canonical digest of the repository's shipped ``config.yaml`` class roster.
+# A runtime digest comparison is deliberate: editing the master config makes
+# that list a custom declaration even though it still lives in config.yaml.
+SHIPPED_AGENT_CLASSES_SHA256 = (
+    "52d3d1d487cdd1a2746a3c460de007f74a4e4f037d5f6ae71a2336ea026e859c"
+)
 
 
-def _shipped_agent_classes() -> list[dict[str, Any]]:
-    config_path = os.path.join(REPO_ROOT, "crusher_labs", "config.yaml")
-    stat = os.stat(config_path)
-    return copy.deepcopy(
-        _shipped_agent_classes_cached(config_path, stat.st_mtime_ns, stat.st_size),
+def agent_classes_digest(agent_classes: list[dict[str, Any]]) -> str | None:
+    """Canonical digest of an agent-class list, or ``None`` if not JSON-like."""
+    try:
+        payload = json.dumps(
+            agent_classes, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+        )
+    except (TypeError, ValueError):
+        return None
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def is_shipped_agent_classes(agent_classes: list[dict[str, Any]] | None) -> bool:
+    """Whether ``agent_classes`` is the exact canonical shipped cruise roster."""
+    return (
+        bool(agent_classes)
+        and agent_classes_digest(agent_classes) == SHIPPED_AGENT_CLASSES_SHA256
     )
 
 
@@ -1077,7 +1089,7 @@ def _crew_manifest_resolution(
     naval/GA-imported hulls whose facilities do not include cruise amenities
     such as a passenger galley (ADV-160).
     """
-    if not agent_classes or agent_classes != _shipped_agent_classes():
+    if not is_shipped_agent_classes(agent_classes):
         return None
     layout = load_platform_layout_doc(cfg)
     platform_id = str((layout or {}).get("platform") or "").strip()
@@ -1106,18 +1118,22 @@ def _resolve_nominal_role_allocation(
     first replaced by that hull's ``crew_manifest.json`` roster; custom class
     declarations retain precedence and are never rewritten.
     """
-    manifest_resolution = _crew_manifest_resolution(cfg, num_agents, agent_classes)
-    if manifest_resolution is not None:
-        return manifest_resolution
-
     layout = load_platform_layout_doc(cfg)
     nominal = nominal_complement_from_layout(layout)
     uses_nominal = (
         nominal is not None and int(num_agents) == nominal[0] + nominal[1]
     )
+    manifest_resolution = _crew_manifest_resolution(cfg, num_agents, agent_classes)
+    if manifest_resolution is not None:
+        _validate_passenger_fraction_override(
+            cfg, passenger_frac, manifest_resolution[2], nominal, uses_nominal,
+        )
+        return manifest_resolution
+
     _validate_passenger_fraction_override(
         cfg, passenger_frac, agent_classes, nominal, uses_nominal,
     )
+
     if uses_nominal and nominal is not None:
         num_passengers, num_crew = nominal
         resolved_classes = (
