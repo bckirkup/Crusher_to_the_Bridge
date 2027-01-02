@@ -12,10 +12,13 @@ to a 134-person crew denominator where it means five cases.
 
 The complement is therefore not a free parameter of a run: it is a property of
 the platform, declared in that platform's ``spatial_layout.json`` as
-``nominal_complement``.  This module is the one place that reads it, so a
-second table cannot drift from the first.  ``mega_cruise_5000``'s id names its
-passengers alone; the other three name passengers plus crew; neither is
-inferred from the id.
+``nominal_complement`` where the hull declares one.  This module is the one
+place that reads it, so a second table cannot drift from the first.
+``mega_cruise_5000``'s id names its passengers alone; the other three name
+passengers plus crew; neither is inferred from the id.  Naval and GA-imported
+hulls may additionally carry ``crew_manifest.json`` class rosters; those class
+counts supply hull-specific pins, but a declared ``nominal_complement`` role
+split remains authoritative when the generated manifest is inconsistent.
 """
 
 from __future__ import annotations
@@ -137,13 +140,16 @@ def _validated_manifest_row(
 def crew_manifest_roster(
     platform_id: str,
     num_agents: int,
+    nominal_complement: tuple[int, int] | None = None,
 ) -> tuple[int, int, list[dict[str, Any]]] | None:
     """Build a hull-specific roster from ``crew_manifest.json`` when present.
 
-    Full-complement runs (``num_agents == manifest_total``) keep the manifest's
-    exact class counts. Smaller smoke runs keep ``num_agents`` and use the
-    manifest counts as fractional weights, so a naval hull never inherits the
-    cruise taxonomy's passenger/crew split or facility pins.
+    Manifest counts are exact at full complement unless the hull also declares
+    a conflicting ``nominal_complement`` role split; the declared nominal split
+    then owns exact role totals and the manifest counts become within-role
+    weights. Smaller smoke runs keep ``num_agents`` and use the manifest counts
+    as fractional weights, so a naval hull never inherits the cruise taxonomy's
+    passenger/crew split or facility pins.
     """
     safe_id = validate_path_component(platform_id, label="platform_id")
     manifest_path = PLATFORMS / safe_id / "crew_manifest.json"
@@ -164,14 +170,31 @@ def crew_manifest_roster(
     total = sum(row[2] for row in validated)
     passengers_total = sum(row[2] for row in validated if row[1] == "passenger")
     crew_total = total - passengers_total
-    exact = int(num_agents) == total
+    num_agents = int(num_agents)
+    use_nominal = (
+        nominal_complement is not None
+        and num_agents == nominal_complement[0] + nominal_complement[1]
+    )
+    if use_nominal and nominal_complement is not None:
+        passengers, crew = nominal_complement
+    else:
+        passengers = (num_agents * passengers_total) // total
+        crew = num_agents - passengers
+    exact = (
+        num_agents == total
+        and (passengers, crew) == (passengers_total, crew_total)
+    )
 
     classes: list[dict[str, Any]] = []
     for class_id, role_group, count, berth_zone, duty_zone in validated:
+        role_manifest_total = (
+            passengers_total if role_group == "passenger" else crew_total
+        )
+        role_target = passengers if role_group == "passenger" else crew
         entry: dict[str, Any] = {
             "class_id": class_id,
             "role_group": role_group,
-            "fraction": count / total,
+            "fraction": (count / role_manifest_total) * (role_target / num_agents),
             "home_zone_preference": berth_zone,
             "free_zone_preference": "",
             "duty_zone": duty_zone,
@@ -180,10 +203,11 @@ def crew_manifest_roster(
             entry["count"] = count
         classes.append(entry)
 
-    if exact:
-        return passengers_total, crew_total, classes
-    passengers = int(int(num_agents) * passengers_total / total)
-    return passengers, int(num_agents) - passengers, classes
+    if use_nominal and not exact:
+        classes = allocate_nominal_agent_classes(
+            classes, passengers=passengers, crew=crew,
+        )
+    return passengers, crew, classes
 
 
 def declaring_platforms() -> tuple[str, ...]:

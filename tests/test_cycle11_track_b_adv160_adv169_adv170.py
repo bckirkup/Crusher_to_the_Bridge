@@ -209,6 +209,21 @@ def test_adv160_wright_default_roster_uses_crew_manifest_at_init() -> None:
     }
 
 
+def test_adv160_manifest_roster_preserves_declared_nominal_role_split() -> None:
+    """Declared nominal complement wins when a generated manifest total is inconsistent."""
+    cfg = _load_shipped_cfg()
+    cfg["ship_graph"]["spatial_layout"] = "data/platforms/ruchamkin_apd89/spatial_layout.json"
+    cfg["ship_graph"]["num_agents"] = 375
+
+    eng = build_engine(cfg, seed=42)
+
+    assert eng.num_passengers == 162
+    assert eng.num_crew == 213
+    assert len(eng.agents) == 375
+    assert sum(a.agent_class == "troops" for a in eng.agents) == 162
+    assert eng.duty_zone_silent_fallback_count == 0
+
+
 def test_adv160_wright_scaled_smoke_uses_manifest_roster() -> None:
     cfg = _load_shipped_cfg()
     cfg["ship_graph"]["spatial_layout"] = "data/platforms/wright_cc2/spatial_layout.json"

@@ -307,8 +307,9 @@ Headline findings (measured, this run):
 
 `crew_manifest.json` note: this audit predates automatic manifest wiring.
 Current initialization consumes the manifest when a manifest-bearing hull
-carries the exact shipped cruise default roster (exact counts at full
-complement, proportional weights for smaller smokes); custom
+carries the exact shipped cruise default roster (exact counts when the
+manifest and declared nominal complement agree, proportional within-role
+weights otherwise; the declared nominal role split wins); custom
 `agent_classes` retain precedence. Consequently the audit's `default` arm
 no longer represents the legacy scatter on current code, while the
 `manifest` arm remains the explicit wiring reference.

@@ -60,7 +60,7 @@ The GIMP loop is the bottleneck: a human traces ~20 polygons per sheet. The appr
 
 - Duct spines, AHU sizing, fan schedules, leakage classes — `skip_duct_spines` default stays on; `openings_draft.json` + `CONTAM_HANDOFF.md` is the checklist.
 - Zone-split decisions where a coarse block matters epidemiologically (e.g. splitting a stateroom row into per-officer cabins).
-- `crew_manifest.json` → run-config `agent_classes` wiring is automatic only when the run carries the exact shipped cruise default roster: initialization substitutes the manifest's class counts/pins (exact counts at full complement, proportional weights for smaller smokes). Custom `agent_classes` always retain precedence; schedule templates and free-zone refinement remain engineer handwork.
+- `crew_manifest.json` → run-config `agent_classes` wiring is automatic only when the run carries the exact shipped cruise default roster: initialization substitutes the manifest's class counts/pins (exact counts when the manifest and declared nominal complement agree, proportional within-role weights otherwise; the declared nominal role split wins). Custom `agent_classes` always retain precedence; schedule templates and free-zone refinement remain engineer handwork.
 
 ## Imported this session
 

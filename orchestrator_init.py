@@ -1083,7 +1083,9 @@ def _crew_manifest_resolution(
     platform_id = str((layout or {}).get("platform") or "").strip()
     if not platform_id:
         return None
-    return crew_manifest_roster(platform_id, int(num_agents))
+    return crew_manifest_roster(
+        platform_id, int(num_agents), nominal_complement_from_layout(layout),
+    )
 
 
 def _resolve_nominal_role_allocation(

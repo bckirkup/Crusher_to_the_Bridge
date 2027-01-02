@@ -277,9 +277,10 @@ ship_graph:
 **Platform crew manifests:** when the active platform carries
 `crew_manifest.json` and the run's class list is the exact shipped cruise
 default above, initialization substitutes the hull-specific manifest roster:
-exact class counts at full complement, or proportional class weights for a
-smaller smoke complement. Any custom `agent_classes` list is an explicit
-declaration and is never rewritten.
+exact class counts when the manifest and declared nominal complement agree,
+or proportional within-role class weights for smaller smokes and for
+inconsistent generated manifests (the declared nominal role split wins). Any
+custom `agent_classes` list is an explicit declaration and is never rewritten.
 
 To add a new class, append an entry to the `agent_classes` list.
 No code changes required.
