@@ -204,6 +204,7 @@ class BoardingSpec:
     # The VSP 4.1.1.2 three-day pre-boarding assessment; ``None`` when the
     # block is absent, which consumes exactly the draws the pre-arm code did.
     preboarding: PreboardingAssessment | None = None
+    non_operating_zero_crew_renewal_founders: bool = False
 
     @property
     def mode(self) -> str:
@@ -262,6 +263,7 @@ class BoardingReport:
     count_stream_witness: dict[str, Any] | None = None
     host_draw_witness: tuple[dict[str, Any], ...] = ()
     cleared_reconciliation: dict[str, Any] | None = None
+    non_operating_zero_crew_renewal_founders: bool = False
 
 
 # ── Configuration resolution ─────────────────────────────────────────────
@@ -486,6 +488,18 @@ def _resolve_renewal(
     return derived[0], derived[1], detectable_days
 
 
+def _parse_zero_crew_renewal_ablation(
+    block: dict[str, Any], location: str,
+) -> bool:
+    raw = block.get("non_operating_zero_crew_renewal_founders", False)
+    if not isinstance(raw, bool):
+        raise ValueError(
+            f"{location}.non_operating_zero_crew_renewal_founders must be a "
+            f"boolean, got {type(raw).__name__}",
+        )
+    return raw
+
+
 def _renewal_incidence(
     block: dict[str, Any], location: str,
 ) -> dict[str, float]:
@@ -498,7 +512,10 @@ def _renewal_incidence(
             f"{location}.renewal.case_incidence_per_1000_py is missing "
             f"{', '.join(missing)}",
         )
-    return {role: float(incidence[role]) for role in _ROLES}
+    out = {role: float(incidence[role]) for role in _ROLES}
+    if _parse_zero_crew_renewal_ablation(block, location):
+        out[ROLE_CREW] = 0.0
+    return out
 
 
 _SYMPTOMATIC_STREAM_KEYS = frozenset({"enabled", "notes"})
@@ -850,6 +867,9 @@ def _resolve_boarding_spec(
         symptomatic_crew_prevalence=symptomatic_crew,
         mean_illness_duration_days=mean_illness_days,
         preboarding=_resolve_preboarding(block, location, rate_mode),
+        non_operating_zero_crew_renewal_founders=_parse_zero_crew_renewal_ablation(
+            block, location,
+        ),
     )
 
 
@@ -2144,6 +2164,7 @@ def draw_boarding_cohort(
             drawn_by_role,
             composition,
             count_stream_witness=count_witness,
+            non_operating_zero_crew_renewal_founders=spec.non_operating_zero_crew_renewal_founders,
             host_draw_witness=tuple(draw_records),
             cleared_reconciliation=reconciliation,
         )
@@ -2154,6 +2175,7 @@ def draw_boarding_cohort(
             tallies.reportable[ROLE_PASSENGER] | tallies.reportable[ROLE_CREW],
         )),
         count_stream_witness=count_witness,
+            non_operating_zero_crew_renewal_founders=spec.non_operating_zero_crew_renewal_founders,
         host_draw_witness=tuple(draw_records),
         cleared_reconciliation=reconciliation,
     )
@@ -2534,6 +2556,8 @@ def record_boarding_reports(engine: Any, reports: list[BoardingReport]) -> None:
             entry["host_draws_sha256"] = _host_draws_sha256(report.host_draw_witness)
         if report.cleared_reconciliation is not None:
             entry["cleared_reconciliation"] = dict(report.cleared_reconciliation)
+        if report.non_operating_zero_crew_renewal_founders:
+            entry["non_operating_zero_crew_renewal_founders"] = True
         boarding[report.pathogen_id] = entry
         ids.update(report.preboarding_reportable_ids)
 

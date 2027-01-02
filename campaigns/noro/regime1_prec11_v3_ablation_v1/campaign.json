@@ -1,0 +1,155 @@
+{
+  "name": "noro_regime1_prec11_v3_ablation_v1",
+  "campaign_class": "exploratory_diagnostic",
+  "pathogen": "norovirus",
+  "manifest": "campaigns/noro/regime1_prec11_v3_ablation_v1/manifest.json",
+  "pathogen_id": "norwalk_gi",
+  "bundle": "norwalk_only",
+  "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v3",
+  "epochs": 176,
+  "s3_prefix": "campaign/noro_regime1_prec11_v3_ablation_v1/",
+  "queue": "picard-campaign-queue",
+  "resources": {
+    "vcpu": "1",
+    "memory": "4096",
+    "shm": 512
+  },
+  "image_tag": null,
+  "image_digest": null,
+  "engine_git_sha": null,
+  "engine_tree_sha256": null,
+  "require_image_digest": true,
+  "require_engine_tree_sha256": true,
+  "lifecycle_status": "declared_pre_execution",
+  "execution_lock": {
+    "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
+    "engine_tree_sha256_pin_required": true,
+    "production_fanout_authorized": false,
+    "authorized_single_child_canaries": {
+      "food_mechanistic_ablation": [
+        0
+      ],
+      "renewal_founder_ablation": [
+        12
+      ]
+    },
+    "authorized_canary_arrays": {
+      "food_mechanistic_ablation": [
+        3,
+        12
+      ],
+      "renewal_founder_ablation": [
+        2,
+        12
+      ]
+    }
+  },
+  "readout": "campaigns/noro/regime1_prec11_v3_ablation_v1/reduce.py",
+  "canary": {
+    "block": "food_mechanistic_ablation",
+    "seeds": 3,
+    "operational_single_child_index": 0,
+    "multi_child_operational_size": 3,
+    "aggregate_expected_cells": 24,
+    "block_sizes": {
+      "food_mechanistic_ablation": 12,
+      "renewal_founder_ablation": 12
+    }
+  },
+  "blocks": {
+    "food_mechanistic_ablation": {
+      "arm_id": "N1_hand_wash",
+      "cohort_type": "food_only_receipt_conditioned",
+      "worker": "campaigns/noro/regime1_prec11_v3_ablation_v1/cell.py",
+      "artifact": "r1prec11v3_ablation_cell_{seed:03d}.json",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "prereceipt_canary_sizes": [
+        3,
+        12
+      ]
+    },
+    "renewal_founder_ablation": {
+      "arm_id": "N1_hand_wash",
+      "cohort_type": "renewal_boarding_primary",
+      "worker": "campaigns/noro/regime1_prec11_v3_ablation_v1/cell.py",
+      "artifact": "r1prec11v3_ablation_cell_{seed:03d}.json",
+      "seeds": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "prereceipt_canary_sizes": [
+        2,
+        12
+      ]
+    }
+  },
+  "governance": {
+    "promoted_baseline_arm_id": "N1_hand_wash",
+    "retired_arm_ids": [
+      "N3_rot0"
+    ],
+    "purpose": "Post-PR #1686 mechanistic attribution (ADV-148 refuge share, primary vs cascade food posting, passenger->crew bridging & zone occupancy)",
+    "non_operating_ablation_controls": [
+      "non_operating_disable_secondary_transmission",
+      "non_operating_unity_disinfection_zero_refuge",
+      "non_operating_zero_crew_renewal_founders"
+    ],
+    "operating_gates_fail_closed_on_ablated_cells": true,
+    "variable_occupancy_wiring": {
+      "enabled": true,
+      "profile": "dp_mean_matched_rank_stratified_v1",
+      "solo_minor_cabins_ceiling": 0,
+      "pr_reference": "PR #1629"
+    },
+    "emesis_aerosol_contract": {
+      "mode": "telemetry_only_per_adv149",
+      "gating": false,
+      "hvac_airborne_multiplier_preserved": 0.2,
+      "emesis_aerosol_multiplier_preserved": 0.2
+    },
+    "hvac_airborne_multiplier_preserved": 0.2,
+    "stage2a_seed_bank_reference": {
+      "file": "campaigns/noro/regime1_prec11_v3_v1/seed_bank.json",
+      "bundle_sha256": "71161c4079e796e5619d24b21fd40c417b5d6493ca7353f76a20850bdd646be0",
+      "read_only": true
+    },
+    "holdout_protections": {
+      "day5_cabinmate_or_scored": false,
+      "c5_confirmatory_read_prohibited": true,
+      "greg_mortimer_sealed": true,
+      "production_config_untouched": true
+    },
+    "pre_execution_pin_contract": {
+      "image_digest": "intentionally null until post-merge container rebuild",
+      "engine_git_sha": "intentionally null until post-merge container rebuild",
+      "engine_tree_sha256": "intentionally null until post-merge container rebuild",
+      "direct_submission_expected_to_fail_closed": true
+    },
+    "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v3",
+    "aws_submission_authorized_by_this_declaration": false,
+    "production_fanout_authorized_by_this_declaration": false
+  }
+}

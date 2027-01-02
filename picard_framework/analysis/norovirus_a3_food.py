@@ -528,6 +528,38 @@ def _summarize_food3_totals(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]
     }
 
 
+def _mapping_has_active_ablation(mapping: Mapping[str, Any]) -> bool:
+    if (
+        _is_true(mapping.get("non_operating_ablation_active"))
+        or _is_true(mapping.get("any_non_operating_ablation"))
+        or mapping.get("operating_gate_eligible") is False
+    ):
+        return True
+    if any(
+        str(k).startswith("non_operating_") and _is_true(v)
+        for k, v in mapping.items()
+    ):
+        return True
+    flags = mapping.get("flags")
+    return isinstance(flags, Mapping) and any(_is_true(v) for v in flags.values())
+
+
+def row_has_non_operating_ablation(row: Mapping[str, Any]) -> bool:
+    """Return True if a row carries any active non-operating diagnostic ablation."""
+    if _mapping_has_active_ablation(row):
+        return True
+    diag = row.get("diagnostics")
+    nested = (
+        row.get("diagnostic_ablations"),
+        diag.get("diagnostic_ablations") if isinstance(diag, Mapping) else None,
+        diag.get("diagnostic_ablation_witness") if isinstance(diag, Mapping) else None,
+    )
+    return any(
+        isinstance(candidate, Mapping) and _mapping_has_active_ablation(candidate)
+        for candidate in nested
+    )
+
+
 def _evaluate_food_stratum(rows: Sequence[Mapping[str, Any]], label: str) -> dict[str, Any]:
     if not rows:
         return {
@@ -545,6 +577,9 @@ def _evaluate_food_stratum(rows: Sequence[Mapping[str, Any]], label: str) -> dic
     food_share = (totals["food"] / denom) if denom > 0.0 else 0.0
     sec_share = (totals["fomite_plus_flush"] / denom) if denom > 0.0 else 1.0
     hvac_zero = math.isclose(totals["hvac"], 0.0, abs_tol=1e-12)
+    non_operating_ablation_rows = sum(
+        1 for r in rows if row_has_non_operating_ablation(r)
+    )
     gate_pass = all((
         crew_leaks == 0,
         inelig_total == 0,
@@ -553,6 +588,7 @@ def _evaluate_food_stratum(rows: Sequence[Mapping[str, Any]], label: str) -> dic
         food_share >= FOOD_PARITY_MIN_FOOD_SHARE,
         sec_share <= FOOD_PARITY_MAX_SECONDARY_FOMITE_FLUSH_SHARE,
         hvac_zero,
+        non_operating_ablation_rows == 0,
     ))
     return {
         "conditioning_label": label,
@@ -1179,6 +1215,7 @@ def _option_a_contract_checks(
     hvac_cum: int,
     parity_failures: int,
     dropped_total: int,
+    non_operating_ablation_rows: int = 0,
 ) -> dict[str, bool]:
     cond_unweighted_ok = (
         cond_post_rate is not None
@@ -1213,6 +1250,7 @@ def _option_a_contract_checks(
         "age_ineligible_zero": age_inelig == 0,
         "cumulative_hvac_zero": hvac_cum == 0,
         "route_accounting_parity_exact": parity_failures == 0 and dropped_total == 0,
+        "no_non_operating_ablations": non_operating_ablation_rows == 0,
     }
 
 
@@ -1319,6 +1357,9 @@ def evaluate_option_a_food_contract(
 
     pos_complete = _matches_expected_count(len(pos_rows), expected_positive_rows)
     null_complete = _matches_expected_count(len(null_rows), expected_null_rows)
+    non_operating_ablation_rows = sum(
+        1 for r in rows if row_has_non_operating_ablation(r)
+    )
     checks = _option_a_contract_checks(
         pos_count=len(pos_rows),
         block_complete=pos_complete and null_complete,
@@ -1336,6 +1377,7 @@ def evaluate_option_a_food_contract(
         hvac_cum=hvac_cum,
         parity_failures=parity_failures,
         dropped_total=dropped_total,
+        non_operating_ablation_rows=non_operating_ablation_rows,
     )
     return {
         "contract_id": "FOOD-1-OPTION-A",
@@ -1376,6 +1418,7 @@ def evaluate_option_a_food_contract(
         "route_accounting_parity_checked_rows": int(rp_info["parity_checked"]),
         "route_accounting_parity_failures": parity_failures,
         "route_accounting_dropped_events": dropped_total,
+        "non_operating_ablation_rows": non_operating_ablation_rows,
         "stratum_row_counts": sw["stratum_row_counts"],
         "thresholds": {
             "min_day0_2_primary_food_share": OPTION_A_PRIMARY_DAY0_2_SHARE_FLOOR,
