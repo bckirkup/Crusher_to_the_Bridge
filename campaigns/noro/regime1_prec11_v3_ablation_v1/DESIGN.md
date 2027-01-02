@@ -1,6 +1,6 @@
 # Norovirus Stage 2a Mechanistic Ablation Campaign (`noro_regime1_prec11_v3_ablation_v1`)
 
-> **Status:** Declared pre-execution (`image_digest`, `engine_git_sha`, `engine_tree_sha256` intentionally `null` until post-merge container rebuild). `production_fanout_authorized: false`. Zero parameter tuning; Stage 2b remains unauthorized.
+> **Status:** `executed_matrix_complete_validation_failed_zero_refuge_witness` (`image_digest = sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a`, `engine_git_sha = c21831e3e065b8eff9e776f02221d54abe76dd76`, `engine_tree_sha256 = b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0`, S3 prefix `campaign/noro_regime1_prec11_v3_ablation_v1/`). `production_fanout_authorized: false`. Canonical validation fails one frozen cell-8 zero-refuge dose-weighted witness clause; zero parameter tuning and Stage 2b remains unauthorized. The original declaration was intentionally unpinned and authorized no AWS submission until post-merge container rebuild and pin certification.
 
 ## 1. Scientific Motivation
 
@@ -61,7 +61,7 @@ Every cell emits `diagnostic_ablation_witness` with `any_non_operating_ablation`
 
 ## 5. Execution, Validation, and Readout
 
-- **Pre-execution pin lock:** `campaign.json` leaves `image_digest`, `engine_git_sha`, and `engine_tree_sha256` as `null` with `require_image_digest: true` and `require_engine_tree_sha256: true`, so `scripts/campaign submit` fails closed until post-merge container rebuild and digest pinning.
+- **Original pre-execution pin lock:** `campaign.json` left `image_digest`, `engine_git_sha`, and `engine_tree_sha256` as `null` with `require_image_digest: true` and `require_engine_tree_sha256: true`, so `scripts/campaign submit` failed closed until post-merge container rebuild and digest pinning.
 - **ADV-156 fast-skip:** Fully compatible with `deploy/aws/campaign_entrypoint.py` 4-field S3 provenance fast-skip.
 - **Validation:** `python3 campaigns/noro/regime1_prec11_v3_ablation_v1/validate.py --input-dir <dir>` verifies schema, nondegeneracy/v3, witnesses, and mechanistic conservation laws.
 - **Readout:** `python3 campaigns/noro/regime1_prec11_v3_ablation_v1/reduce.py --input-dir <dir> --out <out_dir>` emits paired JSON, CSV, and Markdown attribution tables.

@@ -14,13 +14,13 @@
     "memory": "4096",
     "shm": 512
   },
-  "image_tag": null,
-  "image_digest": null,
-  "engine_git_sha": null,
-  "engine_tree_sha256": null,
+  "image_tag": "noroabl-c21831e3",
+  "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+  "engine_git_sha": "c21831e3e065b8eff9e776f02221d54abe76dd76",
+  "engine_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0",
   "require_image_digest": true,
   "require_engine_tree_sha256": true,
-  "lifecycle_status": "declared_pre_execution",
+  "lifecycle_status": "executed_matrix_complete_validation_failed_zero_refuge_witness",
   "execution_lock": {
     "submission_blocked_until_image_digest_and_engine_git_sha_are_pinned": true,
     "engine_tree_sha256_pin_required": true,
@@ -30,7 +30,7 @@
         0
       ],
       "renewal_founder_ablation": [
-        12
+        0
       ]
     },
     "authorized_canary_arrays": {

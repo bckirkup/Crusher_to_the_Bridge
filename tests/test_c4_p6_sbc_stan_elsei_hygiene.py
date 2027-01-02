@@ -908,17 +908,13 @@ def test_non_covid_campaign_manifests_enforce_digest_declared_pre_execution_or_a
                 f"Invalid image_digest in {manifest_path}: {digest!r}"
             )
 
-    assert active_count == 33
+    assert active_count == 34
     assert archived_count == 17
     assert pinned_declared_pre_execution_count == 0
-    # PR-A3 Stage 2a was pinned and terminated at Case B (counted in active_count).
-    # PR #1689 (NORO-REGIME1-PREC11-V3-ABLATION-01) is the sole intentionally
-    # unpinned declared non-COVID campaign; its jobdef rendering must remain
-    # fail-closed until post-merge container pinning.
-    assert unpinned_declared_pre_execution_count == 1
-    assert unpinned_declared_pre_execution_paths == [
-        "campaigns/noro/regime1_prec11_v3_ablation_v1/campaign.json",
-    ]
+    # PR-A3 Stage 2a was pinned and terminated at Case B. PR #1689's ablation
+    # campaign has since been pinned and executed; both are counted in active_count.
+    assert unpinned_declared_pre_execution_count == 0
+    assert unpinned_declared_pre_execution_paths == []
     assert len(non_covid) == (
         active_count
         + archived_count

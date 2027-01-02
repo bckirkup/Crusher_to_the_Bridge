@@ -1,0 +1,69 @@
+{
+  "schema": "crusher/noro-regime1-prec11-v3-ablation-execution-image-pins/v1",
+  "generated_at_utc": "2027-01-02T02:12:45.058199Z",
+  "source": {
+    "origin_main_sha": "c21831e3e065b8eff9e776f02221d54abe76dd76",
+    "clean_origin_main_verified_before_build": true,
+    "merged_design_pr": "PR #1689"
+  },
+  "campaign_image": {
+    "ecr_repository": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign",
+    "tag": "noroabl-c21831e3",
+    "digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+    "engine_git_sha": "c21831e3e065b8eff9e776f02221d54abe76dd76",
+    "engine_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0",
+    "runtime_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0"
+  },
+  "design_sha256": "d0cf07199b5edcb924d6bfd202a17bddea1a91f1398f7c063fa46542d32b8a4c",
+  "job_definition_readback": {
+    "requested_revisions": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "returned_revisions": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "missing_revisions": [],
+    "unexpected_revisions": [],
+    "all_images_match_campaign_digest": true,
+    "rows": [
+      {
+        "revision": 1,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:1",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 2,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:2",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 3,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:3",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "matches_campaign_digest": true
+      },
+      {
+        "revision": 4,
+        "job_definition_arn": "arn:aws:batch:us-east-1:994254241749:job-definition/picard-noro-regime1-prec11-v3-ablation-v1:4",
+        "status": "ACTIVE",
+        "image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+        "matches_campaign_digest": true
+      }
+    ]
+  }
+}

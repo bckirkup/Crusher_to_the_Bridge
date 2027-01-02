@@ -308,7 +308,7 @@ def test_option_a_food_contract_fails_closed_on_non_operating_ablated_rows() -> 
 # ---------------------------------------------------------------------------
 
 
-def test_campaign_matrix_and_unpinned_fail_closed_contract() -> None:
+def test_campaign_matrix_and_execution_pin_lock_contract() -> None:
     design, _, _, _ = _load_all_campaign_modules()
     spec = json.loads((CAMPAIGN_DIR / "campaign.json").read_text(encoding="utf-8"))
     manifest = json.loads((CAMPAIGN_DIR / "manifest.json").read_text(encoding="utf-8"))
@@ -316,19 +316,32 @@ def test_campaign_matrix_and_unpinned_fail_closed_contract() -> None:
     assert len(design.MATRIX) == 24
     assert len(design.block_seed_indexes()["food_mechanistic_ablation"]) == 12
     assert len(design.block_seed_indexes()["renewal_founder_ablation"]) == 12
-    assert spec["image_digest"] is None
-    assert spec["engine_git_sha"] is None
-    assert spec["engine_tree_sha256"] is None
+    assert isinstance(spec["image_digest"], str)
+    assert spec["image_digest"].startswith("sha256:")
+    assert isinstance(spec["engine_git_sha"], str)
+    assert len(spec["engine_git_sha"]) == 40
+    assert isinstance(spec["engine_tree_sha256"], str)
+    assert len(spec["engine_tree_sha256"]) == 64
     assert spec["require_image_digest"] is True
     assert spec["require_engine_tree_sha256"] is True
     assert spec["execution_lock"]["production_fanout_authorized"] is False
+    assert spec["execution_lock"]["authorized_single_child_canaries"]["food_mechanistic_ablation"] == [0]
+    assert spec["execution_lock"]["authorized_single_child_canaries"]["renewal_founder_ablation"] == [0]
     assert spec["governance"]["aws_submission_authorized_by_this_declaration"] is False
     assert spec["governance"]["production_fanout_authorized_by_this_declaration"] is False
     assert manifest["governance"]["stage2b_authorized"] is False
 
     for block_name in spec["blocks"]:
-        unpinned_t1 = run_tier1_manifest_gate(
+        pinned_t1 = run_tier1_manifest_gate(
             spec, block_name, campaign_dir=CAMPAIGN_DIR, repo_root=REPO_ROOT,
+        )
+        assert pinned_t1.passed is True
+        unpinned = copy.deepcopy(spec)
+        unpinned["image_digest"] = None
+        unpinned["engine_git_sha"] = None
+        unpinned["engine_tree_sha256"] = None
+        unpinned_t1 = run_tier1_manifest_gate(
+            unpinned, block_name, campaign_dir=CAMPAIGN_DIR, repo_root=REPO_ROOT,
         )
         assert unpinned_t1.passed is False
         failed_names = [c.name for c in unpinned_t1.checks if not c.passed]
@@ -404,14 +417,117 @@ def test_short_epoch_cell_smoke_validator_and_reducer_end_to_end(tmp_path: Path)
     assert report["operating_gate_firewall"]["ablated_food_rows_rejected_by_option_a"] is True
     assert len(report["food_mechanistic_pairs"]) == 1
     assert len(report["renewal_founder_pairs"]) == 1
+    assert len(report["food_treatment_summary"]) == 6
+    assert len(report["food_ablation_effect_summary"]) == 2
+    assert len(report["renewal_treatment_summary"]) == 2
+    assert len(report["renewal_founder_effect_summary"]) == 1
     assert len(report["zone_occupancy_summary"]) > 0
+
+    summaries_by_idx = {
+        idx: red_mod._extract_cell_summary(cells_loaded[idx])
+        for idx in smoke_indexes
+    }
+    food_summaries = [copy.deepcopy(summaries_by_idx[idx]) for idx in (0, 1, 2)]
+    unmatched_food = copy.deepcopy(food_summaries[0])
+    unmatched_food["pair_id"] = "food_pair_unmatched_baseline_only"
+    food_summaries.append(unmatched_food)
+    food_effects = red_mod._build_food_effect_summary(food_summaries)
+    explorer_effect = next(row for row in food_effects if row["scope"] == "explorer_seas_06")
+    assert explorer_effect["n_matched_pairs"] == 1
+    assert explorer_effect["baseline"]["n_cells"] == 1
+
+    renewal_summaries = [copy.deepcopy(summaries_by_idx[idx]) for idx in (12, 13)]
+    unmatched_renewal = copy.deepcopy(renewal_summaries[0])
+    unmatched_renewal["pair_id"] = "renewal_pair_unmatched_crew_inclusive_only"
+    renewal_effects = red_mod._build_renewal_effect_summary([*renewal_summaries, unmatched_renewal])
+    assert len(renewal_effects) == 1
+    assert renewal_effects[0]["n_matched_pairs"] == 1
+    assert renewal_effects[0]["renewal_crew_inclusive"]["n_cells"] == 1
+    mismatched_renewal = copy.deepcopy(renewal_summaries)
+    mismatched_renewal[1]["pair_id"] = "renewal_pair_without_matching_treatment"
+    assert red_mod._build_renewal_effect_summary(mismatched_renewal) == []
+    assert all("treatment_id" in row for row in report["zone_occupancy_summary"])
+    first_outbreak = report["cells"][0]["surface_compartments_by_outbreak_state"]["outbreak_active"]
+    assert set(first_outbreak["counts"]) == set(first_outbreak["shares"])
+    assert sum(first_outbreak["counts"].values()) == first_outbreak["total"]
+    first_treatment = report["food_treatment_summary"][0]
+    assert math.isclose(
+        sum(first_treatment["surface_compartment_dose_weighted_totals"].values()),
+        float(first_treatment["route_count_fomite_plus_flush"]),
+        rel_tol=0.0,
+        abs_tol=1e-6,
+    )
+    if first_treatment["positive_receipt_rows"] > 0:
+        assert math.isclose(
+            first_treatment["conditional_posting_rate"],
+            first_treatment["strict_passenger_posted_rows"] / first_treatment["positive_receipt_rows"],
+            rel_tol=0.0,
+            abs_tol=1e-12,
+        )
     md_text = (out_dir / red_mod.REPORT_MD_NAME).read_text(encoding="utf-8")
     assert "Food Leg: Primary vs. Cascade Posting and ADV-148 Refuge Attribution" in md_text
     assert "Renewal Leg: Founder Composition and Passenger-to-Crew Bridging" in md_text
     assert "Zone Occupancy Person-Time" in md_text
     assert (out_dir / red_mod.SUMMARY_JSON_NAME).stat().st_size > 0
     assert (out_dir / red_mod.SUMMARY_CSV_NAME).stat().st_size > 0
+    csv_header = (out_dir / red_mod.SUMMARY_CSV_NAME).read_text(encoding="utf-8").splitlines()[0]
+    assert "food_receipt_conditioned" in csv_header
+    smoke_cli_out = tmp_path / "reduced_smoke_cli"
+    smoke_rc = red_mod.main([
+        "--input-dir",
+        str(tmp_path),
+        "--output-dir",
+        str(smoke_cli_out),
+        "--smoke-sample",
+    ])
+    assert smoke_rc == 0
+    assert (smoke_cli_out / red_mod.SUMMARY_JSON_NAME).stat().st_size > 0
     assert math.isinf(red_mod.compute_a5_row({"pax_reported_ar": 0.05, "crew_reported_ar": 0.0}))
+
+    renewal_cli_out = tmp_path / "reduced_renewal_cli"
+    renewal_rc = red_mod.main([
+        "--input-dir",
+        str(tmp_path),
+        "--output-dir",
+        str(renewal_cli_out),
+        "--block",
+        "renewal_founder_ablation",
+        "--smoke-sample",
+    ])
+    assert renewal_rc == 0
+    renewal_report = json.loads((renewal_cli_out / red_mod.SUMMARY_JSON_NAME).read_text(encoding="utf-8"))
+    assert renewal_report["validation"]["observed_indexes"] == [12, 13]
+    assert {cell["leg"] for cell in renewal_report["cells"]} == {"renewal_founder_ablation"}
+    assert renewal_report["food_treatment_summary"] == []
+
+    contaminated_dir = tmp_path / "contaminated"
+    contaminated_dir.mkdir()
+    valid_payload = json.loads((tmp_path / "r1prec11v3_ablation_cell_012.json").read_text(encoding="utf-8"))
+    (contaminated_dir / "r1prec11v3_ablation_cell_012.json").write_text(
+        json.dumps(valid_payload),
+        encoding="utf-8",
+    )
+    invalid_payload = copy.deepcopy(valid_payload)
+    invalid_payload["matrix_index"] = 99
+    (contaminated_dir / "r1prec11v3_ablation_cell_099.json").write_text(
+        json.dumps(invalid_payload),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="out-of-range matrix indexes"):
+        red_mod.reduce_directory(
+            contaminated_dir,
+            tmp_path / "contaminated_reduced",
+            expected_indexes=[12, 13],
+            allow_partial=True,
+        )
+
+
+def test_reduce_rejects_empty_partial_input(tmp_path: Path) -> None:
+    _, _, _, red = _load_all_campaign_modules()
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    with pytest.raises(ValueError, match="no ablation cell artifacts"):
+        red.reduce_directory(empty_dir, tmp_path / "out", allow_partial=True)
 
 
 def test_live_food_ablations_primary_only_and_unity_disinfection() -> None:

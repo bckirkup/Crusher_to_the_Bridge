@@ -1,0 +1,31 @@
+launch gate PASS (noro/regime1_prec11_v3_ablation_v1:food_mechanistic_ablation; T1=0.17s T1.5=0.81s T2=4.76s T3=1.78s)
+wrote deploy/aws/jobdef_picard-noro-regime1-prec11-v3-ablation-v1.rendered.json
+registered picard-noro-regime1-prec11-v3-ablation-v1:4
+{
+  "jobName": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+  "jobQueue": "picard-campaign-queue",
+  "jobDefinition": "picard-noro-regime1-prec11-v3-ablation-v1:4",
+  "containerOverrides": {
+    "command": [
+      "deploy/aws/campaign_entrypoint.py",
+      "--campaign",
+      "noro/regime1_prec11_v3_ablation_v1",
+      "--s3-prefix",
+      "s3://crusherbucket-994254241749-us-east-1-an/campaign/noro_regime1_prec11_v3_ablation_v1/",
+      "--block",
+      "food_mechanistic_ablation",
+      "--seeds",
+      "0,1,2,3,4,5,6,7,8,9,10,11",
+      "--manifest",
+      "campaigns/noro/regime1_prec11_v3_ablation_v1/manifest.json",
+      "--pathogen-id",
+      "norwalk_gi",
+      "--epochs",
+      "176"
+    ]
+  },
+  "arrayProperties": {
+    "size": 12
+  }
+}
+submitted picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024 -> 0726cb1b-a81d-429d-a79f-3ae550297cf5

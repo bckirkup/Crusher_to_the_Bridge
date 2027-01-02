@@ -2,7 +2,7 @@
   "campaign": "noro_regime1_prec11_v3_ablation_v1",
   "campaign_class": "exploratory_diagnostic",
   "schema": "crusher/noro-regime1-prec11-v3-ablation-v1-manifest/v1",
-  "description": "Pre-registered 24-cell paired AWS mechanistic ablation campaign following PR #1686 (NORO-REGIME1-PREC11-V3-STAGE2A-FORENSIC-01). Measures ADV-148 cleaned vs. uncleaned surface refuge attribution, primary-only vs. secondary cascade food posting, and crew-inclusive vs. passenger-only renewal founders with role/day cascade and zone-occupancy person-time telemetry. Intentionally unpinned pre-execution; non-operating ablation controls default strictly to False and fail closed against FOOD-1-OPTION-A and Stage 2b operating gates.",
+  "description": "Pre-registered 24-cell paired AWS mechanistic ablation campaign following PR #1686 (NORO-REGIME1-PREC11-V3-STAGE2A-FORENSIC-01). Measures ADV-148 cleaned vs. uncleaned surface refuge attribution, primary-only vs. secondary cascade food posting, and crew-inclusive vs. passenger-only renewal founders with role/day cascade and zone-occupancy person-time telemetry. Pinned and executed post-merge; non-operating ablation controls default strictly to False and fail closed against FOOD-1-OPTION-A and Stage 2b operating gates.",
   "total_cells": 24,
   "food_leg_cells": 12,
   "renewal_leg_cells": 12,

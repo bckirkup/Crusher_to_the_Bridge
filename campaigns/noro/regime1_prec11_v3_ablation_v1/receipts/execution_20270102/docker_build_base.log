@@ -1,0 +1,243 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.79kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+#2 ...
+
+#3 [internal] load metadata for ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f
+#3 DONE 0.7s
+
+#2 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+#2 DONE 0.8s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2.10kB done
+#4 DONE 0.0s
+
+#5 FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f
+#5 resolve ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f 0.0s done
+#5 sha256:47e84a5b9dcc72a778c5c515921cea8ad462682ec82957ab9b26a98ab907379f 98B / 98B 0.1s done
+#5 sha256:fe5dc6a473851d46626df232aee8a1a785beb9f03bec4e9bad0b1f079e6e9ae3 0B / 19.90MB 0.2s
+#5 sha256:fe5dc6a473851d46626df232aee8a1a785beb9f03bec4e9bad0b1f079e6e9ae3 5.24MB / 19.90MB 0.3s
+#5 sha256:fe5dc6a473851d46626df232aee8a1a785beb9f03bec4e9bad0b1f079e6e9ae3 19.90MB / 19.90MB 0.6s done
+#5 extracting sha256:fe5dc6a473851d46626df232aee8a1a785beb9f03bec4e9bad0b1f079e6e9ae3
+#5 extracting sha256:fe5dc6a473851d46626df232aee8a1a785beb9f03bec4e9bad0b1f079e6e9ae3 1.0s done
+#5 extracting sha256:47e84a5b9dcc72a778c5c515921cea8ad462682ec82957ab9b26a98ab907379f 0.0s done
+#5 DONE 1.6s
+
+#6 [stage-0  1/19] FROM docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+#6 resolve docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 0.0s done
+#6 sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 29.93MB / 29.93MB 0.8s done
+#6 sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 11.93MB / 11.93MB 0.4s done
+#6 sha256:44740977dfa3d34a6f7cd431e351d7c1b9e4db04e8ae10c500ecc517ebeb90d7 1.25MB / 1.25MB 0.3s done
+#6 sha256:4eff9693f1435b414630d37beac9b4d9a344001ea5021e198783314a590da22a 249B / 249B 0.2s done
+#6 extracting sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b
+#6 extracting sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 1.3s done
+#6 DONE 2.2s
+
+#7 [internal] load build context
+#7 transferring context: 127.08MB 2.1s done
+#7 DONE 2.1s
+
+#6 [stage-0  1/19] FROM docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+#6 extracting sha256:44740977dfa3d34a6f7cd431e351d7c1b9e4db04e8ae10c500ecc517ebeb90d7 0.1s done
+#6 extracting sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42
+#6 extracting sha256:6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42 0.5s done
+#6 DONE 2.7s
+
+#6 [stage-0  1/19] FROM docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+#6 extracting sha256:4eff9693f1435b414630d37beac9b4d9a344001ea5021e198783314a590da22a done
+#6 DONE 2.7s
+
+#8 [stage-0  2/19] WORKDIR /app
+#8 DONE 0.2s
+
+#9 [stage-0  3/19] COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /bin/uv
+#9 DONE 0.1s
+
+#10 [stage-0  4/19] COPY pyproject.toml uv.lock ./
+#10 DONE 0.0s
+
+#11 [stage-0  5/19] RUN uv sync --locked --all-extras --no-install-project --no-build
+#11 0.372 Using CPython 3.13.18 interpreter at: /usr/local/bin/python3
+#11 0.373 Creating virtual environment at: .venv
+#11 0.379 Resolved 82 packages in 1ms
+#11 0.482 Downloading networkx (2.0MiB)
+#11 0.488 Downloading shapely (2.9MiB)
+#11 0.490 Downloading fonttools (4.7MiB)
+#11 0.493 Downloading pillow (6.8MiB)
+#11 0.493 Downloading pypdfium2 (3.5MiB)
+#11 0.506 Downloading plotly (9.4MiB)
+#11 0.507 Downloading kiwisolver (1.4MiB)
+#11 0.688 Downloading ruff (11.0MiB)
+#11 0.695 Downloading streamlit (10.9MiB)
+#11 0.695 Downloading pyogrio (31.8MiB)
+#11 0.696 Downloading botocore (14.7MiB)
+#11 0.697 Downloading scipy (33.7MiB)
+#11 0.708 Downloading pyarrow (46.6MiB)
+#11 0.756 Downloading numpy (15.9MiB)
+#11 0.757 Downloading pydantic-core (2.0MiB)
+#11 0.759 Downloading pygments (1.2MiB)
+#11 0.786 Downloading pandas (10.4MiB)
+#11 0.788 Downloading matplotlib (9.6MiB)
+#11 0.802 Downloading pydeck (10.8MiB)
+#11 0.803 Downloading pyproj (9.1MiB)
+#11 1.073  Downloaded kiwisolver
+#11 1.213  Downloaded pygments
+#11 1.286  Downloaded networkx
+#11 1.391  Downloaded pydantic-core
+#11 1.468  Downloaded shapely
+#11 1.620  Downloaded pypdfium2
+#11 1.890  Downloaded fonttools
+#11 2.206  Downloaded pillow
+#11 2.692  Downloaded plotly
+#11 2.708  Downloaded pyproj
+#11 2.767  Downloaded matplotlib
+#11 2.943  Downloaded pydeck
+#11 3.030  Downloaded streamlit
+#11 3.030  Downloaded ruff
+#11 3.118  Downloaded pandas
+#11 3.403  Downloaded botocore
+#11 3.464  Downloaded numpy
+#11 4.004  Downloaded pyogrio
+#11 4.133  Downloaded scipy
+#11 4.314  Downloaded pyarrow
+#11 4.315 Prepared 78 packages in 3.93s
+#11 4.608 Installed 78 packages in 292ms
+#11 4.609  + altair==6.2.2
+#11 4.609  + annotated-doc==0.0.5
+#11 4.609  + annotated-types==0.7.0
+#11 4.609  + anyio==4.14.2
+#11 4.609  + attrs==26.1.0
+#11 4.609  + boto3==1.43.52
+#11 4.609  + botocore==1.43.52
+#11 4.609  + certifi==2026.11.20
+#11 4.609  + charset-normalizer==3.4.7
+#11 4.609  + check-jsonschema==0.37.4
+#11 4.609  + click==8.4.2
+#11 4.609  + cmdstanpy==1.3.0
+#11 4.609  + contourpy==1.3.3
+#11 4.610  + coverage==7.14.3
+#11 4.610  + cycler==0.12.1
+#11 4.610  + execnet==2.1.2
+#11 4.610  + fastapi==0.141.1
+#11 4.610  + fonttools==4.63.0
+#11 4.610  + geopandas==1.1.4
+#11 4.610  + h11==0.16.0
+#11 4.610  + httpcore2==2.13.1
+#11 4.610  + httpx2==2.13.1
+#11 4.610  + idna==3.18
+#11 4.610  + iniconfig==2.3.0
+#11 4.610  + itsdangerous==2.2.0
+#11 4.611  + jinja2==3.1.6
+#11 4.611  + jmespath==1.1.0
+#11 4.611  + jsonschema==4.26.0
+#11 4.611  + jsonschema-specifications==2025.9.1
+#11 4.611  + kiwisolver==1.5.0
+#11 4.611  + markupsafe==3.0.3
+#11 4.612  + matplotlib==3.11.1
+#11 4.612  + narwhals==2.22.1
+#11 4.612  + networkx==3.6.1
+#11 4.612  + numpy==2.5.0
+#11 4.612  + packaging==26.2
+#11 4.612  + pandas==3.0.3
+#11 4.612  + pillow==13.0.0
+#11 4.612  + plotly==6.8.0
+#11 4.612  + pluggy==1.6.0
+#11 4.612  + protobuf==7.35.1
+#11 4.612  + pyarrow==24.0.0
+#11 4.612  + pydantic==2.13.4
+#11 4.612  + pydantic-core==2.46.4
+#11 4.612  + pydeck==0.9.2
+#11 4.612  + pygments==2.20.0
+#11 4.612  + pyogrio==0.13.0
+#11 4.612  + pyparsing==3.3.2
+#11 4.612  + pypdfium2==5.12.1
+#11 4.612  + pyproj==3.7.2
+#11 4.612  + pytest==9.1.1
+#11 4.612  + pytest-cov==7.1.0
+#11 4.612  + pytest-timeout==2.4.0
+#11 4.612  + pytest-xdist==3.8.0
+#11 4.612  + python-dateutil==2.9.0.post0
+#11 4.612  + python-multipart==0.0.32
+#11 4.612  + pyyaml==6.0.3
+#11 4.612  + referencing==0.37.0
+#11 4.612  + regress==2025.10.1
+#11 4.612  + requests==2.34.2
+#11 4.612  + rpds-py==2026.5.1
+#11 4.613  + ruamel-yaml==0.19.1
+#11 4.613  + ruff==0.15.20
+#11 4.613  + s3transfer==0.19.1
+#11 4.614  + scipy==1.18.1
+#11 4.614  + shapely==2.1.2
+#11 4.614  + six==1.17.0
+#11 4.614  + stanio==0.5.1
+#11 4.615  + starlette==1.3.1
+#11 4.615  + streamlit==1.68.0
+#11 4.615  + tqdm==4.70.0
+#11 4.615  + truststore==0.10.4
+#11 4.616  + typing-extensions==4.15.0
+#11 4.616  + typing-inspection==0.4.2
+#11 4.616  + urllib3==2.8.1
+#11 4.616  + uvicorn==0.49.0
+#11 4.616  + watchdog==6.0.0
+#11 4.616  + websockets==16.0
+#11 DONE 5.3s
+
+#12 [stage-0  6/19] COPY picard_framework/ ./picard_framework/
+#12 DONE 0.2s
+
+#13 [stage-0  7/19] COPY crusher_labs/ ./crusher_labs/
+#13 DONE 0.0s
+
+#14 [stage-0  8/19] COPY engines/ ./engines/
+#14 DONE 0.0s
+
+#15 [stage-0  9/19] COPY decision_engine/ ./decision_engine/
+#15 DONE 0.1s
+
+#16 [stage-0 10/19] COPY simulation_utils/ ./simulation_utils/
+#16 DONE 0.0s
+
+#17 [stage-0 11/19] COPY telemetry_buffer/ ./telemetry_buffer/
+#17 DONE 0.1s
+
+#18 [stage-0 12/19] COPY data/ ./data/
+#18 DONE 1.1s
+
+#19 [stage-0 13/19] COPY schemas/ ./schemas/
+#19 DONE 0.1s
+
+#20 [stage-0 14/19] COPY presidio/data/ ./presidio/data/
+#20 DONE 0.0s
+
+#21 [stage-0 15/19] COPY orchestrator.py ./
+#21 DONE 0.0s
+
+#22 [stage-0 16/19] COPY orchestrator_chronic.py orchestrator_display.py orchestrator_epoch.py ./
+#22 DONE 0.0s
+
+#23 [stage-0 17/19] COPY orchestrator_init.py orchestrator_record.py orchestrator_types.py ./
+#23 DONE 0.1s
+
+#24 [stage-0 18/19] COPY deploy/aws/write_engine_tree_sha256.py ./deploy/aws/write_engine_tree_sha256.py
+#24 DONE 0.0s
+
+#25 [stage-0 19/19] RUN python3 deploy/aws/write_engine_tree_sha256.py /app /etc/crusher_engine_tree_sha256     && useradd --create-home --uid 10001 campaign && chown -R campaign:campaign /app
+#25 DONE 11.1s
+
+#26 exporting to image
+#26 exporting layers
+#26 exporting layers 43.6s done
+#26 exporting manifest sha256:ee60094c505d40a0efe50af9b1816a993852d0546fde30b2cc9126189d0ab060
+#26 exporting manifest sha256:ee60094c505d40a0efe50af9b1816a993852d0546fde30b2cc9126189d0ab060 done
+#26 exporting config sha256:1d919b68f27f5c5a69fe581bccca7871d5fb02f6df1f7bf8217ddef3d67c1027 done
+#26 exporting attestation manifest sha256:e200ede46b7653835e93ba0daae07ed77b48d67f4f47a6860158056cd1baad8a done
+#26 exporting manifest list sha256:bff6aec3b563b08cf1237fdbc2241859bf3f4d02a2389be0ef1e23e48416eac3 done
+#26 naming to docker.io/library/picard-campaign:base-c21831e3 done
+#26 unpacking to docker.io/library/picard-campaign:base-c21831e3
+#26 unpacking to docker.io/library/picard-campaign:base-c21831e3 23.7s done
+#26 DONE 67.4s

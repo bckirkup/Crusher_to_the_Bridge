@@ -1,0 +1,49 @@
+{
+  "schema": "crusher/noro-regime1-prec11-v3-ablation-v1-image-build-verification/v1",
+  "generated_at_utc": "2027-01-02T01:18:05.430615Z",
+  "source": {
+    "origin_main_sha": "c21831e3e065b8eff9e776f02221d54abe76dd76",
+    "origin_main_subject": "Merge pull request #1689 from bckirkup/feat/noro-stage2a-telemetry-and-mechanistic-ablation",
+    "clean_origin_main_verified_before_build": true
+  },
+  "build": {
+    "base_image_tag": "picard-campaign:base-c21831e3",
+    "campaign_image_tag": "noroabl-c21831e3",
+    "base_tree_sha256": "d0a02ae5c95198d47074a82abb3f1832f00a9d8d39867baf91c2906f50be1288",
+    "docker_build_base_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/docker_build_base.log",
+    "docker_build_overlay_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/docker_build_overlay.log",
+    "docker_push_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/docker_push.log"
+  },
+  "ecr": {
+    "repository": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign",
+    "tag": "noroabl-c21831e3",
+    "digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+    "pushed_at": "2027-01-02T01:16:44.222000+00:00"
+  },
+  "container_probe": {
+    "engine_git_sha": "c21831e3e065b8eff9e776f02221d54abe76dd76",
+    "runtime_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0",
+    "design_sha256": "d0cf07199b5edcb924d6bfd202a17bddea1a91f1398f7c063fa46542d32b8a4c",
+    "entrypoint_present": true,
+    "campaign_present": true,
+    "worker_present": true
+  },
+  "expected_four_fields": {
+    "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+    "engine_git_sha": "c21831e3e065b8eff9e776f02221d54abe76dd76",
+    "runtime_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0",
+    "design_sha256": "d0cf07199b5edcb924d6bfd202a17bddea1a91f1398f7c063fa46542d32b8a4c"
+  },
+  "campaign_spec_pins": {
+    "image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+    "engine_git_sha": "c21831e3e065b8eff9e776f02221d54abe76dd76",
+    "engine_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0"
+  },
+  "pin_parity": {
+    "image_digest_matches_ecr": true,
+    "engine_git_sha_matches_container": true,
+    "engine_tree_sha256_matches_container": true,
+    "design_sha256_expected": "d0cf07199b5edcb924d6bfd202a17bddea1a91f1398f7c063fa46542d32b8a4c"
+  },
+  "valid": true
+}

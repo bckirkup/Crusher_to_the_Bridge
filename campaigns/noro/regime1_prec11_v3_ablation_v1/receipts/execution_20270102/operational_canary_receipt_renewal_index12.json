@@ -1,0 +1,81 @@
+{
+  "schema": "crusher/noro-regime1-prec11-v3-ablation-operational-canary/v1",
+  "generated_at_utc": "2027-01-02T01:26:28.637554+00:00",
+  "validation_mode": "operational",
+  "valid": true,
+  "errors": [],
+  "cells_present": 1,
+  "matrix_indexes": [
+    12
+  ],
+  "block": "renewal_founder_ablation",
+  "job_id": "f7d6751a-c89d-4cf8-8016-d6cf35353fda",
+  "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012240-canary",
+  "jobdef_revision": 2,
+  "artifact_sha256": "6d46537a0846344ca49cef60a5d48920a7389eb9be02052020bf55e928394209",
+  "artifact_key": "renewal_founder_ablation/r1prec11v3_ablation_cell_012.json",
+  "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v3",
+  "campaign_image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+  "campaign_engine_git_sha": "c21831e3e065b8eff9e776f02221d54abe76dd76",
+  "campaign_engine_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0",
+  "campaign_queue": "picard-campaign-queue",
+  "campaign_s3_prefix": "campaign/noro_regime1_prec11_v3_ablation_v1/",
+  "validation": {
+    "campaign": "noro_regime1_prec11_v3_ablation_v1",
+    "scientific_payload_contract": "crusher/scientific-realization-nondegeneracy/v3",
+    "expected_count": 1,
+    "observed_count": 1,
+    "expected_indexes": [
+      12
+    ],
+    "observed_indexes": [
+      12
+    ],
+    "missing_indexes": [],
+    "extra_indexes": [],
+    "duplicate_payload_groups": [],
+    "valid": true,
+    "errors": []
+  },
+  "execution_provenance": {
+    "replica_index": null,
+    "cpu_architecture": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+    "cpu_flags_normalized_sorted_sha256": "284a1a53afb8b20b339775e689aa00e87f2c6d8e0e3991371dd7830077b76d53",
+    "batch": {
+      "compute_environment": "picard-abm-campaign-spot",
+      "job_id": "f7d6751a-c89d-4cf8-8016-d6cf35353fda",
+      "job_name": null,
+      "job_queue": "picard-campaign-queue",
+      "job_attempt": "1",
+      "array_index": null,
+      "array_size": null
+    },
+    "instance_type": "c7i.4xlarge",
+    "instance_type_source": "imds",
+    "engine_git_sha": "c21831e3e065b8eff9e776f02221d54abe76dd76",
+    "engine_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0",
+    "runtime_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0",
+    "overlay_tree_sha256": "d0a02ae5c95198d47074a82abb3f1832f00a9d8d39867baf91c2906f50be1288",
+    "overlay_unpinned": false,
+    "campaign_image": "994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign@sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+    "campaign_image_digest": "sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a",
+    "completed_at_utc": "2027-01-02T01:26:28.637554+00:00",
+    "host": {
+      "ec2_instance_type": "c7i.4xlarge",
+      "instance_type_source": "imds",
+      "cpu_architecture": "x86_64",
+      "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+      "openblas_coretype": "NEHALEM",
+      "openblas_num_threads": "1",
+      "npy_disable_cpu_features": "X86_V3,X86_V4,AVX512_ICL,AVX512_SPR",
+      "pythonhashseed": "1",
+      "engine_tree_sha256": "b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0"
+    },
+    "entrypoint": {
+      "path": "deploy/aws/campaign_entrypoint.py",
+      "block_args_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "design_sha256": "d0cf07199b5edcb924d6bfd202a17bddea1a91f1398f7c063fa46542d32b8a4c"
+  }
+}

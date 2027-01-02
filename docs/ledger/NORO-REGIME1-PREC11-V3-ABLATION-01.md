@@ -1,8 +1,9 @@
 # NORO-REGIME1-PREC11-V3-ABLATION-01
-**Date:** 2027-01-01
-**Commit:** #1689
+**Date:** 2027-01-02
+**Commit:** c21831e3e065b8eff9e776f02221d54abe76dd76
 **Pathogens:** norwalk_gi
-**Status:** declared
+**Status:** measured
+**Measured at:** c21831e3e065b8eff9e776f02221d54abe76dd76
 
 **Supersedes / Follows:** PR #1686 (`docs/ledger/NORO-REGIME1-PREC11-V3-STAGE2A-FORENSIC-01.md`, `docs/norovirus/regime1_prec11_v3_stage2a_forensic_handoff.md`)
 
@@ -27,6 +28,18 @@ Implements the PR #1686 forensic follow-up in two cleanly separated layers witho
 
 ## Pre-execution governance and holdout firewall
 
-- `campaigns/noro/regime1_prec11_v3_ablation_v1/campaign.json` is intentionally unpinned (`image_digest: null`, `engine_git_sha: null`, `engine_tree_sha256: null`, `require_image_digest: true`, `require_engine_tree_sha256: true`, `production_fanout_authorized: false`) and fails closed at Tier 1 `manifest_pins` until post-merge container rebuild and digest pinning.
-- Compatible with `scripts/campaign` Tier 1/1.5/2 launch gates and `ADV-156` provenance-checked S3 fast-skip.
-- Zero AWS Batch submissions, zero parameter tuning, zero Stage 2b authorization, and zero access to sealed holdouts (`GM-BLIND-VAL-02`, `covid.H5`, `covid.T3`, Isakbaeva Day-5 OR, `docs/norovirus/c5_confirmatory_n20_run_summary.csv`).
+- At declaration, `campaigns/noro/regime1_prec11_v3_ablation_v1/campaign.json` was intentionally unpinned (`image_digest: null`, `engine_git_sha: null`, `engine_tree_sha256: null`, `require_image_digest: true`, `require_engine_tree_sha256: true`, `production_fanout_authorized: false`) and failed closed at Tier 1 `manifest_pins` until post-merge container rebuild and digest pinning. It was pinned only after the clean merged-`origin/main` image build and probe verification described below; `production_fanout_authorized` remains `false`.
+- The execution path passed `scripts/campaign` Tier 1/1.5/2 launch gates and used `ADV-156` provenance-checked S3 completion-marker reuse only where byte/provenance parity was exact.
+- Zero parameter tuning, zero Stage 2b authorization, and zero scientific/campaign use of sealed holdouts (`GM-BLIND-VAL-02`, `covid.H5`, `covid.T3`, Isakbaeva Day-5 OR, `docs/norovirus/c5_confirmatory_n20_run_summary.csv`) occurred.
+
+## Measured execution result (2027-01-02 UTC)
+
+The pre-registered 24-cell paired ablation executed exactly on AWS Batch from one clean merged-`origin/main` image (`sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a`, runtime tree `b2a16aa37eff23fa1b622da3d633b6004dd26fb8083bcc1faff1f96f6f1daed0`). Both 12-child arrays succeeded `24/24` with zero final failures, retries, Spot reclaims, OOMs, or timeouts. The exact S3 census is `48/48` expected objects (`24` compact JSON artifacts plus `24` evidence zips), local/S3 byte parity is exact `48/48`, raw artifact hashes are unique, and four-field provenance parity is exact `24/24`. Artifact lineage is `22` newly executed array cells plus `2` operational-canary artifacts reused by first array children through CloudWatch-verified completion-marker provenance. Job-definition revisions `1..4` read back the pinned digest exactly. Canonical machine evidence is under `campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/`.
+
+Canonical validation is **`valid: false`** on exactly one frozen witness clause: unity/zero-refuge cell 8 (`fresh_produce`, `explorer_seas_06`, seed `683108`) has dose-weighted `uncleaned_refuge = 1.7947369245819346e-06`, above the predeclared `1e-9` tolerance. All `24/24` cells are present, with zero missing/extra indexes and zero duplicate scientific payload groups. All four unity/zero-refuge cells have exactly zero dominant-compartment refuge onsets; the other three unity cells' dose-weighted residuals are `6.590743887425906e-11`, `6.394089527741893e-12`, and `2.7768380953645236e-10`. No validation threshold was relaxed and no receipt artifact was edited. The residual is consistent with floating-point/bookkeeping drift between independently mirrored total and cleanable surface masses at the exact unity-coverage boundary, not with a physically meaningful refuge reservoir; that is inference from the measured magnitudes and implementation path, not a revalidated zero.
+
+Measured food-leg attribution: baseline outbreak-active dominant-compartment fomite onsets are `2,264/2,527 = 0.89592402` `uncleaned_refuge`, `263/2,527 = 0.10407598` `emesis_patch`, and zero `routine_cleanable`/`outbreak_extra` fleet-wide. For the distinct all-regime fractional dose-weighted estimand, baseline shares are `0.2725055916` routine-cleanable, `0.1638294079` outbreak-extra, `0.4995440261` uncleaned-refuge, `0.0640829268` emesis-patch, and `0.0000380475` unattributed. Unity/zero-refuge disinfection reduces strict conditional posting from `4/4` to `3/4` fleet-wide (`Explorer` unchanged `2/2`; `Mega` `2/2` to `1/2`), reduces fomite+flush events from `4,910` to `3,158` (`-1,752`, `-35.682281%`), and reduces fomite+flush route share from `0.7427015580` to `0.6710582235` (`-0.0716433345`, `-9.646315%` relative). Primary-only ablation removes all secondary fomite/flush events and strict passenger posting in the paired food panel, as designed.
+
+Measured renewal-leg attribution: Explorer crew-inclusive pooled reported passenger/crew attack rates are `0.0035952748/0.0036630037` (`A5 = 0.9815100154`) versus pax-only `0.0005136107/0.0002817695` (`A5 = 1.8228043143`); Mega crew-inclusive pooled rates are `0.0056/0.0113333333` (`A5 = 0.4941176471`) versus pax-only `0.0255333333/0.0021666667` (`A5 = 11.7846153846`). Exact pooled role-pair secondary counts are Explorer crew-inclusive `311` pax→pax, `20` pax→crew, `11` crew→pax, `236` crew→crew versus pax-only `5/1/0/1`; Mega crew-inclusive `944/41/80/496` versus pax-only `2,790/143/9/204`. Zone occupancy shows strong crew/service segregation and larger Mega passenger exposure mass; this is mechanistic accounting over only three paired seeds per hull/treatment, not a powered causal estimate.
+
+Canonical scientific prose and tables are in `docs/norovirus/regime1_prec11_v3_ablation_production_readout.md`; reducer JSON/CSV/Markdown outputs are in `campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/readout/reduced/`. Stage 2b remains unauthorized. No parameter tuning, threshold relaxation, operating-point promotion, platform/config edit, archived-receipt edit, or scientific/campaign use of sealed holdouts occurred.

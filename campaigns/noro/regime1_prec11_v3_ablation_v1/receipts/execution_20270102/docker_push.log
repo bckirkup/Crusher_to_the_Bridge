@@ -1,0 +1,85 @@
+The push refers to repository [994254241749.dkr.ecr.us-east-1.amazonaws.com/picard-campaign]
+44740977dfa3: Waiting
+a94865e7bf33: Waiting
+95e67d9a68c4: Waiting
+44136fa355b3: Waiting
+a94865e7bf33: Waiting
+95e67d9a68c4: Waiting
+44136fa355b3: Waiting
+44740977dfa3: Waiting
+44136fa355b3: Already exists
+6412bac4b93d: Waiting
+4eff9693f143: Waiting
+8efc379eccae: Waiting
+44740977dfa3: Layer already exists
+a94865e7bf33: Waiting
+95e67d9a68c4: Layer already exists
+dac6abe8933e: Waiting
+a94865e7bf33: Waiting
+8d1cbf991f55: Waiting
+6412bac4b93d: Layer already exists
+4eff9693f143: Layer already exists
+8efc379eccae: Waiting
+8d1cbf991f55: Waiting
+dac6abe8933e: Waiting
+a94865e7bf33: Pushed
+e6d7133941a3: Waiting
+27db04cfd15c: Waiting
+e6d7133941a3: Waiting
+8efc379eccae: Pushed
+27db04cfd15c: Waiting
+e6d7133941a3: Waiting
+362e20a7a94f: Waiting
+8d1cbf991f55: Pushed
+547600e50791: Waiting
+547600e50791: Waiting
+303e02c61fdd: Waiting
+362e20a7a94f: Pushed
+303e02c61fdd: Waiting
+3dfd25c5b031: Waiting
+27db04cfd15c: Pushed
+56dcf280beab: Waiting
+547600e50791: Pushed
+dac6abe8933e: Pushed
+622aeec13960: Waiting
+622aeec13960: Waiting
+99b03af417a1: Waiting
+303e02c61fdd: Pushed
+bdce1989159d: Waiting
+56dcf280beab: Pushed
+560bb198192e: Waiting
+3dfd25c5b031: Pushed
+99b03af417a1: Waiting
+560bb198192e: Waiting
+bdce1989159d: Waiting
+3ca8beacfe6c: Waiting
+560bb198192e: Pushed
+a978d091a54c: Waiting
+d1577faf8ad2: Waiting
+99b03af417a1: Pushed
+bdce1989159d: Pushed
+a978d091a54c: Waiting
+d1577faf8ad2: Waiting
+3ca8beacfe6c: Waiting
+d1577faf8ad2: Pushed
+a6114525440a: Waiting
+4f4fb700ef54: Waiting
+3ca8beacfe6c: Pushed
+a978d091a54c: Pushed
+4f4fb700ef54: Layer already exists
+1935a6fe347c: Waiting
+005a613795af: Waiting
+a6114525440a: Waiting
+1935a6fe347c: Waiting
+005a613795af: Waiting
+6b0056fd092d: Waiting
+1935a6fe347c: Pushed
+6b0056fd092d: Waiting
+2597fa507b12: Waiting
+005a613795af: Pushed
+622aeec13960: Pushed
+2597fa507b12: Pushed
+6b0056fd092d: Pushed
+e6d7133941a3: Pushed
+a6114525440a: Pushed
+noroabl-c21831e3: digest: sha256:a7674f5eb5e2dc05703599b66d15b59b74dd8a9ca44f99b2e0f538f01c81b45a size: 856

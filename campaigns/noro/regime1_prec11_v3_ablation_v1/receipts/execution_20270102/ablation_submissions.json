@@ -1,0 +1,48 @@
+[
+  {
+    "stage": "operational_single_child",
+    "block": "food_mechanistic_ablation",
+    "job_id": "e646173d-4232-4a4d-ab21-3def5fce09a9",
+    "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-012227-canary",
+    "jobdef_revision": 1,
+    "index": 0,
+    "matrix_index": 0,
+    "array_size": null,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/submit_operational_food_index0.log"
+  },
+  {
+    "stage": "operational_single_child",
+    "block": "renewal_founder_ablation",
+    "job_id": "f7d6751a-c89d-4cf8-8016-d6cf35353fda",
+    "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012240-canary",
+    "jobdef_revision": 2,
+    "index": 0,
+    "matrix_index": 12,
+    "array_size": null,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/submit_operational_renewal_index0_matrix12.log"
+  },
+  {
+    "stage": "multi_child_canary_array",
+    "block": "renewal_founder_ablation",
+    "job_id": "6b5aab70-bcb6-4553-bc9b-3d11fcb43c7d",
+    "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-renewal_founder_ablation-20270102-012801-canary",
+    "jobdef_revision": 3,
+    "index": null,
+    "matrix_index": null,
+    "array_size": 12,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/submit_array_renewal_size12.log",
+    "canary_receipt": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/operational_canary_receipt_renewal_index12.json"
+  },
+  {
+    "stage": "multi_child_canary_array",
+    "block": "food_mechanistic_ablation",
+    "job_id": "0726cb1b-a81d-429d-a79f-3ae550297cf5",
+    "job_name": "picard-noro-regime1-prec11-v3-ablation-v1-food_mechanistic_ablation-20270102-013024-canary",
+    "jobdef_revision": 4,
+    "index": null,
+    "matrix_index": null,
+    "array_size": 12,
+    "submission_log": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/submit_array_food_size12.log",
+    "canary_receipt": "campaigns/noro/regime1_prec11_v3_ablation_v1/receipts/execution_20270102/operational_canary_receipt_food_index0.json"
+  }
+]
