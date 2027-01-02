@@ -65,6 +65,16 @@ T4_BUCKETS = (
 ROLES = ("passenger", "crew")
 WC_RE = re.compile(r"(\d+) water closets?")
 
+# Byte-exact static witnesses for this forensic comparison.  The Regime 1.3
+# pair is the parent of the one-time fleet hull-lock commit (`9492ecb31e...`),
+# while the Regime 1.4 pair is the locked post-hull-lock platform state.
+STATIC_INPUT_SHA256 = {
+    "r13_spatial_layout": "652542a8506fc00677ae0ff665b4fa20f8b9285f7ea27d10d17142c942037025",
+    "r14_spatial_layout": "259aca0679cbf968ce65abf5890df0295152a3f9f7af797e3834cc7a9d722199",
+    "r13_airflow": "0098f2d7f63d2ba077aff78a66dff2f1a96929366c21a77cc844dcd7e50e3600",
+    "r14_airflow": "8b1e08d360501bbbb6928341b52f24f89ca99d4b9ddd62152ff18e6195c360b6",
+}
+
 
 def read_json(path: Path) -> Any:
     return strict_json_loads(path.read_text(encoding="utf-8"))
@@ -366,6 +376,29 @@ def extract_cell(task: tuple[str, str, str]) -> dict[str, Any]:
         "t4_3way": score_cell_t4_3way(payload) if founder else None,
     }
     return row
+
+
+def verify_static_input_pins(paths: Mapping[str, Path], *, enforce: bool) -> dict[str, Any]:
+    inputs = []
+    mismatches = []
+    for label, expected in sorted(STATIC_INPUT_SHA256.items()):
+        actual = sha256_file(Path(paths[label]))
+        row = {
+            "label": label,
+            "path": str(paths[label]),
+            "sha256": actual,
+            "expected_sha256": expected,
+            "matches_pin": actual == expected,
+        }
+        inputs.append(row)
+        if actual != expected:
+            mismatches.append(label)
+    return {
+        "enforced": enforce,
+        "valid": (not mismatches) if enforce else None,
+        "inputs": inputs,
+        "mismatches": mismatches,
+    }
 
 
 def duplicate_input_row_keys(rows: Sequence[Mapping[str, Any]]) -> list[str]:
@@ -1104,7 +1137,11 @@ def build_adjudication(
 ) -> dict[str, Any]:
     comparison = compare_cohorts(cohorts["r14_t2130_canary_founders"], cohorts["r13_t2320_founders"])
     theta_diag = theta_candidate_diagnostic(cohorts)
-    airflow = mechanism_witnesses["hull_lock_and_airflow"]["airflow_algorithmic_comparison"]
+    hull_airflow = mechanism_witnesses["hull_lock_and_airflow"]
+    airflow = hull_airflow["airflow_algorithmic_comparison"]
+    hulls = hull_airflow["hulls"]
+    wc13 = hulls["regime13_pre_hull_lock"]["crew_water_closets_total"]
+    wc14 = hulls["regime14_post_hull_lock"]["crew_water_closets_total"]
     residence = airflow["regime14_archived_post_adv151"]["recirculating_continuous_residence_factor"]
     residence_ratio = residence["adv151_to_legacy_ratio_median"]
     measured_ratio = comparison["seed_ring_hvac_per_founder_ratio"]
@@ -1126,7 +1163,7 @@ def build_adjudication(
         "reasoning": [
             "ADV-154 is mechanically excluded for pre-Day-16 growth because archived cells contain zero pre-Day-16 specimens and zero self-isolation.",
             "ADV-153/Puhach observation controls are in exact cross-regime parity, so they cannot explain the pre-Day-16 move.",
-            "The DP hull lock doubled crew water closets, but both regimes have zero pre-Day-16 transmission-tree edges in HD sanitary zones.",
+            f"The DP hull lock changed crew water closets {wc13} -> {wc14}, but both regimes have zero pre-Day-16 transmission-tree edges in HD sanitary zones.",
             "The remaining measured signature is quantitatively ADV-151-like: the declared-input residence-factor calculation predicts about 2.1x local airborne exposure and the measured seed-window HVAC yield ratio is about 2.0x, while realized generation times stay close.",
             "This favors Case 1 directionally: the ADV-151 mass-balance repair increased effective airborne infectiousness, so any clean operating window should move downward in theta.",
             "It does not prove a pure multiplicative rescale or yield a bracket: HVAC amplification is route-selective, the archived R1.4 theta rows are n=1 operational diagnostics, and no paired ADV-151 on/off ablation exists.",
@@ -1344,6 +1381,7 @@ def generate_markdown(report: Mapping[str, Any]) -> str:
         "",
         f"- Regime 1.4 census/provenance valid: `{prov['regime14']['valid']}`; `{prov['regime14']['object_count_actual']}/{prov['regime14']['object_count_expected']}` objects, exact relative-key census and exact four-field provenance (`image_digest`, `engine_git_sha`, `runtime_tree_sha256`, `design_sha256`).",
         f"- Regime 1.3 compared-block lineage valid: `{prov['regime13']['valid']}`; `{prov['regime13']['artifact_count_actual']}/{prov['regime13']['artifact_count_expected_for_compared_blocks']}` `t1944`/`t2320` artifacts with exact SHA-256 parity.",
+        f"- Static hull/airflow pins enforced: `{report['static_input_verification']['enforced']}`, valid: `{report['static_input_verification']['valid']}`; all four input SHA-256 digests must match the pinned pre/post-hull-lock witnesses.",
         "",
         "## Headline adjudication",
         "",
@@ -1443,6 +1481,9 @@ def generate_handoff(report: Mapping[str, Any]) -> str:
     cohorts = report["cohorts"]
     r14 = cohorts["r14_t2130_canary_founders"]
     r13 = cohorts["r13_t2320_founders"]
+    hulls = report["mechanism_witnesses"]["hull_lock_and_airflow"]["hulls"]
+    wc13 = hulls["regime13_pre_hull_lock"]["crew_water_closets_total"]
+    wc14 = hulls["regime14_post_hull_lock"]["crew_water_closets_total"]
     prear_equiv = theta["scale_equivalent_theta_by_prear_ratio"]
     during_equiv = theta["scale_equivalent_theta_by_during_ratio"]
     prear_range = (
@@ -1476,7 +1517,7 @@ The declared-input ADV-151 residence-factor audit predicts a median airborne-exp
 
 - ADV-154: excluded for pre-Day-16 growth; both regimes have zero pre-Day-16 specimens and zero self-isolation.
 - ADV-153/Puhach: exact parity across the archived runtime controls; not a candidate explanation.
-- `#1674` hull lock: crew WCs double `12 -> 24`, but archived pre-Day-16 transmission trees have zero HD sanitary-zone edges in both regimes.
+- `#1674` hull lock: crew WCs change `{wc13} -> {wc14}`, but archived pre-Day-16 transmission trees have zero HD sanitary-zone edges in both regimes.
 - ADV-151: the only non-excluded measured signature and quantitatively consistent with the residence-factor correction. Exact causal fraction is not identifiable without a paired ablation.
 
 ## Candidate theta diagnostic
@@ -1503,11 +1544,30 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--out-md", type=Path, required=True)
     parser.add_argument("--handoff-out", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument(
+        "--allow-unpinned-static-inputs",
+        action="store_true",
+        help="permit synthetic/static-development fixtures; production forensic runs must use the byte-exact pins",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    static_input_verification = verify_static_input_pins(
+        {
+            "r13_spatial_layout": args.r13_spatial_layout,
+            "r14_spatial_layout": args.r14_spatial_layout,
+            "r13_airflow": args.r13_airflow,
+            "r14_airflow": args.r14_airflow,
+        },
+        enforce=not args.allow_unpinned_static_inputs,
+    )
+    if static_input_verification["valid"] is False:
+        raise RuntimeError(
+            "static hull/airflow input pin verification failed: "
+            + ",".join(static_input_verification["mismatches"])
+        )
     r14_rows = load_rows(args.r14_dir, "r14", args.workers)
     r13_rows = (
         load_rows(args.r13_t1944_dir, "r13", args.workers)
@@ -1557,6 +1617,7 @@ def main(argv: list[str] | None = None) -> int:
             "regime14": r14_verification,
             "regime13": r13_verification,
         },
+        "static_input_verification": static_input_verification,
         "cohorts": cohorts,
         "comparisons": comparisons,
         "mechanism_witnesses": mechanism_witnesses,

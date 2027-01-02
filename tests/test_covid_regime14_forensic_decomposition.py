@@ -117,6 +117,17 @@ def test_branch_rates_clean_air_and_dedicated_exhaust() -> None:
     assert rates["b"]["adv151_clean_air_rate_ach"] == 10.0
 
 
+def test_static_input_pin_mismatch_is_reported(tmp_path: Path) -> None:
+    paths = {}
+    for label in fd.STATIC_INPUT_SHA256:
+        path = tmp_path / f"{label}.json"
+        path.write_text("{}", encoding="utf-8")
+        paths[label] = path
+    verified = fd.verify_static_input_pins(paths, enforce=True)
+    assert verified["valid"] is False
+    assert sorted(verified["mismatches"]) == sorted(fd.STATIC_INPUT_SHA256)
+
+
 def test_duplicate_input_rows_are_detected_fail_closed() -> None:
     rows = [
         {"regime": "r13", "relative_key": "block/cell.json"},
@@ -222,6 +233,7 @@ def _run_end_to_end(tmp_path: Path) -> tuple[Path, Path, Path]:
         "--out-md", str(out_md),
         "--handoff-out", str(handoff),
         "--workers", "1",
+        "--allow-unpinned-static-inputs",
     ]
     assert fd.main(argv) == 0
     return out_json, out_md, handoff
