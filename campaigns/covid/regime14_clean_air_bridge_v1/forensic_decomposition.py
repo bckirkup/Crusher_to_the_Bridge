@@ -125,6 +125,13 @@ def ratio(num: float | int, den: float | int) -> float | None:
         return None
 
 
+def unrounded_ratio(num: float | int, den: float | int) -> float | None:
+    try:
+        return float(num) / float(den) if den else None
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
+
+
 def stats(values: Sequence[Any]) -> dict[str, Any]:
     clean = [float(v) for v in values if round6(v) is not None]
     if not clean:
@@ -219,7 +226,13 @@ def pre_day16_route_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
     for edge in payload.get("transmission_tree") or ():
         if not isinstance(edge, Mapping) or bool(edge.get("superinfection")):
             continue
-        epoch = int(edge.get("epoch") or 10**9)
+        raw_epoch = edge.get("epoch")
+        if raw_epoch is None:
+            continue
+        try:
+            epoch = int(raw_epoch)
+        except (TypeError, ValueError):
+            continue
         if epoch >= pre_day16_epoch_cutoff:
             continue
         route = normalize_route(edge.get("dominant_pathway"))
@@ -536,12 +549,18 @@ def sat_summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     founder_n = sum(1 for row in rows if row.get("founder"))
     founder_stats = quantile_rows(founder_rates)
     tail_prob = ratio(tail_count, len(founder_rates))
+    tail_prob_exact = (
+        tail_count / len(founder_rates)
+        if founder_rates
+        else None
+    )
     return {
         "n_cells": len(rows),
         "n_founders": founder_n,
         "founder": founder_stats,
         "founder_gt_025_count": tail_count,
         "founder_gt_025_prob": tail_prob,
+        "founder_gt_025_prob_exact": tail_prob_exact,
         "founder_median_lt_025": bool(
             founder_stats["median"] is not None and founder_stats["median"] < 0.25
         ),
@@ -1042,17 +1061,19 @@ def adv154_witness(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
+def tail_target_theta(low_tail: float | None, mid_tail: float | None) -> float | None:
+    if low_tail is None or mid_tail is None or mid_tail == low_tail:
+        return None
+    tail_fraction = (0.2 - low_tail) / (mid_tail - low_tail)
+    return 1944.0 + tail_fraction * (2320.0 - 1944.0)
+
+
 def theta_candidate_diagnostic(cohorts: Mapping[str, Any]) -> dict[str, Any]:
     r13_low_sat = cohorts["r13_t1944_founders"]["saturation_pre_day16"]
     r13_mid_sat = cohorts["r13_t2320_founders"]["saturation_pre_day16"]
-    low_tail = r13_low_sat["founder_gt_025_prob"]
-    mid_tail = r13_mid_sat["founder_gt_025_prob"]
-    tail_fraction = ratio(0.2 - low_tail, mid_tail - low_tail)
-    r13_tail_target_theta = (
-        1944.0 + tail_fraction * (2320.0 - 1944.0)
-        if tail_fraction is not None
-        else None
-    )
+    low_tail = r13_low_sat["founder_gt_025_prob_exact"]
+    mid_tail = r13_mid_sat["founder_gt_025_prob_exact"]
+    r13_tail_target_theta = tail_target_theta(low_tail, mid_tail)
     ops = {
         int(round(float(row["theta"]))): row
         for row in cohorts["r14_operational_index0_rows"]
@@ -1063,11 +1084,11 @@ def theta_candidate_diagnostic(cohorts: Mapping[str, Any]) -> dict[str, Any]:
         op = ops.get(theta)
         if op is None:
             continue
-        prear_ratio = ratio(
+        prear_ratio_exact = unrounded_ratio(
             op.get("pre_day16_attack_rate"),
             ref["saturation_pre_day16"]["founder"]["median"],
         )
-        during_ratio = ratio(
+        during_ratio_exact = unrounded_ratio(
             op.get("during_passenger"),
             ref["core_metrics"]["during_passenger"]["median"],
         )
@@ -1075,12 +1096,12 @@ def theta_candidate_diagnostic(cohorts: Mapping[str, Any]) -> dict[str, Any]:
             "theta": theta,
             "r14_index0_pre_day16_ar": op.get("pre_day16_attack_rate"),
             "r13_founder_pre_day16_median": ref["saturation_pre_day16"]["founder"]["median"],
-            "pre_day16_ar_ratio": prear_ratio,
+            "pre_day16_ar_ratio": round6(prear_ratio_exact),
             "r14_index0_during_passenger": op.get("during_passenger"),
             "r13_founder_during_passenger_median": ref["core_metrics"]["during_passenger"]["median"],
-            "during_passenger_ratio": during_ratio,
-            "r13_tail_target_theta_divided_by_prear_ratio": ratio(r13_tail_target_theta, prear_ratio),
-            "r13_tail_target_theta_divided_by_during_ratio": ratio(r13_tail_target_theta, during_ratio),
+            "during_passenger_ratio": round6(during_ratio_exact),
+            "r13_tail_target_theta_divided_by_prear_ratio": ratio(r13_tail_target_theta, prear_ratio_exact),
+            "r13_tail_target_theta_divided_by_during_ratio": ratio(r13_tail_target_theta, during_ratio_exact),
         })
     prear_equiv = [
         row["r13_tail_target_theta_divided_by_prear_ratio"]
@@ -1363,7 +1384,7 @@ def gt_rows(cohorts: Mapping[str, Any]) -> list[list[str]]:
 
 def daily_rows(cohorts: Mapping[str, Any]) -> list[list[str]]:
     rows = []
-    for day in range(1, 16):
+    for day in range(16):
         rows.append([
             str(day),
             fmt(cohorts["r13_t1944_founders"]["daily_pre_day16_incidence"][str(day)]["mean"], 2),

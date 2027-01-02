@@ -95,10 +95,13 @@ def test_quantile_rows_accepts_single_pass_iterables() -> None:
 
 
 def test_route_normalization_and_pre_day16_contract() -> None:
-    row = fd.pre_day16_route_payload(_artifact("b", 1, 1, "droplet"))
-    assert row["counts"]["droplet"] == 1
+    payload = _artifact("b", 1, 1, "droplet")
+    payload["transmission_tree"].insert(0, {"epoch": 0, "dominant_pathway": "droplet", "zone": "C0"})
+    row = fd.pre_day16_route_payload(payload)
+    assert row["counts"]["droplet"] == 2
     assert row["counts"]["hvac_airborne"] == 1
-    assert row["total"] == 2
+    assert row["total"] == 3
+    assert row["day_route_counts"]["0"]["droplet"] == 1
     assert row["day_route_counts"]["1"]["droplet"] == 1
     assert row["day_route_counts"]["2"]["hvac_airborne"] == 1
     assert row["day_route_counts"]["15"]["hvac_airborne"] == 0
@@ -163,6 +166,30 @@ def test_seed_ring_per_founder_means_exclude_nonfounders() -> None:
     out = fd.summarize_seed_ring(rows)
     assert out["per_founder_mean_routes"]["hvac_airborne"] == 8.0
     assert out["per_input_cell_mean_routes"]["hvac_airborne"] == 4.5
+
+
+def test_unrounded_ratio_preserves_intermediate_precision() -> None:
+    assert fd.unrounded_ratio(1, 3) == pytest.approx(1.0 / 3.0)
+    assert fd.unrounded_ratio(None, 3) is None
+    assert fd.unrounded_ratio(1, 0) is None
+
+
+def test_tail_target_theta_uses_unrounded_exact_fraction() -> None:
+    low = 1.0 / 7.0
+    mid = 4.0 / 7.0
+    expected = 1944.0 + ((0.2 - low) / (mid - low)) * (2320.0 - 1944.0)
+    assert fd.tail_target_theta(low, mid) == pytest.approx(expected)
+    assert fd.tail_target_theta(low, low) is None
+
+
+def test_saturation_tail_probability_keeps_exact_internal_value() -> None:
+    rows = [
+        {"founder": True, "pre_day16_attack_rate": 0.3 if idx < 2 else 0.1}
+        for idx in range(7)
+    ]
+    out = fd.sat_summary(rows)
+    assert out["founder_gt_025_prob_exact"] == pytest.approx(2.0 / 7.0)
+    assert out["founder_gt_025_prob"] == pytest.approx(round(2.0 / 7.0, 6))
 
 
 def test_t4_three_way_shares_mece() -> None:
@@ -272,7 +299,9 @@ def test_end_to_end_deterministic_and_verified(tmp_path: Path) -> None:
     theta_diag = report["adjudication"]["theta_candidate_diagnostic"]
     assert theta_diag["directional_case1_shift_supported"] is False
     assert theta_diag["directional_evidence"]["matched_theta_rows"] == 0
-    assert "Candidate-attribution accounting" in first_md.decode("utf-8")
+    md_text = first_md.decode("utf-8")
+    assert "Candidate-attribution accounting" in md_text
+    assert "| 0 |" in md_text
 
 
 def test_census_provenance_mismatch_fails_closed(tmp_path: Path) -> None:
