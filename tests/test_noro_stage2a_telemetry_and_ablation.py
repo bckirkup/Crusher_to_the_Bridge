@@ -460,6 +460,22 @@ def test_short_epoch_cell_smoke_validator_and_reducer_end_to_end(tmp_path: Path)
     assert (smoke_cli_out / red_mod.SUMMARY_JSON_NAME).stat().st_size > 0
     assert math.isinf(red_mod.compute_a5_row({"pax_reported_ar": 0.05, "crew_reported_ar": 0.0}))
 
+    renewal_cli_out = tmp_path / "reduced_renewal_cli"
+    renewal_rc = red_mod.main([
+        "--input-dir",
+        str(tmp_path),
+        "--output-dir",
+        str(renewal_cli_out),
+        "--block",
+        "renewal_founder_ablation",
+        "--smoke-sample",
+    ])
+    assert renewal_rc == 0
+    renewal_report = json.loads((renewal_cli_out / red_mod.SUMMARY_JSON_NAME).read_text(encoding="utf-8"))
+    assert renewal_report["validation"]["observed_indexes"] == [12, 13]
+    assert {cell["leg"] for cell in renewal_report["cells"]} == {"renewal_founder_ablation"}
+    assert renewal_report["food_treatment_summary"] == []
+
 
 def test_reduce_rejects_empty_partial_input(tmp_path: Path) -> None:
     _, _, _, red = _load_all_campaign_modules()

@@ -981,6 +981,11 @@ def reduce_directory(
     if not cells:
         raise ValueError(f"no ablation cell artifacts found in {input_dir}")
     if allow_partial:
+        if expected_indexes is not None:
+            selected = {int(idx) for idx in expected_indexes}
+            cells = {idx: payload for idx, payload in cells.items() if idx in selected}
+            if not cells:
+                raise ValueError(f"no ablation cell artifacts found for selected matrix indexes in {input_dir}")
         expected_indexes = tuple(sorted(cells))
     report = reduce_cells(cells, expected_indexes=expected_indexes)
     prepare_output_directory(
