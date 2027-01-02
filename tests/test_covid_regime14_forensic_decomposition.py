@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -101,6 +102,11 @@ def test_route_normalization_and_pre_day16_contract() -> None:
     assert row["day_route_counts"]["1"]["droplet"] == 1
     assert row["day_route_counts"]["2"]["hvac_airborne"] == 1
     assert row["day_route_counts"]["15"]["hvac_airborne"] == 0
+
+
+def test_instantaneous_residence_factor_contract() -> None:
+    assert fd.instantaneous_residence_factor(0.0) == 1.0
+    assert fd.instantaneous_residence_factor(3.0) == pytest.approx((1.0 - math.exp(-3.0)) / 3.0)
 
 
 def test_branch_rates_clean_air_and_dedicated_exhaust() -> None:
@@ -254,11 +260,14 @@ def test_end_to_end_deterministic_and_verified(tmp_path: Path) -> None:
     assert report["zero_new_simulations"] is True
     assert report["firewall"]["held_out_targets_excluded"] is True
     attribution = report["adjudication"]["candidate_attribution"]
-    assert len(attribution) == 4
+    assert len(attribution) == 5
     assert attribution[0]["estimated_fraction_of_pre_day16_shift"] == 0.0
     assert attribution[1]["estimated_fraction_of_pre_day16_shift"] == 0.0
     assert attribution[2]["estimated_fraction_of_pre_day16_shift"] is None
     assert attribution[3]["estimated_fraction_of_pre_day16_shift"] is None
+    assert attribution[4]["estimated_fraction_of_pre_day16_shift"] is None
+    assert report["mechanism_witnesses"]["residence_kernel_contract"]["standing_mass_kernel_contract_mismatch"] is True
+    assert report["adjudication"]["case_2_structural_pre_day16_growth_anomaly_supported"] is True
     assert "Candidate-attribution accounting" in first_md.decode("utf-8")
 
 

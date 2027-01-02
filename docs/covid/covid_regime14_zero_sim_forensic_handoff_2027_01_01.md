@@ -4,7 +4,7 @@
 
 ## Single adjudication
 
-`case_1_adv151_scale_shift_favored__case2_unproven_not_excluded`. **Case 1 is favored directionally**: the hot Regime-1.4 pre-Day-16 surface is quantitatively consistent with the intended ADV-151 clean-air mass-balance repair increasing airborne exposure, so any clean operating window should move downward in theta. **Case 2 is not proven and not fully excluded**: no archived artifact shows a mass-conservation or implementation defect, but the unpaired corpus cannot verify the standing transported-mass/residence-factor coupling. Do not treat the next theta scan as a simple rescale or production evidence without owner-governed paired mechanistic evidence.
+`case_2_structural_hvac_residence_kernel_anomaly__repair_or_design_ruling_required`. **Case 2 is adjudicated as the blocking structural anomaly**: the exact archived engines declare `continuous=False` for standing HVAC mass but dose transported HVAC standing mass with `continuous=True`. **Case 1 is neither supported nor excluded**: the apparent agreement between implemented residence amplification and measured HVAC yield is circular because it uses the same mismatched kernel. Do not run or interpret a lower-theta scan as production evidence until the kernel is repaired or explicitly ruled intentional by the owner.
 
 ## Headline measurements
 
@@ -17,19 +17,19 @@
 | seed-window HVAC per founder | 7.05 | 13.78 | x1.954 |
 | backward d0–15 GT mean | 3.9206 | 3.9317 | 0.0111 d |
 
-The declared-input ADV-151 residence-factor audit predicts a median airborne-exposure increase of x2.065 on recirculating/mixed branches; the measured seed-window HVAC yield increase is x1.954, with measured excess equal to x0.896 of the static predicted excess. That close quantitative agreement is the central Case-1 evidence.
+The implemented continuous-emission kernel implies median ADV-151 residence amplification x2.065, close to measured seed-window HVAC yield x1.954; that agreement is circular, not physical validation. The declared standing-mass kernel implies x2.805 instead. This mismatch is the central Case-2 evidence.
 
 ## Mechanism exclusions and remaining attribution
 
 - ADV-154: excluded for pre-Day-16 growth; both regimes have zero pre-Day-16 specimens and zero self-isolation.
 - ADV-153/Puhach: exact parity across the archived runtime controls; not a candidate explanation.
-- `#1674` hull lock: crew WCs double `12 -> 24`, but archived pre-Day-16 transmission trees have zero HD sanitary-zone edges in both regimes.
-- ADV-151: the only non-excluded measured signature and quantitatively consistent with the residence-factor correction. Exact causal fraction is not identifiable without a paired ablation.
+- `#1674` hull lock: crew WCs change `12 -> 24`, but archived pre-Day-16 transmission trees have zero HD sanitary-zone edges in both regimes.
+- ADV-151: the dominant remaining measured signature, but exact causal fraction is not identifiable without a paired ablation and cannot be interpreted until the residence-kernel mismatch is resolved.
 
 ## Candidate theta diagnostic
 
-The direction is downward, but the bracket estimate is **unidentifiable/null**. A crude R1.3-tail interpolation gives target-equivalent theta `2124.1` before scale correction; dividing by the matched n=1 R1.4/R1.3 ratios gives inconsistent metric-specific equivalents `1602.5–1635.8` from pre-Day-16 AR and `1765.8–1770.1` from during-passenger Core response. These are diagnostic rulers, not a joint saturation+Core bracket and not production-admissibility evidence.
+No direction or bracket is defensible before the Case-2 repair/design ruling; the bracket estimate is **unidentifiable/null**. A crude R1.3-tail interpolation gives target-equivalent theta `2124.1` before scale correction; dividing by the matched n=1 R1.4/R1.3 ratios gives inconsistent metric-specific equivalents `1602.5–1635.8` from pre-Day-16 AR and `1765.8–1770.1` from during-passenger Core response. These are arithmetic sensitivity rulers only, not a joint saturation+Core bracket and not production-admissibility evidence.
 
 ## Open decision
 
-Whether ADV-151's clean-air correction is exactly coupled to HVAC pool transport or interacts with standing transported mass cannot be settled by these unpaired archives. The next evidence-producing step is an owner-governed paired ADV-151 on/off mechanistic ablation before any new theta scan is interpreted as a production surface.
+The blocking decision is whether transported HVAC standing mass must use the declared instantaneous/pulse residence kernel (the source contract) or whether the continuous-emission kernel is an intentional approximation. After that repair or design ruling, the next evidence-producing step is an owner-governed paired ADV-151 on/off mechanistic ablation before any new theta scan is interpreted as a production surface.

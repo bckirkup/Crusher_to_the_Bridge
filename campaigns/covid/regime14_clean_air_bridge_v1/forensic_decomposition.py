@@ -849,6 +849,15 @@ def continuous_residence_factor(rate_per_hour: float, hours_per_epoch: float = 1
     return (x + math.expm1(-x)) / (x * x)
 
 
+def instantaneous_residence_factor(rate_per_hour: float, hours_per_epoch: float = 1.0) -> float:
+    x = float(rate_per_hour) * hours_per_epoch
+    if x <= 0.0:
+        return 1.0
+    if x < 1e-4:
+        return 1.0 - x / 2.0 + (x * x) / 6.0
+    return -math.expm1(-x) / x
+
+
 def branch_rates(airflow: Mapping[str, Any]) -> dict[str, dict[str, float | str]]:
     default_duty = float(airflow.get("hvac_duty", 1.0))
     default_oa = float(airflow.get("oa_fraction", 0.2))
@@ -891,12 +900,26 @@ def audit_airflow(r13_path: Path, r14_path: Path) -> dict[str, Any]:
             for row in recirculating
             if row["legacy_full_flow_rate_ach"] > 0
         ]
+        standing_residence_ratios = [
+            instantaneous_residence_factor(row["adv151_clean_air_rate_ach"])
+            / instantaneous_residence_factor(row["legacy_full_flow_rate_ach"])
+            for row in recirculating
+            if row["legacy_full_flow_rate_ach"] > 0
+        ]
         legacy_factors = [
             continuous_residence_factor(row["legacy_full_flow_rate_ach"])
             for row in recirculating
         ]
         clean_factors = [
             continuous_residence_factor(row["adv151_clean_air_rate_ach"])
+            for row in recirculating
+        ]
+        standing_legacy_factors = [
+            instantaneous_residence_factor(row["legacy_full_flow_rate_ach"])
+            for row in recirculating
+        ]
+        standing_clean_factors = [
+            instantaneous_residence_factor(row["adv151_clean_air_rate_ach"])
             for row in recirculating
         ]
         out[label] = {
@@ -916,6 +939,12 @@ def audit_airflow(r13_path: Path, r14_path: Path) -> dict[str, Any]:
                 "adv151_median": round6(statistics.median(clean_factors)) if clean_factors else None,
                 "adv151_to_legacy_ratio_median": round6(statistics.median(residence_ratios)) if residence_ratios else None,
                 "adv151_to_legacy_ratio_mean": round6(statistics.mean(residence_ratios)) if residence_ratios else None,
+            },
+            "recirculating_standing_mass_residence_factor": {
+                "legacy_median": round6(statistics.median(standing_legacy_factors)) if standing_legacy_factors else None,
+                "adv151_median": round6(statistics.median(standing_clean_factors)) if standing_clean_factors else None,
+                "adv151_to_legacy_ratio_median": round6(statistics.median(standing_residence_ratios)) if standing_residence_ratios else None,
+                "adv151_to_legacy_ratio_mean": round6(statistics.mean(standing_residence_ratios)) if standing_residence_ratios else None,
             },
         }
     return out
@@ -1069,13 +1098,41 @@ def theta_candidate_diagnostic(cohorts: Mapping[str, Any]) -> dict[str, Any]:
         "scale_equivalent_theta_by_during_ratio": during_equiv,
         "bracket_estimate": None,
         "bracket_identifiable_from_archives": False,
-        "directional_case1_shift_supported": True,
+        "directional_case1_shift_supported": False,
         "reason": (
-            "the diagnostic direction is downward, but the matched n=1 metric-specific scale "
-            "equivalents do not define a joint saturation+Core bracket and the t2130 cohort is "
-            "too small/unpaired to propagate the ADV-152 tail; no defensible bracket is measurable"
+            "the matched n=1 metric-specific scale equivalents are arithmetic sensitivity rulers only; "
+            "the standing-mass residence-kernel contract mismatch must be repaired or ruled intentional "
+            "before any downward Case-1 direction or joint saturation+Core bracket is defensible"
         ),
     }
+
+def residence_kernel_contract_witness(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    engine_shas = {
+        regime: sorted({
+            str(row["provenance"].get("engine_git_sha"))
+            for row in rows
+            if row["regime"] == regime and row["provenance"].get("engine_git_sha")
+        })
+        for regime in ("r13", "r14")
+    }
+    return {
+        "engine_git_sha_by_regime": engine_shas,
+        "declared_residence_contract": (
+            "engines/transmission_core.py:_room_air_residence_factor declares continuous=False "
+            "for instantaneous pulses and standing HVAC mass"
+        ),
+        "archived_hvac_dose_call": (
+            "engines/transmission_core.py:_apply_hvac_downstream_doses evaluates "
+            "_room_air_residence_factor(unit_name, continuous=True) for transported zone_pathogen_mass"
+        ),
+        "exact_archived_source_locations": {
+            "r13": "engines/transmission_core.py:12069 at engine 92f53a8062f5819b826b91500b445ff56bff1b84",
+            "r14": "engines/transmission_core.py:12229 at engine 8fbb06755382d4aac0dd5c38d918b6f8bf09a740",
+        },
+        "standing_mass_kernel_contract_mismatch": True,
+        "requires_repair_or_owner_design_ruling_before_theta_scan": True,
+    }
+
 
 def build_cohorts(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     r14_t2130 = [row for row in rows if row["regime"] == "r14" and row["block_id"] == R14_T2130_BLOCK]
@@ -1123,10 +1180,17 @@ def candidate_attribution(adj: Mapping[str, Any]) -> list[dict[str, Any]]:
         {
             "factor": "ADV-151 clean-air mass balance",
             "estimated_fraction_of_pre_day16_shift": None,
-            "static_predicted_excess_airborne_exposure": round6(adj["adv151_residence_factor_ratio_median"] - 1.0),
+            "implemented_continuous_static_excess_airborne_exposure": round6(adj["adv151_implemented_continuous_residence_factor_ratio_median"] - 1.0),
+            "corrected_standing_mass_static_excess_airborne_exposure": round6(adj["adv151_corrected_standing_mass_residence_factor_ratio_median"] - 1.0),
             "measured_excess_seed_hvac_yield": round6(adj["measured_seed_hvac_yield_ratio"] - 1.0),
-            "measured_excess_over_static_excess": adj["measured_excess_over_static_excess"],
-            "basis": "quantitatively consistent dominant remaining signature; exact causal fraction not identifiable without paired ADV-151 on/off ablation",
+            "basis": "dominant remaining measured signature, but exact causal fraction is not identifiable and the implemented residence-kernel contract is structurally mismatched",
+        },
+        {
+            "factor": "HVAC standing-mass residence-kernel implementation contract",
+            "estimated_fraction_of_pre_day16_shift": None,
+            "implemented_continuous_ratio_median": adj["adv151_implemented_continuous_residence_factor_ratio_median"],
+            "corrected_standing_mass_ratio_median": adj["adv151_corrected_standing_mass_residence_factor_ratio_median"],
+            "basis": "exact archived engine source declares continuous=False for standing HVAC mass but the HVAC dose path uses continuous=True; repair or owner design ruling is required before scan interpretation",
         },
     ]
 
@@ -1142,32 +1206,38 @@ def build_adjudication(
     hulls = hull_airflow["hulls"]
     wc13 = hulls["regime13_pre_hull_lock"]["crew_water_closets_total"]
     wc14 = hulls["regime14_post_hull_lock"]["crew_water_closets_total"]
-    residence = airflow["regime14_archived_post_adv151"]["recirculating_continuous_residence_factor"]
-    residence_ratio = residence["adv151_to_legacy_ratio_median"]
+    r14_air = airflow["regime14_archived_post_adv151"]
+    continuous = r14_air["recirculating_continuous_residence_factor"]
+    standing = r14_air["recirculating_standing_mass_residence_factor"]
+    continuous_ratio = continuous["adv151_to_legacy_ratio_median"]
+    standing_ratio = standing["adv151_to_legacy_ratio_median"]
     measured_ratio = comparison["seed_ring_hvac_per_founder_ratio"]
-    static_excess = residence_ratio - 1.0
+    continuous_excess = continuous_ratio - 1.0
     measured_excess = measured_ratio - 1.0
-    measured_excess_over_static_excess = ratio(measured_excess, static_excess)
+    measured_excess_over_continuous_excess = ratio(measured_excess, continuous_excess)
     result = {
-        "classification": "case_1_adv151_scale_shift_favored__case2_unproven_not_excluded",
-        "case_1_downward_theta_scale_shift_supported": True,
-        "case_2_structural_pre_day16_growth_anomaly_supported": False,
+        "classification": "case_2_structural_hvac_residence_kernel_anomaly__repair_or_design_ruling_required",
+        "case_1_downward_theta_scale_shift_supported": False,
+        "case_1_downward_theta_scale_shift_excluded": False,
+        "case_2_structural_pre_day16_growth_anomaly_supported": True,
         "case_2_structural_interaction_excluded": False,
         "implementation_bug_proven_by_archived_artifacts": False,
+        "implementation_contract_mismatch_proven_by_static_engine_source": True,
         "production_theta_scan_ready": False,
-        "theta_scan_direction_if_case1": "downward",
-        "adv151_residence_factor_ratio_median": residence_ratio,
+        "theta_scan_direction_if_case1": "unresolved_until_case2_repair_or_design_ruling",
+        "adv151_implemented_continuous_residence_factor_ratio_median": continuous_ratio,
+        "adv151_corrected_standing_mass_residence_factor_ratio_median": standing_ratio,
         "measured_seed_hvac_yield_ratio": measured_ratio,
-        "measured_to_static_residence_ratio": ratio(measured_ratio, residence_ratio),
-        "measured_excess_over_static_excess": round6(measured_excess_over_static_excess),
+        "measured_to_implemented_continuous_residence_ratio": ratio(measured_ratio, continuous_ratio),
+        "measured_excess_over_implemented_continuous_excess": round6(measured_excess_over_continuous_excess),
         "reasoning": [
             "ADV-154 is mechanically excluded for pre-Day-16 growth because archived cells contain zero pre-Day-16 specimens and zero self-isolation.",
             "ADV-153/Puhach observation controls are in exact cross-regime parity, so they cannot explain the pre-Day-16 move.",
             f"The DP hull lock changed crew water closets {wc13} -> {wc14}, but both regimes have zero pre-Day-16 transmission-tree edges in HD sanitary zones.",
-            "The remaining measured signature is quantitatively ADV-151-like: the declared-input residence-factor calculation predicts about 2.1x local airborne exposure and the measured seed-window HVAC yield ratio is about 2.0x, while realized generation times stay close.",
-            "This favors Case 1 directionally: the ADV-151 mass-balance repair increased effective airborne infectiousness, so any clean operating window should move downward in theta.",
-            "It does not prove a pure multiplicative rescale or yield a bracket: HVAC amplification is route-selective, the archived R1.4 theta rows are n=1 operational diagnostics, and no paired ADV-151 on/off ablation exists.",
-            "Case 2 remains unexcluded only as an implementation-semantics question (standing transported mass versus residence-factor exposure); the archives contain no direct evidence of a defect or mass-conservation violation.",
+            "The exact archived R1.3/R1.4 engine source declares continuous=False as the residence integral for standing HVAC mass, but the HVAC dose path uses continuous=True for transported zone_pathogen_mass; that is a proven implementation-contract mismatch.",
+            f"The implemented continuous kernel implies a median ADV-151 residence amplification of x{continuous_ratio:.3f}, close to the measured seed-window HVAC yield ratio x{measured_ratio:.3f}; because that is the same kernel being audited, the agreement is circular and is not physical Case-1 evidence.",
+            f"The declared standing-mass kernel instead implies a median amplification of x{standing_ratio:.3f}, so the physical magnitude and any post-repair theta direction/bracket cannot be inferred from the archived unpaired comparison.",
+            "Case 2 is therefore the adjudicated structural interaction: repair the kernel or issue an explicit owner design ruling before any new theta scan is interpreted as a production surface.",
         ],
         "theta_candidate_diagnostic": theta_diag,
         "headline_comparison": comparison,
@@ -1266,9 +1336,14 @@ def attribution_rows(adjudication: Mapping[str, Any]) -> list[list[str]]:
         frac_text = "not identifiable" if frac is None else fmt(frac, 4)
         if row["factor"].startswith("ADV-151"):
             witness = (
-                f"excess-ratio agreement {fmt(row['measured_excess_over_static_excess'], 4)} "
-                f"({fmt(row['measured_excess_seed_hvac_yield'], 4)} measured vs "
-                f"{fmt(row['static_predicted_excess_airborne_exposure'], 4)} static excess)"
+                f"implemented excess {fmt(row['implemented_continuous_static_excess_airborne_exposure'], 4)} vs "
+                f"standing-contract excess {fmt(row['corrected_standing_mass_static_excess_airborne_exposure'], 4)}; "
+                f"measured excess {fmt(row['measured_excess_seed_hvac_yield'], 4)}"
+            )
+        elif "residence-kernel" in row["factor"]:
+            witness = (
+                f"implemented x{fmt(row['implemented_continuous_ratio_median'], 4)} vs "
+                f"standing contract x{fmt(row['corrected_standing_mass_ratio_median'], 4)}"
             )
         elif "hull lock" in row["factor"]:
             witness = f"direct sanitary edges {row['direct_sanitary_route_edges_pre_day16']}"
@@ -1364,6 +1439,7 @@ def hull_airflow_rows(report: Mapping[str, Any]) -> list[list[str]]:
             str(air["recirculating_or_mixed_rooms"]),
             fmt(air["recirculating_clean_to_legacy_ratio_median"], 3),
             fmt(air["recirculating_continuous_residence_factor"]["adv151_to_legacy_ratio_median"], 3),
+            fmt(air["recirculating_standing_mass_residence_factor"]["adv151_to_legacy_ratio_median"], 3),
         ])
     return rows
 
@@ -1385,7 +1461,7 @@ def generate_markdown(report: Mapping[str, Any]) -> str:
         "",
         "## Headline adjudication",
         "",
-        f"**{adj['classification']}**. The hot pre-Day-16 shift is quantitatively consistent with the intended ADV-151 clean-air mass-balance correction raising airborne exposure (directionally Case 1, downward theta), not with ADV-154, ADV-153, or the hull lock. The archives do not prove an implementation bug; they also cannot exclude a standing-mass/residence-factor interaction or identify a production theta bracket, so the next scan requires owner-governed paired mechanistic evidence rather than a simple rescale assumption.",
+        f"**{adj['classification']}**. The hot pre-Day-16 shift is not attributable to ADV-154, ADV-153, or the hull-lock sanitary route. The decisive structural witness is an HVAC standing-mass residence-kernel contract mismatch: the exact archived engines declare the instantaneous/pulse kernel for standing HVAC mass but dose that mass with the continuous-emission kernel. Case 2 therefore requires repair or an explicit owner design ruling before any theta scan; Case 1 is neither supported nor excluded, and no production theta bracket is identifiable.",
         "",
         "### Saturation, Core, and ignition",
         "",
@@ -1445,7 +1521,7 @@ def generate_markdown(report: Mapping[str, Any]) -> str:
         "The clean/legacy ratio below is a branch-level counterfactual audit of the declared airflow inputs: `legacy` means `ach × duty` full-flow removal, while `ADV-151` means `ach × duty × (oa + (1-oa) × filter_efficiency)` clean-air removal. Dedicated exhaust branches remain terminal in both calculations.",
         "",
         table(
-            ["input state", "crew WCs", "HVAC rooms", "recirc./mixed rooms", "median ADV-151/legacy rate", "residence-factor ratio"],
+            ["input state", "crew WCs", "HVAC rooms", "recirc./mixed rooms", "median ADV-151/legacy rate", "implemented continuous residence ratio", "standing-mass residence ratio"],
             hull_airflow_rows(report),
         ),
         "",
@@ -1464,7 +1540,7 @@ def generate_markdown(report: Mapping[str, Any]) -> str:
         "",
         "### Candidate-theta diagnostic (not production evidence)",
         "",
-        f"The direction is downward, but no defensible bracket is identifiable. A crude interpolation of the R1.3 founder saturation tail places the R1.3 tail-target near theta `{fmt(theta['r13_tail_target_theta_crude_linear_interpolation'], 1)}`; dividing it by the matched n=1 R1.4/R1.3 scale ratios gives metric-dependent theta equivalents `{prear_range}` from pre-Day-16 AR and `{during_range}` from during-passenger Core response. Those are inconsistent rulers, not a joint bracket: the archived R1.4 theta rows are n=1, unpaired, and underpowered for the ADV-152 tail. The bracket estimate is therefore **unidentifiable/null**, not evidence for or against production admissibility.",
+        f"No direction or bracket is defensible before the Case-2 kernel repair/design ruling. A crude interpolation of the R1.3 founder saturation tail places the R1.3 tail-target near theta `{fmt(theta['r13_tail_target_theta_crude_linear_interpolation'], 1)}`; dividing it by the matched n=1 R1.4/R1.3 scale ratios gives metric-dependent theta equivalents `{prear_range}` from pre-Day-16 AR and `{during_range}` from during-passenger Core response. Those are arithmetic sensitivity rulers only, not a joint bracket or post-repair evidence: the archived R1.4 theta rows are n=1, unpaired, underpowered for the ADV-152 tail, and generated under the mismatched kernel. The bracket estimate is therefore **unidentifiable/null**.",
         "",
         "## Firewall",
         "",
@@ -1498,7 +1574,7 @@ def generate_handoff(report: Mapping[str, Any]) -> str:
 
 ## Single adjudication
 
-`{adj['classification']}`. **Case 1 is favored directionally**: the hot Regime-1.4 pre-Day-16 surface is quantitatively consistent with the intended ADV-151 clean-air mass-balance repair increasing airborne exposure, so any clean operating window should move downward in theta. **Case 2 is not proven and not fully excluded**: no archived artifact shows a mass-conservation or implementation defect, but the unpaired corpus cannot verify the standing transported-mass/residence-factor coupling. Do not treat the next theta scan as a simple rescale or production evidence without owner-governed paired mechanistic evidence.
+`{adj['classification']}`. **Case 2 is adjudicated as the blocking structural anomaly**: the exact archived engines declare `continuous=False` for standing HVAC mass but dose transported HVAC standing mass with `continuous=True`. **Case 1 is neither supported nor excluded**: the apparent agreement between implemented residence amplification and measured HVAC yield is circular because it uses the same mismatched kernel. Do not run or interpret a lower-theta scan as production evidence until the kernel is repaired or explicitly ruled intentional by the owner.
 
 ## Headline measurements
 
@@ -1511,22 +1587,22 @@ def generate_handoff(report: Mapping[str, Any]) -> str:
 | seed-window HVAC per founder | {fmt(r13['seed_ring']['per_founder_mean_routes']['hvac_airborne'], 2)} | {fmt(r14['seed_ring']['per_founder_mean_routes']['hvac_airborne'], 2)} | x{fmt(comp['seed_ring_hvac_per_founder_ratio'], 3)} |
 | backward d0–15 GT mean | {fmt(r13['generation_time']['backward_overall']['edge_weighted_mean_days'], 4)} | {fmt(r14['generation_time']['backward_overall']['edge_weighted_mean_days'], 4)} | {fmt(comp['generation_time_weighted_mean_deltas_days']['backward_overall'], 4)} d |
 
-The declared-input ADV-151 residence-factor audit predicts a median airborne-exposure increase of x{fmt(adj['adv151_residence_factor_ratio_median'], 3)} on recirculating/mixed branches; the measured seed-window HVAC yield increase is x{fmt(adj['measured_seed_hvac_yield_ratio'], 3)}, with measured excess equal to x{fmt(adj['measured_excess_over_static_excess'], 3)} of the static predicted excess. That close quantitative agreement is the central Case-1 evidence.
+The implemented continuous-emission kernel implies median ADV-151 residence amplification x{fmt(adj['adv151_implemented_continuous_residence_factor_ratio_median'], 3)}, close to measured seed-window HVAC yield x{fmt(adj['measured_seed_hvac_yield_ratio'], 3)}; that agreement is circular, not physical validation. The declared standing-mass kernel implies x{fmt(adj['adv151_corrected_standing_mass_residence_factor_ratio_median'], 3)} instead. This mismatch is the central Case-2 evidence.
 
 ## Mechanism exclusions and remaining attribution
 
 - ADV-154: excluded for pre-Day-16 growth; both regimes have zero pre-Day-16 specimens and zero self-isolation.
 - ADV-153/Puhach: exact parity across the archived runtime controls; not a candidate explanation.
 - `#1674` hull lock: crew WCs change `{wc13} -> {wc14}`, but archived pre-Day-16 transmission trees have zero HD sanitary-zone edges in both regimes.
-- ADV-151: the only non-excluded measured signature and quantitatively consistent with the residence-factor correction. Exact causal fraction is not identifiable without a paired ablation.
+- ADV-151: the dominant remaining measured signature, but exact causal fraction is not identifiable without a paired ablation and cannot be interpreted until the residence-kernel mismatch is resolved.
 
 ## Candidate theta diagnostic
 
-The direction is downward, but the bracket estimate is **unidentifiable/null**. A crude R1.3-tail interpolation gives target-equivalent theta `{fmt(theta['r13_tail_target_theta_crude_linear_interpolation'], 1)}` before scale correction; dividing by the matched n=1 R1.4/R1.3 ratios gives inconsistent metric-specific equivalents `{prear_range}` from pre-Day-16 AR and `{during_range}` from during-passenger Core response. These are diagnostic rulers, not a joint saturation+Core bracket and not production-admissibility evidence.
+No direction or bracket is defensible before the Case-2 repair/design ruling; the bracket estimate is **unidentifiable/null**. A crude R1.3-tail interpolation gives target-equivalent theta `{fmt(theta['r13_tail_target_theta_crude_linear_interpolation'], 1)}` before scale correction; dividing by the matched n=1 R1.4/R1.3 ratios gives inconsistent metric-specific equivalents `{prear_range}` from pre-Day-16 AR and `{during_range}` from during-passenger Core response. These are arithmetic sensitivity rulers only, not a joint saturation+Core bracket and not production-admissibility evidence.
 
 ## Open decision
 
-Whether ADV-151's clean-air correction is exactly coupled to HVAC pool transport or interacts with standing transported mass cannot be settled by these unpaired archives. The next evidence-producing step is an owner-governed paired ADV-151 on/off mechanistic ablation before any new theta scan is interpreted as a production surface.
+The blocking decision is whether transported HVAC standing mass must use the declared instantaneous/pulse residence kernel (the source contract) or whether the continuous-emission kernel is an intentional approximation. After that repair or design ruling, the next evidence-producing step is an owner-governed paired ADV-151 on/off mechanistic ablation before any new theta scan is interpreted as a production surface.
 """
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -1595,6 +1671,7 @@ def main(argv: list[str] | None = None) -> int:
     mechanism_witnesses = {
         "runtime_control_parity": control_parity(rows),
         "adv154_observation_timing": adv154_witness(rows),
+        "residence_kernel_contract": residence_kernel_contract_witness(rows),
         "hull_lock_and_airflow": audit_hulls(
             args.r13_spatial_layout,
             args.r14_spatial_layout,

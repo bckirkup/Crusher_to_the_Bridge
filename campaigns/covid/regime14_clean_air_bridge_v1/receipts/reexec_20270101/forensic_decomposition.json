@@ -1,6 +1,7 @@
 {
   "adjudication": {
-    "adv151_residence_factor_ratio_median": 2.065133,
+    "adv151_corrected_standing_mass_residence_factor_ratio_median": 2.804726,
+    "adv151_implemented_continuous_residence_factor_ratio_median": 2.065133,
     "candidate_attribution": [
       {
         "basis": "exact mechanistic exclusion: zero pre-Day-16 specimens and zero self-isolation in both regimes",
@@ -19,18 +20,26 @@
         "factor": "#1674 DP hull lock / crew water closets"
       },
       {
-        "basis": "quantitatively consistent dominant remaining signature; exact causal fraction not identifiable without paired ADV-151 on/off ablation",
+        "basis": "dominant remaining measured signature, but exact causal fraction is not identifiable and the implemented residence-kernel contract is structurally mismatched",
+        "corrected_standing_mass_static_excess_airborne_exposure": 1.804726,
         "estimated_fraction_of_pre_day16_shift": null,
         "factor": "ADV-151 clean-air mass balance",
-        "measured_excess_over_static_excess": 0.895775,
-        "measured_excess_seed_hvac_yield": 0.954119,
-        "static_predicted_excess_airborne_exposure": 1.065133
+        "implemented_continuous_static_excess_airborne_exposure": 1.065133,
+        "measured_excess_seed_hvac_yield": 0.954119
+      },
+      {
+        "basis": "exact archived engine source declares continuous=False for standing HVAC mass but the HVAC dose path uses continuous=True; repair or owner design ruling is required before scan interpretation",
+        "corrected_standing_mass_ratio_median": 2.804726,
+        "estimated_fraction_of_pre_day16_shift": null,
+        "factor": "HVAC standing-mass residence-kernel implementation contract",
+        "implemented_continuous_ratio_median": 2.065133
       }
     ],
-    "case_1_downward_theta_scale_shift_supported": true,
+    "case_1_downward_theta_scale_shift_excluded": false,
+    "case_1_downward_theta_scale_shift_supported": false,
     "case_2_structural_interaction_excluded": false,
-    "case_2_structural_pre_day16_growth_anomaly_supported": false,
-    "classification": "case_1_adv151_scale_shift_favored__case2_unproven_not_excluded",
+    "case_2_structural_pre_day16_growth_anomaly_supported": true,
+    "classification": "case_2_structural_hvac_residence_kernel_anomaly__repair_or_design_ruling_required",
     "headline_comparison": {
       "daily_mean_incidence_ratio": {
         "0": 0.86987,
@@ -71,24 +80,25 @@
       "test_label": "r14_t2130_canary_founders"
     },
     "implementation_bug_proven_by_archived_artifacts": false,
-    "measured_excess_over_static_excess": 0.895775,
+    "implementation_contract_mismatch_proven_by_static_engine_source": true,
+    "measured_excess_over_implemented_continuous_excess": 0.895775,
     "measured_seed_hvac_yield_ratio": 1.954119,
-    "measured_to_static_residence_ratio": 0.946244,
+    "measured_to_implemented_continuous_residence_ratio": 0.946244,
     "production_theta_scan_ready": false,
     "reasoning": [
       "ADV-154 is mechanically excluded for pre-Day-16 growth because archived cells contain zero pre-Day-16 specimens and zero self-isolation.",
       "ADV-153/Puhach observation controls are in exact cross-regime parity, so they cannot explain the pre-Day-16 move.",
-      "The DP hull lock doubled crew water closets, but both regimes have zero pre-Day-16 transmission-tree edges in HD sanitary zones.",
-      "The remaining measured signature is quantitatively ADV-151-like: the declared-input residence-factor calculation predicts about 2.1x local airborne exposure and the measured seed-window HVAC yield ratio is about 2.0x, while realized generation times stay close.",
-      "This favors Case 1 directionally: the ADV-151 mass-balance repair increased effective airborne infectiousness, so any clean operating window should move downward in theta.",
-      "It does not prove a pure multiplicative rescale or yield a bracket: HVAC amplification is route-selective, the archived R1.4 theta rows are n=1 operational diagnostics, and no paired ADV-151 on/off ablation exists.",
-      "Case 2 remains unexcluded only as an implementation-semantics question (standing transported mass versus residence-factor exposure); the archives contain no direct evidence of a defect or mass-conservation violation."
+      "The DP hull lock changed crew water closets 12 -> 24, but both regimes have zero pre-Day-16 transmission-tree edges in HD sanitary zones.",
+      "The exact archived R1.3/R1.4 engine source declares continuous=False as the residence integral for standing HVAC mass, but the HVAC dose path uses continuous=True for transported zone_pathogen_mass; that is a proven implementation-contract mismatch.",
+      "The implemented continuous kernel implies a median ADV-151 residence amplification of x2.065, close to the measured seed-window HVAC yield ratio x1.954; because that is the same kernel being audited, the agreement is circular and is not physical Case-1 evidence.",
+      "The declared standing-mass kernel instead implies a median amplification of x2.805, so the physical magnitude and any post-repair theta direction/bracket cannot be inferred from the archived unpaired comparison.",
+      "Case 2 is therefore the adjudicated structural interaction: repair the kernel or issue an explicit owner design ruling before any new theta scan is interpreted as a production surface."
     ],
     "theta_candidate_diagnostic": {
       "bracket_estimate": null,
       "bracket_identifiable_from_archives": false,
       "diagnostic_only": true,
-      "directional_case1_shift_supported": true,
+      "directional_case1_shift_supported": false,
       "matched_theta_scale_rows": [
         {
           "during_passenger_ratio": 1.202899,
@@ -116,7 +126,7 @@
       "method": "matched-theta n=1 operational index-0 ratios against R1.3 founder medians; not paired, underpowered for saturation tails, not causal, and not a theta selection",
       "production_valid": false,
       "r13_tail_target_theta_crude_linear_interpolation": 2124.135884,
-      "reason": "the diagnostic direction is downward, but the matched n=1 metric-specific scale equivalents do not define a joint saturation+Core bracket and the t2130 cohort is too small/unpaired to propagate the ADV-152 tail; no defensible bracket is measurable",
+      "reason": "the matched n=1 metric-specific scale equivalents are arithmetic sensitivity rulers only; the standing-mass residence-kernel contract mismatch must be repaired or ruled intentional before any downward Case-1 direction or joint saturation+Core bracket is defensible",
       "scale_equivalent_theta_by_during_ratio": [
         1765.847244,
         1770.113237
@@ -126,7 +136,7 @@
         1602.486474
       ]
     },
-    "theta_scan_direction_if_case1": "downward"
+    "theta_scan_direction_if_case1": "unresolved_until_case2_repair_or_design_ruling"
   },
   "cohorts": {
     "r13_t1944_founders": {
@@ -137,9 +147,9 @@
           "median": 0.281915,
           "min": 0.174242,
           "n": 69,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.25,
+          "p75": 0.323887,
+          "p90": 0.340026
         },
         "capture_serial_icc": {
           "max": 0.758969,
@@ -147,9 +157,9 @@
           "median": 0.700795,
           "min": 0.639193,
           "n": 69,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.687303,
+          "p75": 0.708861,
+          "p90": 0.716183
         },
         "crew_day31_t4": {
           "max": 0.355556,
@@ -157,9 +167,9 @@
           "median": 0.217391,
           "min": 0.135802,
           "n": 69,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.194444,
+          "p75": 0.241071,
+          "p90": 0.274428
         },
         "during_passenger": {
           "max": 197.0,
@@ -167,9 +177,9 @@
           "median": 138.0,
           "min": 80.0,
           "n": 69,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 127.0,
+          "p75": 152.0,
+          "p90": 163.0
         },
         "ignition_day": {
           "max": 9.0,
@@ -177,9 +187,9 @@
           "median": 7.0,
           "min": 4.0,
           "n": 69,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 6.0,
+          "p75": 7.0,
+          "p90": 8.2
         },
         "passenger_day31_t4": {
           "max": 0.412256,
@@ -187,9 +197,9 @@
           "median": 0.329412,
           "min": 0.270541,
           "n": 69,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.310744,
+          "p75": 0.349802,
+          "p90": 0.38049
         }
       },
       "daily_pre_day16_incidence": {
@@ -487,7 +497,19 @@
           "p75": 27.0,
           "p90": 41.6
         },
+        "founder_pooled_route_counts": {
+          "caregiver": 29,
+          "droplet": 1119,
+          "hvac_airborne": 395,
+          "service_to_host": 0
+        },
         "per_founder_mean_routes": {
+          "caregiver": 0.42029,
+          "droplet": 16.217391,
+          "hvac_airborne": 5.724638,
+          "service_to_host": 0.0
+        },
+        "per_input_cell_mean_routes": {
           "caregiver": 0.42029,
           "droplet": 16.217391,
           "hvac_airborne": 5.724638,
@@ -600,9 +622,9 @@
           "median": 0.286195,
           "min": 0.121053,
           "n": 79,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.233982,
+          "p75": 0.329352,
+          "p90": 0.367644
         },
         "capture_serial_icc": {
           "max": 0.732742,
@@ -610,9 +632,9 @@
           "median": 0.685571,
           "min": 0.621481,
           "n": 79,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.674962,
+          "p75": 0.700851,
+          "p90": 0.715282
         },
         "crew_day31_t4": {
           "max": 0.294118,
@@ -620,9 +642,9 @@
           "median": 0.226891,
           "min": 0.158879,
           "n": 79,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.203925,
+          "p75": 0.24264,
+          "p90": 0.270197
         },
         "during_passenger": {
           "max": 199.0,
@@ -630,9 +652,9 @@
           "median": 165.0,
           "min": 100.0,
           "n": 79,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 149.5,
+          "p75": 178.0,
+          "p90": 183.2
         },
         "ignition_day": {
           "max": 10.0,
@@ -640,9 +662,9 @@
           "median": 6.0,
           "min": 4.0,
           "n": 79,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 6.0,
+          "p75": 7.0,
+          "p90": 8.2
         },
         "passenger_day31_t4": {
           "max": 0.401639,
@@ -650,9 +672,9 @@
           "median": 0.317857,
           "min": 0.267442,
           "n": 79,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.298727,
+          "p75": 0.336295,
+          "p90": 0.361638
         }
       },
       "daily_pre_day16_incidence": {
@@ -950,7 +972,19 @@
           "p75": 30.0,
           "p90": 45.2
         },
+        "founder_pooled_route_counts": {
+          "caregiver": 32,
+          "droplet": 1394,
+          "hvac_airborne": 557,
+          "service_to_host": 0
+        },
         "per_founder_mean_routes": {
+          "caregiver": 0.405063,
+          "droplet": 17.64557,
+          "hvac_airborne": 7.050633,
+          "service_to_host": 0.0
+        },
+        "per_input_cell_mean_routes": {
           "caregiver": 0.405063,
           "droplet": 17.64557,
           "hvac_airborne": 7.050633,
@@ -1797,9 +1831,9 @@
           "median": 0.210744,
           "min": 0.071429,
           "n": 17,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.163743,
+          "p75": 0.303136,
+          "p90": 0.362028
         },
         "capture_serial_icc": {
           "max": 0.737226,
@@ -1807,9 +1841,9 @@
           "median": 0.695771,
           "min": 0.614576,
           "n": 17,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.673025,
+          "p75": 0.705882,
+          "p90": 0.715149
         },
         "crew_day31_t4": {
           "max": 0.684211,
@@ -1817,9 +1851,9 @@
           "median": 0.248175,
           "min": 0.166667,
           "n": 17,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.218487,
+          "p75": 0.296296,
+          "p90": 0.446934
         },
         "during_passenger": {
           "max": 192.0,
@@ -1827,9 +1861,9 @@
           "median": 126.0,
           "min": 0.0,
           "n": 20,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 29.5,
+          "p75": 159.25,
+          "p90": 174.1
         },
         "ignition_day": {
           "max": 24.0,
@@ -1837,9 +1871,9 @@
           "median": 8.0,
           "min": 4.0,
           "n": 17,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 6.0,
+          "p75": 11.0,
+          "p90": 13.4
         },
         "passenger_day31_t4": {
           "max": 0.583333,
@@ -1847,9 +1881,9 @@
           "median": 0.337931,
           "min": 0.284875,
           "n": 17,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.310231,
+          "p75": 0.381818,
+          "p90": 0.409114
         }
       },
       "daily_pre_day16_incidence": {
@@ -2147,7 +2181,19 @@
           "p75": 20.5,
           "p90": 42.6
         },
+        "founder_pooled_route_counts": {
+          "caregiver": 4,
+          "droplet": 196,
+          "hvac_airborne": 124,
+          "service_to_host": 0
+        },
         "per_founder_mean_routes": {
+          "caregiver": 0.444444,
+          "droplet": 21.777778,
+          "hvac_airborne": 13.777778,
+          "service_to_host": 0.0
+        },
+        "per_input_cell_mean_routes": {
           "caregiver": 0.35,
           "droplet": 11.0,
           "hvac_airborne": 6.45,
@@ -2211,9 +2257,9 @@
           "median": 0.303136,
           "min": 0.196347,
           "n": 9,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.224771,
+          "p75": 0.335385,
+          "p90": 0.416695
         },
         "capture_serial_icc": {
           "max": 0.713519,
@@ -2221,9 +2267,9 @@
           "median": 0.691016,
           "min": 0.614576,
           "n": 9,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.654312,
+          "p75": 0.70582,
+          "p90": 0.712442
         },
         "crew_day31_t4": {
           "max": 0.25731,
@@ -2231,9 +2277,9 @@
           "median": 0.220472,
           "min": 0.188034,
           "n": 9,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.217054,
+          "p75": 0.248175,
+          "p90": 0.25366
         },
         "during_passenger": {
           "max": 192.0,
@@ -2241,9 +2287,9 @@
           "median": 163.0,
           "min": 128.0,
           "n": 9,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 148.0,
+          "p75": 174.0,
+          "p90": 178.4
         },
         "ignition_day": {
           "max": 9.0,
@@ -2251,9 +2297,9 @@
           "median": 6.0,
           "min": 4.0,
           "n": 9,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 5.0,
+          "p75": 8.0,
+          "p90": 8.2
         },
         "passenger_day31_t4": {
           "max": 0.377119,
@@ -2261,9 +2307,9 @@
           "median": 0.310231,
           "min": 0.284875,
           "n": 9,
-          "p25": null,
-          "p75": null,
-          "p90": null
+          "p25": 0.305882,
+          "p75": 0.319039,
+          "p90": 0.345769
         }
       },
       "daily_pre_day16_incidence": {
@@ -2561,7 +2607,19 @@
           "p75": 40.0,
           "p90": 70.2
         },
+        "founder_pooled_route_counts": {
+          "caregiver": 4,
+          "droplet": 196,
+          "hvac_airborne": 124,
+          "service_to_host": 0
+        },
         "per_founder_mean_routes": {
+          "caregiver": 0.444444,
+          "droplet": 21.777778,
+          "hvac_airborne": 13.777778,
+          "service_to_host": 0.0
+        },
+        "per_input_cell_mean_routes": {
           "caregiver": 0.444444,
           "droplet": 21.777778,
           "hvac_airborne": 13.777778,
@@ -2730,6 +2788,12 @@
             "legacy_median": 0.188645
           },
           "recirculating_or_mixed_rooms": 112,
+          "recirculating_standing_mass_residence_factor": {
+            "adv151_median": 0.688339,
+            "adv151_to_legacy_ratio_mean": 2.702152,
+            "adv151_to_legacy_ratio_median": 2.804726,
+            "legacy_median": 0.245421
+          },
           "sha256": "0098f2d7f63d2ba077aff78a66dff2f1a96929366c21a77cc844dcd7e50e3600"
         },
         "regime14_archived_post_adv151": {
@@ -2746,6 +2810,12 @@
             "legacy_median": 0.188645
           },
           "recirculating_or_mixed_rooms": 112,
+          "recirculating_standing_mass_residence_factor": {
+            "adv151_median": 0.688339,
+            "adv151_to_legacy_ratio_mean": 2.702152,
+            "adv151_to_legacy_ratio_median": 2.804726,
+            "legacy_median": 0.245421
+          },
           "sha256": "8b1e08d360501bbbb6928341b52f24f89ca99d4b9ddd62152ff18e6195c360b6"
         }
       },
@@ -2846,6 +2916,24 @@
           ]
         }
       }
+    },
+    "residence_kernel_contract": {
+      "archived_hvac_dose_call": "engines/transmission_core.py:_apply_hvac_downstream_doses evaluates _room_air_residence_factor(unit_name, continuous=True) for transported zone_pathogen_mass",
+      "declared_residence_contract": "engines/transmission_core.py:_room_air_residence_factor declares continuous=False for instantaneous pulses and standing HVAC mass",
+      "engine_git_sha_by_regime": {
+        "r13": [
+          "92f53a8062f5819b826b91500b445ff56bff1b84"
+        ],
+        "r14": [
+          "8fbb06755382d4aac0dd5c38d918b6f8bf09a740"
+        ]
+      },
+      "exact_archived_source_locations": {
+        "r13": "engines/transmission_core.py:12069 at engine 92f53a8062f5819b826b91500b445ff56bff1b84",
+        "r14": "engines/transmission_core.py:12229 at engine 8fbb06755382d4aac0dd5c38d918b6f8bf09a740"
+      },
+      "requires_repair_or_owner_design_ruling_before_theta_scan": true,
+      "standing_mass_kernel_contract_mismatch": true
     },
     "runtime_control_parity": {
       "hashes": {
@@ -3109,6 +3197,41 @@
     ],
     "r13_prefix": "campaign/covid_regime13_clinical_only_bridge_v1/",
     "r14_prefix": "campaign/covid_regime14_clean_air_bridge_v1_opgate_amended_20270101/"
+  },
+  "static_input_verification": {
+    "enforced": true,
+    "inputs": [
+      {
+        "expected_sha256": "0098f2d7f63d2ba077aff78a66dff2f1a96929366c21a77cc844dcd7e50e3600",
+        "label": "r13_airflow",
+        "matches_pin": true,
+        "path": "/tmp/r13_airflow.json",
+        "sha256": "0098f2d7f63d2ba077aff78a66dff2f1a96929366c21a77cc844dcd7e50e3600"
+      },
+      {
+        "expected_sha256": "652542a8506fc00677ae0ff665b4fa20f8b9285f7ea27d10d17142c942037025",
+        "label": "r13_spatial_layout",
+        "matches_pin": true,
+        "path": "/tmp/r13_spatial_layout.json",
+        "sha256": "652542a8506fc00677ae0ff665b4fa20f8b9285f7ea27d10d17142c942037025"
+      },
+      {
+        "expected_sha256": "8b1e08d360501bbbb6928341b52f24f89ca99d4b9ddd62152ff18e6195c360b6",
+        "label": "r14_airflow",
+        "matches_pin": true,
+        "path": "data/platforms/diamond_princess/air_flow_paths.json",
+        "sha256": "8b1e08d360501bbbb6928341b52f24f89ca99d4b9ddd62152ff18e6195c360b6"
+      },
+      {
+        "expected_sha256": "259aca0679cbf968ce65abf5890df0295152a3f9f7af797e3834cc7a9d722199",
+        "label": "r14_spatial_layout",
+        "matches_pin": true,
+        "path": "data/platforms/diamond_princess/spatial_layout.json",
+        "sha256": "259aca0679cbf968ce65abf5890df0295152a3f9f7af797e3834cc7a9d722199"
+      }
+    ],
+    "mismatches": [],
+    "valid": true
   },
   "zero_aws_batch_submissions": true,
   "zero_new_simulations": true
