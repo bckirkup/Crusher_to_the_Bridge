@@ -500,6 +500,27 @@ def test_short_epoch_cell_smoke_validator_and_reducer_end_to_end(tmp_path: Path)
     assert {cell["leg"] for cell in renewal_report["cells"]} == {"renewal_founder_ablation"}
     assert renewal_report["food_treatment_summary"] == []
 
+    contaminated_dir = tmp_path / "contaminated"
+    contaminated_dir.mkdir()
+    valid_payload = json.loads((tmp_path / "r1prec11v3_ablation_cell_012.json").read_text(encoding="utf-8"))
+    (contaminated_dir / "r1prec11v3_ablation_cell_012.json").write_text(
+        json.dumps(valid_payload),
+        encoding="utf-8",
+    )
+    invalid_payload = copy.deepcopy(valid_payload)
+    invalid_payload["matrix_index"] = 99
+    (contaminated_dir / "r1prec11v3_ablation_cell_099.json").write_text(
+        json.dumps(invalid_payload),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="out-of-range matrix indexes"):
+        red_mod.reduce_directory(
+            contaminated_dir,
+            tmp_path / "contaminated_reduced",
+            expected_indexes=[12, 13],
+            allow_partial=True,
+        )
+
 
 def test_reduce_rejects_empty_partial_input(tmp_path: Path) -> None:
     _, _, _, red = _load_all_campaign_modules()

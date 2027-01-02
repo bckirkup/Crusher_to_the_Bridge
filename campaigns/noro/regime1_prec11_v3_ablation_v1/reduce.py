@@ -1038,6 +1038,9 @@ def reduce_directory(
     if not cells:
         raise ValueError(f"no ablation cell artifacts found in {input_dir}")
     if allow_partial:
+        invalid_indexes = sorted(idx for idx in cells if idx < 0 or idx >= len(_design.MATRIX))
+        if invalid_indexes:
+            raise ValueError(f"out-of-range matrix indexes in {input_dir}: {invalid_indexes}")
         if expected_indexes is not None:
             selected = {int(idx) for idx in expected_indexes}
             cells = {idx: payload for idx, payload in cells.items() if idx in selected}
