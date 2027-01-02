@@ -1403,8 +1403,8 @@ def candidate_attribution(adj: Mapping[str, Any]) -> list[dict[str, Any]]:
         {
             "factor": "ADV-151 clean-air mass balance",
             "estimated_fraction_of_pre_day16_shift": None,
-            "implemented_continuous_static_excess_airborne_exposure": round6(adj["adv151_implemented_continuous_residence_factor_ratio_median"] - 1.0),
-            "pulse_standing_mass_counterfactual_excess_airborne_exposure": round6(adj["adv151_pulse_standing_mass_counterfactual_ratio_median"] - 1.0),
+            "implemented_continuous_static_excess_airborne_exposure": round6(adj["adv151_implemented_continuous_residence_factor_ratio_edge_weighted_mean"] - 1.0),
+            "pulse_standing_mass_counterfactual_excess_airborne_exposure": round6(adj["adv151_pulse_standing_mass_counterfactual_ratio_edge_weighted_mean"] - 1.0),
             "measured_excess_seed_hvac_yield": round6(adj["measured_seed_hvac_yield_ratio"] - 1.0),
             "basis": "dominant remaining measured signature; exact causal fraction is not identifiable without paired ablation, and the continuous-kernel static witness is directional rather than independent proof and does not explain the full measured magnitude",
         },
@@ -1472,8 +1472,8 @@ def build_adjudication(
         "residence_kernel_exactness_unproven_by_archives": True,
         "production_theta_scan_ready": False,
         "theta_scan_direction_if_case1": "downward" if directional_supported else None,
-        "adv151_implemented_continuous_residence_factor_ratio_median": round6(continuous_ratio),
-        "adv151_pulse_standing_mass_counterfactual_ratio_median": round6(standing_ratio),
+        "adv151_implemented_continuous_residence_factor_ratio_edge_weighted_mean": round6(continuous_ratio),
+        "adv151_pulse_standing_mass_counterfactual_ratio_edge_weighted_mean": round6(standing_ratio),
         "adv151_edge_weighted_residence_witness": {
             "continuous": continuous_envelope,
             "standing_mass_counterfactual": standing_envelope,
@@ -1886,7 +1886,7 @@ def generate_handoff(report: Mapping[str, Any]) -> str:
 | seed-window HVAC per founder | {fmt(r13['seed_ring']['per_founder_mean_routes']['hvac_airborne'], 2)} | {fmt(r14['seed_ring']['per_founder_mean_routes']['hvac_airborne'], 2)} | x{fmt(comp['seed_ring_hvac_per_founder_ratio'], 3)} |
 | backward d0–15 GT mean | {fmt(r13['generation_time']['backward_overall']['edge_weighted_mean_days'], 4)} | {fmt(r14['generation_time']['backward_overall']['edge_weighted_mean_days'], 4)} | {fmt(comp['generation_time_weighted_mean_deltas_days']['backward_overall'], 4)} d |
 
-The implemented continuous-emission kernel implies edge-weighted non-cabin ADV-151 residence amplification x{fmt(adj['adv151_implemented_continuous_residence_factor_ratio_median'], 3)}, directionally consistent with but smaller than measured seed-window HVAC yield x{fmt(adj['measured_seed_hvac_yield_ratio'], 3)}. Cabin blocks carry {continuous_env['cabin_edge_share']:.1%} of founder HVAC edges; continuous sensitivity endpoints are x{continuous_env['all_edges_if_cabin_unchanged_mean']:.3f}–x{continuous_env['all_edges_if_cabin_hvac_only_mean']:.3f}. That static witness does not explain the full measured magnitude and is not independent causal proof. The pulse/standing-mass counterfactual implies x{fmt(adj['adv151_pulse_standing_mass_counterfactual_ratio_median'], 3)} and brackets the measured ratio from the other side, making exact kernel coupling a material Case-2 sensitivity witness rather than evidence that the ADV-100 continuous kernel is a bug.
+The implemented continuous-emission kernel implies edge-weighted non-cabin ADV-151 residence amplification x{fmt(adj['adv151_implemented_continuous_residence_factor_ratio_edge_weighted_mean'], 3)}, directionally consistent with but smaller than measured seed-window HVAC yield x{fmt(adj['measured_seed_hvac_yield_ratio'], 3)}. Cabin blocks carry {continuous_env['cabin_edge_share']:.1%} of founder HVAC edges; continuous sensitivity endpoints are x{continuous_env['all_edges_if_cabin_unchanged_mean']:.3f}–x{continuous_env['all_edges_if_cabin_hvac_only_mean']:.3f}. That static witness does not explain the full measured magnitude and is not independent causal proof. The pulse/standing-mass counterfactual implies x{fmt(adj['adv151_pulse_standing_mass_counterfactual_ratio_edge_weighted_mean'], 3)} and brackets the measured ratio from the other side, making exact kernel coupling a material Case-2 sensitivity witness rather than evidence that the ADV-100 continuous kernel is a bug.
 
 ## Mechanism exclusions and remaining attribution
 

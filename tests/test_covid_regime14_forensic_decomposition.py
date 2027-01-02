@@ -336,6 +336,10 @@ def test_end_to_end_deterministic_and_verified(tmp_path: Path) -> None:
     assert witness["continuous_true_is_intentional_adv100_design"] is True
     assert witness["implementation_bug_proven"] is False
     assert report["adjudication"]["case_2_structural_pre_day16_growth_anomaly_supported"] is False
+    assert "adv151_implemented_continuous_residence_factor_ratio_edge_weighted_mean" in report["adjudication"]
+    assert "adv151_implemented_continuous_residence_factor_ratio_median" not in report["adjudication"]
+    assert "adv151_pulse_standing_mass_counterfactual_ratio_edge_weighted_mean" in report["adjudication"]
+    assert "adv151_pulse_standing_mass_counterfactual_ratio_median" not in report["adjudication"]
     theta_diag = report["adjudication"]["theta_candidate_diagnostic"]
     assert theta_diag["directional_case1_shift_supported"] is False
     assert theta_diag["directional_evidence"]["matched_theta_rows"] == 0

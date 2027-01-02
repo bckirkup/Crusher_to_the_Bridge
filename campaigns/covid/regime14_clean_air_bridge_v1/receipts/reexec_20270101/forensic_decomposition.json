@@ -68,8 +68,8 @@
         }
       }
     },
-    "adv151_implemented_continuous_residence_factor_ratio_median": 1.677265,
-    "adv151_pulse_standing_mass_counterfactual_ratio_median": 2.052811,
+    "adv151_implemented_continuous_residence_factor_ratio_edge_weighted_mean": 1.677265,
+    "adv151_pulse_standing_mass_counterfactual_ratio_edge_weighted_mean": 2.052811,
     "candidate_attribution": [
       {
         "basis": "exact mechanistic exclusion: zero pre-Day-16 specimens and zero self-isolation in both regimes",
