@@ -10,7 +10,7 @@ Scope: read-only decomposition of the archived Regime 1.4 `opgate_amended_202701
 
 ## Headline adjudication
 
-**case_1_adv151_scale_shift_favored__case2_unproven_not_excluded**. The hot pre-Day-16 shift is quantitatively consistent with the intended ADV-151 clean-air mass-balance correction raising airborne exposure (directionally Case 1, downward theta), not with ADV-154, ADV-153, or the hull lock. ADV-100 explicitly pins the continuous HVAC residence kernel as intended, so no implementation bug is proven; exact kernel coupling remains a Case-2 uncertainty and the production theta bracket is unidentifiable without paired mechanistic evidence.
+**case_1_adv151_scale_shift_favored__case2_unproven_not_excluded**. The hot pre-Day-16 shift is directionally consistent with the intended ADV-151 clean-air mass-balance correction raising airborne exposure (Case 1, downward theta), not with ADV-154, ADV-153, or the hull lock. The first-order continuous-kernel static witness does not explain the full measured magnitude; ADV-100 explicitly pins that kernel as intended, so no implementation bug is proven, but exact kernel coupling remains a material Case-2 uncertainty and the production theta bracket is unidentifiable without paired mechanistic evidence.
 
 ### Saturation, Core, and ignition
 
@@ -40,6 +40,7 @@ Scope: read-only decomposition of the archived Regime 1.4 `opgate_amended_202701
 
 | day | R1.3 t1944 | R1.3 t2320 | R1.4 t2130 | R1.4 HVAC share |
 |---|---|---|---|---|
+| 0 | 1.35 | 1.41 | 1.22 | 0.273 |
 | 1 | 3.42 | 3.61 | 6.22 | 0.429 |
 | 2 | 4.04 | 4.35 | 4.67 | 0.381 |
 | 3 | 5.06 | 5.89 | 9.33 | 0.381 |
@@ -110,23 +111,24 @@ Scope: read-only decomposition of the archived Regime 1.4 `opgate_amended_202701
 | ADV-154 onset-relative viral-load indexing | 0.0000 | 0 | exact mechanistic exclusion: zero pre-Day-16 specimens and zero self-isolation in both regimes |
 | ADV-153 Puhach parameter parity | 0.0000 | 0 | exact cross-regime parity of arm/delivery/physical-emission controls and susceptibility scale per theta |
 | #1674 DP hull lock / crew water closets | not identifiable | direct sanitary edges 0 | direct HD sanitary transmission is exactly zero, but indirect spatial/mixing effects are not identifiable without paired hull ablation |
-| ADV-151 clean-air mass balance | not identifiable | implemented excess 1.0651 vs pulse-counterfactual excess 1.8047; measured excess 0.9541 | dominant remaining measured signature; exact causal fraction is not identifiable without paired ablation, and continuous-kernel agreement is model-internal consistency rather than independent proof |
+| ADV-151 clean-air mass balance | not identifiable | implemented excess 0.6773 vs pulse-counterfactual excess 1.0528; measured excess 0.9541 | dominant remaining measured signature; exact causal fraction is not identifiable without paired ablation, and the continuous-kernel static witness is directional rather than independent proof and does not explain the full measured magnitude |
 
 ### Hull and airflow static witnesses
 
-The clean/legacy ratio below is a branch-level counterfactual audit of the declared airflow inputs: `legacy` means `ach × duty` full-flow removal, while `ADV-151` means `ach × duty × (oa + (1-oa) × filter_efficiency)` clean-air removal. Dedicated exhaust branches remain terminal in both calculations.
+The clean/legacy ratio below is a non-cabin branch-level counterfactual audit of the declared airflow inputs using the archived filter efficiency `0.25`: `legacy` means `ach × duty` full-flow removal, while `ADV-151` means `ach × duty × (oa + (1-oa) × filter_efficiency)` clean-air removal. Dedicated exhaust branches remain terminal in both calculations.
 
-| input state | crew WCs | HVAC rooms | recirc./mixed rooms | median ADV-151/legacy rate | implemented continuous residence ratio | standing-mass residence ratio |
+| input state | crew WCs | HVAC rooms | recirc./mixed rooms | median ADV-151/legacy rate | unweighted non-cabin continuous median ratio | unweighted non-cabin standing median ratio |
 |---|---|---|---|---|---|---|
-| regime13_pre_hull_lock | 12 | 151 | 112 | 0.200 | 2.065 | 2.805 |
-| regime14_post_hull_lock | 24 | 155 | 112 | 0.200 | 2.065 | 2.805 |
+| regime13_pre_hull_lock | 12 | 151 | 112 | 0.400 | 1.660 | 2.032 |
+| regime14_post_hull_lock | 24 | 155 | 112 | 0.400 | 1.660 | 2.032 |
 
 - ADV-154 is mechanically excluded for pre-Day-16 growth because archived cells contain zero pre-Day-16 specimens and zero self-isolation.
 - ADV-153/Puhach observation controls are in exact cross-regime parity, so they cannot explain the pre-Day-16 move.
 - The DP hull lock changed crew water closets 12 -> 24, but both regimes have zero pre-Day-16 transmission-tree edges in HD sanitary zones.
 - The HVAC continuous=True residence kernel is not an accidental defect: ADV-100 regression tests and the parameter-provenance register explicitly pin it as the intended continuous-inflow approximation. The helper docstring's standing-HVAC-mass continuous=False wording conflicts with that design, but this is a documentation/semantics inconsistency, not proof of an implementation bug.
-- The implemented continuous kernel implies a median ADV-151 residence amplification of x2.065, close to the measured seed-window HVAC yield ratio x1.954; this is model-internal quantitative consistency, not independent causal proof.
-- The pulse/standing-mass counterfactual would imply a median amplification of x2.805; that sensitivity means exact kernel coupling remains a Case-2 uncertainty, but no archived evidence isolates it as the cause of the cross-regime growth difference.
+- The implemented continuous kernel implies an edge-weighted non-cabin ADV-151 residence amplification of x1.677, directionally consistent with but smaller than the measured seed-window HVAC yield ratio x1.954; the first-order static witness does not explain the full magnitude.
+- The pulse/standing-mass counterfactual would imply an edge-weighted non-cabin amplification of x2.053; that sensitivity means exact kernel coupling remains a Case-2 uncertainty, but no archived evidence isolates it as the cause of the cross-regime growth difference.
+- Cabin blocks carry 6.3% of founder HVAC edges; sensitivity endpoints x1.635–x1.668 for the continuous kernel do not change the qualitative magnitude comparison.
 - This favors Case 1 directionally: the ADV-151 mass-balance repair increased effective airborne infectiousness, so any clean operating window should move downward in theta. Case 2 remains unproven and unexcluded; exact causal fraction and production bracket require paired mechanistic evidence.
 
 ### Candidate-theta diagnostic (not production evidence)

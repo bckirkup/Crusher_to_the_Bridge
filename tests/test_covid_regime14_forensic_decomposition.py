@@ -31,7 +31,7 @@ def _artifact(block: str, seed: int, theta: int, prefix: str) -> dict:
         "acquisition_curve": {"total_by_day": {str(day): 2 if day < 10 else 0 for day in range(16)}},
         "transmission_tree": [
             {"epoch": 24, "dominant_pathway": f"{prefix}:x", "zone": "C1"},
-            {"epoch": 48, "dominant_pathway": "hvac_airborne", "zone": "C2"},
+            {"epoch": 48, "dominant_pathway": "hvac_airborne", "zone": "r"},
             {"epoch": 384, "dominant_pathway": "droplet", "zone": "C3"},
         ],
         "funnel_hosts": {},
@@ -95,10 +95,13 @@ def test_quantile_rows_accepts_single_pass_iterables() -> None:
 
 
 def test_route_normalization_and_pre_day16_contract() -> None:
-    row = fd.pre_day16_route_payload(_artifact("b", 1, 1, "droplet"))
-    assert row["counts"]["droplet"] == 1
+    payload = _artifact("b", 1, 1, "droplet")
+    payload["transmission_tree"].insert(0, {"epoch": 0, "dominant_pathway": "droplet", "zone": "C0"})
+    row = fd.pre_day16_route_payload(payload)
+    assert row["counts"]["droplet"] == 2
     assert row["counts"]["hvac_airborne"] == 1
-    assert row["total"] == 2
+    assert row["total"] == 3
+    assert row["day_route_counts"]["0"]["droplet"] == 1
     assert row["day_route_counts"]["1"]["droplet"] == 1
     assert row["day_route_counts"]["2"]["hvac_airborne"] == 1
     assert row["day_route_counts"]["15"]["hvac_airborne"] == 0
@@ -121,6 +124,44 @@ def test_branch_rates_clean_air_and_dedicated_exhaust() -> None:
     assert rates["a"]["adv151_clean_air_rate_ach"] == pytest.approx(0.6)
     assert rates["b"]["legacy_full_flow_rate_ach"] == 10.0
     assert rates["b"]["adv151_clean_air_rate_ach"] == 10.0
+
+
+def test_branch_rates_use_archived_filter_efficiency_default() -> None:
+    airflow = {
+        "hvac_duty": 0.5,
+        "oa_fraction": 0.2,
+        "hvac_zones": [{"id": "z", "rooms": ["r"], "ach": 6.0}],
+    }
+    rates = fd.branch_rates(airflow)
+    assert rates["r"]["filter_efficiency"] == pytest.approx(0.25)
+    assert rates["r"]["adv151_clean_air_rate_ach"] == pytest.approx(1.2)
+
+
+def test_edge_weighted_hvac_residence_envelope() -> None:
+    cohort = {
+        "pre_day16_routes": {
+            "pooled_hvac_zone_counts": {
+                "GrandPlaza": 3,
+                "OpenAirCinema": 1,
+                "PC_D9_P_M": 1,
+            }
+        }
+    }
+    out = fd.edge_weighted_hvac_residence_envelope(
+        cohort,
+        {"GrandPlaza": 2.0, "PC_D9_P_M": 1.5},
+        {"OpenAirCinema"},
+    )
+    assert out["non_cabin_exact_edge_weighted_mean"] == pytest.approx(1.75)
+    assert out["all_edges_if_cabin_hvac_only_mean"] == pytest.approx(1.7)
+    assert out["all_edges_if_cabin_unchanged_mean"] == pytest.approx(1.6)
+    assert out["cabin_edge_share"] == pytest.approx(0.2)
+
+
+def test_edge_weighted_hvac_residence_envelope_rejects_unjustified_unmapped_zone() -> None:
+    cohort = {"pre_day16_routes": {"pooled_hvac_zone_counts": {"UnmappedRoom": 1}}}
+    with pytest.raises(ValueError, match="UnmappedRoom"):
+        fd.edge_weighted_hvac_residence_envelope(cohort, {}, set())
 
 
 def test_static_input_pin_mismatch_is_reported(tmp_path: Path) -> None:
@@ -159,10 +200,36 @@ def test_seed_ring_per_founder_means_exclude_nonfounders() -> None:
                 "routes": {"hvac_airborne": 1, "droplet": 1},
             },
         },
+        {"founder": True, "seed_ring": {}},
     ]
     out = fd.summarize_seed_ring(rows)
     assert out["per_founder_mean_routes"]["hvac_airborne"] == 8.0
     assert out["per_input_cell_mean_routes"]["hvac_airborne"] == 4.5
+
+
+def test_unrounded_ratio_preserves_intermediate_precision() -> None:
+    assert fd.unrounded_ratio(1, 3) == pytest.approx(1.0 / 3.0)
+    assert fd.unrounded_ratio(None, 3) is None
+    assert fd.unrounded_ratio(1, 0) is None
+
+
+def test_tail_target_theta_uses_unrounded_exact_fraction() -> None:
+    low = 1.0 / 7.0
+    mid = 4.0 / 7.0
+    expected = 1944.0 + ((0.2 - low) / (mid - low)) * (2320.0 - 1944.0)
+    assert fd.tail_target_theta(low, mid) == pytest.approx(expected)
+    assert fd.tail_target_theta(low, low) is None
+
+
+def test_saturation_tail_probability_keeps_exact_internal_value() -> None:
+    rows = [
+        {"founder": True, "pre_day16_attack_rate": 0.3 if idx < 2 else 0.1}
+        for idx in range(7)
+    ]
+    rows.append({"founder": True, "pre_day16_attack_rate": None})
+    out = fd.sat_summary(rows)
+    assert out["founder_gt_025_prob_exact"] == pytest.approx(2.0 / 7.0)
+    assert out["founder_gt_025_prob"] == pytest.approx(round(2.0 / 7.0, 6))
 
 
 def test_t4_three_way_shares_mece() -> None:
@@ -269,10 +336,16 @@ def test_end_to_end_deterministic_and_verified(tmp_path: Path) -> None:
     assert witness["continuous_true_is_intentional_adv100_design"] is True
     assert witness["implementation_bug_proven"] is False
     assert report["adjudication"]["case_2_structural_pre_day16_growth_anomaly_supported"] is False
+    assert "adv151_implemented_continuous_residence_factor_ratio_edge_weighted_mean" in report["adjudication"]
+    assert "adv151_implemented_continuous_residence_factor_ratio_median" not in report["adjudication"]
+    assert "adv151_pulse_standing_mass_counterfactual_ratio_edge_weighted_mean" in report["adjudication"]
+    assert "adv151_pulse_standing_mass_counterfactual_ratio_median" not in report["adjudication"]
     theta_diag = report["adjudication"]["theta_candidate_diagnostic"]
     assert theta_diag["directional_case1_shift_supported"] is False
     assert theta_diag["directional_evidence"]["matched_theta_rows"] == 0
-    assert "Candidate-attribution accounting" in first_md.decode("utf-8")
+    md_text = first_md.decode("utf-8")
+    assert "Candidate-attribution accounting" in md_text
+    assert "| 0 |" in md_text
 
 
 def test_census_provenance_mismatch_fails_closed(tmp_path: Path) -> None:
