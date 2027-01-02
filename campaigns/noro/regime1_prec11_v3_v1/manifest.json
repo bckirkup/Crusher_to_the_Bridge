@@ -15,7 +15,7 @@
   "fixed_mechanism_arm": {
     "arm_id": "N1_hand_wash",
     "gi_specificity": 1.0,
-    "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1",
+    "cabin_occupancy_profile": "dp_pax_variable_locked_hull_crew_v1",
     "solo_minor_cabins_ceiling": 0,
     "hvac_airborne_multiplier_preserved": 0.2,
     "emesis_aerosol_multiplier_preserved": 0.2,

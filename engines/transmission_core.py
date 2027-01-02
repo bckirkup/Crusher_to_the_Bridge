@@ -6205,15 +6205,32 @@ class TransmissionCore:
             self.surface_pools.get(zone_name, 0.0) + mass
         )
         pools = self.surface_pools_by_pathogen.setdefault(pathogen_id, {})
-        pools[zone_name] = pools.get(zone_name, 0.0) + mass
+        new_pool_total = pools.get(zone_name, 0.0) + mass
+        pools[zone_name] = new_pool_total
         cleanable = self.surface_pools_cleanable_by_pathogen.setdefault(
             pathogen_id, {},
         )
-        cleanable[zone_name] = cleanable.get(zone_name, 0.0) + mass * coverage
         ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
             pathogen_id, {},
         )
-        ob_extra[zone_name] = ob_extra.get(zone_name, 0.0) + mass * outbreak_extra_frac
+        if coverage >= 1.0 - 1e-12:
+            cleanable[zone_name] = new_pool_total
+            ob_extra[zone_name] = 0.0
+        elif outbreak_nom >= 1.0 - 1e-12:
+            cleanable[zone_name] = min(
+                new_pool_total,
+                cleanable.get(zone_name, 0.0) + mass * coverage,
+            )
+            ob_extra[zone_name] = max(0.0, new_pool_total - cleanable[zone_name])
+        else:
+            cleanable[zone_name] = min(
+                new_pool_total,
+                cleanable.get(zone_name, 0.0) + mass * coverage,
+            )
+            ob_extra[zone_name] = min(
+                max(0.0, new_pool_total - cleanable[zone_name]),
+                ob_extra.get(zone_name, 0.0) + mass * outbreak_extra_frac,
+            )
         self._routine_cleaning_accumulators.setdefault(zone_name, 0.0)
         if self._per_surface is None:
             return
@@ -6268,33 +6285,25 @@ class TransmissionCore:
         )
         if deposited <= 0.0:
             return 0.0
-        cleanable_inc = sum(
-            float(m) * inv.coverage[c]
-            for c, m in class_masses.items()
-            if math.isfinite(float(m))
-            and float(m) > 0.0
-            and inv.counts.get(c, 0.0) > 0.0
-        )
-        ob_extra_inc = sum(
-            float(m) * max(0.0, outbreak_nom - inv.coverage[c])
-            for c, m in class_masses.items()
-            if math.isfinite(float(m))
-            and float(m) > 0.0
-            and inv.counts.get(c, 0.0) > 0.0
-        )
         self.surface_pools[zone_name] = (
             self.surface_pools.get(zone_name, 0.0) + deposited
         )
         pools = self.surface_pools_by_pathogen.setdefault(pathogen_id, {})
-        pools[zone_name] = pools.get(zone_name, 0.0) + deposited
+        pools[zone_name] = self._per_surface.total(zone_name, pathogen_id)
         cleanable = self.surface_pools_cleanable_by_pathogen.setdefault(
             pathogen_id, {},
         )
-        cleanable[zone_name] = cleanable.get(zone_name, 0.0) + cleanable_inc
+        cleanable[zone_name] = min(
+            pools[zone_name],
+            self._per_surface.cleanable_total(zone_name, pathogen_id),
+        )
         ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
             pathogen_id, {},
         )
-        ob_extra[zone_name] = ob_extra.get(zone_name, 0.0) + ob_extra_inc
+        ob_extra[zone_name] = min(
+            max(0.0, pools[zone_name] - cleanable[zone_name]),
+            self._per_surface.outbreak_extra_total(zone_name, pathogen_id),
+        )
         self._routine_cleaning_accumulators.setdefault(zone_name, 0.0)
         return deposited
 
@@ -6323,23 +6332,31 @@ class TransmissionCore:
         cleanable = self.surface_pools_cleanable_by_pathogen.setdefault(
             pathogen_id, {},
         )
-        cleanable[zone_name] = min(
-            remaining,
-            max(0.0, float(cleanable.get(zone_name, 0.0))) * factor,
-        )
         ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
             pathogen_id, {},
         )
-        rem_after_clean = max(0.0, remaining - cleanable[zone_name])
-        ob_extra[zone_name] = min(
-            rem_after_clean,
-            max(0.0, float(ob_extra.get(zone_name, 0.0))) * factor,
+        old_clean = min(previous, max(0.0, float(cleanable.get(zone_name, 0.0))))
+        old_extra = min(
+            max(0.0, previous - old_clean),
+            max(0.0, float(ob_extra.get(zone_name, 0.0))),
         )
+        zero_refuge = (previous - old_clean - old_extra) <= 0.0
+        if old_clean >= previous and previous > 0.0:
+            cleanable[zone_name] = remaining
+            ob_extra[zone_name] = 0.0
+        else:
+            cleanable[zone_name] = min(remaining, old_clean * factor)
+            rem_after_clean = max(0.0, remaining - cleanable[zone_name])
+            ob_extra[zone_name] = (
+                rem_after_clean
+                if zero_refuge and old_extra > 0.0
+                else min(rem_after_clean, old_extra * factor)
+            )
         if self._per_surface is not None:
             self._per_surface.scale(zone_name, pathogen_id, factor)
 
     def _routine_cleaning_event(self, zone_name: str) -> None:
-        """Apply one routine pass to the cleanable compartment in a zone."""
+        """Apply one routine pass to the cleanable compartment in a zone (ADV-161)."""
         multiplier = 10.0 ** -max(
             0.0, float(self.routine_cleaning_log10_reduction),
         )
@@ -6363,17 +6380,26 @@ class TransmissionCore:
                 old_cleanable = min(
                     total, max(0.0, float(cleanable.get(zone_name, 0.0))),
                 )
+                old_uncleaned = max(0.0, total - old_cleanable)
                 old_extra = min(
-                    total - old_cleanable,
+                    old_uncleaned,
                     max(0.0, float(ob_extra.get(zone_name, 0.0))),
                 )
-                retention = 1.0 - (old_cleanable / total) * (1.0 - multiplier)
-                self._scale_surface_mass(pathogen_id, zone_name, retention)
-                new_total = max(0.0, float(pools.get(zone_name, 0.0)))
-                cleanable[zone_name] = min(new_total, old_cleanable * multiplier)
-                ob_extra[zone_name] = min(
-                    max(0.0, new_total - cleanable[zone_name]),
-                    old_extra,
+                zero_refuge = (old_uncleaned - old_extra) <= 0.0
+                new_cleanable = old_cleanable * multiplier
+                new_total = floor_surface_residue(new_cleanable + old_uncleaned)
+                retention = new_total / total
+                pools[zone_name] = new_total
+                aggregate = max(0.0, float(self.surface_pools.get(zone_name, 0.0)))
+                self.surface_pools[zone_name] = max(
+                    0.0, aggregate - total + new_total,
+                )
+                cleanable[zone_name] = min(new_total, new_cleanable)
+                rem = max(0.0, new_total - cleanable[zone_name])
+                ob_extra[zone_name] = (
+                    rem
+                    if zero_refuge and old_extra > 0.0
+                    else min(rem, old_extra)
                 )
                 self._decay_provenance_reservoir(
                     retention,
@@ -6387,7 +6413,11 @@ class TransmissionCore:
             self.emesis_patch_pools_by_pathogen.items()
         ):
             coverage = self._routine_cleaning_schedule(zone_name)[0]
-            retention = 1.0 - coverage * (1.0 - multiplier)
+            retention = (
+                multiplier
+                if coverage >= 1.0 - 1e-12
+                else 1.0 - coverage * (1.0 - multiplier)
+            )
             patches = patches_by_unit.get(zone_name)
             if not patches:
                 continue
@@ -6450,14 +6480,16 @@ class TransmissionCore:
         cleanable = self.surface_pools_cleanable_by_pathogen.setdefault(
             pathogen_id, {},
         )
-        cleanable[zone_name] = self._per_surface.cleanable_total(
-            zone_name, pathogen_id,
+        cleanable[zone_name] = min(
+            new_total,
+            self._per_surface.cleanable_total(zone_name, pathogen_id),
         )
         ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
             pathogen_id, {},
         )
-        ob_extra[zone_name] = self._per_surface.outbreak_extra_total(
-            zone_name, pathogen_id,
+        ob_extra[zone_name] = min(
+            max(0.0, new_total - cleanable[zone_name]),
+            self._per_surface.outbreak_extra_total(zone_name, pathogen_id),
         )
         self._decay_provenance_reservoir(
             retention,
@@ -6558,7 +6590,7 @@ class TransmissionCore:
         extra_factor: float,
         refuge_factor: float = 1.0,
     ) -> None:
-        """Pooled 3-compartment outbreak pass conserving uncleaned refuge (ADV-148)."""
+        """Pooled 3-compartment outbreak pass conserving uncleaned refuge (ADV-148 / ADV-161)."""
         for pathogen_id, pools in self.surface_pools_by_pathogen.items():
             value = pools.get(zone_name)
             total = max(0.0, float(value)) if value is not None else 0.0
@@ -6574,20 +6606,24 @@ class TransmissionCore:
                 total, max(0.0, float(cleanable.get(zone_name, 0.0))),
             )
             old_extra = min(
-                total - old_cleanable,
+                max(0.0, total - old_cleanable),
                 max(0.0, float(ob_extra.get(zone_name, 0.0))),
             )
             old_refuge = max(0.0, total - old_cleanable - old_extra)
             new_cleanable = old_cleanable * cleanable_factor
             new_extra = old_extra * extra_factor
             new_refuge = old_refuge * refuge_factor
-            retention = (new_cleanable + new_extra + new_refuge) / total
-            self._scale_surface_mass(pathogen_id, zone_name, retention)
-            new_total = max(0.0, float(pools.get(zone_name, 0.0)))
+            new_total = floor_surface_residue(new_cleanable + new_extra + new_refuge)
+            retention = new_total / total
+            pools[zone_name] = new_total
+            aggregate = max(0.0, float(self.surface_pools.get(zone_name, 0.0)))
+            self.surface_pools[zone_name] = max(
+                0.0, aggregate - total + new_total,
+            )
             cleanable[zone_name] = min(new_total, new_cleanable)
-            ob_extra[zone_name] = min(
-                max(0.0, new_total - cleanable[zone_name]),
-                new_extra,
+            rem = max(0.0, new_total - cleanable[zone_name])
+            ob_extra[zone_name] = (
+                rem if new_refuge <= 0.0 else min(rem, new_extra)
             )
             self._decay_provenance_reservoir(
                 retention,
@@ -6736,21 +6772,25 @@ class TransmissionCore:
         coverage: float,
         kill_multiplier: float,
     ) -> tuple[float, float, float]:
-        """Return ``(cleanable_f, outbreak_extra_f, refuge_f)`` for 3-compartment mass balance."""
+        """Return ``(cleanable_f, outbreak_extra_f, refuge_f)`` for 3-compartment mass balance (ADV-161)."""
         c_r = cls._bounded_fraction(routine_coverage)
         c_hi = max(c_r, cls._bounded_fraction(nominal_outbreak_coverage))
         cov = cls._bounded_fraction(coverage)
         k = cls._bounded_fraction(kill_multiplier)
+        if cov >= 1.0 - 1e-12:
+            return k, k, k
         p_r = min(cov, c_r) / c_r if c_r > 0.0 else 0.0
         w_o = c_hi - c_r
         p_o = max(0.0, min(cov, c_hi) - c_r) / w_o if w_o > 0.0 else 0.0
         w_u = 1.0 - c_hi
-        p_u = max(0.0, cov - c_hi) / w_u if w_u > 0.0 else 0.0
-        return (
-            cls._bounded_fraction(1.0 - p_r * (1.0 - k)),
-            cls._bounded_fraction(1.0 - p_o * (1.0 - k)),
-            cls._bounded_fraction(1.0 - p_u * (1.0 - k)),
-        )
+        if w_u <= 1e-12:
+            p_u = 1.0 if cov >= c_hi - 1e-12 else 0.0
+        else:
+            p_u = max(0.0, cov - c_hi) / w_u
+        clean_f = k if (c_r > 0.0 and cov >= c_r - 1e-12) else cls._bounded_fraction(1.0 - p_r * (1.0 - k))
+        extra_f = k if (w_o > 0.0 and cov >= c_hi - 1e-12) else cls._bounded_fraction(1.0 - p_o * (1.0 - k))
+        refuge_f = k if p_u >= 1.0 - 1e-12 else cls._bounded_fraction(1.0 - p_u * (1.0 - k))
+        return clean_f, extra_f, refuge_f
 
     @classmethod
     def _nested_disinfection_factors(
@@ -12913,51 +12953,72 @@ class TransmissionCore:
         pathogen_id: str,
         skey: str,
     ) -> tuple[float, float, float]:
-        """Return ``(routine_cleanable, outbreak_extra, uncleaned_refuge)`` masses."""
+        """Return ``(routine_cleanable, outbreak_extra, uncleaned_refuge)`` masses (ADV-161)."""
+        unit_name = skey.split(self._FLOW_CLASS_SEP, 1)[0]
         if self._per_surface is not None and self._FLOW_CLASS_SEP in skey:
-            unit_name, item_class = skey.split(self._FLOW_CLASS_SEP, 1)
+            _, item_class = skey.split(self._FLOW_CLASS_SEP, 1)
             key = (unit_name, pathogen_id, item_class)
             m_tot = max(0.0, float(self._per_surface.mass.get(key, 0.0)))
             m_r = min(m_tot, max(0.0, float(self._per_surface.cleanable.get(key, 0.0))))
             m_o = min(
-                m_tot - m_r,
+                max(0.0, m_tot - m_r),
                 max(0.0, float(self._per_surface.outbreak_extra.get(key, 0.0))),
             )
-            return m_r, m_o, max(0.0, m_tot - m_r - m_o)
-        if self._per_surface is not None:
+            inv = self._per_surface.inventory(unit_name)
+            c_r = (
+                inv.coverage.get(item_class, inv.mean_coverage)
+                if inv is not None
+                else self._routine_cleaning_schedule(unit_name)[0]
+            )
+        elif self._per_surface is not None:
             m_tot = max(0.0, float(self._per_surface.total(skey, pathogen_id)))
             m_r = min(m_tot, max(0.0, float(self._per_surface.cleanable_total(skey, pathogen_id))))
             m_o = min(
-                m_tot - m_r,
+                max(0.0, m_tot - m_r),
                 max(0.0, float(self._per_surface.outbreak_extra_total(skey, pathogen_id))),
             )
-            return m_r, m_o, max(0.0, m_tot - m_r - m_o)
-        m_tot = max(
-            0.0,
-            float(self.surface_pools_by_pathogen.get(pathogen_id, {}).get(skey, 0.0)),
-        )
-        m_r = min(
-            m_tot,
-            max(
+            inv = self._per_surface.inventory(unit_name)
+            c_r = (
+                min(inv.coverage.values())
+                if inv is not None and inv.coverage
+                else self._routine_cleaning_schedule(unit_name)[0]
+            )
+        else:
+            m_tot = max(
                 0.0,
-                float(
-                    self.surface_pools_cleanable_by_pathogen.get(
-                        pathogen_id, {},
-                    ).get(skey, 0.0),
+                float(self.surface_pools_by_pathogen.get(pathogen_id, {}).get(skey, 0.0)),
+            )
+            m_r = min(
+                m_tot,
+                max(
+                    0.0,
+                    float(
+                        self.surface_pools_cleanable_by_pathogen.get(
+                            pathogen_id, {},
+                        ).get(skey, 0.0),
+                    ),
                 ),
-            ),
-        )
-        m_o = min(
-            m_tot - m_r,
-            max(
-                0.0,
-                float(
-                    self.surface_pools_outbreak_extra_by_pathogen.get(
-                        pathogen_id, {},
-                    ).get(skey, 0.0),
+            )
+            m_o = min(
+                max(0.0, m_tot - m_r),
+                max(
+                    0.0,
+                    float(
+                        self.surface_pools_outbreak_extra_by_pathogen.get(
+                            pathogen_id, {},
+                        ).get(skey, 0.0),
+                    ),
                 ),
-            ),
-        )
+            )
+            c_r = self._routine_cleaning_schedule(unit_name)[0]
+        c_hi = max(c_r, self._outbreak_cleaning_nominal_coverage(unit_name))
+        if (
+            self.diagnostic_ablations.non_operating_unity_disinfection_zero_refuge
+            or c_r >= 1.0 - 1e-12
+        ):
+            return m_tot, 0.0, 0.0
+        if c_hi >= 1.0 - 1e-12:
+            return m_r, max(0.0, m_tot - m_r), 0.0
         return m_r, m_o, max(0.0, m_tot - m_r - m_o)
 
     def _surface_unit_compartment_shares(
@@ -19078,6 +19139,8 @@ class TransmissionCore:
             )
             c_r = self._routine_cleaning_schedule(unit_name)[0]
             c_hi = max(c_r, self._outbreak_cleaning_nominal_coverage(unit_name))
+        if cov_o >= 1.0 - 1e-12:
+            return m_total
         if cov_o <= c_r:
             return m_r * (cov_o / c_r) if c_r > 0.0 else 0.0
         if cov_o <= c_hi:
@@ -19102,7 +19165,7 @@ class TransmissionCore:
         dict[str, float],
         dict[str, tuple[str, str]],
     ]:
-        """Split active-outbreak surface nodes into cleanable + refuge ODE nodes (ADV-148)."""
+        """Split active-outbreak surface nodes into cleanable + refuge ODE nodes (ADV-148 / ADV-161)."""
         if self._outbreak_disinfection_in_force is None or not surface_units:
             return surface_units, surface0, surface_deposit, surface_pickup, {}, {}
         ode_units: list[str] = []
@@ -19120,14 +19183,19 @@ class TransmissionCore:
             ckey = f"{skey}{self._FLOW_CLEAN_SUFFIX}"
             rkey = f"{skey}{self._FLOW_REFUGE_SUFFIX}"
             split_keys[skey] = (ckey, rkey)
-            cov_by_skey[skey] = cov_o
+            unity_cov = cov_o >= 1.0 - 1e-12
+            cov_by_skey[skey] = 1.0 if unity_cov else cov_o
             m_tot = max(0.0, float(surface0.get(skey, 0.0)))
-            m_clean = min(m_tot, self._initial_clean_subpool_mass(pathogen_id, skey, m_tot, cov_o))
+            m_clean = (
+                m_tot
+                if unity_cov
+                else min(m_tot, self._initial_clean_subpool_mass(pathogen_id, skey, m_tot, cov_o))
+            )
             ode_units.extend((ckey, rkey))
             ode_surface0[ckey] = m_clean
-            ode_surface0[rkey] = max(0.0, m_tot - m_clean)
+            ode_surface0[rkey] = 0.0 if unity_cov else max(0.0, m_tot - m_clean)
             ode_removal[ckey] = k_clean
-            ode_removal[rkey] = 0.0
+            ode_removal[rkey] = k_clean if unity_cov else 0.0
         if not split_keys:
             return surface_units, surface0, surface_deposit, surface_pickup, {}, {}
         ode_deposit = self._split_flow_rates(surface_deposit, split_keys, cov_by_skey, is_deposit=True)
@@ -19149,8 +19217,12 @@ class TransmissionCore:
                 out[(aid, skey)] = rate
             elif is_deposit:
                 cov_o = cov_by_skey[skey]
-                out[(aid, pair[0])] = rate * cov_o
-                out[(aid, pair[1])] = rate * (1.0 - cov_o)
+                if cov_o >= 1.0 - 1e-12:
+                    out[(aid, pair[0])] = rate
+                    out[(aid, pair[1])] = 0.0
+                else:
+                    out[(aid, pair[0])] = rate * cov_o
+                    out[(aid, pair[1])] = rate * (1.0 - cov_o)
             else:
                 out[(aid, pair[0])] = rate
                 out[(aid, pair[1])] = rate
@@ -19827,19 +19899,27 @@ class TransmissionCore:
     ) -> None:
         pools = self.surface_pools_by_pathogen.setdefault(pathogen_id, {})
         actual_end = max(0.0, float(pools.get(unit_name, 0.0)))
-        clean_tot = min(actual_end, max(0.0, float(clean_end_mass)))
         c_r = self._routine_cleaning_schedule(unit_name)[0]
         c_extra = max(0.0, self._outbreak_cleaning_nominal_coverage(unit_name) - c_r)
         denom = c_r + c_extra
+        clean_tot = (
+            actual_end
+            if denom >= 1.0 - 1e-12
+            else min(actual_end, max(0.0, float(clean_end_mass)))
+        )
         cleanable = self.surface_pools_cleanable_by_pathogen.setdefault(
             pathogen_id, {},
         )
         ob_extra = self.surface_pools_outbreak_extra_by_pathogen.setdefault(
             pathogen_id, {},
         )
-        if denom > 0.0:
-            cleanable[unit_name] = clean_tot * (c_r / denom)
-            ob_extra[unit_name] = clean_tot * (c_extra / denom)
+        if c_r >= 1.0 - 1e-12:
+            cleanable[unit_name] = actual_end
+            ob_extra[unit_name] = 0.0
+        elif denom > 0.0:
+            c_part = min(clean_tot, clean_tot * (c_r / denom))
+            cleanable[unit_name] = c_part
+            ob_extra[unit_name] = max(0.0, clean_tot - c_part)
         else:
             cleanable[unit_name] = 0.0
             ob_extra[unit_name] = 0.0

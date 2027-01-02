@@ -27,7 +27,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from picard_framework.analysis.cabin_occupancy_wiring import EMPIRICAL_DP_VARIABLE_PROFILE
+from picard_framework.analysis.cabin_occupancy_wiring import (
+    EMPIRICAL_DP_PAX_LOCKED_CREW_PROFILE,
+)
 from simulation_utils.platform_complement import declared_complement
 
 CAMPAIGN_ID = "noro_regime1_prec11_v3_v1"
@@ -41,7 +43,7 @@ BASELINE_ARM_ID = "N1_hand_wash"
 RETIRED_ARM_IDS: tuple[str, ...] = ("N3_rot0",)
 EXPECTED_HVAC_AIRBORNE_MULTIPLIER = 0.2
 EXPECTED_EMESIS_AEROSOL_MULTIPLIER = 0.2
-CABIN_OCCUPANCY_PROFILE = EMPIRICAL_DP_VARIABLE_PROFILE
+CABIN_OCCUPANCY_PROFILE = EMPIRICAL_DP_PAX_LOCKED_CREW_PROFILE
 EMESIS_AEROSOL_CONTRACT = "telemetry_only_per_adv149"
 
 ARMS: tuple[dict[str, Any], ...] = (
@@ -50,7 +52,7 @@ ARMS: tuple[dict[str, Any], ...] = (
         "group": "N1",
         "label": (
             "Promoted Wave 1 baseline (N1_hand_wash, dwell_weighted, rot=0.3, "
-            "k=3, gi_spec=1.0, PR #1629 dp_mean_matched_rank_stratified_v1)"
+            "k=3, gi_spec=1.0, PR #1629 pax variable + ADV-165 locked hull crew berthing)"
         ),
         "sanitary_visit_mode": "dwell_weighted",
         "dining_rotation_probability": 0.3,

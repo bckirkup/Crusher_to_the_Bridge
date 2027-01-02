@@ -321,7 +321,7 @@ def _make_synthetic_cell_payload(
         "common_source_mode": str(cell["common_source_mode"]),
         "hvac_airborne_multiplier": 0.2,
         "emesis_aerosol_multiplier": 0.2,
-        "cabin_occupancy_profile": "dp_mean_matched_rank_stratified_v1",
+        "cabin_occupancy_profile": str(design.CABIN_OCCUPANCY_PROFILE),
         "variable_occupancy_declared": True,
     }
 

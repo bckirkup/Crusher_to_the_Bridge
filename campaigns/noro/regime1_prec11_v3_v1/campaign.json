@@ -407,7 +407,7 @@
     ],
     "variable_occupancy_wiring": {
       "enabled": true,
-      "profile": "dp_mean_matched_rank_stratified_v1",
+      "profile": "dp_pax_variable_locked_hull_crew_v1",
       "solo_minor_cabins_ceiling": 0,
       "pr_reference": "PR #1629"
     },
