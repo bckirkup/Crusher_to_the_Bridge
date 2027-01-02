@@ -1019,13 +1019,18 @@ def _validate_passenger_fraction_override(
     agent_classes: list[dict[str, Any]] | None,
     nominal: tuple[int, int] | None,
     uses_nominal: bool,
+    allocated_passenger_share: float | None = None,
 ) -> None:
     """Fail-fast reject dead ship_graph.agent_roles.passenger_fraction overrides (ADV-038)."""
     roles_cfg = (cfg.get("ship_graph") or {}).get("agent_roles") or {}
     if "passenger_fraction" not in roles_cfg:
         return
     pf = float(passenger_frac)
-    class_share = _agent_classes_passenger_share(agent_classes)
+    class_share = (
+        allocated_passenger_share
+        if allocated_passenger_share is not None
+        else _agent_classes_passenger_share(agent_classes)
+    )
     is_shipped_baseline = abs(pf - 0.70) <= 1e-4
     if uses_nominal and nominal is not None:
         nom_share = nominal[0] / max(nominal[0] + nominal[1], 1)
@@ -1125,8 +1130,17 @@ def _resolve_nominal_role_allocation(
     )
     manifest_resolution = _crew_manifest_resolution(cfg, num_agents, agent_classes)
     if manifest_resolution is not None:
+        allocated_total = manifest_resolution[0] + manifest_resolution[1]
+        allocated_share = (
+            manifest_resolution[0] / allocated_total if allocated_total > 0 else None
+        )
         _validate_passenger_fraction_override(
-            cfg, passenger_frac, manifest_resolution[2], nominal, uses_nominal,
+            cfg,
+            passenger_frac,
+            manifest_resolution[2],
+            nominal,
+            uses_nominal,
+            allocated_share,
         )
         return manifest_resolution
 
