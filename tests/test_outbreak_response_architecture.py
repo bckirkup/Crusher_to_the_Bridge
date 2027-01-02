@@ -138,7 +138,12 @@ def test_hourly_reporting_drives_autonomous_escalation() -> None:
     # seed_seq.spawn(1) onto keyed spawn_key=(0xB0AD,), shifting sibling spawn
     # indices on boarding-enabled runs: seed 2 now escalates without clinical
     # confirmation inside 96 h, while seed 6 escalates at 23 h (5 TP, 1 confirmed).
-    spec.random_seed = 6
+    # Cycle 11 ADV-164 (susceptibility-weighted explicit_seeds selection on
+    # non-uniform FUT2 norwalk_gi pools) shifted the explicit-seed draw: seed 6
+    # now escalates at 23 h (3 TP) without clinical confirmation inside 96 h,
+    # while seed 3 escalates at 52 h (1 TP, 1 confirmed) and seed 4 at 92 h
+    # (2 TP, 1 confirmed).
+    spec.random_seed = 3
     sim = ShipSimulation(spec, display=False, repo_root=REPO_ROOT)
     sim.initialize()
 

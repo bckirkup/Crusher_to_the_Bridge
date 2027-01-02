@@ -610,6 +610,39 @@ class PerSurfaceFomiteState:
             return dict.fromkeys(counts, 0.0)
         return {c: counts[c] * area_each[c] / total_area for c in counts}
 
+    _UNITY_COVERAGE_TOL: float = 1e-12
+
+    @classmethod
+    def _allocate_deposited_compartments(
+        cls,
+        new_mass: float,
+        old_cleanable: float,
+        old_extra: float,
+        added: float,
+        c_r: float,
+        outbreak_coverage: float | None,
+    ) -> tuple[float, float]:
+        """Update (cleanable, outbreak_extra) without float64 refuge drift at unity (ADV-161)."""
+        c_r_b = min(1.0, max(0.0, float(c_r)))
+        c_hi = (
+            max(c_r_b, min(1.0, max(0.0, float(outbreak_coverage))))
+            if outbreak_coverage is not None
+            else c_r_b
+        )
+        if c_r_b >= 1.0 - cls._UNITY_COVERAGE_TOL:
+            return new_mass, 0.0
+        new_cleanable = min(new_mass, max(0.0, old_cleanable) + added * c_r_b)
+        if c_hi >= 1.0 - cls._UNITY_COVERAGE_TOL:
+            return new_cleanable, max(0.0, new_mass - new_cleanable)
+        c_extra = max(0.0, c_hi - c_r_b)
+        rem = max(0.0, new_mass - new_cleanable)
+        new_extra = (
+            min(rem, max(0.0, old_extra) + added * c_extra)
+            if c_extra > 0.0
+            else min(rem, max(0.0, old_extra))
+        )
+        return new_cleanable, new_extra
+
     def deposit(
         self,
         unit_key: str,
@@ -624,14 +657,19 @@ class PerSurfaceFomiteState:
             self._track_key(key)
             added = mass * share
             c_r = inv.coverage[item_class]
-            self.mass[key] = self.mass.get(key, 0.0) + added
-            self.cleanable[key] = self.cleanable.get(key, 0.0) + added * c_r
-            if outbreak_coverage is not None:
-                c_extra = max(0.0, min(1.0, float(outbreak_coverage)) - c_r)
-                if c_extra > 0.0:
-                    self.outbreak_extra[key] = (
-                        self.outbreak_extra.get(key, 0.0) + added * c_extra
-                    )
+            new_mass = self.mass.get(key, 0.0) + added
+            self.mass[key] = new_mass
+            new_clean, new_extra = self._allocate_deposited_compartments(
+                new_mass,
+                self.cleanable.get(key, 0.0),
+                self.outbreak_extra.get(key, 0.0),
+                added,
+                c_r,
+                outbreak_coverage,
+            )
+            self.cleanable[key] = new_clean
+            if new_extra > 0.0 or key in self.outbreak_extra:
+                self.outbreak_extra[key] = new_extra
 
     def deposit_to_classes(
         self,
@@ -661,30 +699,56 @@ class PerSurfaceFomiteState:
             key = (unit_key, pathogen_id, item_class)
             self._track_key(key)
             c_r = inv.coverage[item_class]
-            self.mass[key] = self.mass.get(key, 0.0) + amount
-            self.cleanable[key] = self.cleanable.get(key, 0.0) + amount * c_r
-            if outbreak_coverage is not None:
-                c_extra = max(0.0, min(1.0, float(outbreak_coverage)) - c_r)
-                if c_extra > 0.0:
-                    self.outbreak_extra[key] = (
-                        self.outbreak_extra.get(key, 0.0) + amount * c_extra
-                    )
+            new_mass = self.mass.get(key, 0.0) + amount
+            self.mass[key] = new_mass
+            new_clean, new_extra = self._allocate_deposited_compartments(
+                new_mass,
+                self.cleanable.get(key, 0.0),
+                self.outbreak_extra.get(key, 0.0),
+                amount,
+                c_r,
+                outbreak_coverage,
+            )
+            self.cleanable[key] = new_clean
+            if new_extra > 0.0 or key in self.outbreak_extra:
+                self.outbreak_extra[key] = new_extra
             deposited += amount
         return deposited
+
+    def _scale_key_compartments(
+        self,
+        key: tuple[Any, ...],
+        old_mass: float,
+        new_mass: float,
+        factor: float,
+    ) -> None:
+        """Scale (cleanable, outbreak_extra) preserving exact zero-refuge invariants."""
+        old_clean = min(old_mass, max(0.0, self.cleanable.get(key, 0.0)))
+        old_extra = min(
+            max(0.0, old_mass - old_clean),
+            max(0.0, self.outbreak_extra.get(key, 0.0)),
+        )
+        zero_refuge = (old_mass - old_clean - old_extra) <= 0.0
+        self.mass[key] = new_mass
+        if old_clean >= old_mass and old_mass > 0.0:
+            self.cleanable[key] = new_mass
+            if key in self.outbreak_extra:
+                self.outbreak_extra[key] = 0.0
+            return
+        new_clean = min(new_mass, old_clean * factor)
+        self.cleanable[key] = new_clean
+        rem = max(0.0, new_mass - new_clean)
+        if zero_refuge and old_extra > 0.0:
+            self.outbreak_extra[key] = rem
+        elif old_extra > 0.0 or key in self.outbreak_extra:
+            self.outbreak_extra[key] = min(rem, old_extra * factor)
 
     def scale(self, unit_key: str, pathogen_id: str, factor: float) -> None:
         """Apply one uniform retention to every class of (unit, pathogen)."""
         for key in self._keys(unit_key, pathogen_id):
-            self.mass[key] *= factor
-            self.cleanable[key] = min(
-                self.mass[key],
-                self.cleanable.get(key, 0.0) * factor,
-            )
-            rem = max(0.0, self.mass[key] - self.cleanable[key])
-            self.outbreak_extra[key] = min(
-                rem,
-                self.outbreak_extra.get(key, 0.0) * factor,
-            )
+            old_mass = max(0.0, self.mass.get(key, 0.0))
+            new_mass = old_mass * factor
+            self._scale_key_compartments(key, old_mass, new_mass, factor)
         self._floor_unit(unit_key, pathogen_id)
 
     def pickup_requests(
@@ -731,19 +795,10 @@ class PerSurfaceFomiteState:
         for item_class, delivered in delivered_by_class.items():
             key = (unit_key, pathogen_id, item_class)
             self._track_key(key)
-            old_mass = self.mass.get(key, 0.0)
+            old_mass = max(0.0, self.mass.get(key, 0.0))
             new_mass = max(0.0, old_mass - delivered)
             frac = new_mass / old_mass if old_mass > 0.0 else 0.0
-            self.mass[key] = new_mass
-            self.cleanable[key] = min(
-                new_mass,
-                self.cleanable.get(key, 0.0) * frac,
-            )
-            rem = max(0.0, new_mass - self.cleanable[key])
-            self.outbreak_extra[key] = min(
-                rem,
-                self.outbreak_extra.get(key, 0.0) * frac,
-            )
+            self._scale_key_compartments(key, old_mass, new_mass, frac)
         self._floor_unit(unit_key, pathogen_id)
 
     def routine_clean(
@@ -752,20 +807,27 @@ class PerSurfaceFomiteState:
         pathogen_id: str,
         multiplier: float,
     ) -> float:
-        """Apply one routine pass per class; return the total retention."""
+        """Apply one routine pass per class; return the total retention (ADV-161)."""
         old_total = self.total(unit_key, pathogen_id)
         if old_total <= 0.0:
             return 1.0
-        new_total = 0.0
         for key in self._keys(unit_key, pathogen_id):
             mass_c = self.mass.get(key, 0.0)
             if mass_c <= 0.0:
                 continue
-            old_cleanable = min(mass_c, self.cleanable.get(key, 0.0))
-            retention = 1.0 - (old_cleanable / mass_c) * (1.0 - multiplier)
-            self.mass[key] = mass_c * retention
-            self.cleanable[key] = old_cleanable * multiplier
-            new_total += self.mass[key]
+            old_cleanable = min(mass_c, max(0.0, self.cleanable.get(key, 0.0)))
+            old_uncleaned = max(0.0, mass_c - old_cleanable)
+            new_cleanable = old_cleanable * multiplier
+            new_mass = new_cleanable + old_uncleaned
+            self.mass[key] = new_mass
+            self.cleanable[key] = min(new_mass, new_cleanable)
+            if key in self.outbreak_extra:
+                rem = max(0.0, new_mass - self.cleanable[key])
+                old_extra = min(old_uncleaned, max(0.0, self.outbreak_extra.get(key, 0.0)))
+                self.outbreak_extra[key] = (
+                    rem if (old_uncleaned - old_extra) <= 0.0 and old_extra > 0.0
+                    else min(rem, old_extra)
+                )
         self._floor_unit(unit_key, pathogen_id)
         new_total = self.total(unit_key, pathogen_id)
         return new_total / old_total
@@ -778,7 +840,7 @@ class PerSurfaceFomiteState:
         missed_factor: float,
         refuge_factor: float | None = None,
     ) -> float:
-        """One outbreak pass per class; return the total retention (ADV-148)."""
+        """One outbreak pass per class; return the total retention (ADV-148 / ADV-161)."""
         old_total = self.total(unit_key, pathogen_id)
         if old_total <= 0.0:
             return 1.0
@@ -786,26 +848,29 @@ class PerSurfaceFomiteState:
             mass_c = self.mass.get(key, 0.0)
             if mass_c <= 0.0:
                 continue
-            old_cleanable = min(mass_c, self.cleanable.get(key, 0.0))
+            old_cleanable = min(mass_c, max(0.0, self.cleanable.get(key, 0.0)))
             if refuge_factor is None:
-                old_missed = mass_c - old_cleanable
-                self.mass[key] = (
-                    old_cleanable * cleanable_factor
-                    + old_missed * missed_factor
-                )
-                self.cleanable[key] = old_cleanable * cleanable_factor
+                old_missed = max(0.0, mass_c - old_cleanable)
+                new_cleanable = old_cleanable * cleanable_factor
+                new_mass = new_cleanable + old_missed * missed_factor
+                self.mass[key] = new_mass
+                self.cleanable[key] = min(new_mass, new_cleanable)
             else:
                 old_extra = min(
-                    mass_c - old_cleanable,
+                    max(0.0, mass_c - old_cleanable),
                     max(0.0, self.outbreak_extra.get(key, 0.0)),
                 )
                 old_refuge = max(0.0, mass_c - old_cleanable - old_extra)
                 new_cleanable = old_cleanable * cleanable_factor
                 new_extra = old_extra * missed_factor
                 new_refuge = old_refuge * refuge_factor
-                self.mass[key] = new_cleanable + new_extra + new_refuge
-                self.cleanable[key] = new_cleanable
-                self.outbreak_extra[key] = new_extra
+                new_mass = new_cleanable + new_extra + new_refuge
+                self.mass[key] = new_mass
+                self.cleanable[key] = min(new_mass, new_cleanable)
+                rem = max(0.0, new_mass - self.cleanable[key])
+                self.outbreak_extra[key] = (
+                    rem if new_refuge <= 0.0 else min(rem, new_extra)
+                )
         self._floor_unit(unit_key, pathogen_id)
         new_total = self.total(unit_key, pathogen_id)
         return new_total / old_total
@@ -820,7 +885,7 @@ class PerSurfaceFomiteState:
         outbreak_coverage: float | None = None,
         class_clean_totals: Mapping[str, float] | None = None,
     ) -> None:
-        """Apply continuous-flow endpoint masses class-by-class (ADV-058 / ADV-148)."""
+        """Apply continuous-flow endpoint masses class-by-class (ADV-058 / ADV-148 / ADV-161)."""
         for item_class, (start_raw, end_raw) in class_updates.items():
             start = max(0.0, float(start_raw))
             end = max(0.0, float(end_raw))
@@ -828,34 +893,50 @@ class PerSurfaceFomiteState:
                 continue
             key = (unit_key, pathogen_id, item_class)
             self._track_key(key)
-            old_clean = self.cleanable.get(key, 0.0)
-            old_extra = self.outbreak_extra.get(key, 0.0)
-            c_r = inv.coverage.get(item_class, inv.mean_coverage)
-            c_extra = (
-                max(0.0, min(1.0, float(outbreak_coverage)) - c_r)
+            c_r = min(1.0, max(0.0, float(inv.coverage.get(item_class, inv.mean_coverage))))
+            c_hi = (
+                max(c_r, min(1.0, max(0.0, float(outbreak_coverage))))
                 if outbreak_coverage is not None
-                else 0.0
+                else c_r
             )
+            c_extra = max(0.0, c_hi - c_r)
+            unity_routine = c_r >= 1.0 - self._UNITY_COVERAGE_TOL
+            unity_total = c_hi >= 1.0 - self._UNITY_COVERAGE_TOL
             self.mass[key] = end
-            if class_clean_totals is not None and item_class in class_clean_totals:
-                clean_tot = min(end, max(0.0, float(class_clean_totals[item_class])))
+            if unity_routine:
+                self.cleanable[key] = end
+                self.outbreak_extra[key] = 0.0
+            elif class_clean_totals is not None and item_class in class_clean_totals:
+                clean_tot = (
+                    end
+                    if unity_total
+                    else min(end, max(0.0, float(class_clean_totals[item_class])))
+                )
                 denom = c_r + c_extra
                 if denom > 0.0:
-                    self.cleanable[key] = clean_tot * (c_r / denom)
-                    self.outbreak_extra[key] = clean_tot * (c_extra / denom)
+                    c_part = min(clean_tot, clean_tot * (c_r / denom))
+                    self.cleanable[key] = c_part
+                    self.outbreak_extra[key] = max(0.0, clean_tot - c_part)
                 else:
                     self.cleanable[key] = 0.0
                     self.outbreak_extra[key] = 0.0
             elif end <= start:
                 factor = end / start if start > 0.0 else 0.0
-                self.cleanable[key] = min(end, old_clean * factor)
-                rem = max(0.0, end - self.cleanable[key])
-                self.outbreak_extra[key] = min(rem, old_extra * factor)
+                self._scale_key_compartments(key, start, end, factor)
+                if unity_total:
+                    self.outbreak_extra[key] = max(0.0, end - self.cleanable[key])
             else:
                 delta = end - start
-                self.cleanable[key] = min(end, old_clean + delta * c_r)
-                rem = max(0.0, end - self.cleanable[key])
-                self.outbreak_extra[key] = min(rem, old_extra + delta * c_extra)
+                new_clean, new_extra = self._allocate_deposited_compartments(
+                    end,
+                    self.cleanable.get(key, 0.0),
+                    self.outbreak_extra.get(key, 0.0),
+                    delta,
+                    c_r,
+                    outbreak_coverage,
+                )
+                self.cleanable[key] = new_clean
+                self.outbreak_extra[key] = new_extra
         self._floor_unit(unit_key, pathogen_id)
 
     def _floor_unit(self, unit_key: str, pathogen_id: str) -> None:
@@ -1017,14 +1098,19 @@ class ItemInstanceFomiteState(PerSurfaceFomiteState):
                 weight = share * extent / count
                 added = mass * weight
                 c_r = inv.coverage[item_class]
-                self.mass[key] = self.mass.get(key, 0.0) + added
-                self.cleanable[key] = self.cleanable.get(key, 0.0) + added * c_r
-                if outbreak_coverage is not None:
-                    c_extra = max(0.0, min(1.0, float(outbreak_coverage)) - c_r)
-                    if c_extra > 0.0:
-                        self.outbreak_extra[key] = (
-                            self.outbreak_extra.get(key, 0.0) + added * c_extra
-                        )
+                new_mass = self.mass.get(key, 0.0) + added
+                self.mass[key] = new_mass
+                new_clean, new_extra = self._allocate_deposited_compartments(
+                    new_mass,
+                    self.cleanable.get(key, 0.0),
+                    self.outbreak_extra.get(key, 0.0),
+                    added,
+                    c_r,
+                    outbreak_coverage,
+                )
+                self.cleanable[key] = new_clean
+                if new_extra > 0.0 or key in self.outbreak_extra:
+                    self.outbreak_extra[key] = new_extra
 
     def deposit_to_classes(
         self,
@@ -1047,14 +1133,19 @@ class ItemInstanceFomiteState(PerSurfaceFomiteState):
                 share = extent / count
                 added = amount * share
                 c_r = inv.coverage[item_class]
-                self.mass[key] = self.mass.get(key, 0.0) + added
-                self.cleanable[key] = self.cleanable.get(key, 0.0) + added * c_r
-                if outbreak_coverage is not None:
-                    c_extra = max(0.0, min(1.0, float(outbreak_coverage)) - c_r)
-                    if c_extra > 0.0:
-                        self.outbreak_extra[key] = (
-                            self.outbreak_extra.get(key, 0.0) + added * c_extra
-                        )
+                new_mass = self.mass.get(key, 0.0) + added
+                self.mass[key] = new_mass
+                new_clean, new_extra = self._allocate_deposited_compartments(
+                    new_mass,
+                    self.cleanable.get(key, 0.0),
+                    self.outbreak_extra.get(key, 0.0),
+                    added,
+                    c_r,
+                    outbreak_coverage,
+                )
+                self.cleanable[key] = new_clean
+                if new_extra > 0.0 or key in self.outbreak_extra:
+                    self.outbreak_extra[key] = new_extra
             deposited += amount
         return deposited
 
@@ -1083,14 +1174,19 @@ class ItemInstanceFomiteState(PerSurfaceFomiteState):
             key = self.sample_touch(inv, unit_key, pathogen_id, rng)
             self._track_key(key)
             c_r = inv.coverage[key[2]]
-            self.mass[key] = self.mass.get(key, 0.0) + per_touch
-            self.cleanable[key] = self.cleanable.get(key, 0.0) + per_touch * c_r
-            if outbreak_coverage is not None:
-                c_extra = max(0.0, min(1.0, float(outbreak_coverage)) - c_r)
-                if c_extra > 0.0:
-                    self.outbreak_extra[key] = (
-                        self.outbreak_extra.get(key, 0.0) + per_touch * c_extra
-                    )
+            new_mass = self.mass.get(key, 0.0) + per_touch
+            self.mass[key] = new_mass
+            new_clean, new_extra = self._allocate_deposited_compartments(
+                new_mass,
+                self.cleanable.get(key, 0.0),
+                self.outbreak_extra.get(key, 0.0),
+                per_touch,
+                c_r,
+                outbreak_coverage,
+            )
+            self.cleanable[key] = new_clean
+            if new_extra > 0.0 or key in self.outbreak_extra:
+                self.outbreak_extra[key] = new_extra
 
     def pickup_requests(
         self,
@@ -1116,19 +1212,10 @@ class ItemInstanceFomiteState(PerSurfaceFomiteState):
         """Remove delivered mass instance by instance (4-tuple keys)."""
         for key, amount in delivered.items():
             self._track_key(key)
-            old_mass = self.mass.get(key, 0.0)
+            old_mass = max(0.0, self.mass.get(key, 0.0))
             new_mass = max(0.0, old_mass - amount)
             frac = new_mass / old_mass if old_mass > 0.0 else 0.0
-            self.mass[key] = new_mass
-            self.cleanable[key] = min(
-                new_mass,
-                self.cleanable.get(key, 0.0) * frac,
-            )
-            rem = max(0.0, new_mass - self.cleanable[key])
-            self.outbreak_extra[key] = min(
-                rem,
-                self.outbreak_extra.get(key, 0.0) * frac,
-            )
+            self._scale_key_compartments(key, old_mass, new_mass, frac)
         self._floor_unit(unit_key, pathogen_id)
 
     def record_served(

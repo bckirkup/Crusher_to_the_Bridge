@@ -1507,6 +1507,17 @@ def _boarding_infection_overrides_immunity(
     agent.immune = False
 
 
+def _is_host_secretor_negative(agent: Any, pathogen_id: str | None = None) -> bool:
+    """Resolve pathogen-scoped FUT2 non-secretor status without attribute-name typos (ADV-164)."""
+    sec_map = getattr(agent, "secretor_negative_by_pathogen", None)
+    if isinstance(sec_map, dict):
+        if pathogen_id is not None and pathogen_id in sec_map:
+            return bool(sec_map[pathogen_id])
+        if pathogen_id is None and sec_map:
+            return any(bool(v) for v in sec_map.values())
+    return bool(getattr(agent, "secretor_negative", False))
+
+
 def _host_draw_record(
     *,
     stream: str,
@@ -1518,15 +1529,16 @@ def _host_draw_record(
     shedding_duration_days: float,
     detectable_duration_days: float | None,
     infection_age_days: float,
+    pathogen_id: str | None = None,
 ) -> dict[str, Any]:
-    """Build one seed-free host-level boarding draw realization record."""
+    """Build one seed-free host-level boarding draw realization record (ADV-164)."""
     return {
         "stream": str(stream),
         "role": str(role),
         "agent_id": int(getattr(agent, "agent_id", -1)),
         "agent_class": str(getattr(agent, "agent_class", "") or ""),
         "home_zone": str(getattr(agent, "home_zone", "") or ""),
-        "secretor_negative": bool(getattr(agent, "secretor_negative", False)),
+        "secretor_negative": _is_host_secretor_negative(agent, pathogen_id),
         "drawn_state": str(drawn_state),
         "outcome_state": str(outcome_state),
         "admitted_infectious": outcome_state not in (
@@ -1646,6 +1658,7 @@ def _board_one_host(
                 shedding_duration_days=duration_days,
                 detectable_duration_days=detectable_duration_days,
                 infection_age_days=age_days,
+                pathogen_id=pathogen_id,
             ))
         return STATE_CLEARED
     if (
@@ -1666,6 +1679,7 @@ def _board_one_host(
                 shedding_duration_days=duration_days,
                 detectable_duration_days=detectable_duration_days,
                 infection_age_days=age_days,
+                pathogen_id=pathogen_id,
             ))
         return STATE_SCREENED_OUT
     if draw_records is not None:
@@ -1676,6 +1690,7 @@ def _board_one_host(
             shedding_duration_days=duration_days,
             detectable_duration_days=detectable_duration_days,
             infection_age_days=age_days,
+            pathogen_id=pathogen_id,
         ))
     _boarding_infection_overrides_immunity(agent, pathogen_id)
     agent.infect_with_pathogen(
@@ -1748,6 +1763,7 @@ def _board_one_symptomatic_host(
                 shedding_duration_days=duration_days,
                 detectable_duration_days=illness_days,
                 infection_age_days=incubation_days + elapsed_days,
+                pathogen_id=pathogen_id,
             ))
         return STATE_CLEARED
     if (
@@ -1766,6 +1782,7 @@ def _board_one_symptomatic_host(
                 shedding_duration_days=duration_days,
                 detectable_duration_days=illness_days,
                 infection_age_days=incubation_days + elapsed_days,
+                pathogen_id=pathogen_id,
             ))
         return STATE_SCREENED_OUT
     if draw_records is not None:
@@ -1776,6 +1793,7 @@ def _board_one_symptomatic_host(
             shedding_duration_days=duration_days,
             detectable_duration_days=illness_days,
             infection_age_days=incubation_days + elapsed_days,
+            pathogen_id=pathogen_id,
         ))
     _boarding_infection_overrides_immunity(agent, pathogen_id)
     agent.infect_with_pathogen(
@@ -2018,18 +2036,109 @@ def _party_rank(seed: Any, agent: Any) -> int:
     return 2
 
 
+def _susceptibility_weights(
+    pool: list[Any],
+    pathogen_id: str,
+    profile: dict[str, Any],
+) -> tuple[np.ndarray, bool]:
+    """Return host susceptibility weights and whether weights are non-uniform (ADV-164)."""
+    weights = np.asarray(
+        [_host_susceptibility(agent, pathogen_id, profile) for agent in pool],
+        dtype=float,
+    )
+    if weights.size == 0:
+        return weights, False
+    uniform_positive = bool(
+        np.all(weights > 0.0)
+        and np.allclose(weights, weights[0], rtol=0.0, atol=1e-12)
+    )
+    return weights, (not uniform_positive and float(weights[weights > 0.0].sum()) > 0.0)
+
+
+def _select_by_susceptibility(
+    pool: list[Any],
+    count: int,
+    pathogen_id: str,
+    profile: dict[str, Any],
+    rng: np.random.Generator,
+) -> list[Any]:
+    """Draw ``count`` hosts without replacement, weighted by host susceptibility (ADV-164).
+
+    When all hosts in ``pool`` carry identical positive susceptibility, falls back
+    to uniform ``rng.choice`` without replacement so uniform-susceptibility pathogens
+    remain bit-identical.
+    """
+    if not pool or count <= 0:
+        return []
+    size = min(count, len(pool))
+    weights, non_uniform = _susceptibility_weights(pool, pathogen_id, profile)
+    if not non_uniform:
+        return list(rng.choice(pool, size=size, replace=False))
+    positive_idx = np.flatnonzero(weights > 0.0)
+    pos_weights = weights[positive_idx]
+    n_pos = min(size, int(positive_idx.size))
+    chosen_idx = list(
+        rng.choice(
+            positive_idx,
+            size=n_pos,
+            replace=False,
+            p=pos_weights / float(pos_weights.sum()),
+        ),
+    )
+    if len(chosen_idx) < size:
+        picked = set(chosen_idx)
+        rem_idx = [i for i in range(len(pool)) if i not in picked]
+        extra = rng.choice(rem_idx, size=size - len(chosen_idx), replace=False)
+        chosen_idx.extend(int(i) for i in extra)
+    return [pool[int(i)] for i in chosen_idx]
+
+
 def _select_party(
-    pool: list[Any], size: int, rng: np.random.Generator,
+    pool: list[Any],
+    size: int,
+    rng: np.random.Generator,
+    *,
+    pathogen_id: str | None = None,
+    profile: dict[str, Any] | None = None,
 ) -> list[Any]:
     """One travelling party: a first member, then its cabin mates, then its zone.
 
     The cluster is in *who* boards, not in their natural history: each member
     still draws its own state and infection age below, because a shared
     exposure fixes when the party was infected far less tightly than it fixes
-    that they were infected together.
+    that they were infected together. When ``pathogen_id`` and ``profile`` are
+    provided and host susceptibility varies across ``pool`` (ADV-164), both the
+    seed host and companion draws within each proximity tier are weighted by
+    host pathogen susceptibility.
     """
     if not pool or size <= 0:
         return []
+    if pathogen_id is not None and profile is not None:
+        weights, non_uniform = _susceptibility_weights(pool, pathogen_id, profile)
+        if non_uniform:
+            positive_idx = np.flatnonzero(weights > 0.0)
+            pos_weights = weights[positive_idx]
+            first_idx = int(
+                rng.choice(positive_idx, p=pos_weights / float(pos_weights.sum())),
+            )
+            first = pool[first_idx]
+            selected = [first]
+            needed = min(size, len(pool)) - 1
+            for rank in (0, 1, 2):
+                if needed <= 0:
+                    break
+                tier = [
+                    agent for idx, agent in enumerate(pool)
+                    if idx != first_idx and _party_rank(first, agent) == rank
+                ]
+                if not tier:
+                    continue
+                picked = _select_by_susceptibility(
+                    tier, needed, pathogen_id, profile, rng,
+                )
+                selected.extend(picked)
+                needed -= len(picked)
+            return selected
     order = list(rng.permutation(len(pool)))
     first = pool[order[0]]
     rest = [pool[index] for index in order[1:]]
@@ -2062,7 +2171,9 @@ def _draw_party_cohort(
         if _eligible(agent, spec.pathogen_id, party.role)
     ]
     draw_records: list[dict[str, Any]] = []
-    for agent in _select_party(pool, party.size, rng):
+    for agent in _select_party(
+        pool, party.size, rng, pathogen_id=spec.pathogen_id, profile=profile,
+    ):
         state = _board_one_host(
             spec, agent, profile, clock, rng, party.role, tallies, screen_rng,
             draw_records=draw_records, stream="party",
@@ -2291,8 +2402,8 @@ def _apply_one_seed(
         seed, engine, epoch, location,
         represented_age_days=engine.clock.days_elapsed(time_infected),
     )
-    chosen = (
-        rng.choice(pool, size=count, replace=False) if count > 0 else []
+    chosen = _select_by_susceptibility(
+        pool, count, seed.pathogen_id, profile, rng,
     )
     for agent in chosen:
         agent.departure_epoch = departure_epoch
@@ -2329,6 +2440,10 @@ def _apply_one_seed(
         "departure_day": seed.departure_day,
         "departure_hour_of_day": seed.departure_hour_of_day,
         "onset_day": seed.onset_day,
+        "susceptibility_weighted": True,
+        "secretor_negative_count": sum(
+            1 for a in chosen if _is_host_secretor_negative(a, seed.pathogen_id)
+        ),
         "placement": (
             {"dining_service_type": seed.placement_dining_service_type}
             if seed.placement_dining_service_type is not None else None
