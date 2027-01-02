@@ -1,7 +1,7 @@
 {
   "adjudication": {
-    "adv151_corrected_standing_mass_residence_factor_ratio_median": 2.804726,
     "adv151_implemented_continuous_residence_factor_ratio_median": 2.065133,
+    "adv151_pulse_standing_mass_counterfactual_ratio_median": 2.804726,
     "candidate_attribution": [
       {
         "basis": "exact mechanistic exclusion: zero pre-Day-16 specimens and zero self-isolation in both regimes",
@@ -20,26 +20,19 @@
         "factor": "#1674 DP hull lock / crew water closets"
       },
       {
-        "basis": "dominant remaining measured signature, but exact causal fraction is not identifiable and the implemented residence-kernel contract is structurally mismatched",
-        "corrected_standing_mass_static_excess_airborne_exposure": 1.804726,
+        "basis": "dominant remaining measured signature; exact causal fraction is not identifiable without paired ablation, and continuous-kernel agreement is model-internal consistency rather than independent proof",
         "estimated_fraction_of_pre_day16_shift": null,
         "factor": "ADV-151 clean-air mass balance",
         "implemented_continuous_static_excess_airborne_exposure": 1.065133,
-        "measured_excess_seed_hvac_yield": 0.954119
-      },
-      {
-        "basis": "exact archived engine source declares continuous=False for standing HVAC mass but the HVAC dose path uses continuous=True; repair or owner design ruling is required before scan interpretation",
-        "corrected_standing_mass_ratio_median": 2.804726,
-        "estimated_fraction_of_pre_day16_shift": null,
-        "factor": "HVAC standing-mass residence-kernel implementation contract",
-        "implemented_continuous_ratio_median": 2.065133
+        "measured_excess_seed_hvac_yield": 0.954119,
+        "pulse_standing_mass_counterfactual_excess_airborne_exposure": 1.804726
       }
     ],
     "case_1_downward_theta_scale_shift_excluded": false,
-    "case_1_downward_theta_scale_shift_supported": false,
+    "case_1_downward_theta_scale_shift_supported": true,
     "case_2_structural_interaction_excluded": false,
-    "case_2_structural_pre_day16_growth_anomaly_supported": true,
-    "classification": "case_2_structural_hvac_residence_kernel_anomaly__repair_or_design_ruling_required",
+    "case_2_structural_pre_day16_growth_anomaly_supported": false,
+    "classification": "case_1_adv151_scale_shift_favored__case2_unproven_not_excluded",
     "headline_comparison": {
       "daily_mean_incidence_ratio": {
         "0": 0.86987,
@@ -80,7 +73,7 @@
       "test_label": "r14_t2130_canary_founders"
     },
     "implementation_bug_proven_by_archived_artifacts": false,
-    "implementation_contract_mismatch_proven_by_static_engine_source": true,
+    "implementation_bug_proven_by_static_engine_source": false,
     "measured_excess_over_implemented_continuous_excess": 0.895775,
     "measured_seed_hvac_yield_ratio": 1.954119,
     "measured_to_implemented_continuous_residence_ratio": 0.946244,
@@ -89,16 +82,18 @@
       "ADV-154 is mechanically excluded for pre-Day-16 growth because archived cells contain zero pre-Day-16 specimens and zero self-isolation.",
       "ADV-153/Puhach observation controls are in exact cross-regime parity, so they cannot explain the pre-Day-16 move.",
       "The DP hull lock changed crew water closets 12 -> 24, but both regimes have zero pre-Day-16 transmission-tree edges in HD sanitary zones.",
-      "The exact archived R1.3/R1.4 engine source declares continuous=False as the residence integral for standing HVAC mass, but the HVAC dose path uses continuous=True for transported zone_pathogen_mass; that is a proven implementation-contract mismatch.",
-      "The implemented continuous kernel implies a median ADV-151 residence amplification of x2.065, close to the measured seed-window HVAC yield ratio x1.954; because that is the same kernel being audited, the agreement is circular and is not physical Case-1 evidence.",
-      "The declared standing-mass kernel instead implies a median amplification of x2.805, so the physical magnitude and any post-repair theta direction/bracket cannot be inferred from the archived unpaired comparison.",
-      "Case 2 is therefore the adjudicated structural interaction: repair the kernel or issue an explicit owner design ruling before any new theta scan is interpreted as a production surface."
+      "The HVAC continuous=True residence kernel is not an accidental defect: ADV-100 regression tests and the parameter-provenance register explicitly pin it as the intended continuous-inflow approximation. The helper docstring's standing-HVAC-mass continuous=False wording conflicts with that design, but this is a documentation/semantics inconsistency, not proof of an implementation bug.",
+      "The implemented continuous kernel implies a median ADV-151 residence amplification of x2.065, close to the measured seed-window HVAC yield ratio x1.954; this is model-internal quantitative consistency, not independent causal proof.",
+      "The pulse/standing-mass counterfactual would imply a median amplification of x2.805; that sensitivity means exact kernel coupling remains a Case-2 uncertainty, but no archived evidence isolates it as the cause of the cross-regime growth difference.",
+      "This favors Case 1 directionally: the ADV-151 mass-balance repair increased effective airborne infectiousness, so any clean operating window should move downward in theta. Case 2 remains unproven and unexcluded; exact causal fraction and production bracket require paired mechanistic evidence."
     ],
+    "residence_kernel_exactness_unproven_by_archives": true,
+    "standing_mass_docstring_inconsistent_with_adv100_design": true,
     "theta_candidate_diagnostic": {
       "bracket_estimate": null,
       "bracket_identifiable_from_archives": false,
       "diagnostic_only": true,
-      "directional_case1_shift_supported": false,
+      "directional_case1_shift_supported": true,
       "matched_theta_scale_rows": [
         {
           "during_passenger_ratio": 1.202899,
@@ -126,7 +121,7 @@
       "method": "matched-theta n=1 operational index-0 ratios against R1.3 founder medians; not paired, underpowered for saturation tails, not causal, and not a theta selection",
       "production_valid": false,
       "r13_tail_target_theta_crude_linear_interpolation": 2124.135884,
-      "reason": "the matched n=1 metric-specific scale equivalents are arithmetic sensitivity rulers only; the standing-mass residence-kernel contract mismatch must be repaired or ruled intentional before any downward Case-1 direction or joint saturation+Core bracket is defensible",
+      "reason": "the diagnostic direction is downward, but the matched n=1 metric-specific scale equivalents do not define a joint saturation+Core bracket and the t2130 cohort is too small/unpaired to propagate the ADV-152 tail; no defensible bracket is measurable",
       "scale_equivalent_theta_by_during_ratio": [
         1765.847244,
         1770.113237
@@ -136,7 +131,7 @@
         1602.486474
       ]
     },
-    "theta_scan_direction_if_case1": "unresolved_until_case2_repair_or_design_ruling"
+    "theta_scan_direction_if_case1": "downward"
   },
   "cohorts": {
     "r13_t1944_founders": {
@@ -2918,8 +2913,12 @@
       }
     },
     "residence_kernel_contract": {
+      "adv100_design_witnesses": [
+        "tests/test_stage_b_w2a_covid_physics.py::test_adv100_hvac_downstream_uses_continuous_residence_and_config_scalar",
+        "docs/parameter_provenance_register.md Cycle 8 ADV-100 continuous well-mixed HVAC air residence entry"
+      ],
       "archived_hvac_dose_call": "engines/transmission_core.py:_apply_hvac_downstream_doses evaluates _room_air_residence_factor(unit_name, continuous=True) for transported zone_pathogen_mass",
-      "declared_residence_contract": "engines/transmission_core.py:_room_air_residence_factor declares continuous=False for instantaneous pulses and standing HVAC mass",
+      "continuous_true_is_intentional_adv100_design": true,
       "engine_git_sha_by_regime": {
         "r13": [
           "92f53a8062f5819b826b91500b445ff56bff1b84"
@@ -2932,8 +2931,11 @@
         "r13": "engines/transmission_core.py:12069 at engine 92f53a8062f5819b826b91500b445ff56bff1b84",
         "r14": "engines/transmission_core.py:12229 at engine 8fbb06755382d4aac0dd5c38d918b6f8bf09a740"
       },
-      "requires_repair_or_owner_design_ruling_before_theta_scan": true,
-      "standing_mass_kernel_contract_mismatch": true
+      "helper_docstring_contract": "engines/transmission_core.py:_room_air_residence_factor describes continuous=False for instantaneous pulses and standing HVAC mass",
+      "implementation_bug_proven": false,
+      "kernel_exactness_unproven_by_archives": true,
+      "requires_repair_or_owner_design_ruling_before_theta_scan": false,
+      "standing_mass_docstring_conflicts_with_adv100_design": true
     },
     "runtime_control_parity": {
       "hashes": {

@@ -260,14 +260,15 @@ def test_end_to_end_deterministic_and_verified(tmp_path: Path) -> None:
     assert report["zero_new_simulations"] is True
     assert report["firewall"]["held_out_targets_excluded"] is True
     attribution = report["adjudication"]["candidate_attribution"]
-    assert len(attribution) == 5
+    assert len(attribution) == 4
     assert attribution[0]["estimated_fraction_of_pre_day16_shift"] == 0.0
     assert attribution[1]["estimated_fraction_of_pre_day16_shift"] == 0.0
     assert attribution[2]["estimated_fraction_of_pre_day16_shift"] is None
     assert attribution[3]["estimated_fraction_of_pre_day16_shift"] is None
-    assert attribution[4]["estimated_fraction_of_pre_day16_shift"] is None
-    assert report["mechanism_witnesses"]["residence_kernel_contract"]["standing_mass_kernel_contract_mismatch"] is True
-    assert report["adjudication"]["case_2_structural_pre_day16_growth_anomaly_supported"] is True
+    witness = report["mechanism_witnesses"]["residence_kernel_contract"]
+    assert witness["continuous_true_is_intentional_adv100_design"] is True
+    assert witness["implementation_bug_proven"] is False
+    assert report["adjudication"]["case_2_structural_pre_day16_growth_anomaly_supported"] is False
     assert "Candidate-attribution accounting" in first_md.decode("utf-8")
 
 

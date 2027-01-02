@@ -10,7 +10,7 @@ Scope: read-only decomposition of the archived Regime 1.4 `opgate_amended_202701
 
 ## Headline adjudication
 
-**case_2_structural_hvac_residence_kernel_anomaly__repair_or_design_ruling_required**. The hot pre-Day-16 shift is not attributable to ADV-154, ADV-153, or the hull-lock sanitary route. The decisive structural witness is an HVAC standing-mass residence-kernel contract mismatch: the exact archived engines declare the instantaneous/pulse kernel for standing HVAC mass but dose that mass with the continuous-emission kernel. Case 2 therefore requires repair or an explicit owner design ruling before any theta scan; Case 1 is neither supported nor excluded, and no production theta bracket is identifiable.
+**case_1_adv151_scale_shift_favored__case2_unproven_not_excluded**. The hot pre-Day-16 shift is quantitatively consistent with the intended ADV-151 clean-air mass-balance correction raising airborne exposure (directionally Case 1, downward theta), not with ADV-154, ADV-153, or the hull lock. ADV-100 explicitly pins the continuous HVAC residence kernel as intended, so no implementation bug is proven; exact kernel coupling remains a Case-2 uncertainty and the production theta bracket is unidentifiable without paired mechanistic evidence.
 
 ### Saturation, Core, and ignition
 
@@ -110,8 +110,7 @@ Scope: read-only decomposition of the archived Regime 1.4 `opgate_amended_202701
 | ADV-154 onset-relative viral-load indexing | 0.0000 | 0 | exact mechanistic exclusion: zero pre-Day-16 specimens and zero self-isolation in both regimes |
 | ADV-153 Puhach parameter parity | 0.0000 | 0 | exact cross-regime parity of arm/delivery/physical-emission controls and susceptibility scale per theta |
 | #1674 DP hull lock / crew water closets | not identifiable | direct sanitary edges 0 | direct HD sanitary transmission is exactly zero, but indirect spatial/mixing effects are not identifiable without paired hull ablation |
-| ADV-151 clean-air mass balance | not identifiable | implemented excess 1.0651 vs standing-contract excess 1.8047; measured excess 0.9541 | dominant remaining measured signature, but exact causal fraction is not identifiable and the implemented residence-kernel contract is structurally mismatched |
-| HVAC standing-mass residence-kernel implementation contract | not identifiable | implemented x2.0651 vs standing contract x2.8047 | exact archived engine source declares continuous=False for standing HVAC mass but the HVAC dose path uses continuous=True; repair or owner design ruling is required before scan interpretation |
+| ADV-151 clean-air mass balance | not identifiable | implemented excess 1.0651 vs pulse-counterfactual excess 1.8047; measured excess 0.9541 | dominant remaining measured signature; exact causal fraction is not identifiable without paired ablation, and continuous-kernel agreement is model-internal consistency rather than independent proof |
 
 ### Hull and airflow static witnesses
 
@@ -125,14 +124,14 @@ The clean/legacy ratio below is a branch-level counterfactual audit of the decla
 - ADV-154 is mechanically excluded for pre-Day-16 growth because archived cells contain zero pre-Day-16 specimens and zero self-isolation.
 - ADV-153/Puhach observation controls are in exact cross-regime parity, so they cannot explain the pre-Day-16 move.
 - The DP hull lock changed crew water closets 12 -> 24, but both regimes have zero pre-Day-16 transmission-tree edges in HD sanitary zones.
-- The exact archived R1.3/R1.4 engine source declares continuous=False as the residence integral for standing HVAC mass, but the HVAC dose path uses continuous=True for transported zone_pathogen_mass; that is a proven implementation-contract mismatch.
-- The implemented continuous kernel implies a median ADV-151 residence amplification of x2.065, close to the measured seed-window HVAC yield ratio x1.954; because that is the same kernel being audited, the agreement is circular and is not physical Case-1 evidence.
-- The declared standing-mass kernel instead implies a median amplification of x2.805, so the physical magnitude and any post-repair theta direction/bracket cannot be inferred from the archived unpaired comparison.
-- Case 2 is therefore the adjudicated structural interaction: repair the kernel or issue an explicit owner design ruling before any new theta scan is interpreted as a production surface.
+- The HVAC continuous=True residence kernel is not an accidental defect: ADV-100 regression tests and the parameter-provenance register explicitly pin it as the intended continuous-inflow approximation. The helper docstring's standing-HVAC-mass continuous=False wording conflicts with that design, but this is a documentation/semantics inconsistency, not proof of an implementation bug.
+- The implemented continuous kernel implies a median ADV-151 residence amplification of x2.065, close to the measured seed-window HVAC yield ratio x1.954; this is model-internal quantitative consistency, not independent causal proof.
+- The pulse/standing-mass counterfactual would imply a median amplification of x2.805; that sensitivity means exact kernel coupling remains a Case-2 uncertainty, but no archived evidence isolates it as the cause of the cross-regime growth difference.
+- This favors Case 1 directionally: the ADV-151 mass-balance repair increased effective airborne infectiousness, so any clean operating window should move downward in theta. Case 2 remains unproven and unexcluded; exact causal fraction and production bracket require paired mechanistic evidence.
 
 ### Candidate-theta diagnostic (not production evidence)
 
-No direction or bracket is defensible before the Case-2 kernel repair/design ruling. A crude interpolation of the R1.3 founder saturation tail places the R1.3 tail-target near theta `2124.1`; dividing it by the matched n=1 R1.4/R1.3 scale ratios gives metric-dependent theta equivalents `1602.5–1635.8` from pre-Day-16 AR and `1765.8–1770.1` from during-passenger Core response. Those are arithmetic sensitivity rulers only, not a joint bracket or post-repair evidence: the archived R1.4 theta rows are n=1, unpaired, underpowered for the ADV-152 tail, and generated under the mismatched kernel. The bracket estimate is therefore **unidentifiable/null**.
+The direction is downward, but no defensible bracket is identifiable. A crude interpolation of the R1.3 founder saturation tail places the R1.3 tail-target near theta `2124.1`; dividing it by the matched n=1 R1.4/R1.3 scale ratios gives metric-dependent theta equivalents `1602.5–1635.8` from pre-Day-16 AR and `1765.8–1770.1` from during-passenger Core response. Those are inconsistent arithmetic rulers, not a joint bracket: the archived R1.4 theta rows are n=1, unpaired, and underpowered for the ADV-152 tail. The bracket estimate is therefore **unidentifiable/null**, not evidence for or against production admissibility.
 
 ## Firewall
 
