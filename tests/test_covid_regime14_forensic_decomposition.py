@@ -117,6 +117,15 @@ def test_branch_rates_clean_air_and_dedicated_exhaust() -> None:
     assert rates["b"]["adv151_clean_air_rate_ach"] == 10.0
 
 
+def test_duplicate_input_rows_are_detected_fail_closed() -> None:
+    rows = [
+        {"regime": "r13", "relative_key": "block/cell.json"},
+        {"regime": "r13", "relative_key": "block/cell.json"},
+        {"regime": "r14", "relative_key": "block/cell.json"},
+    ]
+    assert fd.duplicate_input_row_keys(rows) == ["r13:block/cell.json"]
+
+
 def test_seed_ring_per_founder_means_exclude_nonfounders() -> None:
     rows = [
         {

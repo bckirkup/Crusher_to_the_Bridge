@@ -368,6 +368,15 @@ def extract_cell(task: tuple[str, str, str]) -> dict[str, Any]:
     return row
 
 
+def duplicate_input_row_keys(rows: Sequence[Mapping[str, Any]]) -> list[str]:
+    counts = Counter((str(row["regime"]), str(row["relative_key"])) for row in rows)
+    return sorted(
+        f"{regime}:{relative_key}"
+        for (regime, relative_key), count in counts.items()
+        if count > 1
+    )
+
+
 def load_rows(root: Path, regime: str, workers: int) -> list[dict[str, Any]]:
     files = sorted(root.glob("*/*.json")) if any(root.glob("*/*.json")) else sorted(root.glob("*.json"))
     tasks = [(str(path), str(root), regime) for path in files]
@@ -1505,6 +1514,9 @@ def main(argv: list[str] | None = None) -> int:
         + load_rows(args.r13_t2320_dir, "r13", args.workers)
     )
     rows = r14_rows + r13_rows
+    duplicate_keys = duplicate_input_row_keys(rows)
+    if duplicate_keys:
+        raise RuntimeError(f"duplicate archived input rows fail closed: {duplicate_keys}")
     r14_verification = verify_r14_census(r14_rows, args.r14_census)
     r13_verification = verify_r13_lineage(r13_rows, args.r13_lineage)
     if not r14_verification["valid"]:
