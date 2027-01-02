@@ -978,6 +978,8 @@ def reduce_directory(
 ) -> dict[str, Any]:
     """Load, validate, reduce, and write JSON, CSV, and Markdown attribution outputs."""
     cells = _validate.load_artifact_directory(input_dir)
+    if not cells:
+        raise ValueError(f"no ablation cell artifacts found in {input_dir}")
     if allow_partial:
         expected_indexes = tuple(sorted(cells))
     report = reduce_cells(cells, expected_indexes=expected_indexes)

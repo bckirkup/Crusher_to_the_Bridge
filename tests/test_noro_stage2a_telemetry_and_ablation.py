@@ -461,6 +461,14 @@ def test_short_epoch_cell_smoke_validator_and_reducer_end_to_end(tmp_path: Path)
     assert math.isinf(red_mod.compute_a5_row({"pax_reported_ar": 0.05, "crew_reported_ar": 0.0}))
 
 
+def test_reduce_rejects_empty_partial_input(tmp_path: Path) -> None:
+    _, _, _, red = _load_all_campaign_modules()
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    with pytest.raises(ValueError, match="no ablation cell artifacts"):
+        red.reduce_directory(empty_dir, tmp_path / "out", allow_partial=True)
+
+
 def test_live_food_ablations_primary_only_and_unity_disinfection() -> None:
     design, cell_mod, _, _ = _load_all_campaign_modules()
     exp_hull = {
