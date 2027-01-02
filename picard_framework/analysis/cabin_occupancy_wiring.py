@@ -17,6 +17,7 @@ from orchestrator_init import _validate_cabin_occupancy_dist
 
 LEGACY_FIXED_BERTH_PROFILE = "legacy_fixed_berth"
 EMPIRICAL_DP_VARIABLE_PROFILE = "dp_mean_matched_rank_stratified_v1"
+EMPIRICAL_DP_PAX_LOCKED_CREW_PROFILE = "dp_pax_variable_locked_hull_crew_v1"
 CONTEMPORARY_CLIA2024_SOLO05_PROFILE = "contemporary_clia2024_solo05"
 CONTEMPORARY_CLIA2024_SOLO10_PROFILE = "contemporary_clia2024_solo10"
 FAMILY_QUAD_PROFILE = "family_quad"
@@ -59,7 +60,7 @@ FAMILY_QUAD_PAX_OCCUPANCY: dict[str, float] = {
     "4": 0.20,
 }
 
-_PROFILE_REGISTRY: dict[str, tuple[dict[str, float], dict[str, float]]] = {
+_PROFILE_REGISTRY: dict[str, tuple[dict[str, float] | None, dict[str, float] | None]] = {
     EMPIRICAL_DP_VARIABLE_PROFILE: (
         EMPIRICAL_DP_PAX_OCCUPANCY,
         EMPIRICAL_DP_NON_OFFICER_CREW_OCCUPANCY,
@@ -67,6 +68,12 @@ _PROFILE_REGISTRY: dict[str, tuple[dict[str, float], dict[str, float]]] = {
     "empirical_dp_variable": (
         EMPIRICAL_DP_PAX_OCCUPANCY,
         EMPIRICAL_DP_NON_OFFICER_CREW_OCCUPANCY,
+    ),
+    # ADV-165: variable passenger occupancy while preserving locked hull MLC 2006
+    # crew berthing (spatial_layout.json cabin_size / cabin_size_by_class).
+    EMPIRICAL_DP_PAX_LOCKED_CREW_PROFILE: (
+        EMPIRICAL_DP_PAX_OCCUPANCY,
+        None,
     ),
     CONTEMPORARY_CLIA2024_SOLO05_PROFILE: (
         CONTEMPORARY_SOLO05_PAX_OCCUPANCY,
@@ -147,21 +154,29 @@ def apply_cabin_occupancy_wiring(
     occupancy_profile: str | None = None,
     passenger_distribution: Mapping[Any, Any] | None = None,
     crew_distribution: Mapping[Any, Any] | None = None,
+    preserve_locked_crew_berthing: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Wire PR #1629 variable cabin occupancy onto ``ship_graph.agent_classes``.
 
     Preserves bit-identical legacy fixed-berth berthing whenever
     ``occupancy_profile`` is omitted or ``"legacy_fixed_berth"`` and no custom
-    distributions are supplied.
+    distributions are supplied. When ``preserve_locked_crew_berthing=True`` or
+    the selected profile leaves ``crew_distribution`` unset (e.g.
+    ``dp_pax_variable_locked_hull_crew_v1``, ADV-165), crew classes are left
+    untouched so each hull's locked MLC 2006 ``cabin_size`` /
+    ``cabin_size_by_class`` geometry is preserved.
     """
     classes = copy.deepcopy(agent_classes)
     canonical_name, pax_dist, crew_dist = _resolve_profile_distributions(
         occupancy_profile, passenger_distribution, crew_distribution,
     )
+    if preserve_locked_crew_berthing and crew_distribution is None:
+        crew_dist = None
     if pax_dist is None and crew_dist is None:
         return classes, {
             "cabin_occupancy_profile": LEGACY_FIXED_BERTH_PROFILE,
             "variable_occupancy_enabled": False,
+            "crew_berthing_preserved_from_hull": True,
         }
     if not classes:
         raise ValueError("Variable cabin occupancy wiring requires non-empty agent_classes")
@@ -185,6 +200,7 @@ def apply_cabin_occupancy_wiring(
         "passenger_occupancy_distribution": pax_dist,
         "non_officer_crew_occupancy_distribution": crew_dist,
         "single_occupancy_crew_classes_wired": sorted(seen_single_classes),
+        "crew_berthing_preserved_from_hull": crew_dist is None,
     }
 
 
@@ -230,11 +246,21 @@ def _role_occupancy_stats(cabins: list[list[Any]]) -> dict[str, Any]:
             all_minor_cabins += 1
     n_cabins = len(cabins)
     solo_cabins = hist.get("1", 0)
+    person_weighted_sum = sum(len(members) * len(members) for members in cabins)
+    person_weighted_mean = (
+        round(person_weighted_sum / total_occupants, 6)
+        if total_occupants > 0
+        else 0.0
+    )
     return {
         "n_cabins": n_cabins,
         "n_occupants": total_occupants,
         "mean_cabin_size": (
             round(total_occupants / n_cabins, 6) if n_cabins > 0 else 0.0
+        ),
+        "person_weighted_mean_cabin_size": person_weighted_mean,
+        "mean_cabinmates_per_person": (
+            round(person_weighted_mean - 1.0, 6) if total_occupants > 0 else 0.0
         ),
         "cabin_size_histogram": dict(sorted(hist.items(), key=lambda kv: int(kv[0]))),
         "solo_cabins": solo_cabins,
