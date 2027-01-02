@@ -94,14 +94,19 @@
       "bracket_identifiable_from_archives": false,
       "diagnostic_only": true,
       "directional_case1_shift_supported": true,
+      "directional_evidence": {
+        "founder_pre_day16_median_delta_vs_r13_t2320": 0.024521,
+        "matched_theta_rows": 2,
+        "seed_window_hvac_per_founder_ratio_vs_r13_t2320": 1.954119
+      },
       "matched_theta_scale_rows": [
         {
           "during_passenger_ratio": 1.202899,
           "pre_day16_ar_ratio": 1.298509,
           "r13_founder_during_passenger_median": 138.0,
           "r13_founder_pre_day16_median": 0.180544,
-          "r13_tail_target_theta_divided_by_during_ratio": 1765.847244,
-          "r13_tail_target_theta_divided_by_prear_ratio": 1635.826847,
+          "r13_tail_target_theta_divided_by_during_ratio": 1765.847307,
+          "r13_tail_target_theta_divided_by_prear_ratio": 1635.826906,
           "r14_index0_during_passenger": 166.0,
           "r14_index0_pre_day16_ar": 0.234438,
           "theta": 1944
@@ -111,8 +116,8 @@
           "pre_day16_ar_ratio": 1.325525,
           "r13_founder_during_passenger_median": 165.0,
           "r13_founder_pre_day16_median": 0.230127,
-          "r13_tail_target_theta_divided_by_during_ratio": 1770.113237,
-          "r13_tail_target_theta_divided_by_prear_ratio": 1602.486474,
+          "r13_tail_target_theta_divided_by_during_ratio": 1770.1133,
+          "r13_tail_target_theta_divided_by_prear_ratio": 1602.486532,
           "r14_index0_during_passenger": 198.0,
           "r14_index0_pre_day16_ar": 0.305039,
           "theta": 2320
@@ -120,15 +125,15 @@
       ],
       "method": "matched-theta n=1 operational index-0 ratios against R1.3 founder medians; not paired, underpowered for saturation tails, not causal, and not a theta selection",
       "production_valid": false,
-      "r13_tail_target_theta_crude_linear_interpolation": 2124.135884,
+      "r13_tail_target_theta_crude_linear_interpolation": 2124.13596,
       "reason": "the diagnostic direction is downward, but the matched n=1 metric-specific scale equivalents do not define a joint saturation+Core bracket and the t2130 cohort is too small/unpaired to propagate the ADV-152 tail; no defensible bracket is measurable",
       "scale_equivalent_theta_by_during_ratio": [
-        1765.847244,
-        1770.113237
+        1765.847307,
+        1770.1133
       ],
       "scale_equivalent_theta_by_prear_ratio": [
-        1635.826847,
-        1602.486474
+        1635.826906,
+        1602.486532
       ]
     },
     "theta_scan_direction_if_case1": "downward"

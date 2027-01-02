@@ -119,7 +119,10 @@ def round6(value: Any) -> float | None:
 
 
 def ratio(num: float | int, den: float | int) -> float | None:
-    return round6(float(num) / float(den)) if den else None
+    try:
+        return round6(float(num) / float(den)) if den else None
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
 
 
 def stats(values: Sequence[Any]) -> dict[str, Any]:
@@ -1044,8 +1047,12 @@ def theta_candidate_diagnostic(cohorts: Mapping[str, Any]) -> dict[str, Any]:
     r13_mid_sat = cohorts["r13_t2320_founders"]["saturation_pre_day16"]
     low_tail = r13_low_sat["founder_gt_025_prob"]
     mid_tail = r13_mid_sat["founder_gt_025_prob"]
-    tail_fraction = (0.2 - low_tail) / (mid_tail - low_tail)
-    r13_tail_target_theta = 1944.0 + tail_fraction * (2320.0 - 1944.0)
+    tail_fraction = ratio(0.2 - low_tail, mid_tail - low_tail)
+    r13_tail_target_theta = (
+        1944.0 + tail_fraction * (2320.0 - 1944.0)
+        if tail_fraction is not None
+        else None
+    )
     ops = {
         int(round(float(row["theta"]))): row
         for row in cohorts["r14_operational_index0_rows"]
@@ -1085,6 +1092,30 @@ def theta_candidate_diagnostic(cohorts: Mapping[str, Any]) -> dict[str, Any]:
         for row in scale_rows
         if row["r13_tail_target_theta_divided_by_during_ratio"] is not None
     ]
+    r14 = cohorts["r14_t2130_canary_founders"]
+    ref = cohorts["r13_t2320_founders"]
+    seed_hvac_ratio = ratio(
+        r14["seed_ring"]["per_founder_mean_routes"]["hvac_airborne"],
+        ref["seed_ring"]["per_founder_mean_routes"]["hvac_airborne"],
+    )
+    founder_median_delta = (
+        r14["saturation_pre_day16"]["founder"]["median"]
+        - ref["saturation_pre_day16"]["founder"]["median"]
+    )
+    directional_supported = bool(scale_rows) and (
+        seed_hvac_ratio is not None and seed_hvac_ratio > 1.0 and founder_median_delta > 0.0
+    )
+    if directional_supported:
+        reason = (
+            "the diagnostic direction is downward, but the matched n=1 metric-specific scale "
+            "equivalents do not define a joint saturation+Core bracket and the t2130 cohort is "
+            "too small/unpaired to propagate the ADV-152 tail; no defensible bracket is measurable"
+        )
+    else:
+        reason = (
+            "matched-theta operational rows, a positive founder saturation shift, and increased "
+            "seed-window HVAC yield are not jointly present; no downward direction or bracket is measurable"
+        )
     return {
         "production_valid": False,
         "diagnostic_only": True,
@@ -1098,12 +1129,13 @@ def theta_candidate_diagnostic(cohorts: Mapping[str, Any]) -> dict[str, Any]:
         "scale_equivalent_theta_by_during_ratio": during_equiv,
         "bracket_estimate": None,
         "bracket_identifiable_from_archives": False,
-        "directional_case1_shift_supported": True,
-        "reason": (
-            "the diagnostic direction is downward, but the matched n=1 metric-specific scale "
-            "equivalents do not define a joint saturation+Core bracket and the t2130 cohort is "
-            "too small/unpaired to propagate the ADV-152 tail; no defensible bracket is measurable"
-        ),
+        "directional_case1_shift_supported": directional_supported,
+        "directional_evidence": {
+            "matched_theta_rows": len(scale_rows),
+            "founder_pre_day16_median_delta_vs_r13_t2320": round6(founder_median_delta),
+            "seed_window_hvac_per_founder_ratio_vs_r13_t2320": seed_hvac_ratio,
+        },
+        "reason": reason,
     }
 
 def residence_kernel_contract_witness(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -1215,9 +1247,20 @@ def build_adjudication(
     continuous_excess = continuous_ratio - 1.0
     measured_excess = measured_ratio - 1.0
     measured_excess_over_continuous_excess = ratio(measured_excess, continuous_excess)
+    directional_supported = bool(theta_diag["directional_case1_shift_supported"])
+    classification = (
+        "case_1_adv151_scale_shift_favored__case2_unproven_not_excluded"
+        if directional_supported
+        else "inconclusive_insufficient_matched_directional_evidence"
+    )
+    directional_reasoning = (
+        "This favors Case 1 directionally: the ADV-151 mass-balance repair increased effective airborne infectiousness, so any clean operating window should move downward in theta. Case 2 remains unproven and unexcluded; exact causal fraction and production bracket require paired mechanistic evidence."
+        if directional_supported
+        else "The inputs do not jointly contain matched operational rows, a positive founder saturation shift, and increased seed-window HVAC yield, so neither a downward Case-1 direction nor a production bracket is measurable."
+    )
     result = {
-        "classification": "case_1_adv151_scale_shift_favored__case2_unproven_not_excluded",
-        "case_1_downward_theta_scale_shift_supported": True,
+        "classification": classification,
+        "case_1_downward_theta_scale_shift_supported": directional_supported,
         "case_1_downward_theta_scale_shift_excluded": False,
         "case_2_structural_pre_day16_growth_anomaly_supported": False,
         "case_2_structural_interaction_excluded": False,
@@ -1226,7 +1269,7 @@ def build_adjudication(
         "standing_mass_docstring_inconsistent_with_adv100_design": True,
         "residence_kernel_exactness_unproven_by_archives": True,
         "production_theta_scan_ready": False,
-        "theta_scan_direction_if_case1": "downward",
+        "theta_scan_direction_if_case1": "downward" if directional_supported else None,
         "adv151_implemented_continuous_residence_factor_ratio_median": continuous_ratio,
         "adv151_pulse_standing_mass_counterfactual_ratio_median": standing_ratio,
         "measured_seed_hvac_yield_ratio": measured_ratio,
@@ -1239,7 +1282,7 @@ def build_adjudication(
             "The HVAC continuous=True residence kernel is not an accidental defect: ADV-100 regression tests and the parameter-provenance register explicitly pin it as the intended continuous-inflow approximation. The helper docstring's standing-HVAC-mass continuous=False wording conflicts with that design, but this is a documentation/semantics inconsistency, not proof of an implementation bug.",
             f"The implemented continuous kernel implies a median ADV-151 residence amplification of x{continuous_ratio:.3f}, close to the measured seed-window HVAC yield ratio x{measured_ratio:.3f}; this is model-internal quantitative consistency, not independent causal proof.",
             f"The pulse/standing-mass counterfactual would imply a median amplification of x{standing_ratio:.3f}; that sensitivity means exact kernel coupling remains a Case-2 uncertainty, but no archived evidence isolates it as the cause of the cross-regime growth difference.",
-            "This favors Case 1 directionally: the ADV-151 mass-balance repair increased effective airborne infectiousness, so any clean operating window should move downward in theta. Case 2 remains unproven and unexcluded; exact causal fraction and production bracket require paired mechanistic evidence.",
+            directional_reasoning,
         ],
         "theta_candidate_diagnostic": theta_diag,
         "headline_comparison": comparison,
@@ -1441,6 +1484,48 @@ def hull_airflow_rows(report: Mapping[str, Any]) -> list[list[str]]:
     return rows
 
 
+def adjudication_summary_text(adj: Mapping[str, Any]) -> str:
+    if adj["case_1_downward_theta_scale_shift_supported"]:
+        return (
+            "The hot pre-Day-16 shift is quantitatively consistent with the intended ADV-151 "
+            "clean-air mass-balance correction raising airborne exposure (directionally Case 1, "
+            "downward theta), not with ADV-154, ADV-153, or the hull lock. ADV-100 explicitly "
+            "pins the continuous HVAC residence kernel as intended, so no implementation bug is "
+            "proven; exact kernel coupling remains a Case-2 uncertainty and the production theta "
+            "bracket is unidentifiable without paired mechanistic evidence."
+        )
+    return (
+        "The inputs do not jointly establish matched operational rows, a positive founder "
+        "saturation shift, and increased seed-window HVAC yield, so neither a downward Case-1 "
+        "direction nor a production theta bracket is identifiable."
+    )
+
+
+def handoff_adjudication_text(adj: Mapping[str, Any]) -> str:
+    if adj["case_1_downward_theta_scale_shift_supported"]:
+        return (
+            "**Case 1 is favored directionally**: the hot Regime-1.4 pre-Day-16 surface is "
+            "quantitatively consistent with the intended ADV-151 clean-air mass-balance repair "
+            "increasing airborne exposure, so any clean operating window should move downward in "
+            "theta. **Case 2 is not proven and not fully excluded**: ADV-100 explicitly pins the "
+            "continuous HVAC residence kernel as intended, so there is no evidence of an accidental "
+            "implementation bug, but the unpaired corpus cannot verify exact standing "
+            "transported-mass/residence-factor coupling. Do not treat the next theta scan as a "
+            "simple rescale or production evidence without owner-governed paired mechanistic evidence."
+        )
+    return (
+        "The archived inputs do not jointly establish the matched directional evidence required "
+        "for Case 1. Case 2 is likewise unproven, and no production theta scan interpretation is "
+        "defensible without additional paired mechanistic evidence."
+    )
+
+
+def theta_direction_prefix(theta: Mapping[str, Any]) -> str:
+    if theta["directional_case1_shift_supported"]:
+        return "The direction is downward"
+    return "No downward direction is supported"
+
+
 def generate_markdown(report: Mapping[str, Any]) -> str:
     cohorts = report["cohorts"]
     adj = report["adjudication"]
@@ -1458,7 +1543,7 @@ def generate_markdown(report: Mapping[str, Any]) -> str:
         "",
         "## Headline adjudication",
         "",
-        f"**{adj['classification']}**. The hot pre-Day-16 shift is quantitatively consistent with the intended ADV-151 clean-air mass-balance correction raising airborne exposure (directionally Case 1, downward theta), not with ADV-154, ADV-153, or the hull lock. ADV-100 explicitly pins the continuous HVAC residence kernel as intended, so no implementation bug is proven; exact kernel coupling remains a Case-2 uncertainty and the production theta bracket is unidentifiable without paired mechanistic evidence.",
+        f"**{adj['classification']}**. {adjudication_summary_text(adj)}",
         "",
         "### Saturation, Core, and ignition",
         "",
@@ -1537,7 +1622,7 @@ def generate_markdown(report: Mapping[str, Any]) -> str:
         "",
         "### Candidate-theta diagnostic (not production evidence)",
         "",
-        f"The direction is downward, but no defensible bracket is identifiable. A crude interpolation of the R1.3 founder saturation tail places the R1.3 tail-target near theta `{fmt(theta['r13_tail_target_theta_crude_linear_interpolation'], 1)}`; dividing it by the matched n=1 R1.4/R1.3 scale ratios gives metric-dependent theta equivalents `{prear_range}` from pre-Day-16 AR and `{during_range}` from during-passenger Core response. Those are inconsistent arithmetic rulers, not a joint bracket: the archived R1.4 theta rows are n=1, unpaired, and underpowered for the ADV-152 tail. The bracket estimate is therefore **unidentifiable/null**, not evidence for or against production admissibility.",
+        f"{theta_direction_prefix(theta)}, but no defensible bracket is identifiable. A crude interpolation of the R1.3 founder saturation tail places the R1.3 tail-target near theta `{fmt(theta['r13_tail_target_theta_crude_linear_interpolation'], 1)}`; dividing it by the matched n=1 R1.4/R1.3 scale ratios gives metric-dependent theta equivalents `{prear_range}` from pre-Day-16 AR and `{during_range}` from during-passenger Core response. Those are inconsistent arithmetic rulers, not a joint bracket: the archived R1.4 theta rows are n=1, unpaired, and underpowered for the ADV-152 tail. The bracket estimate is therefore **unidentifiable/null**, not evidence for or against production admissibility.",
         "",
         "## Firewall",
         "",
@@ -1571,7 +1656,7 @@ def generate_handoff(report: Mapping[str, Any]) -> str:
 
 ## Single adjudication
 
-`{adj['classification']}`. **Case 1 is favored directionally**: the hot Regime-1.4 pre-Day-16 surface is quantitatively consistent with the intended ADV-151 clean-air mass-balance repair increasing airborne exposure, so any clean operating window should move downward in theta. **Case 2 is not proven and not fully excluded**: ADV-100 explicitly pins the continuous HVAC residence kernel as intended, so there is no evidence of an accidental implementation bug, but the unpaired corpus cannot verify exact standing transported-mass/residence-factor coupling. Do not treat the next theta scan as a simple rescale or production evidence without owner-governed paired mechanistic evidence.
+`{adj['classification']}`. {handoff_adjudication_text(adj)}
 
 ## Headline measurements
 
@@ -1595,7 +1680,7 @@ The implemented continuous-emission kernel implies median ADV-151 residence ampl
 
 ## Candidate theta diagnostic
 
-The direction is downward, but the bracket estimate is **unidentifiable/null**. A crude R1.3-tail interpolation gives target-equivalent theta `{fmt(theta['r13_tail_target_theta_crude_linear_interpolation'], 1)}` before scale correction; dividing by the matched n=1 R1.4/R1.3 ratios gives inconsistent metric-specific equivalents `{prear_range}` from pre-Day-16 AR and `{during_range}` from during-passenger Core response. These are diagnostic rulers, not a joint saturation+Core bracket and not production-admissibility evidence.
+{theta_direction_prefix(theta)}, but the bracket estimate is **unidentifiable/null**. A crude R1.3-tail interpolation gives target-equivalent theta `{fmt(theta['r13_tail_target_theta_crude_linear_interpolation'], 1)}` before scale correction; dividing by the matched n=1 R1.4/R1.3 ratios gives inconsistent metric-specific equivalents `{prear_range}` from pre-Day-16 AR and `{during_range}` from during-passenger Core response. These are diagnostic rulers, not a joint saturation+Core bracket and not production-admissibility evidence.
 
 ## Open decision
 
